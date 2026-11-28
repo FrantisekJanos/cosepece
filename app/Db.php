@@ -508,9 +508,13 @@ final class Db
         $this->addColumn('hlaseni', 'kontrola_error', 'VARCHAR(255)');
         $this->addColumn('hlaseni', 'kontrola_tries', 'INTEGER NOT NULL DEFAULT 0');
         $this->addColumn('hlaseni', 'gh_kontrola_at', 'VARCHAR(19)');
+        // nepovedená odeslání komentáře s výsledkem kontroly (po hlaseni.github.tries se skupina přeskočí)
+        $this->addColumn('hlaseni', 'gh_kontrola_tries', 'INTEGER NOT NULL DEFAULT 0');
 
         $this->createIndex('kroky', 'idx_kroky_tisk', 'id_tisk');
         $this->createIndex('hlaseni', 'idx_hlaseni_stav', 'stav');
+        // řádek „Poslední aktualizace“ na přehledu seskupuje upozornění podle času vzniku (Updates::groups)
+        $this->createIndex('alerts', 'idx_alerts_created', 'created_at');
         $this->createIndex('hlaseni', 'idx_hlaseni_dokument', 'id_dokument');
         $this->createIndex('sync_beh', 'idx_sync_beh_zacatek', 'zacatek');
         $this->createIndex('text_revize', 'idx_text_revize_ct', 'ct');

@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-28', 'Opravy po kontrole kódu',
+        'Řádek „Poslední aktualizace“ a časová osa aktualizací nově vynechávají první načtení dat a dávkové doplnění historie: nejde o nové dění, tyto události zůstávají na stránce Upozornění. Hlášení chyb ve vysvětlení má kromě hodinového i denní limit z jedné adresy, aby pár odesílatelů nevyčerpalo denní strop pro ostatní; vyřazená hlášení (reklama, nesmysly) se do stropu nepočítají. Stejné hlášení k přepsanému vysvětlení se znovu přijme. Poznámku s odkazem, e-mailem nebo telefonem zveřejníme na GitHubu až po ručním schválení. Komentáře s výsledkem kontroly se na GitHubu už nezaseknou na jednom podnětu a další hlášení ke smazanému podnětu nezakládají pořád nové. Skóre se nemění.',
+        [142], false],
     ['2026-11-28', 'Vysvětlení „v praxi“ nově kontroluje nezávislý model',
         'Prošli jsme všech 596 vysvětlení, co by pozměňovací návrh změnil v praxi, a nechali je porovnat s textem návrhu jiným modelem. U zhruba šestiny z nich vysvětlení čtenáře mylně informovalo: uvádělo údaje, které v textu nejsou (lhůty, pokuty, procenta), vydávalo tvrzení z odůvodnění za fakt, popisovalo i jiný pozměňovací návrh nebo přisuzovalo pozměňovacímu návrhu změnu, kterou obsahuje už projednávaný zákon. Taková vysvětlení jsme skryli a necháváme je přepsat podle výtek kontroly. Nově projde kontrolou každé vysvětlení, než se zobrazí, a čísla v hlavních částech vysvětlení se musí opírat o text změn nebo o návrh zákona, ne o odůvodnění. Skóre se nemění.',
         [141], false],

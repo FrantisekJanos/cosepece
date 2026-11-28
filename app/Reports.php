@@ -98,6 +98,8 @@ final class Reports
             // kolik hlášení za hodinu z jedné adresy a kolik za den celkem (ochrana před zahlcením a útratou za model)
             'per_hour' => max(1, (int)($cfg['per_hour'] ?? 5)),
             'per_day' => max(1, (int)($cfg['per_day'] ?? 200)),
+            // kolik hlášení za 24 hodin z jedné adresy: bez něj by dvě adresy vyčerpaly denní strop pro všechny
+            'per_ip_day' => max(1, (int)($cfg['per_ip_day'] ?? 20)),
             'max_note' => max(50, (int)($cfg['max_note'] ?? 500)),
             // kolik nevyřízených hlášení smí čekat u jednoho vysvětlení; další se přijmou, ale neukládají
             'open_per_pn' => max(1, (int)($cfg['open_per_pn'] ?? 10)),
@@ -226,13 +228,20 @@ final class Reports
         if (RateLimit::hit('hlaseni', $s['per_hour'], 3600, $ip, $rateDir) !== null) {
             return ['error' => 'Z vaší adresy teď přišlo hodně hlášení. Zkuste to za hodinu.', 'status' => 429];
         }
-        $today = (int)$this->db->value('SELECT COUNT(*) FROM hlaseni WHERE vytvoreno >= ?', [date('Y-m-d H:i:s', time() - 86400)]);
+        if (RateLimit::hit('hlaseni_den', $s['per_ip_day'], 86400, $ip, $rateDir) !== null) {
+            return ['error' => 'Z vaší adresy dnes přišlo hodně hlášení. Zkuste to zítra.', 'status' => 429];
+        }
+        // strop za den pro všechny: vyřazená hlášení (spam, nesmysl…) se nepočítají, aby jimi nešel vyčerpat
+        $marks = implode(', ', array_fill(0, count(self::REJECTED), '?'));
+        $today = (int)$this->db->value("SELECT COUNT(*) FROM hlaseni WHERE vytvoreno >= ? AND stav NOT IN ($marks)",
+            [date('Y-m-d H:i:s', time() - 86400), ...self::REJECTED]);
         if ($today >= $s['per_day']) {
             return ['error' => 'Dnes už přišlo hodně hlášení. Zkuste to zítra.', 'status' => 429];
         }
         $id = $target['id_dokument'];
-        // totéž hlášení podruhé (dvojí odeslání, opakování robota) a hlášení nad strop u jednoho vysvětlení
-        foreach ($this->db->all('SELECT poznamka FROM hlaseni WHERE id_dokument = ? AND oblast = ?', [$id, $part]) as $old) {
+        // totéž hlášení podruhé (dvojí odeslání, opakování robota) a hlášení nad strop u jednoho vysvětlení; jen u téže
+        // verze vysvětlení: po přepsání vysvětlení je stejná výtka (třeba bez poznámky) nové hlášení
+        foreach ($this->db->all('SELECT poznamka FROM hlaseni WHERE id_dokument = ? AND oblast = ? AND praxe_at = ?', [$id, $part, (string)$target['praxe_at']]) as $old) {
             if ((string)$old['poznamka'] === $note) {
                 return ['ok' => true];
             }
@@ -433,8 +442,11 @@ final class Reports
             return [];
         }
         $this->inheritChecks();
-        $done = (int)$this->db->value('SELECT COUNT(*) FROM hlaseni WHERE kontrola_at >= ? AND kontrola_model IS NOT NULL', [date('Y-m-d H:i:s', time() - 86400)]);
-        if ($done >= $s['check_per_day']) {
+        // strop se počítá v kontrolách (jedno volání modelu na vysvětlení), ne v hlášeních, která kontrola vyřídila
+        $done = (int)$this->db->value('SELECT COUNT(*) FROM (SELECT DISTINCT id_dokument, kontrola_at FROM hlaseni WHERE kontrola_at >= ? AND kontrola_model IS NOT NULL) d',
+            [date('Y-m-d H:i:s', time() - 86400)]);
+        $limit = min($limit, $s['check_per_day'] - $done);
+        if ($limit <= 0) {
             return [];
         }
         // čísla z konfigurace přímo v dotazu (int): vázaný parametr SQLite porovnává jako text
@@ -456,7 +468,9 @@ final class Reports
                     $rejected = substr((string)$report['kontrola_error'], strlen('Pojistka: '));
                 }
             }
-            $items[] = ['kind' => 'kontrola', 'id' => (int)$id, 'ct' => $target['ct'],
+            // hlášení a verze vysvětlení, ke kterým zadání patří: výsledek se zapíše jen k nim (viz saveCheck)
+            $items[] = ['kind' => 'kontrola', 'id' => (int)$id, 'ct' => $target['ct'], 'reports' => array_map('intval', array_column($pending, 'id')),
+                'praxe_at' => (string)$target['praxe_at'],
                 'prompt' => PnPractice::prompt((string)(($bill['uplny_nazev'] ?? '') ?: ($bill['nazev'] ?? '')), $target['text'], (string)($bill['text'] ?? ''), $settings, true, $rejected)
                     . self::checkPrompt($target['praxe'], array_column($pending, 'oblast'), self::pendingRefs($pending))];
         }
@@ -539,11 +553,18 @@ final class Reports
      * uloží k hlášení. Když pojistkami neprojde, vysvětlení zůstane a po check_tries pokusech hlášení počká
      * na člověka. Vrací false, když nic nečeká nebo oprava neprošla.
      */
-    public function saveCheck(int $id, array $result, ?string $model = null): bool
+    public function saveCheck(int $id, array $result, ?string $model = null, ?array $reports = null, ?string $for = null): bool
     {
         $pending = $this->pendingChecks($id);
         $target = $this->target($id);
-        if ($pending === [] || $target === null) {
+        // výsledek patří jen k hlášením, která byla v zadání ($reports), a k verzi vysvětlení, nad kterou vzniklo ($for):
+        // hlášení přidané během kontroly by jinak dostalo výsledek, který ho neposuzoval, a oprava staré verze by
+        // přepsala novější vysvětlení
+        if ($reports !== null) {
+            $reports = array_map('intval', $reports);
+            $pending = array_values(array_filter($pending, fn(array $r): bool => in_array((int)$r['id'], $reports, true)));
+        }
+        if ($pending === [] || $target === null || ($for !== null && $for !== (string)$target['praxe_at'])) {
             return false;
         }
         $ids = array_map('intval', array_column($pending, 'id'));
@@ -615,7 +636,7 @@ final class Reports
         $model = AiReviewer::verifyModel($this->config);
         foreach ($this->checkQueue($limit ?? (int)($this->config['ai']['per_run'] ?? 20)) as $item) {
             try {
-                $ok = $this->saveCheck((int)$item['id'], $reviewer->callModel((string)$item['prompt'], $model), $model);
+                $ok = $this->saveCheck((int)$item['id'], $reviewer->callModel((string)$item['prompt'], $model), $model, $item['reports'], $item['praxe_at']);
             } catch (\Throwable $ex) {
                 $this->saveCheckError((int)$item['id'], Http::redact($ex->getMessage()));
                 $ok = false;
@@ -654,7 +675,8 @@ final class Reports
         if ($state !== self::STATE_VALID && !in_array($state, self::REJECTED, true)) {
             return false;
         }
-        return $this->db->run('UPDATE hlaseni SET stav = ?, duvod = ?, trideno = ? WHERE id = ?',
+        // schválené hlášení, které čekalo na člověka (odkaz nebo kontakt v poznámce), se znovu zkusí odeslat
+        return $this->db->run('UPDATE hlaseni SET stav = ?, duvod = ?, trideno = ?' . ($state === self::STATE_VALID ? ', gh_tries = 0, gh_error = NULL' : '') . ' WHERE id = ?',
             [$state, self::DECIDED, date('Y-m-d H:i:s'), $id])->rowCount() > 0;
     }
 
@@ -687,7 +709,16 @@ final class Reports
             . ' AND gh_tries < ' . $g['tries'] . ($g['dry_run'] ? ' AND gh_zkouska IS NULL' : '') . ' ORDER BY id LIMIT ' . $g['per_day'], [self::STATE_VALID]);
         foreach ($rows as $row) {
             $id = (int)$row['id'];
-            $issue = (int)$this->db->value('SELECT MIN(gh_issue) FROM hlaseni WHERE id_dokument = ? AND gh_issue IS NOT NULL', [(int)$row['id_dokument']]);
+            // podnět, kam šlo poslední hlášení k tomuto vysvětlení (po smazání podnětu založí sendToGithub nový a další
+            // hlášení mají jít k němu, ne znovu ke smazanému)
+            $issue = (int)$this->db->value('SELECT gh_issue FROM hlaseni WHERE id_dokument = ? AND gh_issue IS NOT NULL ORDER BY gh_at DESC, id DESC LIMIT 1',
+                [(int)$row['id_dokument']]);
+            if ((string)($row['duvod'] ?? '') !== self::DECIDED && self::needsReview((string)$row['poznamka'])) {
+                // odkaz, e-mail nebo telefon zveřejní jen správce po ručním schválení (bin/hlaseni.php --rozhodnout)
+                $this->db->run('UPDATE hlaseni SET gh_error = ?, gh_tries = ? WHERE id = ?',
+                    ['čeká na ruční schválení: odkaz nebo kontakt v poznámce', $g['tries'], $id]);
+                continue;
+            }
             if ($g['dry_run']) {
                 $head = $issue > 0 ? 'komentář k podnětu ' . $issue : 'nový podnět: ' . self::githubTitle($row);
                 @file_put_contents($g['log'], date('c') . ' ' . $g['repo'] . ' ' . $head . "\n" . self::githubBody($row, $issue === 0) . "\n\n", FILE_APPEND);
@@ -728,8 +759,10 @@ final class Reports
     private function publishChecks(array $g, int $used): int
     {
         $sent = 0;
+        // čísla z konfigurace přímo v dotazu (int): vázaný parametr SQLite porovnává jako text
         $rows = $this->db->all('SELECT gh_issue, kontrola, kontrola_at, MIN(id) AS prvni FROM hlaseni
-            WHERE gh_issue IS NOT NULL AND kontrola IS NOT NULL AND gh_kontrola_at IS NULL GROUP BY gh_issue, kontrola, kontrola_at ORDER BY prvni');
+            WHERE gh_issue IS NOT NULL AND kontrola IS NOT NULL AND gh_kontrola_at IS NULL AND gh_kontrola_tries < ' . $g['tries'] . '
+            GROUP BY gh_issue, kontrola, kontrola_at ORDER BY prvni');
         foreach ($rows as $group) {
             if ($used + $sent >= $g['per_day']) {
                 break;
@@ -740,7 +773,22 @@ final class Reports
                     ['Authorization: Bearer ' . $g['token'], 'Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28'], ['body' => self::githubCheckBody($row)]);
             } catch (\Throwable $ex) {
                 Sentry::capture($ex, ['kde' => 'Reports/publishChecks']);
-                break;
+                $status = self::httpStatus(Http::redact($ex->getMessage()));
+                if (in_array($status, [401, 403], true)) {
+                    // neplatný token nebo vyčerpaný limit GitHubu: další komentáře by dopadly stejně
+                    break;
+                }
+                $group = [(int)$group['gh_issue'], (string)$group['kontrola'], (string)$group['kontrola_at']];
+                if (in_array($status, [404, 410], true)) {
+                    // podnět už neexistuje (smazaný, přesunutý): komentář není kam dát, skupina je vyřízená
+                    $this->db->run('UPDATE hlaseni SET gh_kontrola_at = ? WHERE gh_issue = ? AND kontrola = ? AND kontrola_at = ? AND gh_kontrola_at IS NULL',
+                        [date('Y-m-d H:i:s'), ...$group]);
+                } else {
+                    // jiná chyba: pokus se započítá a další skupiny pokračují (po tries pokusech se skupina přeskočí)
+                    $this->db->run('UPDATE hlaseni SET gh_kontrola_tries = gh_kontrola_tries + 1 WHERE gh_issue = ? AND kontrola = ? AND kontrola_at = ? AND gh_kontrola_at IS NULL',
+                        $group);
+                }
+                continue;
             }
             $this->db->run('UPDATE hlaseni SET gh_kontrola_at = ? WHERE gh_issue = ? AND kontrola = ? AND kontrola_at = ? AND gh_kontrola_at IS NULL',
                 [date('Y-m-d H:i:s'), (int)$group['gh_issue'], (string)$group['kontrola'], (string)$group['kontrola_at']]);
@@ -802,6 +850,15 @@ final class Reports
             throw new \RuntimeException('GitHub nevrátil číslo podnětu');
         }
         return $number;
+    }
+
+    /**
+     * Poznámka, kterou automatické třídění samo nezveřejní: obsahuje odkaz, e-mailovou adresu nebo telefonní číslo
+     * (mezinárodní předvolba, nebo slovo „tel.“, „telefon“, „mobil“ u čísla). Částky typu „5 000 000 Kč“ tím nejsou.
+     */
+    public static function needsReview(string $note): bool
+    {
+        return (bool)preg_match('~https?://|www\.|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+\d{2,3}[\h\d]{8,}|\b(?:tel|telefon|mobil)\w*\.?\h*:?\h*\d~ui', $note);
     }
 
     /** Stavový kód z chyby Http::post („HTTP 422 z …“); 0, když v ní není. */

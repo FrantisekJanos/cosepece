@@ -124,7 +124,8 @@ return [
     // model při běhu AI (bin/ai.php --hlaseni); přehled: php bin/hlaseni.php. per_hour = hlášení z jedné adresy
     // za hodinu, per_day = všech za den, open_per_pn = kolik nevyřízených smí čekat u jednoho vysvětlení,
     // keep_days = po kolika dnech se vyřazená hlášení smažou, tries = kolikrát smí třídění selhat
-    'hlaseni' => ['enabled' => true, 'per_hour' => 5, 'per_day' => 200, 'max_note' => 500, 'open_per_pn' => 10, 'keep_days' => 30, 'tries' => 3,
+    // per_ip_day = kolik hlášení za 24 hodin z jedné adresy (per_day je strop pro všechny, vyřazená se nepočítají)
+    'hlaseni' => ['enabled' => true, 'per_hour' => 5, 'per_ip_day' => 20, 'per_day' => 200, 'max_note' => 500, 'open_per_pn' => 10, 'keep_days' => 30, 'tries' => 3,
         // kontrola vysvětlení, ke kterému přišlo platné hlášení, silnějším modelem (bin/ai.php --hlaseni --verify):
         // check_per_day = strop zkontrolovaných hlášení za 24 h, check_tries = kolikrát smí oprava neprojít pojistkami
         'check' => true, 'check_per_day' => 40, 'check_tries' => 3,

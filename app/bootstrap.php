@@ -168,7 +168,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 // limit dotazů z jedné IP na všechny veřejné stránky (přísnější limity mají api.php, rss.php a og.php);
-// cron.php, ai_api.php a reels_api.php chrání token a fronta AI posílá výsledky v rychlém sledu
-if (PHP_SAPI !== 'cli' && !in_array(basename((string)($_SERVER['SCRIPT_NAME'] ?? '')), ['cron.php', 'ai_api.php', 'reels_api.php'], true)) {
+// cron.php, ai_api.php a reels_api.php chrání token a fronta AI posílá výsledky v rychlém sledu; robots.txt
+// a mapa webu limit nemají: odpověď 429 by vyhledávač (i za sdílenou adresou) bral jako chybu serveru
+if (PHP_SAPI !== 'cli' && !in_array(basename((string)($_SERVER['SCRIPT_NAME'] ?? '')), ['cron.php', 'ai_api.php', 'reels_api.php', 'robots.php', 'sitemap.php'], true)) {
     \Hlidac\RateLimit::guard('web', 240, false);
 }

@@ -3654,9 +3654,14 @@ $dropBill(9970);
 echo "Aktualizace\n";
 // zkušební upozornění s časem vzniku v roce 2031, aby byla ve výpisu první; na konci se smažou
 $upAdd = function (string $key, string $kind, int $ct, string $created, string $title, int $score): void {
-    db()->run('INSERT INTO alerts (alert_key, kind, ct, event_at, created_at, title, body, watched, posted, score, obdobi) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 2, ?, ?)',
-        ['updtest:' . $key, $kind, $ct, substr($created, 0, 10) . ' 00:00:00', $created, $title, 'Text upozornění.', $score, (int)db()->getMeta('obdobi_cislo', '0') ?: null]);
+    // posted = 3: zpracované, neposlané (rozesílání je nevezme); posted = 2 (první načtení dat) do aktualizací nepatří
+    db()->run('INSERT INTO alerts (alert_key, kind, ct, event_at, created_at, title, body, watched, posted, score, obdobi) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)',
+        ['updtest:' . $key, $kind, $ct, substr($created, 0, 10) . ' 00:00:00', $created, $title, 'Text upozornění.', str_starts_with($key, 'z') ? 2 : 3, $score,
+            (int)db()->getMeta('obdobi_cislo', '0') ?: null]);
 };
+// dávkové doplnění historie (posted = 2) těsně za nejnovější aktualizací: do aktualizací se nepočítá
+$upAdd('z1', 'newbill', 500, '2031-03-05 02:15:00', 'Nový poslanecký návrh: Doplněná historie', 90);
+$upAdd('z2', 'newbill', 501, '2031-03-06 08:00:00', 'Nový poslanecký návrh: Doplněná historie 2', 90);
 $upAdd('a1', 'cut', 221, '2031-03-05 02:11:03', 'Zkrácená lhůta: Novela A', 78);
 $upAdd('a2', 'cut', 311, '2031-03-05 02:11:09', 'Zkrácená lhůta: Novela B', 31);
 $upAdd('b1', 'pn', 221, '2031-03-04 20:51:00', 'Nový pozměňovací návrh k tisku: Novela A', 68);
@@ -3674,6 +3679,8 @@ check('aktualizace: upozornění vzniklá do 10 minut po sobě jsou jedna aktual
     [['u-20310305-0211', 'u-20310304-2043', 'u-20310304-2030', 'u-20310303-1000', 'u-20310302-0900'], [2, 2, 1, 6, 15], [2, 1, 0, 4, 15]]);
 check('aktualizace: rozsah časů vzniku', [$upGroups[1]['from'], $upGroups[1]['to']], ['2031-03-04 20:43:00', '2031-03-04 20:51:00']);
 check('aktualizace: omezený výběr neúplnou poslední skupinu vynechá', array_column(Hlidac\Updates::groups(db(), 0, 3), 'id'), ['u-20310305-0211']);
+check('aktualizace: první načtení a doplnění historie (posted = 2) se do aktualizací nepočítají', [
+    in_array('updtest:z1', array_column(Hlidac\Updates::withEvents(db(), [$upGroups[0]])[0]['events'], 'alert_key'), true), $upGroups[0]['to']], [false, '2031-03-05 02:11:09']);
 $upLatest = Hlidac\Updates::latest(db(), 4, $upWatch);
 check('aktualizace: události od nejvyššího skóre, včetně běžné agendy', [count($upLatest), array_column($upLatest[0]['events'], 'ct'), array_column($upLatest[1]['events'], 'score'), array_column($upLatest[2]['events'], 'ct')],
     [4, [221, 311], [68, 10], [78]]);
@@ -4282,6 +4289,126 @@ check('kontrola: výtky bez střední a vysoké závažnosti jdou do zadání v�
     Hlidac\PnPractice::feedback('{"v_praxi":"a"}', '[]')], [true, '']);
 db()->run('DELETE FROM pn_text WHERE ct = 9970');
 db()->run('DELETE FROM pn WHERE ct = 9970');
+
+echo "\nOpravy z review: hlášení, aktualizace, Reels\n";
+// hlášení: denní limit z adresy, strop bez vyřazených, duplicita jen u téže verze vysvětlení
+db()->run('DELETE FROM hlaseni');
+$rvPractice = json_encode(['typ' => 'vecna_zmena', 'co_se_meni' => 'Lhůta by se prodloužila.', 'po' => 'Lhůta 60 dnů.', 'v_praxi' => 'Víc času.',
+    'citace' => ['V § 12 se číslo „30“ nahrazuje číslem „60“.']], JSON_UNESCAPED_UNICODE);
+foreach ([990101 => 9911, 990102 => 9912] as $rvId => $rvCislo) {
+    db()->run('INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, praxe_json, praxe_at, praxe_model) VALUES (?, 311, ?, ?, 100, ?, ?, ?)',
+        [$rvId, $rvCislo, "V § 12 se číslo „30“ nahrazuje číslem „60“.\nOdůvodnění: delší lhůta.", $rvPractice, '2031-04-01 10:00:00', 'claude-sonnet-5-5']);
+}
+$rvSame = ['HTTP_SEC_FETCH_SITE' => 'same-origin'];
+$rvDir = $tmp . '/rl-review';
+$rvCfg = config();
+$rvCfg['hlaseni'] = ['per_hour' => 50, 'per_ip_day' => 2, 'per_day' => 3];
+$rv = new Hlidac\Reports(db(), $rvCfg);
+$rvCount = fn(): int => (int)db()->value('SELECT COUNT(*) FROM hlaseni');
+check('review hlášení: denní limit z jedné adresy (jiná adresa projde)', [
+    $rv->submit(['d' => '990101', 'cast' => 'koho', 'poznamka' => 'a'], '198.51.100.1', $rvSame, $rvDir),
+    $rv->submit(['d' => '990101', 'cast' => 'koho', 'poznamka' => 'b'], '198.51.100.1', $rvSame, $rvDir),
+    $rv->submit(['d' => '990101', 'cast' => 'koho', 'poznamka' => 'c'], '198.51.100.1', $rvSame, $rvDir)['status'] ?? null,
+    $rv->submit(['d' => '990101', 'cast' => 'koho', 'poznamka' => 'c'], '198.51.100.2', $rvSame, $rvDir), $rvCount()],
+    [['ok' => true], ['ok' => true], 429, ['ok' => true], 3]);
+$rvFull = $rv->submit(['d' => '990101', 'cast' => 'koho', 'poznamka' => 'd'], '198.51.100.3', $rvSame, $rvDir)['status'] ?? null;
+db()->run("UPDATE hlaseni SET stav = 'spam'");
+check('review hlášení: denní strop pro všechny nepočítá vyřazená hlášení', [$rvFull,
+    $rv->submit(['d' => '990101', 'cast' => 'koho', 'poznamka' => 'e'], '198.51.100.3', $rvSame, $rvDir), $rvCount()], [429, ['ok' => true], 4]);
+db()->run('DELETE FROM hlaseni');
+check('review hlášení: totéž hlášení se zahodí jen u téže verze vysvětlení', [
+    $rv->submit(['d' => '990101', 'cast' => 'cisla'], '198.51.100.4', $rvSame, $rvDir), $rv->submit(['d' => '990101', 'cast' => 'cisla'], '198.51.100.5', $rvSame, $rvDir), $rvCount(),
+    (function () use ($rv, $rvSame, $rvDir, $rvCount): int {
+        db()->run("UPDATE pn_text SET praxe_at = '2031-04-02 10:00:00' WHERE id_dokument = 990101");
+        $rv->submit(['d' => '990101', 'cast' => 'cisla'], '198.51.100.6', $rvSame, $rvDir);
+        return $rvCount();
+    })()], [['ok' => true], ['ok' => true], 1, 2]);
+
+// kontrola nahlášeného vysvětlení: strop v kontrolách, ne v hlášeních; výsledek jen k hlášením ze zadání
+db()->run('DELETE FROM hlaseni');
+$rvAdd = function (int $id, int $doc, string $state, array $extra = []): void {
+    $row = ['id' => $id, 'id_dokument' => $doc, 'ct' => 311, 'cislo' => $doc - 990101 + 9911, 'oblast' => 'cisla', 'poznamka' => 'Poznámka ' . $id,
+        'praxe_at' => (string)db()->value('SELECT praxe_at FROM pn_text WHERE id_dokument = ?', [$doc]), 'vytvoreno' => '2031-04-02 11:00:00', 'stav' => $state];
+    $row = array_replace($row, $extra);
+    db()->run('INSERT INTO hlaseni (' . implode(', ', array_keys($row)) . ') VALUES (' . implode(', ', array_fill(0, count($row), '?')) . ')', array_values($row));
+};
+// dřívější kontrola o minutu dřív než ta, kterou test uloží (stejný čas by byla táž kontrola)
+$rvNow = date('Y-m-d H:i:s', time() - 60);
+foreach ([1, 2, 3] as $rvI) {
+    $rvAdd(100 + $rvI, 990101, 'platne', ['kontrola' => 'potvrzeno', 'kontrola_at' => $rvNow, 'kontrola_model' => 'claude-sonnet-5-5']);
+}
+$rvAdd(201, 990101, 'platne');
+$rvAdd(202, 990102, 'platne');
+$rvChecks = new Hlidac\Reports(db(), ['hlaseni' => ['check_per_day' => 2]] + config());
+$rvQueue = $rvChecks->checkQueue(10);
+check('review kontrola: tři hlášení vyřízená jednou kontrolou jsou jedna kontrola, dávka se vejde do zbytku stropu', [
+    array_column($rvQueue, 'id'), $rvQueue[0]['reports'] ?? null, $rvQueue[0]['praxe_at'] ?? null], [[990101], [201], '2031-04-02 10:00:00']);
+$rvAdd(203, 990101, 'platne');
+check('review kontrola: hlášení přidané během kontroly výsledek nedostane, výsledek ke starší verzi se zahodí', [
+    $rvChecks->saveCheck(990101, ['kontrola' => 'beze_zmeny'], 'claude-sonnet-5-5', [201], '2000-01-01 00:00:00'),
+    $rvChecks->saveCheck(990101, ['kontrola' => 'beze_zmeny'], 'claude-sonnet-5-5', [201], '2031-04-02 10:00:00'),
+    db()->value('SELECT kontrola FROM hlaseni WHERE id = 201'), db()->value('SELECT kontrola FROM hlaseni WHERE id = 203')],
+    [false, true, 'potvrzeno', null]);
+check('review kontrola: po vyčerpání stropu žádná další dávka', $rvChecks->checkQueue(10), []);
+
+// GitHub: poslední podnět k vysvětlení, odkaz nebo kontakt jen po ručním schválení, chyba komentáře neblokuje ostatní
+db()->run('DELETE FROM hlaseni');
+$rvCalls = [];
+$rvFail = [];
+$rvSend = function (string $url, array $headers, array $body) use (&$rvCalls, &$rvFail): array {
+    foreach ($rvFail as $part => $status) {
+        if (str_contains($url, $part)) {
+            throw new RuntimeException('HTTP ' . $status . ' z ' . $url . ': chyba');
+        }
+    }
+    $rvCalls[] = $url;
+    return ['number' => 77];
+};
+$rvGh = new Hlidac\Reports(db(), ['hlaseni' => ['github' => ['repo' => 'vlastnik/repo', 'token' => 'x', 'dry_run' => false, 'per_day' => 20, 'tries' => 2]]] + config(), $rvSend);
+$rvAdd(301, 990101, 'platne', ['souhlas' => 1, 'gh_issue' => 5, 'gh_at' => '2031-04-01 08:00:00']);
+$rvAdd(302, 990101, 'platne', ['souhlas' => 1, 'gh_issue' => 9, 'gh_at' => '2031-04-01 09:00:00']);
+$rvAdd(303, 990101, 'platne', ['souhlas' => 1]);
+$rvAdd(304, 990102, 'platne', ['souhlas' => 1, 'poznamka' => 'Podrobnosti na https://example.test/clanek']);
+$rvStats = $rvGh->publish();
+check('review GitHub: další hlášení jde k poslednímu podnětu, poznámka s odkazem čeká na správce', [$rvStats['sent'], $rvCalls,
+    (int)db()->value('SELECT gh_issue FROM hlaseni WHERE id = 303'), db()->value('SELECT gh_issue FROM hlaseni WHERE id = 304'), db()->value('SELECT gh_error FROM hlaseni WHERE id = 304')],
+    [1, ['https://api.github.com/repos/vlastnik/repo/issues/9/comments'], 9, null, 'čeká na ruční schválení: odkaz nebo kontakt v poznámce']);
+$rvCalls = [];
+check('review GitHub: po ručním schválení se poznámka s odkazem zveřejní', [$rvGh->decide(304, 'platne'), $rvGh->publish()['sent'], $rvCalls],
+    [true, 1, ['https://api.github.com/repos/vlastnik/repo/issues']]);
+check('review GitHub: poznámky k ručnímu schválení', array_map([Hlidac\Reports::class, 'needsReview'], ['Viz https://x.test', 'Viz www.x.test', 'Pište na jan.novak@example.test',
+    'Volejte +420 777 123 456', 'tel. 777123456', 'Částka má být 5 000 000 Kč, ne 500 000 Kč.', 'Lhůta je 30 dnů podle § 12 odst. 3.']),
+    [true, true, true, true, true, false, false]);
+db()->run('DELETE FROM hlaseni');
+$rvAdd(401, 990101, 'platne', ['souhlas' => 1, 'gh_issue' => 11, 'gh_at' => '2031-04-01 08:00:00', 'kontrola' => 'potvrzeno', 'kontrola_at' => '2031-04-02 08:00:00']);
+$rvAdd(402, 990102, 'platne', ['souhlas' => 1, 'gh_issue' => 12, 'gh_at' => '2031-04-01 08:00:00', 'kontrola' => 'potvrzeno', 'kontrola_at' => '2031-04-02 08:00:00']);
+$rvCalls = [];
+$rvFail = ['/issues/11/' => 500];
+$rvGh->publish();
+$rvAfter500 = [$rvCalls, (int)db()->value('SELECT gh_kontrola_tries FROM hlaseni WHERE id = 401'), db()->value('SELECT gh_kontrola_at FROM hlaseni WHERE id = 402') !== null];
+$rvCalls = [];
+$rvGh->publish();
+$rvAfterCap = [$rvCalls, (int)db()->value('SELECT gh_kontrola_tries FROM hlaseni WHERE id = 401')];
+$rvCalls = [];
+db()->run('UPDATE hlaseni SET gh_kontrola_tries = 0 WHERE id = 401');
+$rvFail = ['/issues/11/' => 404];
+$rvGh->publish();
+check('review GitHub: chyba komentáře k jednomu podnětu neblokuje ostatní, po pokusech se přeskočí, smazaný podnět je vyřízený', [
+    $rvAfter500, $rvAfterCap, $rvCalls, db()->value('SELECT gh_kontrola_at FROM hlaseni WHERE id = 401') !== null],
+    [[['https://api.github.com/repos/vlastnik/repo/issues/12/comments'], 1, true], [[], 2], [], true]);
+db()->run('DELETE FROM hlaseni');
+db()->run('DELETE FROM pn_text WHERE id_dokument IN (990101, 990102)');
+
+// předložka před počtem dnů a počet spolupodepsaných u Reels
+check('review: předložka v/ve před číslovkou', array_map(fn(int $n): string => Hlidac\BillUpdates::daysLabel($n), [1, 3, 5, 12, 21, 30, 34, 49, 50, 100, 150, 499, 500, 1000, 2000, 5000]),
+    ['změny v 1 dni', 'změny ve 3 dnech', 'změny v 5 dnech', 'změny ve 12 dnech', 'změny ve 21 dnech', 'změny ve 30 dnech', 'změny ve 34 dnech', 'změny ve 49 dnech',
+        'změny v 50 dnech', 'změny ve 100 dnech', 'změny ve 150 dnech', 'změny ve 499 dnech', 'změny v 500 dnech', 'změny v 1000 dnech', 'změny ve 2000 dnech', 'změny v 5000 dnech']);
+check('review Reels: „a dalších poslanců“ počet neurčí, tituly nejsou další jména', [
+    Hlidac\Proposers::pnSigners('Pozměňovací návrh poslanců Jana Nováka, Petra Dvořáka a dalších poslanců k vládnímu návrhu zákona'),
+    Hlidac\Proposers::pnSigners('Pozměňovací návrh poslance Ing. Jana Nováka, Ph.D., k vládnímu návrhu zákona'),
+    Hlidac\Proposers::pnCosigners('Pozměňovací návrh poslance Ing. Jana Nováka, Ph.D., k vládnímu návrhu zákona', 'Jan Novák'),
+    Hlidac\Proposers::pnSigners('Pozměňovací návrh poslanců Mgr. Jany Nové, CSc., a Petra Dvořáka k vládnímu návrhu zákona')],
+    [null, [1, 'Jana Nováka'], 0, [2, 'Jany Nové']]);
 
 echo "\nVýstupy: $tmp\n";
 echo $failures === 0 ? "VŠE OK\n" : "CHYB: $failures\n";

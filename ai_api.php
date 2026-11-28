@@ -90,7 +90,10 @@ try {
             }
             if ($isCheck) {
                 // kontrola nahlášeného vysvětlení: oprava, která neprojde pojistkami, se neuloží a zkusí se znovu
-                aiApiReply(['ok' => true, 'accepted' => $reports->saveCheck((int)$body['id'], $body['result'], $model)]);
+                // jen k hlášením a verzi vysvětlení ze zadání (starší klient je neposílá: pak ke všem čekajícím)
+                $reportIds = isset($body['reports']) && is_array($body['reports']) ? array_values(array_filter($body['reports'], 'is_int')) : null;
+                $for = isset($body['praxe_at']) && is_string($body['praxe_at']) ? $body['praxe_at'] : null;
+                aiApiReply(['ok' => true, 'accepted' => $reports->saveCheck((int)$body['id'], $body['result'], $model, $reportIds, $for)]);
             }
             if ($isReport) {
                 // třídění hlášení čtenáře: verdikt mimo pevný seznam hlášení neschválí ani nevyřadí

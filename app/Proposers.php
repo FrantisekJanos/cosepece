@@ -124,9 +124,13 @@ final class Proposers
             return null;
         }
         $list = trim($m[1]);
-        if (preg_match('~\s+a\s+dalších$~u', $list) || str_contains($list, '(')) {
+        // „… a dalších“ i „… a dalších poslanců“: počet nejde určit
+        if (preg_match('~\s+a\s+dalších\b~u', $list) || str_contains($list, '(')) {
             return null;
         }
+        // tituly by se při dělení podle čárek počítaly jako další jména („Jana Nováka, Ph.D.,“)
+        $list = (string)preg_replace('~,?\s*\b(?:Ph\.\s?D|Th\.\s?D|CSc|DrSc|DiS|LL\.\s?M|MSc|BSc|MBA|MPA|BBA|ArtD)\.?(?=[\s,]|$)~u', '', $list);
+        $list = trim((string)preg_replace('~\b(?:Ing|Mgr|Bc|JUDr|MUDr|MVDr|PhDr|RNDr|PaedDr|ThDr|PharmDr|doc|prof|Dr)\.\s*~u', '', $list));
         $names = array_values(array_filter(array_map('trim', preg_split('~,\s*|\s+a\s+~u', $list) ?: []), fn($n) => $n !== ''));
         if ($names === []) {
             return null;

@@ -171,7 +171,9 @@ try {
                 // výpadek webu při nasazení (502 při výměně kontejneru) přečkáme opakováním, hotový rozbor se neztratí
                 // kontrola posílá i verzi vysvětlení, kterou posuzovala (výsledek ke starší verzi web zahodí)
                 $reply = Http::post($base . '&action=result', $tokenHeader, ['kind' => $item['kind'], 'id' => $item['id'], 'result' => $result, 'model' => $model]
-                    + (isset($item['praxe_at']) ? ['praxe_at' => (string)$item['praxe_at']] : []), true, 60, $retry);
+                    + (isset($item['praxe_at']) ? ['praxe_at' => (string)$item['praxe_at']] : [])
+                    // kontrola nahlášeného vysvětlení: hlášení, ke kterým zadání patří
+                    + (isset($item['reports']) && is_array($item['reports']) ? ['reports' => array_map('intval', $item['reports'])] : []), true, 60, $retry);
                 if (($reply['accepted'] ?? true) === false) {
                     // vysvětlení „v praxi“ neprošlo pojistkami na hostingu: důvod je zapsaný u PN, další běh to zkusí
                     // znovu. Není to chyba běhu (pojistky jsou od toho), proto se nepočítá do návratového kódu.

@@ -53,7 +53,7 @@ Web funguje i bez AI části (skóre z postupu a pravidel), jen bez srozumiteln�
    - `site_url` – veřejná adresa webu bez lomítka na konci, např. `https://hlidaczakonu.cz`
    - `cron_token` – dlouhý náhodný řetězec (vygenerujte např. `openssl rand -hex 32`)
    - `ai.enabled` → `true` (bez toho `ai_api.php` odmítne počítač s AI)
-   - `ai.remote_token` – další dlouhý náhodný řetězec pro AI část (prázdné = použije se `cron_token`)
+   - `ai.remote_token` – další dlouhý náhodný řetězec pro AI část, jiný než `cron_token` (prázdné = rozhraní AI je vypnuté)
    - `notify.dry_run` nechte zatím `true` – nic se neposílá na sítě, příspěvky se jen zapisují do `data/posts.log`
    - databáze: nechte výchozí SQLite (`db_dsn` beze změny) – jen tak se použije přibalená databáze.
      MySQL/MariaDB (`db_dsn`, `db_user`, `db_pass`) je možná, ale začíná prázdná: stažení textů trvá
@@ -71,7 +71,9 @@ Web funguje i bez AI části (skóre z postupu a pravidel), jen bez srozumiteln�
    Pokud se některý soubor zobrazí nebo stáhne, hosting ignoruje `.htaccess` – **nepokračujte** a řešte
    s hostingem (jinak je veřejně dostupná konfigurace s tokeny).
 
-5. **První synchronizace** – v prohlížeči otevřete `https://vas-web.cz/cron.php?token=VAS_CRON_TOKEN`.
+5. **První synchronizace** – z vlastního počítače spusťte `curl -H 'X-Hlidac-Token: VAS_CRON_TOKEN' https://vas-web.cz/cron.php`
+   (token se posílá v hlavičce; v adrese by skončil v logu přístupů). Bez curl: dočasně nastavte v `config.php`
+   `'cron_query_token' => true`, otevřete `https://vas-web.cz/cron.php?token=VAS_CRON_TOKEN` a nastavení vraťte.
    - Stáhne aktuální balíky dat Sněmovny (desítky sekund až minuty) a doplní, co přibylo od data balení.
      Výsledkem je JSON s počty.
    - Upozornění z přibalené historie jsou označená jako odeslaná, na sítě se nic zpětně nepošle.
@@ -81,7 +83,8 @@ Web funguje i bez AI části (skóre z postupu a pravidel), jen bez srozumiteln�
 
 6. **Pravidelné spouštění každou hodinu**, jednou z možností:
    - cron na hostingu (má-li SSH/PHP CLI): `0 * * * * php /cesta/k/webu/bin/sync.php`
-   - webcron: `https://vas-web.cz/cron.php?token=VAS_CRON_TOKEN` každou hodinu, timeout co nejdelší
+   - webcron: `https://vas-web.cz/cron.php` s hlavičkou `X-Hlidac-Token: VAS_CRON_TOKEN` každou hodinu, timeout co nejdelší
+     (cron-job.org hlavičky umí; webcron bez hlaviček potřebuje `'cron_query_token' => true` a adresu `cron.php?token=…`)
 
    Každý běh stáhne nová data a k tomu až 40 textů PN a 15 textů zákonů (Word z psp.cz) – s přibalenou
    databází jde jen o dokumenty přibylé od data balení. (Kdo začíná s prázdnou databází a má SSH, může
@@ -245,7 +248,7 @@ v `data/cache/sentry/`; když adresář nejde zapsat, platí jen limit 20 událo
 
 | Příznak | Příčina / řešení |
 |---|---|
-| `cron.php` vrací `Neplatný token` | `cron_token` v adrese neodpovídá `config.php` |
+| `cron.php` vrací `Neplatný token` | hlavička `X-Hlidac-Token` neodpovídá `cron_token` v `config.php`; token v adrese platí jen s `cron_query_token = true` |
 | `cron.php` končí 500/504 | hosting utne dlouhý běh; spusťte znovu, případně snižte `pn_text.per_run` a `tisk_text.per_run` |
 | na webu „Data zatím nebyla načtena“ | první synchronizace neproběhla; viz Část 1, bod 5 |
 | `data/` nelze zapisovat | práva adresáře `data/` (775/777) |

@@ -1,7 +1,8 @@
 <?php
 // Rozhraní pro vzdálený AI rozbor: hosting neumí spustit claude CLI, takže fronta textů se stáhne
 // na stroj s Claude Code (bin/ai.php --remote), tam se posoudí přes předplatné a výsledky se pošlou zpět.
-// Token v hlavičce X-Hlidac-Token (dřív ?token=…, stále přijímáno).
+// Token jen v hlavičce X-Hlidac-Token (v adrese by končil v logu přístupů); vlastní token ai.remote_token,
+// token webcronu (cron_token) tu neplatí. Bez ai.remote_token je rozhraní vypnuté.
 //   GET  ai_api.php?action=queue&limit=10[&ct=221][&verify=1]  → {"items": [{kind, id, ct, prompt}]}
 //        verify=1: nejzávažnější nálezy k ověření silnějším modelem
 //        praxe=1: fronta vysvětlení PN „v praxi“ (kind = praxe; s verify=1 druhé kolo silnějším modelem;
@@ -30,10 +31,10 @@ function aiApiReply(array $data, int $status = 200): never
     exit;
 }
 
-// vlastní token pro AI, jinak token cronu
-$expected = (string)(config('ai.remote_token') ?: config('cron_token', ''));
-// token v hlavičce X-Hlidac-Token; ?token= zůstává jen kvůli starším klientům (končí v access logu)
-$token = (string)($_SERVER['HTTP_X_HLIDAC_TOKEN'] ?? $_GET['token'] ?? '');
+// vlastní token pro AI: jeden uniklý token tak neotevře webcron i zápis výsledků rozboru
+$expected = (string)config('ai.remote_token', '');
+// jen v hlavičce X-Hlidac-Token (token v adrese by končil v logu přístupů)
+$token = Hlidac\Http::requestToken($_SERVER, $_GET);
 // po 10 chybných tokenech za 15 minut se adresa dočasně odmítá (hádání tokenu)
 $blocked = Hlidac\RateLimit::authBlocked();
 if ($blocked !== null) {

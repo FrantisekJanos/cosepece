@@ -37,12 +37,15 @@ Podrobný postup včetně naplánování AI rozboru je v [NASAZENI.md](NASAZENI.
    - `watch_laws` – sledované zákony (např. `'159/2006'`),
    - databázi: výchozí je SQLite v `data/`, pro MySQL změňte `db_dsn`, `db_user`, `db_pass`.
 3. Adresář `data/` musí být zapisovatelný pro PHP (práva 775 nebo 777 podle hostingu).
-4. Spusťte první synchronizaci v prohlížeči: `https://vas-web.cz/cron.php?token=VAS_TOKEN`
+4. Spusťte první synchronizaci: `php bin/sync.php` (máte-li příkazovou řádku), nebo z vlastního počítače
+   `curl -H 'X-Hlidac-Token: VAS_TOKEN' https://vas-web.cz/cron.php` (token se posílá v hlavičce, ne v adrese)
    - první běh načte celé období a historii jen uloží – na sítě nic nepošle,
    - stahuje celé balíky otevřených dat, takže může trvat i desítky sekund.
 5. Nastavte pravidelné spouštění, např. každou hodinu:
    - cron na hostingu: `php /cesta/k/webu/bin/sync.php`
-   - nebo webcron (např. cron-job.org): `https://vas-web.cz/cron.php?token=VAS_TOKEN`
+   - nebo webcron (např. cron-job.org): adresa `https://vas-web.cz/cron.php` s hlavičkou `X-Hlidac-Token: VAS_TOKEN`;
+     webcron, který hlavičku poslat neumí, potřebuje v `config.php` `'cron_query_token' => true`
+     a adresu `cron.php?token=VAS_TOKEN` (token pak končí v logu přístupů)
 
 ## Sociální sítě
 
@@ -83,7 +86,7 @@ HLIDAC_TOKEN=VAS_TOKEN php bin/ai.php --remote=https://vas-web.cz --limit=20
 
 Skript stáhne frontu textů z `ai_api.php`, každý posoudí přes `claude -p` a výsledky pošle zpět. Server ověří,
 že citace v rozboru jsou doslova v textu návrhu, a přepočítá skóre. V `config.php` na hostingu musí být
-`ai.enabled = true`; token je `ai.remote_token`, nebo `cron_token`, pokud je prázdný. Místo předplatného lze
+`ai.enabled = true` a vlastní `ai.remote_token` (jiný než `cron_token`; bez něj je rozhraní vypnuté). Místo předplatného lze
 použít placené API (`ai.backend = 'api'` a `api_key`).
 
 Levný model posoudí všechny texty, nejzávažnější nálezy (závažnost ≥ `ai.verify_min`, výchozí 6) pak znovu posoudí

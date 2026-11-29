@@ -15,6 +15,8 @@
 //                  (bez volání modelu; další pokus dostane v zadání důvod posledního odmítnutí)
 //   --praxe --kontrola  nezávislý model (ai.praxe_check_model) zkontroluje hotová vysvětlení proti textu PN;
 //                  vysvětlení s chybou se skryje a druhé kolo (--praxe --verify) ho přepíše s výtkami
+//   --skupiny      zvláštní pravidla pro vymezenou skupinu (app/GroupRules.php); s --verify silnější model
+//                  potvrdí nálezy rychlého modelu (na webu je jen potvrzený nález). Skóre se nemění.
 
 declare(strict_types=1);
 
@@ -26,12 +28,14 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use Hlidac\AiReviewer;
+use Hlidac\GroupRules;
 use Hlidac\Http;
 use Hlidac\PnPractice;
 use Hlidac\Reports;
 
-$opt = getopt('', ['limit:', 'ct:', 'remote:', 'token:', 'all', 'verify', 'resanitize', 'praxe', 'retry', 'hlaseni', 'kontrola']);
+$opt = getopt('', ['limit:', 'ct:', 'remote:', 'token:', 'all', 'verify', 'resanitize', 'praxe', 'retry', 'hlaseni', 'kontrola', 'skupiny']);
 $verify = isset($opt['verify']);
+$skupiny = isset($opt['skupiny']);
 $praxe = isset($opt['praxe']);
 $kontrola = $praxe && isset($opt['kontrola']);
 $hlaseni = isset($opt['hlaseni']);
@@ -75,6 +79,23 @@ try {
     if (AiReviewer::cliPath($config) === null) {
         fwrite(STDERR, "claude CLI nenalezeno – nastavte ai.cli_path v config.php\n");
         exit(1);
+    }
+    if ($skupiny && ($praxe || $hlaseni || isset($opt['kontrola']) || isset($opt['resanitize']) || isset($opt['retry']))) {
+        fwrite(STDERR, "--skupiny jde jen samostatně nebo s --verify: php bin/ai.php --skupiny [--verify]\n");
+        exit(1);
+    }
+    if ($skupiny && !isset($opt['remote'])) {
+        // zvláštní pravidla pro skupinu nad místní databází, po dávkách s --all (skóre se nepřepočítává)
+        $groups = new GroupRules(db(), $config);
+        $total = ['reviewed' => 0, 'errors' => 0];
+        do {
+            $stats = $groups->run($limit, $ct, $verify);
+            $total['reviewed'] += $stats['reviewed'];
+            $total['errors'] += $stats['errors'];
+            echo date('H:i:s') . ' dávka skupin' . ($verify ? ' (ověření)' : '') . ": posouzeno {$stats['reviewed']}, chyb {$stats['errors']}\n";
+        } while (isset($opt['all']) && $stats['reviewed'] > 0);
+        echo json_encode($total, JSON_UNESCAPED_UNICODE), "\n";
+        exit($total['errors'] > 0 ? 1 : 0);
     }
     if ($hlaseni && !isset($opt['remote'])) {
         // třídění hlášení čtenářů (s --verify kontrola nahlášených vysvětlení) nad místní databází: jedna dávka
@@ -135,7 +156,7 @@ try {
     // pauzy před opakováním odeslání při výpadku webu (celkem do 2 minut)
     $retry = [5, 15, 40, 60];
     do {
-        $queue = json_decode(Http::get($base . '&action=queue&limit=' . $limit . ($ct !== null ? '&ct=' . $ct : '') . ($hlaseni ? '&hlaseni=1' . ($verify ? '&verify=1' : '') : ($verify ? '&verify=1' : '') . ($praxe ? '&praxe=1' : '') . ($kontrola ? '&kontrola=1' : '')), 20_000_000, $tokenHeader), true);
+        $queue = json_decode(Http::get($base . '&action=queue&limit=' . $limit . ($ct !== null ? '&ct=' . $ct : '') . ($hlaseni ? '&hlaseni=1' . ($verify ? '&verify=1' : '') : ($verify ? '&verify=1' : '') . ($praxe ? '&praxe=1' : '') . ($kontrola ? '&kontrola=1' : '') . ($skupiny ? '&skupiny=1' : '')), 20_000_000, $tokenHeader), true);
         if (!is_array($queue) || !isset($queue['items'])) {
             throw new RuntimeException('Neplatná odpověď fronty: ' . json_encode($queue, JSON_UNESCAPED_UNICODE));
         }
@@ -148,6 +169,10 @@ try {
             if ($kontrola && ($item['kind'] ?? '') !== 'praxe_kontrola') {
                 // starší verze webu parametr kontrola=1 nezná a vrací frontu vysvětlení
                 throw new RuntimeException('Web zatím kontrolu vysvětlení neumí (ai_api.php vrátil jinou frontu)');
+            }
+            if ($skupiny && !in_array($item['kind'] ?? '', ['skupina_tisk', 'skupina_pn'], true)) {
+                // starší verze webu parametr skupiny=1 nezná a vrací běžnou frontu rozboru
+                throw new RuntimeException('Web zatím posouzení zvláštních pravidel pro skupinu neumí (ai_api.php vrátil jinou frontu)');
             }
             if (!$hlaseni && !$kontrola && $praxe && ($item['kind'] ?? '') !== 'praxe') {
                 // starší verze webu parametr praxe=1 nezná a vrací běžnou frontu rozboru
@@ -183,14 +208,16 @@ try {
                     continue;
                 }
                 $stats['reviewed']++;
-                echo date('H:i:s') . " OK    $label" . ($kontrola ? ': ' . (string)($result['verdikt'] ?? '?') : ($praxe || $hlaseni ? '' : ': závažnost ' . (int)($result['zavaznost'] ?? 0) . '/10')) . "\n";
+                echo date('H:i:s') . " OK    $label" . ($kontrola ? ': ' . (string)($result['verdikt'] ?? '?')
+                    : ($skupiny ? (($result['omezeni_skupiny'] ?? false) === true ? ': zvláštní pravidla pro skupinu' : '')
+                    : ($praxe || $hlaseni ? '' : ': závažnost ' . (int)($result['zavaznost'] ?? 0) . '/10'))) . "\n";
             } catch (Throwable $ex) {
                 // rozbor je v pořádku, jen se nepodařilo ho odeslat: k textu se chyba nezapisuje, fronta ho nabídne znovu
                 $stats['errors']++;
                 echo date('H:i:s') . " CHYBA $label (odeslání): " . Http::redact($ex->getMessage()) . "\n";
             }
         }
-        if ($queue['items'] !== [] && !$praxe && !$hlaseni) {
+        if ($queue['items'] !== [] && !$praxe && !$hlaseni && !$skupiny) {
             // přepočet skóre na hostingu po každé dávce, web se průběžně plní
             Http::post($base . '&action=done', $tokenHeader, [], true, 120, $retry);
         }
@@ -198,7 +225,7 @@ try {
         $total['errors'] += $stats['errors'];
         // dávka bez jediného úspěchu = zbývají jen chybové texty, dál nepokračujeme
     } while (isset($opt['all']) && $stats['reviewed'] > 0);
-    echo date('H:i:s') . ' ' . ($hlaseni ? 'hlášení ' . ($verify ? 'kontrola ' : '') : ($praxe ? 'v praxi ' : '') . ($kontrola ? 'kontrola ' : ($verify ? 'ověření ' : 'rozbor '))) . json_encode($total, JSON_UNESCAPED_UNICODE), "\n";
+    echo date('H:i:s') . ' ' . ($hlaseni ? 'hlášení ' . ($verify ? 'kontrola ' : '') : ($skupiny ? 'skupiny ' : '') . ($praxe ? 'v praxi ' : '') . ($kontrola ? 'kontrola ' : ($verify ? 'ověření ' : 'rozbor '))) . json_encode($total, JSON_UNESCAPED_UNICODE), "\n";
     exit($total['errors'] > 0 ? 1 : 0);
 } catch (Throwable $ex) {
     fwrite(STDERR, 'Chyba: ' . $ex->getMessage() . "\n");

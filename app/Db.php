@@ -336,6 +336,17 @@ final class Db
         $this->addColumn('pn_text', 'praxe_kontrola_error', $text);
         // kolikrát po sobě silnější model přepsal vysvětlení, které kontrola označila jako chybné
         $this->addColumn('pn_text', 'praxe_prepis', 'INTEGER');
+        // zvláštní pravidla pro vymezenou skupinu (app/GroupRules.php): samostatný průchod AI, do skóre nevstupuje.
+        // skupina_hit = 1, když nález prošel pojistkami (fronta druhého kola); na webu jen nález silnějšího modelu
+        foreach (['tisk_text', 'pn_text'] as $table) {
+            $this->addColumn($table, 'skupina_json', $text);
+            $this->addColumn($table, 'skupina_hit', 'INTEGER');
+            $this->addColumn($table, 'skupina_at', 'VARCHAR(19)');
+            $this->addColumn($table, 'skupina_model', 'VARCHAR(60)');
+            $this->addColumn($table, 'skupina_v', 'INTEGER');
+            $this->addColumn($table, 'skupina_error', $text);
+            $this->addColumn($table, 'skupina_fails', 'INTEGER');
+        }
         // kluby předkladatelů jmenovaných u poslaneckého návrhu ke dni předložení, v pořadí jmen v navrhovateli
         // a oddělené čárkou (Importer::proposerClub); jen se zobrazují, do skóre nevstupují
         $this->addColumn('tisky', 'navrhovatel_klub', 'VARCHAR(120)');

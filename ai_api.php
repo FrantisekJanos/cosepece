@@ -9,6 +9,8 @@
 //        s kontrola=1 kontrola hotových vysvětlení, kind = praxe_kontrola, položka nese praxe_at)
 //        hlaseni=1: fronta hlášení čtenářů k roztřídění (kind = hlaseni, app/Reports.php); s verify=1 fronta
 //        kontrol nahlášených vysvětlení silnějším modelem (kind = kontrola, id = id dokumentu PN)
+//        skupiny=1: fronta posouzení „zvláštní pravidla pro vymezenou skupinu“ (app/GroupRules.php,
+//        kind = skupina_tisk nebo skupina_pn); s verify=1 nálezy rychlého modelu k potvrzení silnějším
 //   POST ai_api.php?action=result  {"kind","id","result","model"} nebo {"kind","id","error"}
 //        u kind = praxe odpověď {"ok": true, "accepted": false}, když výsledek neprošel pojistkami
 //   POST ai_api.php?action=done    → přepočet skóre
@@ -18,6 +20,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/app/bootstrap.php';
 
 use Hlidac\AiReviewer;
+use Hlidac\GroupRules;
 use Hlidac\PnPractice;
 use Hlidac\Reports;
 use Hlidac\Scorer;
@@ -51,6 +54,7 @@ if (empty(config('ai.enabled'))) {
 $reviewer = new AiReviewer(db(), config());
 $practice = new PnPractice(db(), config());
 $reports = new Reports(db(), config());
+$groups = new GroupRules(db(), config());
 $action = (string)($_GET['action'] ?? '');
 
 try {
@@ -61,6 +65,9 @@ try {
         $reviewer->markPolled();
         if (!empty($_GET['hlaseni'])) {
             aiApiReply(['items' => !empty($_GET['verify']) ? $reports->checkQueue($limit) : $reports->queue($limit)]);
+        }
+        if (!empty($_GET['skupiny'])) {
+            aiApiReply(['items' => $groups->queue($limit, $ct, !empty($_GET['verify']))]);
         }
         if (!empty($_GET['praxe'])) {
             if (!empty($_GET['kontrola'])) {
@@ -82,8 +89,13 @@ try {
         $isReport = (string)$body['kind'] === 'hlaseni';
         $isCheck = (string)$body['kind'] === 'kontrola';
         $isPracticeCheck = (string)$body['kind'] === 'praxe_kontrola';
+        $isGroup = in_array((string)$body['kind'], ['skupina_tisk', 'skupina_pn'], true);
         if (isset($body['result']) && is_array($body['result'])) {
             $model = isset($body['model']) && is_string($body['model']) && preg_match('~^[a-z0-9.\-]{1,60}$~', $body['model']) ? $body['model'] : null;
+            if ($isGroup) {
+                // zvláštní pravidla pro skupinu: nález bez ověřené citace zruší pojistky, do skóre nevstupuje
+                aiApiReply(['ok' => true, 'accepted' => $groups->saveResult((string)$body['kind'], (int)$body['id'], $body['result'], $model)]);
+            }
             if ($isPracticeCheck) {
                 // kontrola vysvětlení „v praxi“: výsledek patří k verzi praxe_at, ke starší verzi se zahodí
                 $for = isset($body['praxe_at']) && is_string($body['praxe_at']) ? $body['praxe_at'] : null;
@@ -105,6 +117,8 @@ try {
                 aiApiReply(['ok' => true, 'accepted' => $practice->saveResult((int)$body['id'], $body['result'], $model)]);
             }
             $reviewer->saveResult((string)$body['kind'], (int)$body['id'], $body['result'], $model);
+        } elseif ($isGroup) {
+            $groups->saveError((string)$body['kind'], (int)$body['id'], (string)($body['error'] ?? 'Neznámá chyba'));
         } elseif ($isPracticeCheck) {
             $practice->saveCheckError((int)$body['id'], (string)($body['error'] ?? 'Neznámá chyba'));
         } elseif ($isCheck) {

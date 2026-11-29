@@ -64,11 +64,13 @@ foreach ($pn as $p) {
         $ai !== null && $ai >= 6 => 'AI ' . $ai . '/10',
         !empty($x['signals']['other_laws']) => 'přílepek',
         !empty($x['signals']['retro_deadline']) && !empty($x['signals']['deadline']) => 'lhůta a zpětné použití',
+        !empty($x['skupina']) => 'zvláštní pravidla pro skupinu',
         !empty($x['signals']['large']) => 'rozsáhlý',
         default => null,
     };
     if ($label !== null) {
-        $pnFlagged[] = ['cislo' => (int)$p['cislo'], 'ai' => $ai ?? -1, 'label' => $label, 'serious' => $label !== 'rozsáhlý'];
+        // zvláštní pravidla pro skupinu do skóre nevstupují: žlutě jako rozsáhlá změna, ne červeně
+        $pnFlagged[] = ['cislo' => (int)$p['cislo'], 'ai' => $ai ?? -1, 'label' => $label, 'serious' => !in_array($label, ['rozsáhlý', 'zvláštní pravidla pro skupinu'], true)];
     }
 }
 // od nejzávažnějšího; při shodě zůstává pořadí seznamu (od nejnovějšího)
@@ -153,7 +155,7 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
     <h2>Pozměňovací návrhy <span class="muted">(<?= count($pn) ?>)</span></h2>
     <?php if ($pnFlagged !== []): ?>
       <?php $n = count($pnFlagged); ?>
-      <p class="small pn-flagged"><strong><?= $n ?> <?= $n === 1 ? 'označený návrh' : ($n < 5 ? 'označené návrhy' : 'označených návrhů') ?></strong> (přílepek, rozsáhlá změna, lhůta se zpětným použitím nebo závažnost od 6/10)<?= $n > 10 ? ', 10 nejzávažnějších' : '' ?>:
+      <p class="small pn-flagged"><strong><?= $n ?> <?= $n === 1 ? 'označený návrh' : ($n < 5 ? 'označené návrhy' : 'označených návrhů') ?></strong> (přílepek, rozsáhlá změna, lhůta se zpětným použitím, zvláštní pravidla pro skupinu nebo závažnost od 6/10)<?= $n > 10 ? ', 10 nejzávažnějších' : '' ?>:
         <?php foreach (array_slice($pnFlagged, 0, 10) as $f): ?>
           <a class="chip <?= $f['serious'] ? 'chip-cut' : 'chip-surge' ?>" href="#pn-<?= $f['cislo'] ?>">č. <?= $f['cislo'] ?> · <?= e($f['label']) ?></a>
         <?php endforeach; ?>
@@ -185,6 +187,7 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
                 $reportsOn ? ['id_dokument' => (int)$p['id_dokument'], 'cislo' => (int)$p['cislo'], 'ct' => $ct, 'check' => $reportChecks[(int)$p['id_dokument']] ?? null] : null); ?>
             <?php if ($pnPractice === '' && $pnQuote !== ''): ?><blockquote class="quote small"><?= e($pnQuote) ?></blockquote><?php endif; ?>
             <?= $pnPractice ?>
+            <?= View::groupRule($x['skupina'] ?? null) ?>
           <?php endif; ?>
         </li>
       <?php endforeach; ?>
@@ -240,7 +243,7 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
 </section>
 <?php endif; ?>
 
-<?php if ($billText !== null && ($billText['ai'] !== null || array_diff_key($billText['signals'], ['laws' => true]) !== [] || Revisions::hasHistory($billRev))): ?>
+<?php if ($billText !== null && ($billText['ai'] !== null || $billText['skupina'] !== null || array_diff_key($billText['signals'], ['laws' => true]) !== [] || Revisions::hasHistory($billRev))): ?>
 <section class="card pad" aria-label="Rozbor textu návrhu">
   <h2>Rozbor textu návrhu</h2>
   <?php $bai = $billText['ai']; ?>
@@ -250,6 +253,7 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
     <?php if (!empty($bai['zkraceni_lhut']) || !empty($billText['signals']['deadline'])): ?><span class="chip chip-cut">Změna lhůt</span><?php endif; ?>
     <?php if (!empty($bai['prospech_uzke_skupiny'])): ?><span class="chip chip-cut">Prospěch úzké skupiny</span><?php endif; ?>
     <?php if (isset($bai['souvisi_s_predmetem']) && $bai['souvisi_s_predmetem'] === false): ?><span class="chip chip-cut">Nesouvisí s předmětem</span><?php endif; ?>
+    <?php if ($billText['skupina'] !== null): ?><span class="chip chip-surge">Zvláštní pravidla pro skupinu</span><?php endif; ?>
   </span>
   <?= View::aiRounds($billText) ?>
   <?php if (is_string($bai['shrnuti'] ?? null) && $bai['shrnuti'] !== ''): ?><p><?= e($bai['shrnuti']) ?></p><?php endif; ?>
@@ -264,6 +268,7 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
   <?php endforeach; ?>
   <p class="muted small">Citace jsou doslovně z textu návrhu<?= $billText['docx_url'] ? ' (<a href="' . e($billText['docx_url']) . '">Word na psp.cz</a>)' : '' ?>.
     <?= $bai !== null ? 'Rozbor připravil jazykový model (AI) a může se mýlit; hodnotí formu a postup, ne politický obsah. Rozhodující je původní text.' : 'Pasáže vybrala automatická pravidla.' ?></p>
+  <?= View::groupRule($billText['skupina']) ?>
   <?php if (Revisions::hasHistory($billRev)): ?><p class="small"><a href="<?= e(Revisions::url('tisk', $ct)) ?>">Historie (<?= e(Revisions::versionsLabel($billRev['text'] + $billRev['ai'])) ?>)</a> <span class="muted">– předchozí znění textu a rozbory</span></p><?php endif; ?>
 </section>
 <?php endif; ?>

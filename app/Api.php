@@ -133,6 +133,8 @@ final class Api
             'zpetne_pouziti' => array_values(array_filter((array)($text['signals']['retro'] ?? []), 'is_string')),
             'zmena_lhut' => array_values(array_filter((array)($text['signals']['deadline'] ?? []), 'is_string')),
             'docx_url' => $text['docx_url'] ?? null,
+            // zvláštní pravidla pro vymezenou skupinu (GroupRules): jen nález potvrzený silnějším modelem, jinak null
+            'zvlastni_pravidla_skupiny' => $text['skupina'],
         ];
         if ($withText) {
             $out['text_navrhu'] = PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct]));
@@ -155,7 +157,7 @@ final class Api
         $ct = (int)$p['ct'];
         $obdobi = (int)$this->db->getMeta('obdobi_cislo', '0');
         $x = $this->db->one('SELECT text, docx_url, signals, ai_score, ai_json, ai_model, praxe_json, praxe_model, praxe_zobrazit, praxe_at,
-            praxe_kontrola, praxe_kontrola_for FROM pn_text WHERE id_dokument = ?', [(int)$p['id_dokument']]);
+            praxe_kontrola, praxe_kontrola_for, skupina_json, skupina_model, skupina_v FROM pn_text WHERE id_dokument = ?', [(int)$p['id_dokument']]);
         $text = (string)($x['text'] ?? '');
         [$normative, $justification, $attachment] = PnPractice::parts($text);
         $context = $text === '' ? '' : PnPractice::billContext(PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct])),
@@ -192,6 +194,8 @@ final class Api
                 'citace' => array_values(array_filter((array)($ai['citace'] ?? []), 'is_string')),
                 'model' => $x['ai_model'],
             ],
+            // zvláštní pravidla pro vymezenou skupinu (GroupRules): jen nález potvrzený silnějším modelem, jinak null
+            'zvlastni_pravidla_skupiny' => $x === null ? null : GroupRules::finding($x, $this->config),
             'v_praxi' => !is_array($praxe) ? null : array_intersect_key($praxe, array_flip(['typ', 'koho_se_tyka', 'co_se_meni', 'pred', 'pred_zdroj', 'po',
                 'v_praxi', 'priklad', 'podle_predkladatele', 'nejiste', 'citace'])) + [
                 'model' => $x['praxe_model'],
@@ -256,6 +260,7 @@ final class Api
                     'citace' => array_values(array_filter((array)($praxe['citace'] ?? []), 'is_string')),
                     'model' => $x['praxe_model'] ?? null,
                 ],
+                'zvlastni_pravidla_skupiny' => $x['skupina'] ?? null,
                 'psp_url' => View::pspSdUrl((int)$p['cislo'], $obdobi),
                 'url' => absUrl('tisk', ['ct' => $ct], 'pn-' . (int)$p['cislo']),
             ];

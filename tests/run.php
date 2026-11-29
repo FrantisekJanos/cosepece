@@ -4552,6 +4552,91 @@ check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hl
     [['zapojte-se.php', []], true, true, true, true]);
 check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');
 
+echo "\nZvláštní pravidla pro vymezenou skupinu\n";
+// samostatný průchod AI (app/GroupRules.php, podnět z #114): do skóre nevstupuje, na webu jen nález silnějšího modelu
+$grQuote = 'Státní občanství lze udělit státnímu občanovi Ruské federace, pokud předloží doklad o pozbytí státního občanství Ruské federace.';
+$grHit = ['omezeni_skupiny' => true, 'skupina' => 'státní občané Ruské federace', 'znak' => 'statni_prislusnost',
+    'co_plati' => 'Občanství by dostali jen po vzdání se ruského.', 'citace' => [$grQuote]];
+$grSan = fn(array $over): array => Hlidac\GroupRules::sanitize(array_replace($grHit, $over));
+check('skupiny: pojistky (bez citace, neznámý znak, bez skupiny, hodnoticí slovo, nález ne)', [
+    $grSan([])['omezeni_skupiny'], $grSan(['citace' => []])['omezeni_skupiny'], $grSan(['citace' => []])['upravy'] ?? null,
+    $grSan(['znak' => 'vek'])['omezeni_skupiny'], $grSan(['skupina' => ' '])['omezeni_skupiny'],
+    [$grSan(['co_plati' => 'Šlo by o diskriminaci Rusů.'])['omezeni_skupiny'], $grSan(['co_plati' => 'Šlo by o diskriminaci Rusů.'])['co_plati']],
+    $grSan(['omezeni_skupiny' => false])['citace'], $grSan(['omezeni_skupiny' => 'true'])['omezeni_skupiny']],
+    [true, false, ['nález zrušen: žádná citace se nepodařila ověřit v textu'], false, false, [true, null], [], false]);
+$fixtureBill(9940, 2, []);
+db()->run("INSERT INTO tisk_text (ct, text, chars, signals, fetched_at) VALUES (9940, ?, 300, '{}', ?)",
+    ["Vládní návrh ZÁKON\nČl. I\n§ 7x\n$grQuote\nDůvodová zpráva\nObecná část.", date('Y-m-d H:i:s')]);
+foreach ([9940001, 9940002] as $grI => $grId) {
+    db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, laws, signals, rule_score, fetched_at) VALUES (?, 9940, ?, ?, 200, '', '{}', 0, ?)",
+        [$grId, $grId, $grI === 0 ? "Pozměňovací návrh\n$grQuote\nOdůvodnění\nBezpečnost." : 'V čl. I se bod 2 zrušuje a další body se přečíslují.', date('Y-m-d H:i:s')]);
+}
+$grConfig = config();
+$grFast = Hlidac\AiReviewer::model($grConfig);
+$grStrong = Hlidac\AiReviewer::verifyModel($grConfig);
+$groups = new Hlidac\GroupRules(db(), $grConfig);
+$grQueue = $groups->queue(50, 9940);
+check('skupiny: fronta prvního kola (návrh, pak PN), prompt s normativní částí bez důvodové zprávy a bez zástupných značek',
+    [array_map(fn(array $i): string => $i['kind'] . ':' . $i['id'], $grQueue), str_contains($grQueue[0]['prompt'] ?? '', '§ 7x'),
+        str_contains($grQueue[0]['prompt'] ?? '', 'Obecná část'), (bool)preg_match('~\{[A-Z]+\}~', $grQueue[0]['prompt'] ?? ''),
+        str_contains($grQueue[1]['prompt'] ?? '', 'pozměňovacího návrhu poslance')],
+    [['skupina_tisk:9940', 'skupina_pn:9940002', 'skupina_pn:9940001'], true, false, false, true]);
+// první kolo: nález u PN, citace ověřená proti textu (vymyšlená se zahodí); na webu zatím nic
+$groups->saveResult('skupina_pn', 9940001, $grHit + ['citace' => [$grQuote, 'Vymyšlená věta, která v textu není vůbec.']], $grFast);
+$groups->saveResult('skupina_pn', 9940002, ['omezeni_skupiny' => false, 'skupina' => null, 'znak' => null, 'co_plati' => null, 'citace' => []], $grFast);
+$groups->saveResult('skupina_tisk', 9940, array_replace($grHit, ['citace' => ['Věta, kterou si model vymyslel a v textu není.']]), $grFast);
+$grRow = db()->one('SELECT skupina_hit, skupina_json, skupina_v FROM pn_text WHERE id_dokument = 9940001');
+$grBillRow = db()->one('SELECT skupina_hit, skupina_json FROM tisk_text WHERE ct = 9940');
+check('skupiny: první kolo uloží výsledek, nález bez ověřené citace neplatí, na webu nic do potvrzení', [
+    (int)$grRow['skupina_hit'], json_decode((string)$grRow['skupina_json'], true)['citace'], (int)$grRow['skupina_v'],
+    (int)$grBillRow['skupina_hit'], (new Hlidac\Repo(db()))->pnTexts(9940)[9940001]['skupina'], $groups->queue(50, 9940)],
+    [1, [$grQuote], Hlidac\GroupRules::VERSION, 0, null, []]);
+check('skupiny: druhé kolo dostane jen nález rychlého modelu', array_map(fn(array $i): string => $i['kind'] . ':' . $i['id'], $groups->queue(50, 9940, true)), ['skupina_pn:9940001']);
+$groups->saveResult('skupina_pn', 9940001, $grHit, $grStrong);
+// opožděný výsledek rychlého modelu potvrzený nález nepřepíše
+$groups->saveResult('skupina_pn', 9940001, ['omezeni_skupiny' => false], $grFast);
+$grFinding = (new Hlidac\Repo(db()))->pnTexts(9940)[9940001]['skupina'];
+check('skupiny: potvrzený nález je na webu a rychlý model ho nepřepíše; fronta druhého kola je prázdná', [
+    $grFinding['skupina'] ?? null, $grFinding['znak'] ?? null, $grFinding['citace'] ?? null, $groups->queue(50, 9940, true)],
+    ['státní občané Ruské federace', 'statni_prislusnost', [$grQuote], []]);
+// výpadek modelu: text zůstane ve frontě, po skupiny_fails chybách se vyřadí
+db()->run('UPDATE tisk_text SET skupina_at = NULL, skupina_v = NULL WHERE ct = 9940');
+$groups->saveError('skupina_tisk', 9940, 'limit předplatného');
+$grAfterOne = array_column($groups->queue(50, 9940), 'id');
+for ($grN = 0; $grN < 4; $grN++) {
+    $groups->saveError('skupina_tisk', 9940, 'limit předplatného');
+}
+check('skupiny: výpadek modelu (fronta, vyřazení po skupiny_fails, neznámý druh)', [$grAfterOne, array_column($groups->queue(50, 9940), 'id'),
+    $groups->saveResult('praxe', 9940001, $grHit, $grStrong), (new Hlidac\GroupRules(db(), ['ai' => ['skupiny_enabled' => false]]))->queue(10)],
+    [[9940], [], false, []]);
+// detail tisku a API: štítek, rámeček s citací a pole zvlastni_pravidla_skupiny; skóre se nemění
+(new Hlidac\Scorer(db(), config()))->scoreBills();
+$grScoreBefore = (int)db()->value('SELECT score FROM tisky WHERE ct = 9940');
+$_GET = ['ct' => '9940'];
+ob_start();
+(function (string $file): void {
+    require $file;
+})(APP_ROOT . '/tisk.php');
+$grHtml = (string)ob_get_clean();
+$_GET = [];
+$grApi = new Hlidac\Api(db(), new Hlidac\Repo(db()), config());
+$grApiPn = $grApi->amendment(9940001) ?? [];
+$grApiList = $grApi->handle(['tisk' => '9940', 'pn' => '1'])[1]['tisk'] ?? [];
+db()->run("UPDATE pn_text SET skupina_json = NULL, skupina_model = NULL, skupina_hit = NULL WHERE ct = 9940");
+(new Hlidac\Scorer(db(), config()))->scoreBills();
+check('skupiny: detail tisku (štítek, označený návrh, rámeček s citací a odkazem na metodiku), API, skóre nezávisí na nálezu', [
+    str_contains($grHtml, '<span class="chip chip-surge">Zvláštní pravidla pro skupinu</span>'),
+    str_contains($grHtml, 'href="#pn-9940001">č. 9940001 · zvláštní pravidla pro skupinu</a>'),
+    str_contains($grHtml, '<strong>Zvláštní pravidla pro vymezenou skupinu:</strong> státní občané Ruské federace. Občanství by dostali jen po vzdání se ruského.'),
+    str_contains($grHtml, '<blockquote class="quote">' . e($grQuote) . '</blockquote>'), str_contains($grHtml, '#skupiny'),
+    $grApiPn['zvlastni_pravidla_skupiny']['skupina'] ?? null, array_key_exists(9940002, array_column($grApiList['pozmenovaci_navrhy'] ?? [], 'zvlastni_pravidla_skupiny', 'cislo')),
+    array_key_exists('zvlastni_pravidla_skupiny', $grApiList['rozbor_navrhu'] ?? []), (int)db()->value('SELECT score FROM tisky WHERE ct = 9940')],
+    [true, true, true, true, true, 'státní občané Ruské federace', true, true, $grScoreBefore]);
+db()->run('DELETE FROM pn_text WHERE ct = 9940');
+db()->run('DELETE FROM pn WHERE ct = 9940');
+db()->run('DELETE FROM tisk_text WHERE ct = 9940');
+db()->run('DELETE FROM tisky WHERE ct = 9940');
+
 echo "\nVýstupy: $tmp\n";
 echo $failures === 0 ? "VŠE OK\n" : "CHYB: $failures\n";
 exit($failures === 0 ? 0 : 1);

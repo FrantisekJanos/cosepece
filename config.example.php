@@ -124,6 +124,9 @@ return [
         // pustí; s chybou ho druhé kolo přepíše s výtkami, nejvýš praxe_rewrites× po sobě (false = ukáže se hned)
         'praxe_enabled' => true, 'praxe_bill_max' => 40000, 'praxe_verify_min' => 4, 'praxe_verify_types' => ['vecna_zmena'], 'praxe_tries' => 3, 'praxe_fails' => 10,
         'praxe_check' => true, 'praxe_check_model' => 'claude-opus-5-5', 'praxe_rewrites' => 2,
+        // zvláštní pravidla pro vymezenou skupinu (app/GroupRules.php, bin/ai.php --skupiny): do skóre nevstupuje,
+        // rychlý model (model) projde texty, silnější (verify_model) potvrdí nálezy; na webu jen potvrzený nález
+        'skupiny_enabled' => true, 'skupiny_text_max' => 80000, 'skupiny_fails' => 5,
         'per_run' => 20,       // kolik textů (tisky + PN) posoudit za běh
         'max_chars' => 150000, // delší texty se zkrátí
         'timeout' => 300,      // s na jeden rozbor přes CLI

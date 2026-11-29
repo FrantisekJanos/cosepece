@@ -201,3 +201,16 @@ button.cz-chat-zdroj:hover { border-color: var(--cz-chat-akcent); }
   .cz-chat-nahled { width: 100%; max-height: 85vh; border-radius: 14px 14px 0 0; border-bottom: 0; }
 }
 html.cz-chat-zamceno, html.cz-chat-zamceno body { overflow: hidden; }
+
+/* mobil: neprůhledný podklad za panelem přes celou obrazovku. iOS kreslí nad klávesnicí průhledné lišty
+   (adresa, ^ ˅ ✓) a visualViewport je do výšky nepočítá: bez podkladu by v pruhu pod panelem a při otevření
+   nebo zavření klávesnice probleskovala stránka. */
+.cz-chat-podklad { display: none; }
+@media (max-width: 639px) {
+  .cz-chat-podklad { display: block; position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh;
+    z-index: 2147483000; background: var(--surface, #fff); }
+  .cz-chat-podklad[hidden] { display: none; }
+}
+@media (max-width: 639px) and (prefers-color-scheme: dark) {
+  .cz-chat-podklad { background: #1B1E24; }
+}

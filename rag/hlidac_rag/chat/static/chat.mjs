@@ -7,6 +7,7 @@
 import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
 import { kontext } from "./kontext.mjs";
+import { otazkyProStranku } from "./otazky.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
 import { Turnstile } from "./turnstile.mjs";
 import { zdrojeZpravy } from "./vykresleni.mjs";
@@ -26,16 +27,6 @@ const MAX_ZNAKU = 500;
 
 const TRETI_STRANY = "Dotazy zpracovávají AI služby Anthropic a OpenAI. Anonymně je procházíme kvůli zlepšování. " +
   "Nepište osobní údaje.";
-
-// 3 pevné otázky podle typu stránky (spec 7.1, 5.3)
-const OTAZKY = {
-  tisk: ["O čem tento návrh je?", "Proč má tento tisk takové skóre?", "Jaké pozměňovací návrhy k němu padly?"],
-  zakon: ["Které tisky mění tento zákon?", "Co se v zákoně teď mění?", "V jaké fázi jsou jeho novely?"],
-  pripravovane: ["Co vláda teď připravuje?", "Které materiály mají krátkou lhůtu na připomínky?",
-    "Jak probíhá připomínkové řízení?"],
-  vychozi: ["Které tisky mají teď nejvyšší skóre a proč?", "Co znamená projednání podle § 90 odst. 2?",
-    "Jak se pozná přílepek v pozměňovacím návrhu?"],
-};
 
 const NAZVY_STRANEK = {
   prehled: "přehled", seznam_tisku: "seznam tisků", zakony: "zákony", hledani: "hledání",
@@ -349,7 +340,7 @@ function prvekZpravy(z) {
 
 function prazdnyStav() {
   const k = zakladniKontext();
-  const otazky = OTAZKY[k.typ] || OTAZKY.vychozi;
+  const otazky = otazkyProStranku(k.typ);
   const deti = [e("p", {class: "cz-chat-uvod", text: "Zeptejte se na tisky, pozměňovací návrhy, hlasování nebo zákony."}),
     e("ul", {class: "cz-chat-otazky"}, ...otazky.map((o) => e("li", {}, tlacitko(o, () => odesli(o), "cz-chat-otazka"))))];
   if (S.nabidnoutPredchozi) {

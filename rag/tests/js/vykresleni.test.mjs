@@ -181,3 +181,13 @@ test("[N] uvnitř odkazu zůstane textem, port mimo výchozí je zakázaný, glo
   assert.ok(!povolenyOdkaz("https://www.psp.cz:8443/x") && povolenyOdkaz("https://www.psp.cz:443/x") === true);
   assert.equal(globalThis.markdownit, undefined);
 });
+
+test("<br> v buňce tabulky je zalomení, ne text; jiné HTML a kód zůstávají escapované", () => {
+  const t = "| Tisk | Důvody |\n|---|---|\n| 311 | • lhůta [1]<br>• 26 z 30 PN<br/>• rozbor |";
+  for (const uzke of [false, true]) {
+    const h = vykresliMarkdown(t, {uzke});
+    assert.doesNotMatch(h, /&lt;br/);
+    assert.match(h, /lhůta \[1\]<br>• 26 z 30 PN<br>• rozbor/);
+  }
+  assert.match(vykresliMarkdown("`a<br>b` a <b>x</b>"), /<code>a&lt;br&gt;b<\/code> a &lt;b&gt;x&lt;\/b&gt;/);
+});

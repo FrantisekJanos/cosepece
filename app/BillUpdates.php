@@ -163,10 +163,29 @@ final class BillUpdates
         return date(date('Y', $ts) === date('Y', $now) ? 'j. n.' : 'j. n. Y', $ts);
     }
 
-    /** Skloňování počtu dnů se změnami: „změny v 1 dni“, „změny ve 4 dnech“, „změny v 6 dnech“. */
+    /** Skloňování počtu dnů se změnami: „změny v 1 dni“, „změny ve 4 dnech“, „změny v 6 dnech“, „změny ve 30 dnech“. */
     public static function daysLabel(int $n): string
     {
-        return 'změny ' . (in_array($n, [2, 3, 4, 12, 13, 14], true) || ($n >= 20 && $n < 30) || ($n >= 200 && $n < 300) ? 've' : 'v') . ' ' . $n . ' ' . ($n === 1 ? 'dni' : 'dnech');
+        return 'změny ' . (self::takesVe($n) ? 've' : 'v') . ' ' . $n . ' ' . ($n === 1 ? 'dni' : 'dnech');
+    }
+
+    /**
+     * Předložka „ve“ před číslovkou, která se čte se začátkem „dv-“, „tř-“, „čt-“ nebo „st-“: ve dvou, ve třech,
+     * ve čtyřech, ve dvanácti až čtrnácti, ve dvaceti až čtyřiceti devíti, ve stu až čtyřech stech, ve dvou
+     * až čtyřech tisících (u tisíců rozhoduje počet tisíců). Jinak „v“ (v pěti, v padesáti, v pěti stech, v tisíci).
+     */
+    public static function takesVe(int $n): bool
+    {
+        if ($n >= 1000) {
+            return $n >= 2000 && self::takesVe(intdiv($n, 1000));
+        }
+        if ($n >= 100) {
+            return $n < 500;
+        }
+        if ($n >= 20) {
+            return $n < 50;
+        }
+        return in_array($n, [2, 3, 4, 12, 13, 14], true);
     }
 
     /** Kotva dne na časové ose tisku. */

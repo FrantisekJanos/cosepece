@@ -64,7 +64,7 @@ WEB_TABULKY = {
         docx_url varchar(255), text text, chars int NOT NULL DEFAULT 0, laws text, signals text,
         rule_score int NOT NULL DEFAULT 0, ai_json text, ai_score int, fetched_at varchar(19), ai_at varchar(19),
         error text, ai_model varchar(60), ai_prompt int, praxe_json text, praxe_model varchar(60), praxe_at varchar(19),
-        praxe_v int, praxe_error text)""",
+        praxe_v int, praxe_error text, praxe_zobrazit int NOT NULL DEFAULT 1)""",
     "tisk_text": """CREATE TABLE public.tisk_text (ct int PRIMARY KEY, docx_url varchar(255), text text,
         chars int NOT NULL DEFAULT 0, signals text, ai_json text, ai_score int, fetched_at varchar(19),
         ai_at varchar(19), error text, checked_at varchar(19), ai_model varchar(60), ai_prompt int)""",

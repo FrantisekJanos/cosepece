@@ -227,7 +227,7 @@ CREATE TABLE {SCHEMA}.pn (id_dokument int PRIMARY KEY, cislo int NOT NULL, ct in
   osoba varchar(120), klub varchar(40), cas varchar(19));
 CREATE TABLE {SCHEMA}.pn_text (id_dokument int PRIMARY KEY, ct int NOT NULL, cislo int NOT NULL, docx_url varchar(255),
   chars int NOT NULL DEFAULT 0, laws text, signals text, ai_json text, ai_score int, ai_model varchar(80),
-  praxe_json text, praxe_model varchar(80));
+  praxe_json text, praxe_model varchar(80), praxe_zobrazit int NOT NULL DEFAULT 1);
 CREATE TABLE {SCHEMA}.pn_vysledek (ct int NOT NULL, cislo int NOT NULL, pismena varchar(120), stav varchar(20) NOT NULL,
   hlasovani text, stanovisko varchar(40), updated_at varchar(19), PRIMARY KEY (ct, cislo));
 CREATE TABLE {SCHEMA}.hlasovani (id_hlasovani int PRIMARY KEY, ct int NOT NULL, schuze int, cislo int, datum varchar(16),

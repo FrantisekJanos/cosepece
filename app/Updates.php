@@ -2,6 +2,8 @@
 // Aktualizace: nové události (tabulka alerts) seskupené podle synchronizace, která je zaznamenala.
 // Řádek „Poslední aktualizace“ na přehledu a časová osa na /aktualizace. Skupina se pozná podle času vzniku
 // upozornění (created_at): jeden běh je zapíše během vteřin, další běh přijde nejdřív za desítky minut.
+// Upozornění z prvního načtení dat a z dávkového doplnění historie (posted = 2, AlertBuilder) nejsou nové dění
+// a do aktualizací nepatří; na stránce Upozornění zůstávají.
 // Historii běhů (sync_beh) k tomu nepoužíváme, uchovává se jen 90 dní. Popisy se skládají z titulků
 // upozornění, bez AI. Jen zobrazení: skóre ani rozesílání se tím nemění.
 
@@ -18,6 +20,8 @@ final class Updates
     /** Kolik událostí jedné aktualizace je na časové ose vidět hned a kolik dalších po rozbalení. */
     public const VISIBLE = 12;
     public const FOLDED = 50;
+    /** posted u upozornění z prvního načtení dat a z dávkového doplnění historie (AlertBuilder): do aktualizací nepatří. */
+    private const BACKFILL = 2;
     /** Kolik posledních časů vzniku stačí projít pro řádek na přehledu. */
     private const RECENT_STAMPS = 500;
 
@@ -31,7 +35,7 @@ final class Updates
     public static function groups(Db $db, int $minScore, int $stamps = 0): array
     {
         $rows = $db->all('SELECT created_at, COUNT(*) AS n, SUM(CASE WHEN score >= ? THEN 1 ELSE 0 END) AS important FROM alerts'
-            . ' GROUP BY created_at ORDER BY created_at DESC' . ($stamps > 0 ? ' LIMIT ' . $stamps : ''), [$minScore]);
+            . ' WHERE posted <> ' . self::BACKFILL . ' GROUP BY created_at ORDER BY created_at DESC' . ($stamps > 0 ? ' LIMIT ' . $stamps : ''), [$minScore]);
         $groups = [];
         $last = -1;
         foreach ($rows as $row) {
@@ -73,7 +77,7 @@ final class Updates
             $group['events'] = [];
         }
         unset($group);
-        $rows = $db->all('SELECT * FROM alerts WHERE created_at >= ? AND created_at <= ? AND score >= ? ORDER BY score DESC, event_at DESC, alert_key',
+        $rows = $db->all('SELECT * FROM alerts WHERE created_at >= ? AND created_at <= ? AND score >= ? AND posted <> ' . self::BACKFILL . ' ORDER BY score DESC, event_at DESC, alert_key',
             [min(array_column($groups, 'from')), max(array_column($groups, 'to')), $minScore]);
         foreach ($rows as $row) {
             $at = (string)$row['created_at'];

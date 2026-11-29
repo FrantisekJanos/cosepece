@@ -543,6 +543,8 @@ TXT;
         // bez API klíče v prostředí, aby se účtovalo předplatné a ne API
         $env = getenv();
         unset($env['ANTHROPIC_API_KEY'], $env['ANTHROPIC_AUTH_TOKEN']);
+        // token webu (deploy/ai-remote.sh ho exportuje pro bin/ai.php) model ani CLI nepotřebují
+        unset($env['HLIDAC_TOKEN']);
         $env['PATH'] = ($env['PATH'] ?? '/usr/bin:/bin') . PATH_SEPARATOR . dirname($cli);
 
         $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, sys_get_temp_dir(), $env);

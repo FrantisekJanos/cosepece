@@ -3257,7 +3257,7 @@ check('ga4: Google signals a personalizace reklam vypnuté v gtag config',
     str_contains($consentJs, 'allow_google_signals: false') && str_contains($consentJs, 'allow_ad_personalization_signals: false'), true);
 
 // značka chatu: výchozí vypnuto, ve skrytém režimu jen s cookie nebo parametrem, hodnota se nevypisuje
-$tag = '<script defer src="/chat-api/w.js?v=2"></script>';
+$tag = '<script defer src="/chat-api/w.js?v=3"></script>';
 check('chat: bez konfigurace nic', Hlidac\View::chatTag([], [], []), '');
 check('chat: vypnuto nic', Hlidac\View::chatTag(['rezim' => 'vypnuto'], ['chat_beta' => 'x'], []), '');
 check('chat: neznámý režim nic', Hlidac\View::chatTag(['rezim' => '"><script>'], [], []), '');

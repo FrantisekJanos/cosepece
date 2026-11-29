@@ -245,7 +245,7 @@ final class View
             return '';
         }
         // ?v= zvýšit, když prohlížeče drží starý zavaděč (29. 11. 2026 ho Cloudflare cachoval 4 h)
-        return '<script defer src="/chat-api/w.js?v=2"></script>' . "\n";
+        return '<script defer src="/chat-api/w.js?v=3"></script>' . "\n";
     }
 
     /**

@@ -4563,6 +4563,50 @@ check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hl
     [['zapojte-se.php', []], true, true, true, true]);
 check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');
 
+echo "Uříznuté a dlouhé texty: API a stránka tisku to přiznají (#127)\n";
+check('clippedAt: rozbor AI do ai.max_chars celý, nad ním jen začátek', [Hlidac\AiReviewer::clippedAt(150000, ['ai' => []]),
+    Hlidac\AiReviewer::clippedAt(150001, ['ai' => []]), Hlidac\AiReviewer::clippedAt(5000, ['ai' => ['max_chars' => 4000]])], [null, 150000, 4000]);
+check('clippedAt: vysvětlení PN do praxe_text_max celé', [Hlidac\PnPractice::clippedAt(80000, ['ai' => []]), Hlidac\PnPractice::clippedAt(80001, ['ai' => []])], [null, 80000]);
+check('počet znaků s pevnou mezerou', Hlidac\View::chars(150000), "150\u{00A0}000\u{00A0}znaků");
+$rounds = Hlidac\View::aiRounds(['ai_model' => 'claude-haiku-5-5', 'ai_score' => 3, 'chars' => 10000000]);
+check('aiRounds: u dlouhého textu řekne, z jaké části rozbor vychází', str_contains($rounds, 'rozbor vychází jen z prvních'), true);
+check('aiRounds: u krátkého textu nic navíc', str_contains(Hlidac\View::aiRounds(['ai_model' => 'claude-haiku-5-5', 'ai_score' => 3, 'chars' => 900]), 'jen z prvních'), false);
+$keep221 = db()->one('SELECT * FROM tisk_text WHERE ct = 221');
+db()->run('DELETE FROM tisk_text WHERE ct = 221');
+$longApi = new Hlidac\Api(db(), new Hlidac\Repo(db()), config());
+$putLong = function (string $text, int $chars): void {
+    db()->run('DELETE FROM tisk_text WHERE ct = 221');
+    db()->run("INSERT INTO tisk_text (ct, text, chars, signals, ai_score, ai_json, ai_model, fetched_at, ai_at) VALUES (221, ?, ?, '{}', 3, ?, 'claude-haiku-5-5', ?, ?)",
+        [$text, $chars, json_encode(['shrnuti' => 'Test.', 'citace' => []]), '2026-11-29 10:00:00', '2026-11-29 10:00:00']);
+};
+// uříznutý text bez důvodové zprávy: chybí konec normativní části
+$putLong(str_repeat('§ 1 Text. ', Hlidac\TiskText::STORED_MAX / 10), 10000000);
+$cut = $longApi->bill(221, false, true);
+check('API: uříznutý text návrhu → text_navrhu_zkracen, rozbor jen ze začátku', [$cut['text_navrhu_zkracen'], $cut['rozbor_navrhu']['posouzen_jen_zacatek']], [true, true]);
+// stejně dlouhý text, ale důvodová zpráva v něm začíná: normativní část je celá
+$putLong("§ 1 Text.\nDůvodová zpráva\n" . str_repeat('x', Hlidac\TiskText::STORED_MAX), 10);
+$whole = $longApi->bill(221, false, true);
+check('API: normativní část před důvodovou zprávou celá → nezkráceno', [$whole['text_navrhu_zkracen'], $whole['rozbor_navrhu']['posouzen_jen_zacatek']], [false, false]);
+db()->run('DELETE FROM tisk_text WHERE ct = 221');
+if ($keep221 !== null) {
+    db()->run('INSERT INTO tisk_text (' . implode(', ', array_keys($keep221)) . ') VALUES (' . implode(', ', array_fill(0, count($keep221), '?')) . ')', array_values($keep221));
+}
+// vlastní PN k tisku 221 (číslo mimo reálná data), po testu se smaže
+db()->run("INSERT INTO pn (id_dokument, cislo, ct, osoba, cas) VALUES (99271, 9271, 221, 'Test Autor', '2026-11-29 10:00:00')");
+$putPn = function (string $text, int $chars): void {
+    db()->run('DELETE FROM pn_text WHERE id_dokument = 99271');
+    db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, laws, signals, rule_score, ai_json, ai_score, ai_model, fetched_at) VALUES (99271, 221, 9271, ?, ?, '', '{}', 0, ?, 2, 'claude-haiku-5-5', ?)",
+        [$text, $chars, json_encode(['shrnuti' => 'Test.', 'citace' => []]), '2026-11-29 10:00:00']);
+};
+$putPn(str_repeat('1. V § 5 se slovo nahrazuje. ', intdiv(Hlidac\PnText::STORED_MAX, 29) + 1), 10000000);
+$cutPn = $longApi->amendment(9271);
+check('API PN: uříznutý text → texty.zkraceno, rozbor AI jen ze začátku', [$cutPn['texty']['zkraceno'], $cutPn['rozbor_ai']['posouzen_jen_zacatek']], [true, true]);
+$putPn('1. V § 5 se slovo „a“ nahrazuje slovem „b“.', 40);
+$shortPn = $longApi->amendment(9271);
+check('API PN: běžný text → nezkráceno', [$shortPn['texty']['zkraceno'], $shortPn['rozbor_ai']['posouzen_jen_zacatek']], [false, false]);
+db()->run('DELETE FROM pn_text WHERE id_dokument = 99271');
+db()->run('DELETE FROM pn WHERE id_dokument = 99271');
+
 echo "\nVýstupy: $tmp\n";
 echo $failures === 0 ? "VŠE OK\n" : "CHYB: $failures\n";
 exit($failures === 0 ? 0 : 1);

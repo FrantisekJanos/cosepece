@@ -144,6 +144,16 @@ TXT;
     {
     }
 
+    /**
+     * Vychází vysvětlení jen ze začátku textu změn? $chars = délka normativní části PN (pn_text.chars);
+     * model dostane nejvýš praxe_text_max znaků (prompt). Vrací ten strop, jinak null.
+     */
+    public static function clippedAt(int $chars, array $config): ?int
+    {
+        $max = self::settings($config)['text_max'];
+        return $chars > $max ? $max : null;
+    }
+
     /** Nastavení průchodu (config.php → ai): výchozí hodnoty lze přepsat klíči praxe_*. */
     public static function settings(array $config): array
     {

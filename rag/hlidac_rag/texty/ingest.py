@@ -45,16 +45,23 @@ SCHVALENE_NENI = "schválené znění zatím není"
 STAVY_PO_3_CTENI = (5, 64, 12, 14, 63, 8, 13, 11)
 FAZE_BEZ_SCHVALENI = ("Zamítnuto", "Vzat zpět")
 
-UPSERT = """
+# Nepovedené stažení (text NULL) dosavadní text nepřepíše: zapíše se jen čas kontroly. Týká se nového stažení
+# uříznutého textu (ORIZNUTY); jinak se stahují jen dokumenty bez textu. Text, celky ani embeddingy se tak neztratí.
+_ZACHOVAT = "(EXCLUDED.text IS NULL AND texty.dokument.text IS NOT NULL)"
+UPSERT = f"""
 INSERT INTO texty.dokument (druh, ct, cislo_pn, verze, docx_url, zdroj_textu, text, hash, znaku,
                             zkontrolovano_at, chyba)
 VALUES (%(druh)s, %(ct)s, %(cislo_pn)s, %(verze)s, %(docx_url)s, 'vlastni_stazeni', %(text)s, %(hash)s,
         %(znaku)s, now(), %(chyba)s)
 ON CONFLICT (druh, ct, cislo_pn, verze) DO UPDATE SET
-  docx_url = EXCLUDED.docx_url, zdroj_textu = EXCLUDED.zdroj_textu, text = EXCLUDED.text,
-  hash = EXCLUDED.hash, znaku = EXCLUDED.znaku, zkontrolovano_at = EXCLUDED.zkontrolovano_at,
-  chyba = EXCLUDED.chyba,
-  rozdeleno_at = CASE WHEN texty.dokument.hash IS DISTINCT FROM EXCLUDED.hash
+  docx_url = CASE WHEN {_ZACHOVAT} THEN texty.dokument.docx_url ELSE EXCLUDED.docx_url END,
+  zdroj_textu = CASE WHEN {_ZACHOVAT} THEN texty.dokument.zdroj_textu ELSE EXCLUDED.zdroj_textu END,
+  text = CASE WHEN {_ZACHOVAT} THEN texty.dokument.text ELSE EXCLUDED.text END,
+  hash = CASE WHEN {_ZACHOVAT} THEN texty.dokument.hash ELSE EXCLUDED.hash END,
+  znaku = CASE WHEN {_ZACHOVAT} THEN texty.dokument.znaku ELSE EXCLUDED.znaku END,
+  zkontrolovano_at = EXCLUDED.zkontrolovano_at,
+  chyba = CASE WHEN {_ZACHOVAT} THEN texty.dokument.chyba ELSE EXCLUDED.chyba END,
+  rozdeleno_at = CASE WHEN NOT {_ZACHOVAT} AND texty.dokument.hash IS DISTINCT FROM EXCLUDED.hash
                       THEN NULL ELSE texty.dokument.rozdeleno_at END
 """
 
@@ -77,7 +84,8 @@ WHERE s.text IS NOT NULL AND btrim(s.text) <> ''
 """
 
 # Dokument s textem převzatým z uříznutého textu PHP (nebo vlastní kopie, když PHP mezitím zná jiný DOCX) se stáhne
-# celý z psp.cz; další pokus nejdřív po 7 dnech. {tabulka}/{pn} doplní _stahni_chybejici, %s = strop.
+# celý z psp.cz; další pokus nejdřív po 7 dnech (nepovedený pokus text nechá, viz UPSERT).
+# {tabulka}/{pn} doplní _stahni_chybejici, %s = strop.
 ORIZNUTY = """(d.text IS NOT NULL AND (d.zkontrolovano_at IS NULL OR d.zkontrolovano_at < now() - interval '7 days')
   AND EXISTS (SELECT 1 FROM {tabulka} s WHERE s.ct = d.ct{pn} AND char_length(s.text) >= %s
               AND (d.zdroj_textu <> 'vlastni_stazeni' OR d.docx_url IS DISTINCT FROM s.docx_url)))"""

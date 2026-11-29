@@ -294,7 +294,7 @@ def test_uriznuty_text_php_se_stahne_cely(conn, monkeypatch):
 
 
 def test_uriznuty_text_php_po_nepovedenem_stazeni_zustane(conn, monkeypatch):
-    """Když se celý dokument stáhnout nepodaří, hledání má aspoň uříznutý text a další pokus je za 7 dní."""
+    """Když se celý dokument stáhnout nepodaří, uříznutý text i jeho celky zůstanou a další pokus je za 7 dní."""
     from hlidac_rag.texty import ingest
 
     monkeypatch.setitem(ingest.STROP_PHP, "tisk", 20)
@@ -303,10 +303,23 @@ def test_uriznuty_text_php_po_nepovedenem_stazeni_zustane(conn, monkeypatch):
     f = FakeFetcher()   # stránka tisku na psp.cz chybí
     st = ingest.sync_texty(conn, f, 10)
     assert st["prevzato"] == 1 and st["chyby"] == 1 and f.pocet("tiskt.sqw") == 1
-    # druhý běh uříznutý text vrátí (dokument bez textu) a znovu nestahuje
+    # text, zdroj a celky zůstaly, chyba se k dokumentu nezapsala (jinak by ho hledání vynechalo)
+    r = sql(conn, "SELECT zdroj_textu, text IS NOT NULL, chyba, rozdeleno_at IS NOT NULL, zkontrolovano_at IS NOT NULL"
+                  " FROM texty.dokument WHERE ct = 75")
+    assert r == [("tisk_text", True, None, True, True)]
+    assert [c[1] for c in celky(conn, "tisk", 75)] == ["Čl. I"]
+    # druhý běh nic nepřebírá, nedělí ani nestahuje
     st = ingest.sync_texty(conn, f, 10)
-    assert st["prevzato"] == 1 and f.pocet("tiskt.sqw") == 1
-    assert sql(conn, "SELECT zdroj_textu, text IS NOT NULL FROM texty.dokument WHERE ct = 75") == [("tisk_text", True)]
+    assert st["prevzato"] == 0 and st["rozdeleno"] == 0 and f.pocet("tiskt.sqw") == 1
+
+
+def test_nepovedene_stazeni_dokumentu_bez_textu_zapise_chybu(conn):
+    """Dokument bez textu dostane chybu jako dřív (pojistka UPSERTu se ho netýká)."""
+    from hlidac_rag.texty.ingest import sync_texty
+
+    sql(conn, "INSERT INTO tisky (id_tisk, ct, druh, typ_navrhu, faze) VALUES (4, 75, 1, 'vládní', '1. čtení')")
+    sync_texty(conn, FakeFetcher(), 10)
+    assert sql(conn, "SELECT text, chyba FROM texty.dokument WHERE ct = 75") == [(None, "stránka na psp.cz nenalezena")]
 
 
 def test_nedostupne_psp_prerusi_jen_stahovani(conn):

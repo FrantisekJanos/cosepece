@@ -400,15 +400,23 @@ final class View
 
     public static function aiRounds(array $x): string
     {
-        // kdo rozbor udělal; po ověření silnějším modelem i výsledek 1. kola
+        // kdo rozbor udělal; po ověření silnějším modelem i výsledek 1. kola; u dlouhého textu, z jaké části vychází
         if (($x['ai_model'] ?? null) === null || $x['ai_score'] === null) {
             return '';
         }
+        $max = isset($x['chars']) ? AiReviewer::clippedAt((int)$x['chars'], config()) : null;
+        $clipped = $max !== null ? ' · text je delší, rozbor vychází jen z prvních ' . self::chars($max) : '';
         if ((string)$x['ai_model'] !== AiReviewer::verifyModel(config())) {
-            return '<span class="muted small">Rozbor: ' . e((string)$x['ai_model']) . '</span>';
+            return '<span class="muted small">Rozbor: ' . e((string)$x['ai_model']) . $clipped . '</span>';
         }
         $prev = $x['ai_prev_score'] !== null ? ' (první kolo ' . e((string)$x['ai_prev_model']) . ': ' . (int)$x['ai_prev_score'] . '/10)' : '';
-        return '<span class="muted small">Ověřeno druhým modelem ' . e((string)$x['ai_model']) . $prev . '</span>';
+        return '<span class="muted small">Ověřeno druhým modelem ' . e((string)$x['ai_model']) . $prev . $clipped . '</span>';
+    }
+
+    /** Počet znaků česky s pevnou mezerou mezi tisíci: „150 000 znaků“. */
+    public static function chars(int $n): string
+    {
+        return number_format($n, 0, ',', "\u{00A0}") . "\u{00A0}znaků";
     }
 
     /**

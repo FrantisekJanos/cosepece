@@ -185,6 +185,8 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
                 $reportsOn ? ['id_dokument' => (int)$p['id_dokument'], 'cislo' => (int)$p['cislo'], 'ct' => $ct, 'check' => $reportChecks[(int)$p['id_dokument']] ?? null] : null); ?>
             <?php if ($pnPractice === '' && $pnQuote !== ''): ?><blockquote class="quote small"><?= e($pnQuote) ?></blockquote><?php endif; ?>
             <?= $pnPractice ?>
+            <?php $praxeMax = $pnPractice !== '' ? Hlidac\PnPractice::clippedAt((int)($x['chars'] ?? 0), config()) : null; ?>
+            <?php if ($praxeMax !== null): ?><span class="muted small">Text změn je delší, vysvětlení vychází jen z prvních <?= View::chars($praxeMax) ?>.</span><?php endif; ?>
           <?php endif; ?>
         </li>
       <?php endforeach; ?>

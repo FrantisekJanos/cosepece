@@ -3,7 +3,8 @@
 Adresy (vše pod `/chat-api`): `zdravi`, `stav`, `beta`, `zprava` (SSE), `tah/{id}/stream` (opětovné připojení),
 `tah/{id}/stop`, `w.js` a `s/<hash>/<soubor>` (statické soubory widgetu z `chat/static/`) a obslužné adresy
 (spec 6, 9, 15): `nahled` (náhled zdroje z DB), `hodnoceni`, `nahlasit`, `smazat`, `overit` (kód odpovědi), `zasady`
-(HTML) a `konverzace/{id}` (zprávy a zdroje pro obnovu panelu).
+(HTML), `konverzace` (seznam konverzací relace pro historii v panelu) a `konverzace/{id}` (zprávy a zdroje pro obnovu
+panelu).
 
 `POST /chat-api/zprava` ověří všechno PŘED otevřením streamu a prvním placeným voláním, v tomto pořadí:
 skrytý režim (`chat_beta`) → `Origin` → velikost těla a zprávy → relace (`chat_sid`) → útrata → stropy v USD →
@@ -440,6 +441,14 @@ class Sluzba:
         if not await self._u("smaz_konverzaci", kid, sid):      # cizí i neexistující konverzace vypadají stejně
             return _chyba(404, "nenalezeno")
         return Response(status_code=204)
+
+    async def konverzace_seznam(self, request: Request) -> Response:
+        """Historie v panelu: konverzace relace z cookie. Bez platné relace prázdný seznam (ne chyba)."""
+        if (o := self._omez(request)) is not None:
+            return o
+        sid = request.cookies.get(COOKIE_SID)
+        radky = await self._u("seznam_konverzaci", sid) if platne_sid(sid) else []
+        return _json({"konverzace": [{"id": r["id"], "nazev": r["nazev"], "cas": r["cas"].isoformat()} for r in radky]})
 
     async def konverzace_obnova(self, request: Request) -> Response:
         if (o := self._omez(request)) is not None:
@@ -881,6 +890,7 @@ def vytvor(n: Nastaveni, llm: LLM, ulozit, http: httpx.AsyncClient, tajemstvi: T
         Route(f"{PREFIX}/smazat", _chraneno(s.smazat), methods=["POST"]),
         Route(f"{PREFIX}/overit", s.overit, methods=["GET"]),
         Route(f"{PREFIX}/zasady", s.zasady, methods=["GET"]),
+        Route(f"{PREFIX}/konverzace", s.konverzace_seznam, methods=["GET"]),
         Route(f"{PREFIX}/konverzace/{{id}}", s.konverzace_obnova, methods=["GET"]),
         Route(f"{PREFIX}/w.js", s.w_js, methods=["GET"]),
         Route(f"{PREFIX}/s/{{hash}}/{{soubor:path}}", s.soubor, methods=["GET"]),

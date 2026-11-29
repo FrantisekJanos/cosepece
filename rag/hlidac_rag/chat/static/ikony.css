@@ -41,9 +41,11 @@
   outline: 2px solid var(--cz-ikona-akcent);
   outline-offset: 2px;
 }
-/* ikonka za nadpisem: pod něj, nesmí rozbít .hero */
+/* ikonka za nadpisem: pod něj, nesmí rozbít .hero. Ve sloupcovém flexu (.detail-head na stránce tisku) by se
+   jinak roztáhla přes celou šířku; v .hero je h1 v bloku, tam align-self nic nemění. */
 h1 + .cz-chat-ikona {
   margin: 8px 0 0;
+  align-self: flex-start;
 }
 @media (max-width: 639px) {
   .cz-chat-ikona::before { width: max(100%, 40px); height: 40px; }

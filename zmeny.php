@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-29', 'Menu na telefonu pod tlačítkem',
+        'Na telefonu bylo menu jeden řádek, který se posouval do strany, a polovina odkazů nebyla vidět. Teď je nahoře tlačítko Menu, které otevře všechny stránky pod sebou, oddělené na obsah a stránky o webu; pod nimi jsou odkazy na sociální sítě. Menu zavře totéž tlačítko nebo klávesa Escape. Na počítači se nic nemění.',
+        [154], false],
     ['2026-11-29', 'Stránka Zapojte se do kontroly',
         'V patičce je nový odkaz Zapojte se do kontroly. Stránka vysvětluje, proč na nezávislé kontrole rozborů záleží, jak ji udělat vlastním AI asistentem (Claude Code, Codex, Gemini CLI) krok za krokem a co udělat s výsledkem, až kontrola doběhne: přečíst, ověřit a poslat jako pull request. Skóre se nemění.',
         [152], false],

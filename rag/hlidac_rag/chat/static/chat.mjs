@@ -6,7 +6,7 @@
 
 import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
-import { kontext, zaostreni, zmer, vyskaOkna } from "./kontext.mjs";
+import { kontext } from "./kontext.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
 import { Turnstile } from "./turnstile.mjs";
 import { zdrojeZpravy } from "./vykresleni.mjs";
@@ -183,7 +183,6 @@ function postav() {
   el.stav = e("div", {class: "cz-chat-stav", role: "status", "aria-live": "polite"});
   el.oznameni = e("div", {class: "cz-chat-sr", "aria-live": "polite"});
 
-  el.nabidka = e("div", {class: "cz-chat-nabidka", hidden: true});
   el.ts = e("div", {class: "cz-chat-ts"});
   S.ts = new Turnstile(el.ts);
   nastavZdroje({api: API, uloz: ulozHned});
@@ -192,7 +191,6 @@ function postav() {
   el.pole = e("textarea", {class: "cz-chat-pole", rows: 2, "aria-label": "Vaše otázka", placeholder: "Zeptejte se…",
     maxlength: S.maxZnaku});
   el.pole.addEventListener("input", () => obnovCitac());
-  el.pole.addEventListener("focus", () => obnovNabidku());
   el.pole.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
       ev.preventDefault();
@@ -204,7 +202,7 @@ function postav() {
   el.formular = e("form", {class: "cz-chat-formular", onsubmit: (ev) => { ev.preventDefault(); odeslatNeboZastavit(); }},
     el.pole, e("div", {class: "cz-chat-formular-pata"}, el.citac, el.odeslat));
   el.zbyva = e("p", {class: "cz-chat-zbyva", hidden: true});
-  const pata = e("div", {class: "cz-chat-pata"}, el.nabidka, el.ts, el.tretiStrany, el.formular, el.zbyva,
+  const pata = e("div", {class: "cz-chat-pata"}, el.ts, el.tretiStrany, el.formular, el.zbyva,
     e("p", {class: "cz-chat-info"}, "Odpovědi píše AI, ověřujte ve zdrojích. ",
       e("a", {href: `${API}/zasady`, target: "_blank", rel: "noopener", text: "Zásady"})));
 
@@ -289,7 +287,7 @@ function klavesy(ev) {
   }
 }
 
-// ---------------------------------------------------------------- čip kontextu a nabídka
+// ---------------------------------------------------------------- čip kontextu
 
 function obnovCip() {
   S.el.cip.textContent = `Ptáte se k: ${popisKontextu(aktualniKontext())} ▾`;
@@ -299,7 +297,6 @@ function nastavVolbu(v) {
   S.volba = v;
   prepniVolby(false);
   obnovCip();
-  obnovNabidku();
   S.el.pole.focus();
 }
 
@@ -320,22 +317,6 @@ function prepniVolby(ukaz) {
       onclick: () => nastavVolbu(m.v)});
   }));
   el.volby.querySelector("button")?.focus();
-}
-
-// Nabídka viditelných PN a hlasování, když na stránce tisku nic nezabírá půl okna (spec 5.2 krok 3)
-function obnovNabidku() {
-  const el = S.el;
-  const k = zakladniKontext();
-  let nabidka = [];
-  if (k.typ === "tisk" && !k.pn && !k.hlasovani && S.volba === "auto") {
-    nabidka = zaostreni(zmer(document, window), vyskaOkna(window)).nabidka;
-  }
-  el.nabidka.hidden = !nabidka.length;
-  if (!nabidka.length) return el.nabidka.replaceChildren();
-  el.nabidka.replaceChildren(e("span", {text: "K návrhu?"}), ...nabidka.map((p) => e("button", {
-    type: "button", class: "cz-chat-volba", text: p.druh === "pn" ? `PN ${p.id}` : `hlasování ${p.id}`,
-    onclick: () => nastavVolbu({druh: p.druh, id: p.id}),
-  })));
 }
 
 // ---------------------------------------------------------------- vykreslení zpráv
@@ -863,7 +844,6 @@ export function otevri() {
   prizpusobTabulky(el.zpravy);      // ve skrytém panelu se šířky změřit nedaly
   zkontrolujStranku();
   obnovCip();
-  obnovNabidku();
   obnovStav();
   el.zpravy.scrollTop = el.zpravy.scrollHeight;     // skrytý panel měl nulovou výšku, posun se dožene teď
   el.pole.focus();

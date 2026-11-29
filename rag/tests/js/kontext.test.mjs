@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { zCesty, zKotvy, zaostreni, maBublinu, zmer, kontext, vyskaOkna, BEZ_BUBLINY } from "../../hlidac_rag/chat/static/kontext.mjs";
+import { zCesty, zKotvy, maBublinu, kontext, vyberZKotvy, platnyVyber, polozkyStranky, BEZ_BUBLINY } from "../../hlidac_rag/chat/static/kontext.mjs";
 
 test("cesty", () => {
   assert.deepEqual(zCesty("/tisk/221"), {typ: "tisk", ct: 221});
@@ -45,29 +45,8 @@ test("kotva", () => {
   assert.deepEqual(zKotvy("#prep-" + "a".repeat(41)), {});
 });
 
-test("jedna položka přes půl okna je zaostřená", () => {
-  assert.deepEqual(zaostreni([{druh: "pn", id: 5, top: 100, bottom: 700}, {druh: "pn", id: 6, top: 700, bottom: 900}], 800).zaostreno, {druh: "pn", id: 5});
-});
-
-test("víc malých položek jde do nabídky, nejvýš 5", () => {
-  const p = Array.from({length: 8}, (_, i) => ({druh: "pn", id: i, top: i * 90, bottom: i * 90 + 80}));
-  const r = zaostreni(p, 800); assert.equal(r.zaostreno, null); assert.equal(r.nabidka.length, 5);
-  assert.deepEqual(r.nabidka.map((x) => x.id), [0, 1, 2, 3, 4]);
-});
-
-test("položka s nulovým obdélníkem (zavřené details) se nepočítá", () => {
-  assert.deepEqual(zaostreni([{druh: "pn", id: 1, top: 0, bottom: 0}], 800), {zaostreno: null, nabidka: []});
-});
-
-test("položka mimo okno se nepočítá", () => { assert.equal(zaostreni([{druh: "hlasovani", id: 9, top: 900, bottom: 1500}], 800).nabidka.length, 0); });
-
-test("viditelná část se ořízne oknem", () => {
-  // 1000 px vysoká položka, v okně 800 px je jí vidět 450 (>= 400)
-  assert.deepEqual(zaostreni([{druh: "pn", id: 3, top: -550, bottom: 450}], 800).zaostreno, {druh: "pn", id: 3});
-});
-
 // minimální DOM
-function el(over) { return {getBoundingClientRect: () => over.rect, id: over.id, querySelector: () => over.a ? {getAttribute: () => over.a} : null}; }
+function el(over) { return {id: over.id, querySelector: () => over.a ? {getAttribute: () => over.a} : null}; }
 function dok({pn = [], vote = [], canonical = null} = {}) {
   return {
     querySelectorAll: (s) => (s.startsWith("li.pn-item") ? pn : s === "li.vote" ? vote : []),
@@ -76,22 +55,36 @@ function dok({pn = [], vote = [], canonical = null} = {}) {
 }
 const okno = (pathname, hash = "", w = 1200, h = 800) => ({location: {pathname, hash}, innerWidth: w, innerHeight: h});
 
-test("zmer čte PN a hlasování z DOM", () => {
-  const d = dok({
-    pn: [el({id: "pn-12", rect: {top: 10, bottom: 50}}), el({id: "pn-x", rect: {top: 0, bottom: 5}})],
-    vote: [el({a: "https://www.psp.cz/sqw/hlasy.sqw?g=777", rect: {top: 60, bottom: 90}}), el({a: null, rect: {top: 0, bottom: 1}})],
-  });
-  assert.deepEqual(zmer(d, okno("/tisk/1")), [{druh: "pn", id: 12, top: 10, bottom: 50}, {druh: "hlasovani", id: 777, top: 60, bottom: 90}]);
+test("regrese #163: PN přes celé okno se sám do kontextu nedostane", () => {
+  const d = dok({pn: [el({id: "pn-2330", rect: {top: 0, bottom: 700}})]});
+  assert.deepEqual(kontext(d, okno("/tisk/311", "", 390, 700)), {typ: "tisk", ct: 311, uzke: true});
 });
 
-test("kontext: tisk se zaostřeným PN a úzkým oknem", () => {
-  const d = dok({pn: [el({id: "pn-2329", rect: {top: 0, bottom: 700}})]});
-  assert.deepEqual(kontext(d, okno("/tisk/221", "", 500)), {typ: "tisk", ct: 221, pn: 2329, uzke: true});
+test("kotva sama kontext nemění, jen dá počáteční výběr", () => {
+  assert.deepEqual(kontext(dok(), okno("/tisk/221", "#pn-9")), {typ: "tisk", ct: 221, uzke: false});
+  assert.deepEqual(vyberZKotvy("#pn-9"), {druh: "pn", id: 9});
+  assert.equal(vyberZKotvy("#prep-AB"), null);
+  assert.equal(vyberZKotvy("#pn-0"), null);
 });
 
-test("kontext: kotva #pn má přednost před měřením", () => {
-  const d = dok({pn: [el({id: "pn-5", rect: {top: 0, bottom: 700}})]});
-  assert.equal(kontext(d, okno("/tisk/221", "#pn-9")).pn, 9);
+test("kontext s výběrem čtenáře", () => {
+  assert.deepEqual(kontext(dok(), okno("/tisk/221"), {druh: "pn", id: 2329}), {typ: "tisk", ct: 221, pn: 2329, uzke: false});
+  assert.deepEqual(kontext(dok(), okno("/tisk/221"), {druh: "hlasovani", id: 88876}),
+    {typ: "tisk", ct: 221, hlasovani: 88876, uzke: false});
+  // výběr mimo stránku tisku se ignoruje
+  assert.deepEqual(kontext(dok(), okno("/zakony"), {druh: "pn", id: 1}), {typ: "zakony", uzke: false});
+});
+
+test("platnyVyber propustí jen známý druh a kladné celé číslo", () => {
+  assert.deepEqual(platnyVyber({druh: "pn", id: 5, navic: "x"}), {druh: "pn", id: 5});
+  for (const v of [null, "pn", {druh: "tisk", id: 1}, {druh: "pn", id: "5"}, {druh: "pn", id: -1}, {druh: "pn", id: 2 ** 31},
+       {druh: "pn", id: 1.5}]) assert.equal(platnyVyber(v), null);
+});
+
+test("polozkyStranky čte PN a hlasování z DOM bez měření", () => {
+  const a = el({id: "pn-12"}), b = el({id: "pn-x"}), c = el({a: "https://www.psp.cz/sqw/hlasy.sqw?g=777"}), x = el({a: null});
+  assert.deepEqual(polozkyStranky(dok({pn: [a, b], vote: [c, x]})),
+    [{druh: "pn", id: 12, el: a}, {druh: "hlasovani", id: 777, el: c}]);
 });
 
 test("kontext: bez položek jen tisk, zakon a pripravovane", () => {
@@ -108,18 +101,4 @@ test("kontext: žádný volný text z URL ani DOM (jen čísla a povolený typ)"
   const k = kontext(dok({canonical: "https://cosepece.cz/tisk/5?q=nejaky%20text"}), okno("/tisk.php", "#prep-x y"));
   assert.deepEqual(k, {typ: "tisk", ct: 5, uzke: false});
   for (const v of Object.values(kontext(d, okno("/tisk/221")))) assert.ok(typeof v === "number" || typeof v === "boolean" || ["tisk"].includes(v));
-});
-
-test("mobil: zaostření podle visualViewport (otevřená klávesnice), ne podle innerHeight", () => {
-  // 375 × 667, klávesnice nechá vidět 400 px; PN zabírá 250 px viditelné části (>= 200, ale < 333)
-  const d = dok({pn: [el({id: "pn-41", rect: {top: 100, bottom: 350}})]});
-  const w = okno("/tisk/221", "", 375, 667);
-  assert.equal(kontext(d, w).pn, undefined);
-  w.visualViewport = {height: 400};
-  assert.equal(vyskaOkna(w), 400);
-  assert.deepEqual(kontext(d, w), {typ: "tisk", ct: 221, pn: 41, uzke: true});
-});
-
-test("bez visualViewport platí innerHeight", () => {
-  assert.equal(vyskaOkna({innerHeight: 667}), 667);
 });

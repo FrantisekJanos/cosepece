@@ -233,7 +233,8 @@ final class View
         } elseif ($rezim !== 'verejne') {
             return '';
         }
-        return '<script defer src="/chat-api/w.js"></script>' . "\n";
+        // ?v= zvýšit, když prohlížeče drží starý zavaděč (29. 11. 2026 ho Cloudflare cachoval 4 h)
+        return '<script defer src="/chat-api/w.js?v=2"></script>' . "\n";
     }
 
     public static function footer(): void

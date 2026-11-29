@@ -262,6 +262,53 @@ def test_prevzeti_prepise_vlastni_stazeni(conn):
     assert r == [("pn_text", None, len(text))]
 
 
+def test_uriznuty_text_php_se_stahne_cely(conn, monkeypatch):
+    """#127: text na stropu tabulky PHP (uříznutý konec) se převezme jen dočasně a dokument se stáhne celý."""
+    from hlidac_rag.texty import ingest
+
+    monkeypatch.setitem(ingest.STROP_PHP, "tisk", 40)
+    url = "https://www.psp.cz/sqw/text/orig2.sqw?idd=266516"
+    uriznuty = "Čl. I\nZačátek dlouhého zákona o dani z příjmů"[:40]
+    sql(conn, "INSERT INTO tisky (id_tisk, ct, druh, typ_navrhu, faze) VALUES (2, 76, 1, 'vládní', '1. čtení')")
+    sql(conn, "INSERT INTO tisk_text (ct, docx_url, text) VALUES (76, %s, %s)", (url, uriznuty))
+    f = FakeFetcher([
+        ("tiskt.sqw", (HTML / "tiskt-76-0.html").read_bytes()),
+        ("idd=266516", vzor_docx("Čl. I\nZačátek dlouhého zákona o dani z příjmů.\nČl. II\nKonec zákona o účinnosti.")),
+    ])
+    st = ingest.sync_texty(conn, f, 10)
+    # převzetí jako náhrada, hned potom vlastní stažení celého dokumentu
+    assert st["prevzato"] == 1 and st["stazeno"] == 1 and f.pocet("idd=266516") == 1
+    zdroj, text = sql(conn, "SELECT zdroj_textu, text FROM texty.dokument WHERE ct = 76")[0]
+    assert zdroj == "vlastni_stazeni" and "Konec zákona" in text
+    assert "Čl. II" in [c[1] for c in celky(conn, "tisk", 76)]
+
+    # další běh: uříznutý text PHP celou kopii nepřepíše a nic se znovu nestahuje
+    st = ingest.sync_texty(conn, f, 10)
+    assert st["prevzato"] == 0 and st["stazeno"] == 0 and f.pocet("idd=266516") == 1
+
+    # PHP zná jiný DOCX (nové znění tisku): celá kopie se stáhne znovu, nejdřív 7 dní po poslední kontrole
+    sql(conn, "UPDATE tisk_text SET docx_url = 'https://www.psp.cz/sqw/text/orig2.sqw?idd=999' WHERE ct = 76")
+    assert ingest.sync_texty(conn, f, 10)["stazeno"] == 0
+    sql(conn, "UPDATE texty.dokument SET zkontrolovano_at = now() - interval '8 days' WHERE ct = 76")
+    assert ingest.sync_texty(conn, f, 10)["stazeno"] == 1 and f.pocet("idd=266516") == 2
+
+
+def test_uriznuty_text_php_po_nepovedenem_stazeni_zustane(conn, monkeypatch):
+    """Když se celý dokument stáhnout nepodaří, hledání má aspoň uříznutý text a další pokus je za 7 dní."""
+    from hlidac_rag.texty import ingest
+
+    monkeypatch.setitem(ingest.STROP_PHP, "tisk", 20)
+    sql(conn, "INSERT INTO tisky (id_tisk, ct, druh, typ_navrhu, faze) VALUES (4, 75, 1, 'vládní', '1. čtení')")
+    sql(conn, "INSERT INTO tisk_text (ct, text) VALUES (75, 'Čl. I\nUříznutý text o dani')")
+    f = FakeFetcher()   # stránka tisku na psp.cz chybí
+    st = ingest.sync_texty(conn, f, 10)
+    assert st["prevzato"] == 1 and st["chyby"] == 1 and f.pocet("tiskt.sqw") == 1
+    # druhý běh uříznutý text vrátí (dokument bez textu) a znovu nestahuje
+    st = ingest.sync_texty(conn, f, 10)
+    assert st["prevzato"] == 1 and f.pocet("tiskt.sqw") == 1
+    assert sql(conn, "SELECT zdroj_textu, text IS NOT NULL FROM texty.dokument WHERE ct = 75") == [("tisk_text", True)]
+
+
 def test_nedostupne_psp_prerusi_jen_stahovani(conn):
     import urllib.error
 

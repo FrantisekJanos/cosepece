@@ -58,7 +58,13 @@ ON CONFLICT (druh, ct, cislo_pn, verze) DO UPDATE SET
                       THEN NULL ELSE texty.dokument.rozdeleno_at END
 """
 
-# kandidáti na převzetí z tabulky PHP webu: chybějící řádek nebo jiný hash SUROVÉHO textu PHP
+# Strop délky textu v tabulkách PHP webu (app/TiskText.php a app/PnText.php ukládají jen začátek textu). Text na
+# stropu je skoro jistě uříznutý: převezme se jen jako náhrada, dokud dokument nemá jiný text, a celý dokument se
+# pak stáhne z psp.cz (_stahni_chybejici, podmínka ORIZNUTY). U nejdelších tisků jinak chyběl konec (#127).
+STROP_PHP = {"tisk": 400_000, "pn": 200_000}
+
+# kandidáti na převzetí z tabulky PHP webu: chybějící řádek nebo jiný hash SUROVÉHO textu PHP;
+# uříznutý text jen do dokumentu bez textu (nový dokument nebo nepovedené vlastní stažení)
 PREVZETI_KANDIDATI = """
 SELECT s.ct, {cislo} AS cislo_pn, s.docx_url, s.text,
        encode(sha256(convert_to(s.text, 'UTF8')), 'hex') AS hash
@@ -67,7 +73,14 @@ LEFT JOIN texty.dokument d ON d.druh = %(druh)s AND d.ct = s.ct AND d.cislo_pn =
                           AND d.verze = 'puvodni'
 WHERE s.text IS NOT NULL AND btrim(s.text) <> ''
   AND (d.id IS NULL OR d.hash IS DISTINCT FROM encode(sha256(convert_to(s.text, 'UTF8')), 'hex'))
+  AND (char_length(s.text) < %(strop)s OR d.text IS NULL)
 """
+
+# Dokument s textem převzatým z uříznutého textu PHP (nebo vlastní kopie, když PHP mezitím zná jiný DOCX) se stáhne
+# celý z psp.cz; další pokus nejdřív po 7 dnech. {tabulka}/{pn} doplní _stahni_chybejici, %s = strop.
+ORIZNUTY = """(d.text IS NOT NULL AND (d.zkontrolovano_at IS NULL OR d.zkontrolovano_at < now() - interval '7 days')
+  AND EXISTS (SELECT 1 FROM {tabulka} s WHERE s.ct = d.ct{pn} AND char_length(s.text) >= %s
+              AND (d.zdroj_textu <> 'vlastni_stazeni' OR d.docx_url IS DISTINCT FROM s.docx_url)))"""
 
 # uložený text je očištěný od kódů polí, hash zůstává hashem surového textu PHP
 PREVZETI = """
@@ -123,7 +136,7 @@ def _prevezmi(conn: psycopg.Connection) -> int:
     davky = (("tisk", "tisk_text", "0", "tisk_text"), ("pn", "pn_text", "s.cislo", pn_text))
     with conn.cursor() as cur:
         for druh, zdroj, cislo, tabulka in davky:
-            cur.execute(PREVZETI_KANDIDATI.format(cislo=cislo, tabulka=tabulka), {"druh": druh})
+            cur.execute(PREVZETI_KANDIDATI.format(cislo=cislo, tabulka=tabulka), {"druh": druh, "strop": STROP_PHP[druh]})
             for ct, cislo_pn, docx_url, raw, hash_ in cur.fetchall():
                 text = vycisti_kody_poli(raw)
                 cur.execute(PREVZETI, {
@@ -172,25 +185,28 @@ def _stahni_chybejici(conn: psycopg.Connection, fetcher: Fetcher, obdobi: int, l
                       sit: list[int]) -> int:
     """Tisky a PN bez dokumentu `puvodni`, nejdřív tisky (základ pro PN), novější dřív.
     Chybové řádky bez textu (kromě „jen PDF“) se zkusí znovu po 7 dnech, až po nových; síťové chyby
-    (timeout, spojení, HTTP 5xx) už po 24 hodinách. Vrací počet pokusů."""
+    (timeout, spojení, HTTP 5xx) už po 24 hodinách. Dokumenty s uříznutým textem z PHP webu (ORIZNUTY) se stáhnou
+    celé, také až po nových. Vrací počet pokusů."""
     if limit <= 0:
         return 0
     znovu = ("d.text IS NULL AND d.chyba IS DISTINCT FROM %s AND d.zkontrolovano_at < now() - CASE WHEN "
              f"{SITOVA_PRECHODNA} THEN interval '24 hours' ELSE interval '7 days' END")
+    oriznuty_tisk = ORIZNUTY.format(tabulka="tisk_text", pn="")
+    oriznuty_pn = ORIZNUTY.format(tabulka="pn_text", pn=" AND s.cislo = d.cislo_pn")
     with conn.cursor() as cur:
         cur.execute(f"""
             SELECT 'tisk', t.ct, 0 FROM (SELECT DISTINCT ct FROM tisky) t
             LEFT JOIN texty.dokument d
               ON d.druh = 'tisk' AND d.ct = t.ct AND d.cislo_pn = 0 AND d.verze = 'puvodni'
-            WHERE d.id IS NULL OR ({znovu})
-            ORDER BY d.id IS NOT NULL, t.ct DESC LIMIT %s""", (JEN_PDF, limit))
+            WHERE d.id IS NULL OR ({znovu}) OR {oriznuty_tisk}
+            ORDER BY d.id IS NOT NULL, t.ct DESC LIMIT %s""", (JEN_PDF, STROP_PHP["tisk"], limit))
         fronta = cur.fetchall()
         cur.execute(f"""
             SELECT 'pn', p.ct, p.cislo FROM (SELECT DISTINCT ct, cislo FROM pn) p
             LEFT JOIN texty.dokument d
               ON d.druh = 'pn' AND d.ct = p.ct AND d.cislo_pn = p.cislo AND d.verze = 'puvodni'
-            WHERE d.id IS NULL OR ({znovu})
-            ORDER BY d.id IS NOT NULL, p.cislo DESC LIMIT %s""", (JEN_PDF, limit))
+            WHERE d.id IS NULL OR ({znovu}) OR {oriznuty_pn}
+            ORDER BY d.id IS NOT NULL, p.cislo DESC LIMIT %s""", (JEN_PDF, STROP_PHP["pn"], limit))
         fronta += cur.fetchall()
     conn.commit()
     fronta = fronta[:limit]

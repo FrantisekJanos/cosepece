@@ -14,7 +14,8 @@ const STATICKE = {
   "/mcp": "staticka",
 };
 
-function cislo(text) {
+// Kladné celé číslo z řetězce číslic (nejvýš 2^31 - 1), jinak null; sdílí ho ikony.mjs
+export function cislo(text) {
   if (!/^[0-9]{1,10}$/.test(text)) return null;
   const n = Number(text);
   return n > 0 && n <= MAX_CISLO ? n : null;

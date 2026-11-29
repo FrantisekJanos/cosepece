@@ -1,8 +1,7 @@
 // Panel chatu cosepece.cz (spec 7.1, 7.3, 11.2, 11.3): otevírá ho zavaděč w.js po kliknutí na bublinu.
 // Text ze serveru (hlášky, zprávy uživatele) jde do stránky jen přes textContent; odpověď bota, zdroje a náhledy
 // vykresluje zdroje.mjs (markdown bez HTML z vykresleni.mjs).
-// Úložiště: sessionStorage cz-chat-konv (konverzace a běžící tah této karty), cz-chat-zrcadlo (posledních 50 zpráv),
-// localStorage cz-chat-posledni = {id, cas} (nabídka „Pokračovat v předchozí konverzaci“ v nové kartě).
+// Úložiště: sessionStorage cz-chat-konv (konverzace a běžící tah této karty), cz-chat-zrcadlo (posledních 50 zpráv).
 
 import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
@@ -16,7 +15,6 @@ import { nastav as nastavZdroje, vyplnText, doplnky, zavriNahled, prizpusobTabul
 const API = "/chat-api";
 const K_KONV = "cz-chat-konv";
 const K_ZRCADLO = "cz-chat-zrcadlo";
-const K_POSLEDNI = "cz-chat-posledni";
 const MAX_ZRCADLO = 50;
 const MAX_TURNSTILE = 2;                  // kolikrát po 428 zkusit nový token
 const MAX_OBSAZENO = 2;                   // spec 11.3: obsazeno zopakuje widget 2× sám
@@ -51,7 +49,7 @@ function zapis(uloziste, klic, hodnota) {
 const S = {
   bublina: null, poloha: null,
   stav: null, maxZnaku: MAX_ZNAKU, sitekey: "",
-  konv: {}, zpravy: [], nabidnoutPredchozi: null,
+  konv: {}, zpravy: [],
   volba: "auto",          // "auto" | "tisk" | "obecny" | {druh, id}
   bezi: null,             // {tahId, od, bot, el, hotovo, konec: Promise, dokonci}
   odesila: false,
@@ -129,15 +127,12 @@ function uloz() {
 
 function oznacAktivitu() {
   S.konv.cas = Date.now();
-  if (S.konv.id) zapis(localStorage, K_POSLEDNI, {id: S.konv.id, cas: S.konv.cas});
 }
 
 function nactiUlozene() {
-  const o = obnovZeZrcadla(cti(sessionStorage, K_KONV), cti(sessionStorage, K_ZRCADLO), cti(localStorage, K_POSLEDNI),
-    Date.now());
+  const o = obnovZeZrcadla(cti(sessionStorage, K_KONV), cti(sessionStorage, K_ZRCADLO), Date.now());
   S.konv = o.konv;
   S.zpravy = o.zpravy;
-  S.nabidnoutPredchozi = o.nabidnoutPredchozi;
   return o.tah;
 }
 
@@ -341,12 +336,9 @@ function prvekZpravy(z) {
 function prazdnyStav() {
   const k = zakladniKontext();
   const otazky = otazkyProStranku(k.typ);
-  const deti = [e("p", {class: "cz-chat-uvod", text: "Zeptejte se na tisky, pozměňovací návrhy, hlasování nebo zákony."}),
-    e("ul", {class: "cz-chat-otazky"}, ...otazky.map((o) => e("li", {}, tlacitko(o, () => odesli(o), "cz-chat-otazka"))))];
-  if (S.nabidnoutPredchozi) {
-    deti.push(tlacitko("Pokračovat v předchozí konverzaci", () => pokracovat(), "cz-chat-tl cz-chat-pokracovat"));
-  }
-  return e("div", {class: "cz-chat-prazdne"}, ...deti);
+  return e("div", {class: "cz-chat-prazdne"},
+    e("p", {class: "cz-chat-uvod", text: "Zeptejte se na tisky, pozměňovací návrhy, hlasování nebo zákony."}),
+    e("ul", {class: "cz-chat-otazky"}, ...otazky.map((o) => e("li", {}, tlacitko(o, () => odesli(o), "cz-chat-otazka")))));
 }
 
 function vykresliVse() {
@@ -570,7 +562,6 @@ async function odesli(text) {
   if (!text || S.blok || S.bezi || S.odesila) return;
   S.odesila = true;
   S.el.odeslat.disabled = true;
-  S.nabidnoutPredchozi = null;
   zkontrolujStranku();
   const k = aktualniKontext();
   const otazka = {role: "uzivatel", text};
@@ -766,25 +757,8 @@ async function nactiKonverzaci(id) {
   }
 }
 
-async function pokracovat() {
-  const p = S.nabidnoutPredchozi;
-  S.nabidnoutPredchozi = null;
-  const d = p && await nactiKonverzaci(p.id);
-  if (!d) {
-    zapis(localStorage, K_POSLEDNI, null);
-    vykresliVse();
-    return ukazHlasku("konverzace_nedostupna");
-  }
-  S.konv = {...S.konv, id: p.id, tah: null, stranka: popisStranky(zakladniKontext())};
-  S.zpravy = zpravyZeServeru(d).map((z) => z.stav === "probiha" ? {...z, stav: "preruseno"} : z);
-  oznacAktivitu();
-  ulozHned();
-  vykresliVse();
-  S.el.pole.focus();
-}
-
 function vycisti() {
-  S.konv = {otevreno: true, stranka: popisStranky(zakladniKontext())};
+  S.konv = {stranka: popisStranky(zakladniKontext())};
   S.zpravy = [];
   S.volba = "auto";
   zavriNahled();
@@ -815,8 +789,6 @@ async function smazatKonverzaci() {
     try { kod = (await r.json()).kod || kod; } catch { /* nic */ }
     return ukazHlasku(r ? kod : "spojeni");
   }
-  const posledni = cti(localStorage, K_POSLEDNI);
-  if (posledni && posledni.id === id) zapis(localStorage, K_POSLEDNI, null);
   vycisti();
   S.el.oznameni.textContent = "Konverzace je smazaná.";
   S.el.pole.focus();
@@ -830,7 +802,6 @@ export function otevri() {
   el.podklad.hidden = false;
   el.panel.hidden = false;
   S.bublina.style.display = "none";     // inline styl bubliny z w.js přebije atribut hidden
-  S.konv.otevreno = true;
   rozmer();
   prizpusobTabulky(el.zpravy);      // ve skrytém panelu se šířky změřit nedaly
   zkontrolujStranku();
@@ -851,7 +822,6 @@ export function zavri() {
   odemkniPosun();
   S.bublina.style.display = "flex";
   S.poloha?.();
-  S.konv.otevreno = false;
   ulozHned();
   S.bublina.focus();
 }

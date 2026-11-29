@@ -133,6 +133,10 @@
   overflow-wrap: break-word; }
 .cz-chat-text th { font-weight: 600; }
 .cz-chat-vycet { list-style: none; padding-left: 0 !important; font-size: 14px; }
+.cz-chat-vycet li { margin: 0 0 8px; padding: 0 0 8px; border-bottom: 1px solid var(--cz-chat-cara); }
+.cz-chat-vycet li:last-child { border-bottom: 0; padding-bottom: 0; }
+.cz-chat-vycet li > div { margin-top: 2px; }
+.cz-chat-vycet-h { color: var(--cz-chat-text-2); }
 .cz-chat-rozpracovane { white-space: pre-wrap; font-size: 13px; color: var(--cz-chat-text-2); }
 .cz-chat-cit {
   border: 0; background: none; padding: 0 2px; color: var(--cz-chat-akcent); cursor: pointer; font-size: .85em;

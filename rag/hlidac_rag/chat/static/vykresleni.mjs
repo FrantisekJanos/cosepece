@@ -103,25 +103,63 @@ function vycetTabulky(tokens, od, env) {
     else if (t.type === "inline" && radek) radek.push(md.renderer.renderInline(t.children, md.options, env));
   }
   const [hlava, ...telo] = radky;
+  return {html: vycetHtml(hlava, telo), konec: i};
+}
+
+// Výčet řádků tabulky (buňky už jako HTML z markdown-it). Krátké hodnoty na jeden řádek „ANO: Pro 70 · Proti 3“,
+// dlouhé (text) každé pole na vlastní řádek „Hlavička: hodnota“.
+const DLOUHE_POLE = 40;
+export function vycetHtml(hlava, telo) {
+  const bezZnacek = (h) => String(h).replace(/<[^>]*>/g, "");
+  const nadpis = (j) => (hlava && hlava[j + 1] ? hlava[j + 1] : "");
   const polozky = telo.map((r) => {
-    const dvojice = r.slice(1).map((b, j) => (hlava && hlava[j + 1] ? `${hlava[j + 1]} ${b}` : b)).filter(Boolean);
+    const hodnoty = r.slice(1);
+    if (hodnoty.some((b) => bezZnacek(b).length > DLOUHE_POLE)) {
+      const pole = hodnoty.map((b, j) => (b
+        ? `<div>${nadpis(j) ? `<span class="cz-chat-vycet-h">${nadpis(j)}:</span> ` : ""}${b}</div>` : ""));
+      return `<li><strong>${r[0] || ""}</strong>${pole.join("")}</li>`;
+    }
+    const dvojice = hodnoty.map((b, j) => (nadpis(j) ? `${nadpis(j)} ${b}` : b)).filter(Boolean);
     return `<li><strong>${r[0] || ""}</strong>${dvojice.length ? ": " + dvojice.join(" · ") : ""}</li>`;
   });
-  return {html: `<ul class="cz-chat-vycet">${polozky.join("")}</ul>\n`, konec: i};
+  return `<ul class="cz-chat-vycet">${polozky.join("")}</ul>\n`;
+}
+
+// Odstavec, který vypadá jako tabulka, ale markdown-it ji nerozpoznal (chybný oddělovač, jiný počet sloupců):
+// aspoň dva řádky a všechny začínají svislítkem. Zobrazí se jako výčet, nikdy jako surový markdown.
+function jeRozbitaTabulka(tokens, i) {
+  const t = tokens[i + 1];
+  if (tokens[i].type !== "paragraph_open" || !t || t.type !== "inline") return false;
+  const radky = t.content.split("\n").filter((r) => r.trim());
+  return radky.length >= 2 && radky.every((r) => RADEK_TABULKY.test(r));
+}
+
+function vycetRozbiteTabulky(obsah, env) {
+  const bunky = (r) => r.trim().replace(/^\|/, "").replace(/\|\s*$/, "").split("|")
+    .map((b) => md.renderInline(b.trim(), env));
+  // oddělovač v rozbité tabulce může mít libovolný počet pomlček („|--|“)
+  const radky = obsah.split("\n").filter((r) => r.trim() && !/^[\s|:-]*-[\s|:-]*$/.test(r)).map(bunky);
+  const [hlava, ...telo] = radky.length > 1 ? radky : [null, ...radky];
+  return vycetHtml(hlava, telo);
 }
 
 export function vykresliMarkdown(text, {uzke = false} = {}) {
   const env = {};
   const tokens = md.parse(String(text || ""), env);
-  if (!uzke) return md.renderer.render(tokens, md.options, env);
   let html = "", od = 0;
   for (let i = 0; i < tokens.length; i++) {
-    if (tokens[i].type !== "table_open") continue;
-    html += md.renderer.render(tokens.slice(od, i), md.options, env);
-    const v = vycetTabulky(tokens, i, env);
-    html += v.html;
-    i = v.konec;
-    od = i + 1;
+    if (uzke && tokens[i].type === "table_open") {
+      html += md.renderer.render(tokens.slice(od, i), md.options, env);
+      const v = vycetTabulky(tokens, i, env);
+      html += v.html;
+      i = v.konec;
+      od = i + 1;
+    } else if (jeRozbitaTabulka(tokens, i)) {
+      html += md.renderer.render(tokens.slice(od, i), md.options, env);
+      html += vycetRozbiteTabulky(tokens[i + 1].content, env);
+      i += 2;
+      od = i + 1;
+    }
   }
   return html + md.renderer.render(tokens.slice(od), md.options, env);
 }
@@ -145,14 +183,30 @@ export function nahradCitace(html, zname) {
   }).join("");
 }
 
-// Celá odpověď: hotové bloky jako markdown, rozpracovaná tabulka jako prostý text, ostatní rozpracované jako markdown
+const RADEK_TABULKY = /^\s*\|/;
+const ODDELOVAC = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+
+// Rozpracovaná tabulka během streamu: nikdy jako surový markdown. Vykreslí se jen úplné řádky (poslední řádek
+// může být useknutý), a to až od chvíle, kdy má tabulka hlavičku a oddělovač; do té doby zástupná věta.
+function rozpracovanaTabulka(text, uzke) {
+  const radky = text.split("\n");
+  const uplne = radky.slice(0, -1);
+  const od = radky.findIndex((r) => RADEK_TABULKY.test(r));
+  const pred = radky.slice(0, od).join("\n");
+  const tab = uplne.slice(od).filter((r) => RADEK_TABULKY.test(r));
+  let html = pred.trim() ? vykresliMarkdown(pred, {uzke}) : "";
+  if (tab.length >= 3 && ODDELOVAC.test(tab[1])) html += vykresliMarkdown(tab.join("\n"), {uzke});
+  return html + `<p class="cz-chat-rozpracovane">Připravuji tabulku…</p>`;
+}
+
+// Celá odpověď: hotové bloky jako markdown, rozpracovaná tabulka po úplných řádcích, ostatní rozpracované jako markdown
 // Po částech: `hotove` (zdrojový text hotových bloků, klíč keše) a jejich HTML zvlášť od rozpracovaného konce,
 // ať widget během streamu přepisuje jen konec (výběr textu v hotových blocích se neruší)
 export function castiOdpovedi(text, {streamuje = false, zname = new Set(), uzke = false} = {}) {
   const {hotove, rozpracovane} = pripravText(text, streamuje);
   let konec = "";
   if (rozpracovane) {
-    konec = /^\s*\|/m.test(rozpracovane) ? `<p class="cz-chat-rozpracovane">${esc(rozpracovane)}</p>`
+    konec = /^\s*\|/m.test(rozpracovane) ? rozpracovanaTabulka(rozpracovane, uzke)
       : vykresliMarkdown(rozpracovane, {uzke});
   }
   return {hotove, hotoveHtml: nahradCitace(hotove ? vykresliMarkdown(hotove, {uzke}) : "", zname),

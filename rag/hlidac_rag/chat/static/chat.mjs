@@ -10,7 +10,7 @@ import { kontext, zaostreni, zmer, vyskaOkna } from "./kontext.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
 import { Turnstile } from "./turnstile.mjs";
 import { zdrojeZpravy } from "./vykresleni.mjs";
-import { nastav as nastavZdroje, vyplnText, doplnky, zavriNahled } from "./zdroje.mjs";
+import { nastav as nastavZdroje, vyplnText, doplnky, zavriNahled, prizpusobTabulky } from "./zdroje.mjs";
 
 const API = "/chat-api";
 const K_KONV = "cz-chat-konv";
@@ -219,6 +219,7 @@ function postav() {
     visualViewport.addEventListener("scroll", rozmer);
   }
   addEventListener("resize", rozmer);
+  addEventListener("resize", () => prizpusobTabulky(el.zpravy));
   addEventListener("pagehide", ulozHned);
 }
 
@@ -859,6 +860,7 @@ export function otevri() {
   S.bublina.style.display = "none";     // inline styl bubliny z w.js přebije atribut hidden
   S.konv.otevreno = true;
   rozmer();
+  prizpusobTabulky(el.zpravy);      // ve skrytém panelu se šířky změřit nedaly
   zkontrolujStranku();
   obnovCip();
   obnovNabidku();

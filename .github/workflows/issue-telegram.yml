@@ -1,0 +1,36 @@
+# Pošle zprávu do Telegramu, když někdo založí issue nebo PR.
+# Kód z PR se nespouští ani nestahuje, workflow čte jen metadata události.
+name: Upozornění na issues a PR
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  telegram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Odeslat zprávu
+        env:
+          TG_TOKEN: ${{ secrets.ISSUES_TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.ISSUES_TELEGRAM_CHAT_ID }}
+          KIND: ${{ github.event_name == 'issues' && 'Issue' || 'PR' }}
+          NUM: ${{ github.event.issue.number || github.event.pull_request.number }}
+          TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.issue.user.login || github.event.pull_request.user.login }}
+          URL: ${{ github.event.issue.html_url || github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then
+            echo "Chybí secrets ISSUES_TELEGRAM_*"; exit 1
+          fi
+          TEXT="$(printf 'Nové %s #%s: %s\nAutor: %s\n%s' "$KIND" "$NUM" "$TITLE" "$AUTHOR" "$URL")"
+          curl -sS --fail-with-body -o /dev/null \
+            "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" \
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=true"

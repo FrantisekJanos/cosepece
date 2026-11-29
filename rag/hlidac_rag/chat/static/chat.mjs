@@ -1,12 +1,15 @@
 // Panel chatu cosepece.cz (spec 7.1, 7.3, 11.2, 11.3): otevírá ho zavaděč w.js po kliknutí na bublinu.
 // Text ze serveru (hlášky, zprávy uživatele) jde do stránky jen přes textContent; odpověď bota, zdroje a náhledy
 // vykresluje zdroje.mjs (markdown bez HTML z vykresleni.mjs).
-// Úložiště: sessionStorage cz-chat-konv (konverzace a běžící tah této karty), cz-chat-zrcadlo (posledních 50 zpráv).
+// Úložiště: sessionStorage cz-chat-konv (konverzace a běžící tah této karty), cz-chat-zrcadlo (posledních 50 zpráv),
+// localStorage cz-chat-panel {otevreno} (stav otevření pro další stránky a karty, spec 3.2).
+// Režimy panelu podle šířky okna (rozvrzeni.mjs, spec 3.1–3.4): ukotvený vpravo, překryvný, mobil přes celou obrazovku.
 
 import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
 import { kontext } from "./kontext.mjs";
 import { otazkyProCil, otazkyProStranku } from "./otazky.mjs";
+import { pravidlaRezimu, rezim } from "./rozvrzeni.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
 import { Turnstile } from "./turnstile.mjs";
 import { popisKontextu, popisStranky, pocatecniVolba, volbaOdpovidaCili } from "./volba.mjs";
@@ -16,12 +19,12 @@ import { nastav as nastavZdroje, vyplnText, doplnky, zavriNahled, prizpusobTabul
 const API = "/chat-api";
 const K_KONV = "cz-chat-konv";
 const K_ZRCADLO = "cz-chat-zrcadlo";
+const K_PANEL = "cz-chat-panel";
 const MAX_ZRCADLO = 50;
 const MAX_TURNSTILE = 2;                  // kolikrát po 428 zkusit nový token
 const MAX_OBSAZENO = 2;                   // spec 11.3: obsazeno zopakuje widget 2× sám
 const PREKRESLENI_MS = 80;                // spec 7.2: překreslení nejvýš jednou za 80 ms
 const ULOZENI_MS = 300;
-const UZKE = 640;
 const MAX_ZNAKU = 500;
 
 const TRETI_STRANY = "Dotazy zpracovávají AI služby Anthropic a OpenAI. Anonymně je procházíme kvůli zlepšování. " +
@@ -54,6 +57,8 @@ const S = {
   ts: null,               // Turnstile (turnstile.mjs)
   ukladani: null, prekresleni: null,
   hlasenyLimit: null,     // kód limitu, který už šel do Umami (chat_limit jen při změně)
+  rezim: null,            // poslední použitý režim panelu ("dok" | "prekryv" | "mobil")
+  vratFokus: null,        // prvek, který panel otevřel (bublina, ikonka); po zavření se na něj vrátí fokus
   el: {},
 };
 
@@ -61,6 +66,10 @@ const S = {
 
 function dole(el) {
   return el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+}
+
+function uzke() {
+  return rezim(innerWidth) === "mobil";
 }
 
 // ---------------------------------------------------------------- kontext a stránka
@@ -71,7 +80,7 @@ function zakladniKontext() {
 
 // Kontext otázky: PN nebo hlasování se do něj dostane jen ze S.volba (výběr čtenáře)
 function aktualniKontext() {
-  if (S.volba === "obecny") return {typ: "jina", uzke: innerWidth < UZKE};
+  if (S.volba === "obecny") return {typ: "jina", uzke: uzke()};
   return kontext(document, window, typeof S.volba === "object" ? S.volba : null);
 }
 
@@ -174,8 +183,9 @@ function postav() {
     e("p", {class: "cz-chat-info"}, "Odpovědi píše AI, ověřujte ve zdrojích. ",
       e("a", {href: `${API}/zasady`, target: "_blank", rel: "noopener", text: "Zásady"})));
 
-  el.panel = e("div", {class: "cz-chat-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "cz-chat-nadpis",
-    hidden: true}, hlava, el.zpravy, el.stav, pata, el.oznameni);
+  // role a aria atributy podle režimu nastavuje nastavRoli() z rozmer()
+  el.panel = e("div", {id: "cz-chat-panel", class: "cz-chat-panel", hidden: true},
+    hlava, el.zpravy, el.stav, pata, el.oznameni);
   el.panel.addEventListener("keydown", klavesy);
   el.podklad = e("div", {class: "cz-chat-podklad", hidden: true, "aria-hidden": "true"});
   document.body.append(el.podklad, el.panel);
@@ -210,19 +220,43 @@ function odemkniPosun() {
   window.scrollTo(0, y);
 }
 
-// mobil: celá obrazovka, výška z visualViewport (pole zprávy zůstane nad klávesnicí)
+// Rozvržení podle režimu (rozvrzeni.mjs): "dok" = třída cz-chat-dok na <html> odsune stránku o šířku panelu,
+// "prekryv" = panel přes obsah, "mobil" = celá obrazovka se zámkem posunu a výškou z visualViewport
+// (pole zprávy zůstane nad klávesnicí). Zavřený panel třídu cz-chat-dok nikdy nenechá.
 function rozmer() {
   const p = S.el.panel;
-  if (!p || p.hidden) return;
-  if (innerWidth < UZKE) zamkniPosun();      // zámek posunu jen na mobilu
+  if (!p) return;
+  const html = document.documentElement;
+  if (p.hidden) {
+    html.classList.remove("cz-chat-dok");
+    return;
+  }
+  const r = rezim(innerWidth);
+  const pravidla = pravidlaRezimu(r);
+  html.classList.toggle("cz-chat-dok", pravidla.dok);
+  html.style.paddingRight = "";       // rezervace místa z w.js (před /stav); od teď odsouvá třída cz-chat-dok
+  if (pravidla.zamekPosunu) zamkniPosun();
   else odemkniPosun();
-  if (innerWidth < UZKE) {
+  if (r === "mobil") {
     const vv = window.visualViewport;
     p.style.height = `${vv ? vv.height : innerHeight}px`;
     p.style.top = `${vv ? vv.offsetTop : 0}px`;
   } else {
     p.style.height = "";
     p.style.top = "";
+  }
+  if (r !== S.rezim) {
+    S.rezim = r;
+    nastavRoli(r);
+    prizpusobTabulky(S.el.zpravy);    // šířka zpráv se změnou režimu mění
+  }
+}
+
+// Role a aria atributy panelu podle režimu (spec 3.4): mobil = modální dialog, jinak doplňkový panel
+function nastavRoli(r) {
+  for (const [jmeno, hodnota] of Object.entries(pravidlaRezimu(r).atributy)) {
+    if (hodnota === null) S.el.panel.removeAttribute(jmeno);
+    else S.el.panel.setAttribute(jmeno, hodnota);
   }
 }
 
@@ -233,16 +267,33 @@ function fokusovatelne() {
     .filter((x) => !x.disabled && x.getClientRects().length > 0);
 }
 
+// Vrstvy v panelu, které Esc zavře dřív než panel, od nejvyšší. Historie konverzací (úloha 12) přidá svou
+// položku na začátek: {otevrena: () => boolean, zavri: () => void}.
+const VRSTVY = [
+  {otevrena: () => !S.el.volby.hidden, zavri: () => { prepniVolby(false); S.el.cip.focus(); }},
+];
+
+// Zavře nejvyšší otevřenou vrstvu; vrací, jestli nějakou zavřela
+function zavriVrstvu() {
+  const v = VRSTVY.find((x) => x.otevrena());
+  if (!v) return false;
+  v.zavri();
+  return true;
+}
+
+// Esc: nejdřív otevřená vrstva, pak panel (mobil, překryv); ukotvený panel Esc nezavře (spec 3.4).
+// Tab: past fokusu jen v režimu mobil, jinak jde fokus z panelu normálně na stránku.
 function klavesy(ev) {
+  const pravidla = pravidlaRezimu(rezim(innerWidth));
   if (ev.key === "Escape") {
-    ev.preventDefault();
-    if (!S.el.volby.hidden) {
-      prepniVolby(false);
-      S.el.cip.focus();
-    } else zavri();
+    if (zavriVrstvu()) ev.preventDefault();
+    else if (pravidla.escZavre) {
+      ev.preventDefault();
+      zavri();
+    }
     return;
   }
-  if (ev.key !== "Tab") return;
+  if (ev.key !== "Tab" || !pravidla.pastFokusu) return;
   const f = fokusovatelne();
   if (!f.length) return;
   const prvni = f[0], posledni = f[f.length - 1];
@@ -337,7 +388,7 @@ function prvekZpravy(z) {
   if (z.stav === "odmitnuto") return systemovyPrvek(hlaska("odmitnuto"));
   const obal = e("div", {class: "cz-chat-zprava cz-chat-bot"});
   const text = e("div", {class: "cz-chat-text"});
-  vyplnText(text, z, {streamuje: z.stav === "probiha", uzke: innerWidth < UZKE});
+  vyplnText(text, z, {streamuje: z.stav === "probiha", uzke: uzke()});
   obal.append(text);
   if (z.stav === "probiha" && !z.text) obal.classList.add("cz-chat-ceka");
   if (z.stav === "preruseno") obal.append(e("p", {class: "cz-chat-poznamka", text: "Odpověď jste zastavili."}));
@@ -394,7 +445,7 @@ function prekresliBezici() {
     const el = S.el.zpravy;
     const bylDole = dole(el);
     const t = b.el.querySelector(".cz-chat-text");
-    if (t) vyplnText(t, b.bot, {streamuje: true, uzke: innerWidth < UZKE});
+    if (t) vyplnText(t, b.bot, {streamuje: true, uzke: uzke()});
     b.el.classList.toggle("cz-chat-ceka", !b.bot.text);
     if (bylDole) el.scrollTop = el.scrollHeight;
   }, PREKRESLENI_MS);
@@ -815,22 +866,43 @@ async function smazatKonverzaci() {
 
 // ---------------------------------------------------------------- otevření a zavření
 
-// zUzivatele: panel otevřel čtenář (bublina, ikonka), ne obnova rozběhnutého tahu. Fokus a režimy panelu
-// podle něj rozliší úloha 11; zatím se otevření chová jako dosud (fokus do pole).
+function ulozOtevreni(otevreno) {
+  // už samotný přístup k window.localStorage může v zakázaném úložišti vyhodit výjimku
+  try { zapis(localStorage, K_PANEL, {otevreno}); } catch { /* panel funguje, jen si nepamatuje otevření */ }
+}
+
+function bublinaRozbalena(ano) {
+  S.bublina?.setAttribute("aria-expanded", String(ano));
+}
+
+// zUzivatele: panel otevřel čtenář (bublina, ikonka). Jen pak jde fokus do pole, zapamatuje se prvek, na který
+// se fokus po zavření vrátí, a odejde chat_open. Automatické otevření (obnova tahu, stav z localStorage)
+// fokus nebere (spec 3.2).
 export function otevri({zUzivatele = false} = {}) {
   const el = S.el;
-  if (!el.panel.hidden) return;
+  const aktivni = document.activeElement;
+  if (zUzivatele && aktivni && aktivni !== document.body && !el.panel.contains(aktivni)) S.vratFokus = aktivni;
+  if (!el.panel.hidden) {
+    if (zUzivatele) el.pole.focus();
+    return;
+  }
+  if (!zUzivatele) S.vratFokus = null;
   el.podklad.hidden = false;
   el.panel.hidden = false;
   S.bublina.style.display = "none";     // inline styl bubliny z w.js přebije atribut hidden
+  bublinaRozbalena(true);
+  ulozOtevreni(true);
+  S.rezim = null;                       // rozmer() znovu nastaví roli a přizpůsobí tabulky
   rozmer();
   prizpusobTabulky(el.zpravy);      // ve skrytém panelu se šířky změřit nedaly
   zkontrolujStranku();
   obnovCip();
   obnovStav();
   el.zpravy.scrollTop = el.zpravy.scrollHeight;     // skrytý panel měl nulovou výšku, posun se dožene teď
-  el.pole.focus();
-  udalost("chat_open", {stranka: zakladniKontext().typ});
+  if (zUzivatele) {
+    el.pole.focus();
+    udalost("chat_open", {stranka: zakladniKontext().typ});
+  }
 }
 
 // Klik na ikonku AI u položky: nastaví kontext, nabídne otázky a otevře panel. Nic neodesílá.
@@ -853,19 +925,35 @@ export function zavri() {
   el.panel.hidden = true;
   el.podklad.hidden = true;
   odemkniPosun();
+  document.documentElement.classList.remove("cz-chat-dok");
+  document.documentElement.style.paddingRight = "";
   S.bublina.style.display = "flex";
+  bublinaRozbalena(false);
   S.poloha?.();
+  ulozOtevreni(false);
   ulozHned();
-  S.bublina.focus();
+  // fokus zpět na prvek, který panel otevřel, když ještě je ve stránce; jinak na bublinu
+  const zpet = S.vratFokus && S.vratFokus.isConnected ? S.vratFokus : S.bublina;
+  S.vratFokus = null;
+  zpet.focus();
 }
 
-// Volá w.js po prvním kliknutí na bublinu (nebo sám, když na předchozí stránce běžela odpověď)
-export function spust({bublina, stav, poloha}) {
-  if (S.el.panel) return otevri();
+// Volá w.js při prvním otevření: zUzivatele = klik na bublinu nebo ikonku (cil = {druh, id} ikonky),
+// jinak automatické otevření (rozběhnutá odpověď, panel otevřený podle localStorage). Další otevření jdou
+// přes export otevri({zUzivatele: true}) nebo vyber(cil).
+export function spust({bublina, stav, poloha, zUzivatele = false, cil = null}) {
+  if (S.el.panel) {
+    otevri({zUzivatele});
+    if (cil) vyber(cil);
+    return;
+  }
   S.bublina = bublina;
   S.poloha = poloha;
   S.stav = stav || null;
   bublina.removeAttribute("aria-busy");
+  bublina.removeAttribute("aria-haspopup");     // panel už není vždy dialog (spec 3.4)
+  bublina.setAttribute("aria-controls", "cz-chat-panel");
+  bublinaRozbalena(false);
   const tah = nactiUlozene();
   // výběr položky platí jen na stránce, kde vznikl; na tisku jinak počáteční kotva #pn-N (spec 4.1, 4.2)
   const p = pocatecniVolba(zakladniKontext(), S.konv.vyber, location.hash);
@@ -877,7 +965,8 @@ export function spust({bublina, stav, poloha}) {
   // rozběhnutý tah z předchozí stránky: připojí se od posledního přijatého offsetu (spec 7.3)
   if (tah) zacniTah(S.zpravy[S.zpravy.length - 1], null, tah.id, tah.od);
   vykresliVse();         // nastaví i S.bezi.el na prvek rozepsané odpovědi
-  otevri();
+  otevri({zUzivatele});
+  if (cil) vyber(cil);
   if (tah) {
     S.el.stav.textContent = "Připojuji se k rozepsané odpovědi…";
     sleduj(S.bezi);

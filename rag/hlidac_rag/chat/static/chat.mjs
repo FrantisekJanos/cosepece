@@ -211,7 +211,8 @@ function postav() {
   el.panel = e("div", {class: "cz-chat-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "cz-chat-nadpis",
     hidden: true}, hlava, el.zpravy, el.stav, pata, el.oznameni);
   el.panel.addEventListener("keydown", klavesy);
-  document.body.append(el.panel);
+  el.podklad = e("div", {class: "cz-chat-podklad", hidden: true, "aria-hidden": "true"});
+  document.body.append(el.podklad, el.panel);
 
   if (window.visualViewport) {
     visualViewport.addEventListener("resize", rozmer);
@@ -221,11 +222,33 @@ function postav() {
   addEventListener("pagehide", ulozHned);
 }
 
+// Zámek posunu stránky pod panelem. overflow: hidden iOS nestačí: při psaní stránku posouvá k poli a obsah
+// pod průhlednými lištami nad klávesnicí poskakuje. body se proto připne (position: fixed) a po zavření
+// panelu se vrátí na původní místo.
+function zamkniPosun() {
+  if (S.zamekY != null) return;
+  S.zamekY = window.scrollY || 0;
+  document.documentElement.classList.add("cz-chat-zamceno");
+  const b = document.body.style;
+  b.position = "fixed"; b.top = `-${S.zamekY}px`; b.left = "0"; b.right = "0"; b.width = "100%";
+}
+
+function odemkniPosun() {
+  document.documentElement.classList.remove("cz-chat-zamceno");
+  if (S.zamekY == null) return;
+  const y = S.zamekY;
+  S.zamekY = null;
+  const b = document.body.style;
+  b.position = ""; b.top = ""; b.left = ""; b.right = ""; b.width = "";
+  window.scrollTo(0, y);
+}
+
 // mobil: celá obrazovka, výška z visualViewport (pole zprávy zůstane nad klávesnicí)
 function rozmer() {
   const p = S.el.panel;
   if (!p || p.hidden) return;
-  document.documentElement.classList.toggle("cz-chat-zamceno", innerWidth < UZKE);   // zámek posunu jen na mobilu
+  if (innerWidth < UZKE) zamkniPosun();      // zámek posunu jen na mobilu
+  else odemkniPosun();
   if (innerWidth < UZKE) {
     const vv = window.visualViewport;
     p.style.height = `${vv ? vv.height : innerHeight}px`;
@@ -831,6 +854,7 @@ async function smazatKonverzaci() {
 export function otevri() {
   const el = S.el;
   if (!el.panel.hidden) return;
+  el.podklad.hidden = false;
   el.panel.hidden = false;
   S.bublina.style.display = "none";     // inline styl bubliny z w.js přebije atribut hidden
   S.konv.otevreno = true;
@@ -850,7 +874,8 @@ export function zavri() {
   prepniVolby(false);
   zavriNahled();
   el.panel.hidden = true;
-  document.documentElement.classList.remove("cz-chat-zamceno");
+  el.podklad.hidden = true;
+  odemkniPosun();
   S.bublina.style.display = "flex";
   S.poloha?.();
   S.konv.otevreno = false;

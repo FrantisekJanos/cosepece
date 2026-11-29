@@ -78,7 +78,8 @@ def conn_padajici():
 
 def test_schemata_jsou_uplna_a_prisna():
     assert {s["name"] for s in SCHEMATA} == NAZVY | {"nacti_zdroj"}
-    assert all(s["strict"] is True and s["input_schema"]["additionalProperties"] is False for s in SCHEMATA)
+    # strict vypnutý: API u 20 strict nástrojů odmítne gramatiku jako příliš velkou (400 na produkci)
+    assert all(s["strict"] is False and s["input_schema"]["additionalProperties"] is False for s in SCHEMATA)
     assert "over_citaci" not in NAZVY and "stav_dat" not in NAZVY
     assert len(NAZVY) == 19
 

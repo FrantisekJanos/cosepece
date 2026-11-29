@@ -7,6 +7,7 @@
 
 import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
+import { bezPolozky, nedavne, polozkyHistorie } from "./historie.mjs";
 import { kontext } from "./kontext.mjs";
 import { otazkyProCil, otazkyProStranku } from "./otazky.mjs";
 import { pravidlaRezimu, rezim } from "./rozvrzeni.mjs";
@@ -26,6 +27,8 @@ const MAX_OBSAZENO = 2;                   // spec 11.3: obsazeno zopakuje widget
 const PREKRESLENI_MS = 80;                // spec 7.2: překreslení nejvýš jednou za 80 ms
 const ULOZENI_MS = 300;
 const MAX_ZNAKU = 500;
+const HISTORIE_CACHE_MS = 30000;          // nedávné konverzace v prázdném panelu: seznam ze serveru nejvýš jednou za 30 s
+const RE_ID = /^[0-9a-f]{32}$/;
 
 const TRETI_STRANY = "Dotazy zpracovávají AI služby Anthropic a OpenAI. Anonymně je procházíme kvůli zlepšování. " +
   "Nepište osobní údaje.";
@@ -59,6 +62,9 @@ const S = {
   hlasenyLimit: null,     // kód limitu, který už šel do Umami (chat_limit jen při změně)
   rezim: null,            // poslední použitý režim panelu ("dok" | "prekryv" | "mobil")
   vratFokus: null,        // prvek, který panel otevřel (bublina, ikonka); po zavření se na něj vrátí fokus
+  historie: null,         // poslední načtený seznam historie [{id, nazev, cas, kdy}] (historie.mjs), null = nenačteno
+  historieKolo: 0,        // pořadí načtení pohledu historie: pozdě došlá odpověď staršího otevření se zahodí
+  historieSlib: null, historieCas: 0,   // sdílené načtení pro nedávné konverzace (HISTORIE_CACHE_MS)
   el: {},
 };
 
@@ -149,14 +155,17 @@ function postav() {
   // čip kontextu a nabídka otázek k položce jsou v patě nad polem zprávy (spec 4.2, 4.4)
   el.kontext = e("div", {class: "cz-chat-kontext"}, el.cip, el.zrusitVyber, el.volby);
   el.otazky = e("div", {class: "cz-chat-rychle", role: "group", "aria-label": "Návrhy otázek", hidden: true});
+  el.historieTl = e("button", {type: "button", class: "cz-chat-tl", "aria-expanded": "false",
+    "aria-controls": "cz-chat-historie", text: "Historie", onclick: () => prepniHistorii()});
   el.novy = tlacitko("Nový chat", () => novyChat());
-  el.smazat = tlacitko("Smazat konverzaci", () => smazatKonverzaci());
   el.zavrit = e("button", {type: "button", class: "cz-chat-tl cz-chat-zavrit", "aria-label": "Zavřít", text: "×",
     onclick: () => zavri()});
   const hlava = e("div", {class: "cz-chat-hlava"},
-    e("div", {class: "cz-chat-hlava-radek"}, el.nadpis, e("div", {class: "cz-chat-akce"}, el.novy, el.smazat, el.zavrit)));
+    e("div", {class: "cz-chat-hlava-radek"}, el.nadpis, e("div", {class: "cz-chat-akce"}, el.historieTl, el.novy, el.zavrit)));
 
   el.zpravy = e("div", {class: "cz-chat-zpravy"});
+  // pohled historie střídá plochu zpráv (spec 6.3)
+  el.historie = e("div", {id: "cz-chat-historie", class: "cz-chat-historie", hidden: true});
   el.stav = e("div", {class: "cz-chat-stav", role: "status", "aria-live": "polite"});
   el.oznameni = e("div", {class: "cz-chat-sr", "aria-live": "polite"});
 
@@ -185,7 +194,7 @@ function postav() {
 
   // role a aria atributy podle režimu nastavuje nastavRoli() z rozmer()
   el.panel = e("div", {id: "cz-chat-panel", class: "cz-chat-panel", hidden: true},
-    hlava, el.zpravy, el.stav, pata, el.oznameni);
+    hlava, el.zpravy, el.historie, el.stav, pata, el.oznameni);
   el.panel.addEventListener("keydown", klavesy);
   el.podklad = e("div", {class: "cz-chat-podklad", hidden: true, "aria-hidden": "true"});
   document.body.append(el.podklad, el.panel);
@@ -267,9 +276,9 @@ function fokusovatelne() {
     .filter((x) => !x.disabled && x.getClientRects().length > 0);
 }
 
-// Vrstvy v panelu, které Esc zavře dřív než panel, od nejvyšší. Historie konverzací (úloha 12) přidá svou
-// položku na začátek: {otevrena: () => boolean, zavri: () => void}.
+// Vrstvy v panelu, které Esc zavře dřív než panel, od nejvyšší: {otevrena: () => boolean, zavri: () => void}
 const VRSTVY = [
+  {otevrena: () => !S.el.historie.hidden, zavri: () => { prepniHistorii(false); S.el.historieTl.focus(); }},
   {otevrena: () => !S.el.volby.hidden, zavri: () => { prepniVolby(false); S.el.cip.focus(); }},
 ];
 
@@ -400,10 +409,37 @@ function prvekZpravy(z) {
 function prazdnyStav() {
   const k = zakladniKontext();
   const otazky = S.nabidkaCil ? [] : otazkyProStranku(k.typ);
-  return e("div", {class: "cz-chat-prazdne"},
+  const obal = e("div", {class: "cz-chat-prazdne"},
     e("p", {class: "cz-chat-uvod", text: "Zeptejte se na tisky, pozměňovací návrhy, hlasování nebo zákony."}),
     otazky.length ? e("ul", {class: "cz-chat-otazky"},
       ...otazky.map((o) => e("li", {}, tlacitko(o, () => odesli(o), "cz-chat-otazka")))) : null);
+  doplnNedavne(obal);
+  return obal;
+}
+
+// Pod návrhy otázek nejvýš 3 nedávné konverzace (spec 6.3). Doplní se až po načtení seznamu a jen do prázdného
+// stavu, který je ještě ve stránce (mezitím mohla přibýt zpráva nebo se prázdný stav překreslit).
+async function doplnNedavne(obal) {
+  const p = await historieProNedavne();
+  if (!p || !obal.isConnected || obal.querySelector(".cz-chat-nedavne")) return;
+  const s = sekceNedavnych(nedavne(p, S.konv.id));
+  if (s) obal.append(s);
+}
+
+function sekceNedavnych(polozky) {
+  if (!polozky.length) return null;
+  return e("div", {class: "cz-chat-nedavne"},
+    e("h3", {class: "cz-chat-hist-nadpis", text: "Nedávné konverzace"}),
+    e("ul", {class: "cz-chat-hist"}, ...polozky.map((p) => e("li", {class: "cz-chat-hist-radek"}, tlacitkoKonverzace(p)))));
+}
+
+// Nedávné konverzace podle aktuálního S.historie (po smazání nebo po 404 položka zmizí)
+function obnovNedavne() {
+  const s = S.el.zpravy.querySelector(".cz-chat-nedavne");
+  if (!s) return;
+  const novy = sekceNedavnych(nedavne(S.historie, S.konv.id));
+  if (novy) s.replaceWith(novy);
+  else s.remove();
 }
 
 function vykresliVse() {
@@ -505,7 +541,9 @@ function obnovTlacitka() {
   el.odeslat.disabled = zablokovano && !S.bezi;
   el.odeslat.classList.toggle("cz-chat-zastavit", Boolean(S.bezi));
   el.novy.disabled = Boolean(S.bezi);
-  el.smazat.disabled = Boolean(S.bezi) || !S.konv.id;
+  // během běžící odpovědi je historie vypnutá (spec 6.3)
+  el.historieTl.disabled = Boolean(S.bezi);
+  for (const b of el.panel.querySelectorAll(".cz-chat-hist-polozka, .cz-chat-hist .cz-chat-mini")) b.disabled = Boolean(S.bezi);
   obnovCitac();
 }
 
@@ -625,6 +663,7 @@ async function posliZpravu(text, k) {
 async function odesli(text) {
   text = String(text || "").trim().slice(0, S.maxZnaku);
   if (!text || S.blok || S.bezi || S.odesila) return;
+  if (!S.el.historie.hidden) prepniHistorii(false);     // otázka patří do plochy zpráv
   S.odesila = true;
   S.el.odeslat.disabled = true;
   zkontrolujStranku();
@@ -814,7 +853,7 @@ function zastav() {
 // ---------------------------------------------------------------- konverzace: obnova, nový chat, smazání
 
 async function nactiKonverzaci(id) {
-  if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) return null;
+  if (typeof id !== "string" || !RE_ID.test(id)) return null;
   try {
     const r = await fetch(`${API}/konverzace/${id}`, {cache: "no-store"});
     if (!r.ok) return null;
@@ -830,6 +869,7 @@ function vycisti() {
   S.zpravy = [];
   S.volba = "stranka";
   S.nabidkaCil = null;
+  S.historieSlib = null;        // dokončená konverzace patří mezi nedávné: seznam se načte znovu
   zavriNahled();
   if (S.blok && S.blok.kod === "limit_konverzace") zrusBlok();
   ulozHned();
@@ -840,14 +880,144 @@ function vycisti() {
 
 function novyChat() {
   if (S.bezi) return;
+  prepniHistorii(false);
   vycisti();
   obnovStav();
   S.el.pole.focus();
 }
 
-async function smazatKonverzaci() {
-  const id = S.konv.id;
-  if (S.bezi || !id) return;
+// ---------------------------------------------------------------- historie konverzací (spec 6.2, 6.3)
+
+// Seznam konverzací relace z GET /konverzace (položky ověřuje historie.mjs); chyba nebo jiný stav než 200 = null
+async function nactiHistorii() {
+  try {
+    const r = await fetch(`${API}/konverzace`, {cache: "no-store"});
+    if (r.status !== 200) return null;
+    return polozkyHistorie(await r.json(), Date.now());
+  } catch {
+    return null;
+  }
+}
+
+function zapamatujHistorii(p) {
+  S.historie = p;
+  S.historieSlib = Promise.resolve(p);
+  S.historieCas = Date.now();
+}
+
+// Prázdný stav se překresluje často (volba kontextu, nabídka otázek): seznam se sdílí a nejvýš jednou za
+// HISTORIE_CACHE_MS načte znovu; neúspěšné načtení se nepamatuje
+function historieProNedavne() {
+  if (!S.historieSlib || Date.now() - S.historieCas > HISTORIE_CACHE_MS) {
+    S.historieCas = Date.now();
+    const slib = nactiHistorii().then((p) => {
+      if (p) S.historie = p;
+      else if (S.historieSlib === slib) S.historieSlib = null;
+      return p;
+    });
+    S.historieSlib = slib;
+  }
+  return S.historieSlib;
+}
+
+// Přepne plochu zpráv na seznam konverzací a zpět; ukaz = undefined přepne. Při otevření vždy čerstvý seznam.
+async function prepniHistorii(ukaz) {
+  const el = S.el;
+  if (!el.historie) return;
+  const otevrit = ukaz === undefined ? el.historie.hidden : ukaz;
+  if (otevrit && S.bezi) return;
+  if (!otevrit && el.historie.hidden) return;
+  el.historie.hidden = !otevrit;
+  el.zpravy.hidden = otevrit;
+  el.historieTl.setAttribute("aria-expanded", String(otevrit));
+  const kolo = ++S.historieKolo;
+  if (!otevrit) {
+    el.zpravy.scrollTop = el.zpravy.scrollHeight;
+    return;
+  }
+  prepniVolby(false);
+  el.historie.replaceChildren(e("p", {class: "cz-chat-hist-info", text: "Načítám…"}));
+  const p = await nactiHistorii();
+  if (kolo !== S.historieKolo || el.historie.hidden) return;
+  if (p) zapamatujHistorii(p);
+  else S.historie = null;
+  vykresliHistorii();
+}
+
+// Obsah pohledu historie z S.historie; uvod = systémová hláška nad seznamem (smazání, nedostupná konverzace)
+function vykresliHistorii(uvod = null) {
+  const el = S.el;
+  const deti = [e("h3", {class: "cz-chat-hist-nadpis", text: "Historie konverzací"})];
+  if (uvod) deti.push(uvod);
+  if (S.historie === null) deti.push(systemovyPrvek(hlaska("spojeni")));
+  else if (!S.historie.length) deti.push(e("p", {class: "cz-chat-hist-info", text: "Zatím tu nejsou žádné konverzace."}));
+  else deti.push(e("ul", {class: "cz-chat-hist"}, ...S.historie.map(radekHistorie)));
+  el.historie.replaceChildren(...deti);
+  obnovTlacitka();
+}
+
+// Tlačítko položky: název jde jen do textContent (cizí text čtenáře, spec 8), id je ověřené v historie.mjs
+function tlacitkoKonverzace(p) {
+  const aktualni = p.id === S.konv.id;
+  return e("button", {type: "button", class: "cz-chat-hist-polozka", "aria-current": aktualni ? "true" : null,
+    disabled: Boolean(S.bezi), onclick: () => otevriKonverzaci(p.id)},
+    e("span", {class: "cz-chat-hist-nazev", text: p.nazev}),
+    e("span", {class: "cz-chat-hist-kdy", text: aktualni ? `${p.kdy} · tato konverzace` : p.kdy}));
+}
+
+function radekHistorie(p) {
+  return e("li", {class: "cz-chat-hist-radek"}, tlacitkoKonverzace(p),
+    e("button", {type: "button", class: "cz-chat-tl cz-chat-mini", "aria-label": "Smazat konverzaci: " + p.nazev,
+      text: "Smazat", disabled: Boolean(S.bezi), onclick: () => smazatKonverzaci(p.id)}));
+}
+
+// Hláška v právě viditelném pohledu: v historii nad seznamem, v prázdném panelu pod nedávnými konverzacemi
+// (prázdný stav nezmizí). Blokující kódy (limity) jdou jako dosud přes ukazHlasku.
+function hlaskaVPohledu(kod) {
+  const h = hlaska(kod, {ct: zakladniKontext().ct});
+  if (h.blokuje) return ukazHlasku(kod);
+  const p = systemovyPrvek(h);
+  if (!S.el.historie.hidden) vykresliHistorii(p);
+  else {
+    S.el.zpravy.append(p);
+    S.el.zpravy.scrollTop = S.el.zpravy.scrollHeight;
+  }
+  oznam(h.text);
+}
+
+// Otevře konverzaci ze seznamu (historie, nedávné): načte ji ze serveru a vrátí se do chatu.
+// Nedostupná konverzace (404: smazaná, vypršelá, jiná relace) ze seznamu zmizí.
+async function otevriKonverzaci(id) {
+  if (S.bezi || S.odesila || typeof id !== "string" || !RE_ID.test(id)) return;
+  if (id === S.konv.id && S.zpravy.length) {
+    // aktuální konverzace: jen zpět do chatu
+    prepniHistorii(false);
+    S.el.pole.focus();
+    return;
+  }
+  const d = await nactiKonverzaci(id);
+  if (S.bezi || S.odesila) return;      // mezitím se rozběhl tah: načtená konverzace by ho přepsala
+  if (!d) {
+    if (S.historie) zapamatujHistorii(bezPolozky(S.historie, id));
+    obnovNedavne();
+    return hlaskaVPohledu("konverzace_nedostupna");
+  }
+  const vyber = S.konv.vyber;           // výběr položky patří ke stránce, ne ke konverzaci
+  S.konv = {id, tah: null, stranka: popisStranky(zakladniKontext()), cas: Date.now()};
+  if (vyber) S.konv.vyber = vyber;
+  S.zpravy = zpravyZeServeru(d).map((z) => z.stav === "probiha" ? {...z, stav: "preruseno"} : z);
+  zavriNahled();
+  if (S.blok && S.blok.kod === "limit_konverzace") zrusBlok();      // limit patřil předchozí konverzaci
+  ulozHned();
+  prepniHistorii(false);
+  vykresliVse();
+  oznam("Konverzace je načtená.");
+  S.el.pole.focus();
+}
+
+// Smazání konverzace ze seznamu historie (POST /smazat, s potvrzením); aktuální konverzace se i vyčistí z panelu
+async function smazatKonverzaci(id) {
+  if (S.bezi || typeof id !== "string" || !RE_ID.test(id)) return;
   if (!window.confirm("Smazat tuto konverzaci? Smaže se hned i na serveru.")) return;
   let r = null;
   try {
@@ -857,11 +1027,15 @@ async function smazatKonverzaci() {
   if (!r || (r.status !== 204 && r.status !== 404)) {
     let kod = "chyba";
     try { kod = (await r.json()).kod || kod; } catch { /* nic */ }
-    return ukazHlasku(r ? kod : "spojeni");
+    return hlaskaVPohledu(r ? kod : "spojeni");
   }
-  vycisti();
-  S.el.oznameni.textContent = "Konverzace je smazaná.";
-  S.el.pole.focus();
+  if (id === S.konv.id) vycisti();
+  if (S.historie) zapamatujHistorii(bezPolozky(S.historie, id));
+  if (!S.el.historie.hidden) {
+    vykresliHistorii();
+    (S.el.historie.querySelector(".cz-chat-hist-polozka") || S.el.historieTl).focus();
+  } else obnovNedavne();
+  oznam("Konverzace je smazaná.");
 }
 
 // ---------------------------------------------------------------- otevření a zavření
@@ -921,6 +1095,7 @@ export function zavri() {
   const el = S.el;
   if (el.panel.hidden) return;
   prepniVolby(false);
+  prepniHistorii(false);
   zavriNahled();
   el.panel.hidden = true;
   el.podklad.hidden = true;

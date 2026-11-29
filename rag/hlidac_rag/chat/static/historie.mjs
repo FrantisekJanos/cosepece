@@ -60,3 +60,13 @@ export function polozkyHistorie(d, ted = Date.now()) {
     return [];
   }
 }
+
+// Seznam bez konverzace s daným id (smazaná nebo na serveru už nedostupná); vstup se nemění
+export function bezPolozky(polozky, id) {
+  return Array.isArray(polozky) ? polozky.filter((p) => p.id !== id) : [];
+}
+
+// Nedávné konverzace pro prázdný panel (spec 6.3): nejvýš n, bez aktuální konverzace, v pořadí seznamu
+export function nedavne(polozky, aktualniId = null, n = 3) {
+  return bezPolozky(polozky, aktualniId).slice(0, n);
+}

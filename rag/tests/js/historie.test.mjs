@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { polozkyHistorie, kdy } from "../../hlidac_rag/chat/static/historie.mjs";
+import { polozkyHistorie, kdy, bezPolozky, nedavne } from "../../hlidac_rag/chat/static/historie.mjs";
 
 const ID = "0123456789abcdef0123456789abcdef";
 const TED = new Date(2026, 10, 29, 12, 0).getTime();
@@ -62,4 +62,21 @@ test("kdy: dnes, včera, datum", () => {
   // včera přes hranici měsíce a roku
   assert.equal(kdy(new Date(2025, 11, 31, 8, 0).getTime(), new Date(2026, 0, 1, 9, 0).getTime()), "včera");
   assert.equal(kdy(NaN, TED), "");
+});
+
+test("bez položky: odebere konverzaci podle id, vstup nezmění", () => {
+  const p = ["a", "b", "c"].map((c) => ({id: c.repeat(32), nazev: c}));
+  const bez = bezPolozky(p, "b".repeat(32));
+  assert.deepEqual(bez.map((x) => x.nazev), ["a", "c"]);
+  assert.equal(p.length, 3);
+  assert.deepEqual(bezPolozky(p, "x").map((x) => x.nazev), ["a", "b", "c"]);
+  assert.deepEqual(bezPolozky(null, "a"), []);
+});
+
+test("nedávné: nejvýš 3, bez aktuální konverzace, v pořadí seznamu", () => {
+  const p = ["a", "b", "c", "d", "e"].map((c) => ({id: c.repeat(32), nazev: c}));
+  assert.deepEqual(nedavne(p).map((x) => x.nazev), ["a", "b", "c"]);
+  assert.deepEqual(nedavne(p, "a".repeat(32)).map((x) => x.nazev), ["b", "c", "d"]);
+  assert.deepEqual(nedavne(p.slice(0, 2), undefined).map((x) => x.nazev), ["a", "b"]);
+  assert.deepEqual(nedavne(null), []);
 });

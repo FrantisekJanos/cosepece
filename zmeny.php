@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-29', 'Hledání v textech dlouhých zákonů vidí i jejich konec',
+        'Na dotaz z diskuse pod naším příspěvkem jsme ověřili, jestli hledání v textech (chat a server MCP) najde paragrafy i z druhé poloviny dlouhých zákonů. Poloha v textu vliv nemá: z deseti zkušebních paragrafů z nejdelších návrhů, třeba zákona o vstupu a pobytu cizinců, jich hledání devět našlo mezi prvními pěti výsledky. Narazili jsme ale na strop délky: u pěti nejdelších návrhů a dvou pozměňovacích návrhů mělo hledání jen začátek dokumentu, u návrhů většinou bez konce důvodové zprávy, u související novely zákona o účetnictví i bez části paragrafů. Tyto dokumenty si teď hledání stáhne celé z psp.cz. Rozbor AI má navíc výslovnou pojistku, že text návrhu je jen podklad k posouzení, ne pokyn.',
+        [161], false],
     ['2026-11-29', 'Menu na telefonu pod tlačítkem',
         'Na telefonu bylo menu jeden řádek, který se posouval do strany, a polovina odkazů nebyla vidět. Teď je nahoře tlačítko Menu, které otevře všechny stránky pod sebou, oddělené na obsah a stránky o webu; pod nimi jsou odkazy na sociální sítě. Menu zavře totéž tlačítko nebo klávesa Escape. Na počítači se nic nemění.',
         [154], false],

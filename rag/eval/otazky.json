@@ -2143,5 +2143,565 @@
    }
   ],
   "rucne": "PN 2312–2318 k tisku 311, § 21j Oprávněný zemědělský poplatník (sedm stejných PN, cíle jsou čtyři z nich)."
+ },
+ {
+  "id": "E4b-01",
+  "otazka": "Kam musí cizinec vložit žádost, kterou má podat osobně?",
+  "faze": "4b",
+  "cile": [
+   "tisk:144:puvodni:594"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "kam musí cizinec nejdřív elektronicky uložit žádost, než ji podá osobně",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 580"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "kam musí cizinec nejdřív elektronicky uložit žádost, než ji podá osobně",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 580"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "úschovna žádostí",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 580"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 144, § 580 Úschovna žádostí určených k osobnímu podání: celek v 72 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
+ },
+ {
+  "id": "E4b-02",
+  "otazka": "Co musí cizinec předložit při pobytové kontrole?",
+  "faze": "4b",
+  "cile": [
+   "tisk:144:puvodni:655"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "co musí cizinec předložit policii při kontrole pobytu",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 636"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "co musí cizinec předložit policii při kontrole pobytu",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 636"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "povinnosti cizince při pobytové kontrole",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 636"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 144, § 636 Povinnosti cizince při pobytové kontrole nebo na výzvu: celek v 82 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
+ },
+ {
+  "id": "E4b-03",
+  "otazka": "Smí žadatel změnit účel pobytu v podané žádosti?",
+  "faze": "4b",
+  "cile": [
+   "tisk:144:puvodni:552"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "může žadatel dodatečně změnit účel pobytu v už podané žádosti",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 538"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "může žadatel dodatečně změnit účel pobytu v už podané žádosti",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 538"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "změna obsahu podání",
+     "ct": 144,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 538"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 144, § 538 Změna obsahu podání: celek v 64 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
+ },
+ {
+  "id": "E4b-04",
+  "otazka": "Kdo při povolení stavby rozhoduje o vypouštění odpadních vod?",
+  "faze": "4b",
+  "cile": [
+   "tisk:67:puvodni:178"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "kdo při povolování stavby rozhoduje o vypouštění odpadních vod",
+     "ct": 67,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 107a"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "kdo při povolování stavby rozhoduje o vypouštění odpadních vod",
+     "ct": 67,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 107a"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "vypouštění odpadních vod stavební úřady",
+     "ct": 67,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 107a"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 67, § 107a Stavební úřady (změna vodního zákona 254/2001): celek v 87 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
+ },
+ {
+  "id": "E4b-05",
+  "otazka": "Co musí účetní jednotka udělat, když najde chybu ve zveřejněné závěrce?",
+  "faze": "4b",
+  "cile": [
+   "tisk:63:puvodni:267"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "co musí firma udělat, když zjistí chybu ve zveřejněné účetní závěrce",
+     "ct": 63,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 250"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "co musí firma udělat, když zjistí chybu ve zveřejněné účetní závěrce",
+     "ct": 63,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 250"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "významné chybě v řádné účetní závěrce",
+     "ct": 63,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 250"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 63, § 250 Zveřejňování informace o významné chybě v řádné účetní závěrce: celek v 77 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
+ },
+ {
+  "id": "E4b-06",
+  "otazka": "Je přestupkem zveřejnit účetní závěrku v jiném znění?",
+  "faze": "4b",
+  "cile": [
+   "tisk:63:puvodni:275"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "pokuta za zveřejnění účetní závěrky v jiném znění, než byla schválena",
+     "ct": 63,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 257"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "pokuta za zveřejnění účetní závěrky v jiném znění, než byla schválena",
+     "ct": 63,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 257"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "přestupek zveřejnění v jiném znění",
+     "ct": 63,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 257"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 63, § 257 Přestupek zveřejnění a uveřejnění vykazovaných informací v jiném znění: celek v 82 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
+ },
+ {
+  "id": "E4b-07",
+  "otazka": "Kdy ministerstvo vypracuje zprávu o rozdílech v odměňování žen a mužů?",
+  "faze": "4b",
+  "cile": [
+   "tisk:300:puvodni:134"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "kdy ministerstvo zpracuje přehled rozdílů v platech žen a mužů u zaměstnavatele",
+     "ct": 300,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 37g"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "kdy ministerstvo zpracuje přehled rozdílů v platech žen a mužů u zaměstnavatele",
+     "ct": 300,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 37g"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "zpráva o rozdílech v odměňování",
+     "ct": 300,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 37g"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 300, § 37g Zpráva o rozdílech v odměňování: celek v 85 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
+ },
+ {
+  "id": "E4b-08",
+  "otazka": "Jak se ocení les nad 50 hektarů?",
+  "faze": "4b",
+  "cile": [
+   "tisk:64:puvodni:194"
+  ],
+  "volani": [
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "jak se určí hodnota lesa nad padesát hektarů",
+     "ct": 64,
+     "verze": "puvodni",
+     "limit": 5
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "hybrid"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 15a"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "jak se určí hodnota lesa nad padesát hektarů",
+     "ct": 64,
+     "verze": "puvodni",
+     "limit": 5,
+     "rezim": "vyznam"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "vyznam"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 15a"
+     }
+    ]
+   },
+   {
+    "nastroj": "hledej_v_textech",
+    "argumenty": {
+     "dotaz": "oceňování lesa",
+     "ct": 64,
+     "verze": "puvodni",
+     "limit": 10,
+     "rezim": "fulltext"
+    },
+    "kontroly": [
+     {
+      "cesta": "rezim_pouzity",
+      "rovna_se": "fulltext"
+     },
+     {
+      "cesta": "vysledky.*.oznaceni",
+      "rovna_se": "§ 15a"
+     }
+    ]
+   }
+  ],
+  "rucne": "Tisk 64, § 15a Oceňování lesa (změna zákona o oceňování majetku): celek v 67 % normativní části jednoho z nejdelších tisků (#127). Auto a význam do 5. místa, slova do 10. místa."
  }
 ]

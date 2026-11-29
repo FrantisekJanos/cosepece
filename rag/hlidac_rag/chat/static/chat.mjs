@@ -273,8 +273,18 @@ function nastavVolbu(v, {fokus = true} = {}) {
   prepniVolby(false);
   obnovCip();
   obnovOtazky();
-  S.el.oznameni.textContent = `Ptáte se k: ${popisKontextu(aktualniKontext())}`;
+  oznam(`Ptáte se k: ${popisKontextu(aktualniKontext())}`);
   if (fokus) S.el.pole.focus();
+}
+
+// Oznámení čtečce v aria-live (spec 3.4): oblast se nejdřív vyprázdní a text přijde v dalším snímku,
+// ať se ohlásí i stejný text znovu
+function oznam(text) {
+  const o = S.el.oznameni;
+  o.textContent = "";
+  const zapis = () => { o.textContent = text; };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(zapis);
+  else setTimeout(zapis, 0);
 }
 
 // Otázky k položce vybrané ikonkou, nad čipem (spec 4.4); klik otázku hned odešle
@@ -807,7 +817,6 @@ async function smazatKonverzaci() {
 
 // zUzivatele: panel otevřel čtenář (bublina, ikonka), ne obnova rozběhnutého tahu. Fokus a režimy panelu
 // podle něj rozliší úloha 11; zatím se otevření chová jako dosud (fokus do pole).
-// eslint-disable-next-line no-unused-vars
 export function otevri({zUzivatele = false} = {}) {
   const el = S.el;
   if (!el.panel.hidden) return;
@@ -826,10 +835,13 @@ export function otevri({zUzivatele = false} = {}) {
 
 // Klik na ikonku AI u položky: nastaví kontext, nabídne otázky a otevře panel. Nic neodesílá.
 export function vyber(cil) {
-  const v = cil && (cil.druh === "pn" || cil.druh === "hlasovani") ? {druh: cil.druh, id: cil.id} : "stranka";
+  // položka (PN, hlasování) jen na stránce tisku; jinde platí celá stránka
+  const v = cil && (cil.druh === "pn" || cil.druh === "hlasovani") && zakladniKontext().typ === "tisk"
+    ? {druh: cil.druh, id: cil.id} : "stranka";
   S.nabidkaCil = cil || null;
-  nastavVolbu(v, {fokus: false});
+  // nejdřív odkrýt panel: aria-live oblast ve skrytém panelu by změnu kontextu čtečce neohlásila
   otevri({zUzivatele: true});
+  nastavVolbu(v, {fokus: false});
   udalost("chat_ikona", {druh: cil ? cil.druh : "?"});
 }
 

@@ -43,7 +43,6 @@
 }
 /* ikonka za nadpisem: pod něj, nesmí rozbít .hero */
 h1 + .cz-chat-ikona {
-  display: inline-flex;
   margin: 8px 0 0;
 }
 @media (max-width: 639px) {

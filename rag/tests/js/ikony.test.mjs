@@ -26,7 +26,8 @@ test("cíl z atributu: jen známý druh a číslo", () => {
   assert.deepEqual(cilZAtributu("hlasovani:88876"), {druh: "hlasovani", id: 88876});
   assert.deepEqual(cilZAtributu("tisk:311"), {druh: "tisk", id: 311});
   assert.deepEqual(cilZAtributu("zakon:159/2006"), {druh: "zakon", id: "159/2006"});
-  for (const a of [null, "", "pn:", "pn:abc", "pn:0", "pn:99999999999", "osoba:5", "pn:5;x", "zakon:159", "tisk:1 "])
+  for (const a of [null, "", "pn:", "pn:abc", "pn:0", "pn:99999999999", "osoba:5", "pn:5;x", "zakon:159", "tisk:1 ",
+       "zakon:0159/2006", "zakon:159/20061"])
     assert.equal(cilZAtributu(a), null);
 });
 

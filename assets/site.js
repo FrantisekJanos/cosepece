@@ -3,11 +3,31 @@
 (function () {
   'use strict';
 
-  // na telefonu je menu jeden posuvný řádek: aktuální stránku posuneme do zorného pole
-  var nav = document.getElementById('site-nav');
-  var active = nav && nav.querySelector('a.active');
-  if (active && nav.scrollWidth > nav.clientWidth) {
-    nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  // telefon: tlačítko Menu otevírá a zavírá menu (třída nav-open na hlavičce). Bez skriptu funguje jako
+  // odkaz na kotvu #menu, kterou CSS otevře přes :target; zbylou kotvu z adresy proto převezmeme do třídy.
+  var toggle = document.querySelector('.nav-toggle');
+  var header = toggle && toggle.closest('.top');
+  if (header) {
+    var setMenu = function (open) {
+      header.classList.toggle('nav-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'Zavřít menu' : 'Otevřít menu');
+    };
+    if (location.hash === '#menu') {
+      history.replaceState(null, '', location.pathname + location.search);
+      setMenu(true);
+    }
+    toggle.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      setMenu(!header.classList.contains('nav-open'));
+    });
+    // odkaz s rolí tlačítka: mezerník jako u skutečného tlačítka
+    toggle.addEventListener('keydown', function (ev) {
+      if (ev.key === ' ') { ev.preventDefault(); toggle.click(); }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && header.classList.contains('nav-open')) { setMenu(false); toggle.focus(); }
+    });
   }
 
   // přehled: odkryje další 3 nálezy bez načtení stránky (bez JS funguje odkaz ?n=)

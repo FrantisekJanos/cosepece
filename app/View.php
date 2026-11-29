@@ -149,9 +149,16 @@ final class View
     </a>
     <?php if (!in_array($active, ['prehled', 'hledat', 'tisky'], true)): ?><?php self::searchForm('', 'top'); ?><?php endif; ?>
     <?= self::socialLinks() ?>
-    <div class="top-row2">
+    <?php // tlačítko menu jen na telefonu; bez JavaScriptu otevře menu kotva #menu (CSS :target), se skriptem přepíná třídu ?>
+    <a class="nav-toggle" href="#menu" role="button" aria-controls="menu" aria-expanded="false" aria-label="Otevřít menu">
+      <svg class="i-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="i-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      <span>Menu</span>
+    </a>
+    <div class="top-row2" id="menu">
       <nav id="site-nav" aria-label="Hlavní menu">
         <?php foreach ($nav as $key => [$page, $label]): ?>
+          <?php if ($key === 'metodika'): ?><span class="nav-sep" aria-hidden="true"></span><?php endif; ?>
           <a href="<?= e(url($page)) ?>"<?= $key === $active ? ' class="active" aria-current="page"' : '' ?>><?= $label ?></a>
         <?php endforeach; ?>
         <a href="<?= e(url('rss')) ?>">RSS</a>

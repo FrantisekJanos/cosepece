@@ -3519,7 +3519,23 @@ check('sítě: tři odkazy v novém panelu, s popisem pro čtečky a bez cizího
     str_contains($socialHtml, 'href="https://www.facebook.com/cosepece/"') && str_contains($socialHtml, 'href="https://www.instagram.com/cosepece/"') && str_contains($socialHtml, 'href="https://x.com/cosepece"'),
     str_contains($socialHtml, 'aria-label="Hlídač zákonů na síti Instagram"'), preg_match('~<(script|img|iframe)\b~', $socialHtml)],
     [3, 3, true, true, 0]);
-check('sítě: ikony jsou v hlavičce stránky před menu', (bool)preg_match('~</a>\s*(<form[^>]*search-top.*?</form>\s*)?<div class="social">.*?</div>\s*<div class="top-row2">~s', $htmlMetodika), true);
+check('sítě: ikony jsou v hlavičce stránky před menu', (bool)preg_match('~</a>\s*(<form[^>]*search-top.*?</form>\s*)?<div class="social">.*?</div>\s*(<a class="nav-toggle".*?</a>\s*)?<div class="top-row2"~s', $htmlMetodika), true);
+
+// --- menu na telefonu: tlačítko Menu (sendvič) ---
+echo "Menu na telefonu\n";
+preg_match('~<a class="nav-toggle"[^>]*>~', $htmlMetodika, $toggleM);
+check('menu na telefonu: tlačítko ukazuje na panel menu a hlásí stav čtečkám', [
+    str_contains($toggleM[0] ?? '', 'href="#menu"'), str_contains($toggleM[0] ?? '', 'aria-controls="menu"'),
+    str_contains($toggleM[0] ?? '', 'aria-expanded="false"'), str_contains($toggleM[0] ?? '', 'role="button"'),
+    str_contains($htmlMetodika, '<div class="top-row2" id="menu">'), substr_count($htmlMetodika, 'class="nav-sep"')],
+    [true, true, true, true, true, 1]);
+$css = (string)file_get_contents(APP_ROOT . '/assets/style.css');
+$js = (string)file_get_contents(APP_ROOT . '/assets/site.js');
+check('menu na telefonu: bez skriptu otevře :target, se skriptem třída nav-open, Escape zavře', [
+    str_contains($css, '.top-row2:target'),
+    str_contains($css, '.top.nav-open .top-row2'), str_contains($js, "classList.toggle('nav-open'"),
+    str_contains($js, "ev.key === 'Escape'"), str_contains($js, "setAttribute('aria-expanded'")],
+    [true, true, true, true, true]);
 
 // --- opravy po kontrole kódu a bezpečnosti ---
 echo "Opravy po kontrole\n";

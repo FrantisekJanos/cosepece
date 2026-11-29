@@ -1405,3 +1405,12 @@ def test_stream_nema_content_length():
     jmena = [k for k, _ in p.raw_headers]
     assert b"content-length" not in jmena and b"set-cookie" in jmena
     assert dict(p.raw_headers)[b"content-type"].startswith(b"text/event-stream")
+
+
+@pytest.mark.parametrize("kusy", [1, 7, 40, 200])
+async def test_vystup_cislo_jako_text_odkazu_zustane(kusy):
+    # „[311](…)“ je odkaz v markdownu, ne neznámá citace: server ho nesmí vyříznout ani při streamu po kouscích
+    text = "| Tisk | Skóre |\n|---|---|\n| [311](https://cosepece.cz/tisk/311) | 85 [1] [9] |"
+    v, out, _ = await _projdi(text, kusy)
+    delty = "".join(d["text"] for t, d in out if t == "delta")
+    assert delty == v.text == "| Tisk | Skóre |\n|---|---|\n| [311](https://cosepece.cz/tisk/311) | 85 [1] |"

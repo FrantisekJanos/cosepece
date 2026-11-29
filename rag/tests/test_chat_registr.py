@@ -47,3 +47,10 @@ def test_nove_vraci_jen_pridane_v_tomto_tahu():
     r = Registr([Zdroj(1, "tisk:1", "tisk", "Tisk 1", {}, False)])
     r.pridej(P("tisk:1")); r.pridej(P("pn:5"))
     assert [z.klic for z in r.nove()] == ["pn:5"]
+
+
+def test_cislo_jako_text_odkazu_neni_citace():
+    r = Registr(); r.pridej(P("tisk:221"))
+    t = "| [311](https://cosepece.cz/tisk/311) | 85 [1] [9] |"
+    assert r.odstran_nezname(t) == ("| [311](https://cosepece.cz/tisk/311) | 85 [1] |", 1)
+    assert r.oznac_citovane("[1](https://cosepece.cz/tisk/1)") == []

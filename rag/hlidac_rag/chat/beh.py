@@ -145,7 +145,8 @@ class RegistrTahu(Registr):
 
 # Odstavec se průběžně posílá jen po první znak, kterým může začít citace (uvozovka, apostrof, řádek `>`).
 _ZACATEK_CITACE = re.compile("[" + re.escape(_ZNAKY_UVOZOVEK + _APOSTROFY) + r"]|^[ \t]*>", re.M)
-_ROZEPSANY_ODKAZ = re.compile(r"\[\d*$")
+# `[N` i hotové `[N]` na konci: za ním může přijít `(` (odkaz v markdownu), o odstranění rozhodne další znak
+_ROZEPSANY_ODKAZ = re.compile(r"\[\d*\]?$")
 
 
 def _bezpecny_zacatek(s: str) -> str:

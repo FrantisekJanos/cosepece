@@ -45,6 +45,25 @@ test("markdown: tabulka na úzké obrazovce jako výčet", () => {
   assert.match(h, /<p>Před<\/p>/); assert.match(h, /<p>Po<\/p>/);
 });
 
+test("markdown: rozbitá tabulka (chybný oddělovač) jako výčet, ne surový text", () => {
+  for (const uzke of [false, true]) {
+    const h = vykresliMarkdown("Před\n\n| Tisk | Skóre |\n|--|\n| 311 | 85 |\n| 174 | **85** |\n\nPo", {uzke});
+    assert.doesNotMatch(h, /\|/);
+    assert.match(h, /<li><strong>311<\/strong>: Skóre 85<\/li>/);
+    assert.match(h, /<strong>85<\/strong>/);
+    assert.match(h, /<p>Před<\/p>/); assert.match(h, /<p>Po<\/p>/);
+  }
+  assert.doesNotMatch(vykresliMarkdown("| <script>x</script> | a |\n| b | c |"), /<script/);
+  const k = vykresliMarkdown("| A | B |\n|--|\n| 1 | 2 |");
+  assert.match(k, /<li><strong>1<\/strong>: B 2<\/li>/);
+  assert.doesNotMatch(k, /--/);
+});
+
+test("výčet: dlouhé hodnoty každé pole na vlastní řádek", () => {
+  const h = vykresliMarkdown("| Tisk | Důvody |\n|---|---|\n| 311 | Rozbor PN s vysokou závažností, PN mimo výbory, 30 dní |", {uzke: true});
+  assert.match(h, /<li><strong>311<\/strong><div><span class="cz-chat-vycet-h">Důvody:<\/span> Rozbor PN/);
+});
+
 test("XSS: HTML, javascript:, data: a obrázky v textu modelu", () => {
   const vstupy = [
     "<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "[klik](javascript:alert(1))",
@@ -70,10 +89,23 @@ test("XSS: HTML, javascript:, data: a obrázky v textu modelu", () => {
   assert.match(htmlOdpovedi("[1]: https://psp.cz/\n\nViz [1].", {zname: new Set([1])}), /data-n="1"/);
 });
 
-test("rozpracovaná tabulka jde ven jako escapovaný text", () => {
+test("rozpracovaná tabulka se nikdy neukáže jako surový markdown", () => {
+  // bez úplné hlavičky a oddělovače jen zástupná věta
   const h = htmlOdpovedi("Výsledek:\n\n| Klub | <b>Pro</b> |\n|---|", {streamuje: true});
   assert.match(h, /<p>Výsledek:<\/p>/);
-  assert.match(h, /<p class="cz-chat-rozpracovane">\| Klub \| &lt;b&gt;Pro&lt;\/b&gt; \|\n\|---\|<\/p>/);
+  assert.doesNotMatch(h, /\|/);
+  assert.doesNotMatch(h, /<b>/);
+  assert.match(h, /Připravuji tabulku/);
+  // hotové řádky jako tabulka, neúplný poslední řádek se nevykreslí
+  const h2 = htmlOdpovedi("A\n\n| Klub | Pro |\n|---|---|\n| ANO | 70 |\n| ODS | 1", {streamuje: true});
+  assert.match(h2, /<table>/);
+  assert.match(h2, /<td>ANO<\/td>/);
+  assert.doesNotMatch(h2, /ODS/);
+  assert.doesNotMatch(h2, /\|/);
+  // na úzké obrazovce výčet
+  const h3 = htmlOdpovedi("A\n\n| Klub | Pro |\n|---|---|\n| ANO | 70 |\n", {streamuje: true, uzke: true});
+  assert.match(h3, /cz-chat-vycet/);
+  assert.doesNotMatch(h3, /\|/);
   assert.match(htmlOdpovedi("A\n\n**tučně**", {streamuje: true}), /<strong>tučně<\/strong>/);
 });
 

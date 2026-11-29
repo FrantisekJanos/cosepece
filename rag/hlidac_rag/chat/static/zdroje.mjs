@@ -5,7 +5,7 @@
 
 import { e, tlacitko, udalost } from "./dom.mjs";
 import {
-  htmlOdpovedi, castiOdpovedi, cipyOvereni, zvyrazneniZdroje, useky, odkazyNahledu, popisZnacky,
+  htmlOdpovedi, castiOdpovedi, cipyOvereni, zvyrazneniZdroje, useky, odkazyNahledu, popisZnacky, vycetHtml,
 } from "./vykresleni.mjs";
 
 const NAZVY_ZNENI = {schvalene: "schválené znění", puvodni: "původní znění"};
@@ -24,6 +24,40 @@ function zdrojeZpravy(z) {
 }
 
 // ---------------------------------------------------------------- text odpovědi
+
+// Tabulka, která se do bubliny nevejde, nebo má sloupec s textem stlačený pod čitelnou šířku, se přestaví
+// na výčet (stejný jako na úzké obrazovce). Měří se až v DOM, platí na PC i na mobilu. Buňky jsou výstup
+// markdown-it (vykresleni.mjs), do výčtu jdou beze změny.
+const MIN_SLOUPEC = 72;
+const MAX_RADKU_V_BUNCE = 4.5;
+function stlacena(t) {
+  for (const r of t.rows) {
+    for (const c of r.cells) {
+      const b = c.getBoundingClientRect();
+      if (b.width < MIN_SLOUPEC && c.textContent.trim().length > 6) return true;
+      const lh = parseFloat(getComputedStyle(c).lineHeight) || 20;
+      if (b.height > lh * MAX_RADKU_V_BUNCE + 8) return true;      // buňka zalomená na mnoho řádků
+    }
+  }
+  return false;
+}
+
+export function prizpusobTabulky(el) {
+  if (!el || typeof el.querySelectorAll !== "function") return;
+  if (!el.isConnected) {
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => el.isConnected && prizpusobTabulky(el));
+    return;
+  }
+  if (!el.clientWidth) return;       // skrytý panel: změří se při otevření (chat.mjs otevri)
+  for (const t of el.querySelectorAll("table")) {
+    if (t.scrollWidth <= t.clientWidth + 1 && !stlacena(t)) continue;
+    const radky = [...t.rows].map((r) => [...r.cells].map((c) => c.innerHTML));
+    const [hlava, ...telo] = t.tHead ? radky : [null, ...radky];
+    const obal = document.createElement("div");
+    obal.innerHTML = vycetHtml(hlava, telo);
+    t.replaceWith(obal.firstElementChild);
+  }
+}
 
 export function vyplnText(el, z, {streamuje = false, uzke = false} = {}) {
   const zdroje = zdrojeZpravy(z);
@@ -45,6 +79,7 @@ export function vyplnText(el, z, {streamuje = false, uzke = false} = {}) {
     el.czCasti = null;
     el.innerHTML = htmlOdpovedi(z.text || "", volby);
   }
+  prizpusobTabulky(el);
   el.onclick = (ev) => {
     const b = ev.target.closest?.(".cz-chat-cit");
     if (!b) return;

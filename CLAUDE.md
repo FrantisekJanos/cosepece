@@ -19,7 +19,8 @@ Postup pro člověka je v **`NASAZENI.md`** – drž se ho a nic nevynechávej. 
 
 - **Hosting (PHP, FTP):** obsah ZIPu do kořene webu, `config.php` z `config.example.php` (`site_url`, `cron_token`,
   `ai.enabled = true`, `ai.remote_token`, `notify.dry_run = true`), `data/` zapisovatelné, ověřit 403 na
-  `config.php` a `data/`, první běh `cron.php?token=…`, pak cron/webcron každou hodinu.
+  `config.php` a `data/`, první běh `cron.php` s hlavičkou `X-Hlidac-Token` (token v adrese jen s `cron_query_token`),
+  pak cron/webcron každou hodinu.
 - **AI rozbor:** neběží na hostingu, ale na počítači s přihlášeným Claude Code (předplatné, ne API klíč):
   `deploy/ai-remote.sh` (nastavení `deploy/ai-remote.env` podle `.example`) naplánovaný přes launchd
   (`deploy/cz.hlidac.ai.plist`, nahradit `CESTA_K_PROJEKTU`) nebo cron na Linuxu. Skript volá
@@ -94,7 +95,7 @@ cron.php / bin/sync.php → Hlidac\Sync::run()   (každý běh zapíše řádek 
                    ověřené proti textu – vymyšlené se zahodí). Backend 'cli' = `claude -p` přes předplatné (bez
                    nástrojů, bez ANTHROPIC_API_KEY v prostředí), 'api' = placené API. V Sync běží, jen když je CLI
                    dostupné; na FTP hostingu CLI není → bin/ai.php --remote stáhne frontu z ai_api.php (token
-                   ai.remote_token nebo cron_token), posoudí ji na Macu a pošle výsledky zpět.
+                   jen ai.remote_token v hlavičce), posoudí ji na Macu a pošle výsledky zpět.
                    Pojistky (sanitize): zpětnost ve prospěch veřejnosti max. 3/10 a bez „zpětně“ v titulku,
                    zásahy v ai_json.upravy. 2. kolo --verify: ai.verify_model (claude-sonnet-5-5) přepíše
                    rozbor nálezů ≥ ai.verify_min (6); ai_model říká, kdo rozbor udělal (homepage: „ověřeno“).

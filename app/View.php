@@ -70,6 +70,10 @@ final class View
 
     public static function header(string $title, string $active, string $description = '', array $og = []): void
     {
+        if (!headers_sent()) {
+            // druhá politika vedle té z .htaccess (prohlížeč splní obě): odkud smějí být skripty
+            header('Content-Security-Policy: ' . self::csp(config()), false);
+        }
         $repo = new Repo(db());
         $obdobi = $repo->obdobi();
         $sync = $repo->lastSync();
@@ -129,6 +133,8 @@ final class View
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(asset('assets/style.css')) ?>?v=<?= (int)@filemtime(APP_ROOT . '/assets/style.css') ?>">
+<?php // drobné chování stránek (menu na telefonu, další nálezy, kopírování tokenu, odkaz na PN): jen ze souboru, kvůli CSP ?>
+<script defer src="<?= e(asset('assets/site.js')) ?>?v=<?= (int)@filemtime(APP_ROOT . '/assets/site.js') ?>"></script>
 <?php $umami = (array)config('umami', []); if (!self::$noAnalytics && ($umami['src'] ?? '') !== '' && ($umami['website_id'] ?? '') !== ''): ?>
 <script defer src="<?= e($umami['src']) ?>" data-website-id="<?= e($umami['website_id']) ?>"<?php if (($umami['domains'] ?? '') !== ''): ?> data-domains="<?= e($umami['domains']) ?>"<?php endif; ?> data-do-not-track="true"></script>
 <?php endif; ?>
@@ -152,8 +158,6 @@ final class View
       </nav>
       <div class="sync"><?= $sync ? 'Data aktualizována ' . e(formatDate($sync, true)) : 'Data zatím nebyla načtena' ?></div>
     </div>
-    <?php // na telefonu je menu jeden posuvný řádek: aktuální stránku posuneme do zorného pole (bez JS zůstane menu na začátku) ?>
-    <script>(function(){var n=document.getElementById('site-nav'),a=n&&n.querySelector('a.active');if(a&&n.scrollWidth>n.clientWidth){n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2;}})();</script>
   </div>
 </header>
 <main class="wrap">
@@ -235,6 +239,29 @@ final class View
         }
         // ?v= zvýšit, když prohlížeče drží starý zavaděč (29. 11. 2026 ho Cloudflare cachoval 4 h)
         return '<script defer src="/chat-api/w.js?v=2"></script>' . "\n";
+    }
+
+    /**
+     * Content-Security-Policy stránek: skripty jen ze souborů webu a ze služeb, které konfigurace zapíná
+     * (Umami, Google Tag Manager pro GA4 po souhlasu, Cloudflare Turnstile pro chat). Žádné vložené skripty
+     * ani obsluhy událostí v atributech (script-src-attr 'none'), žádné eval. Ostatní zdroje (styly, obrázky,
+     * písma, připojení) politika neomezuje; rámečky, base a formuláře omezuje hlavička z .htaccess.
+     */
+    public static function csp(array $config): string
+    {
+        $sources = ["'self'"];
+        $umami = (string)(($config['umami'] ?? [])['src'] ?? '');
+        $parts = parse_url($umami);
+        if (is_array($parts) && ($parts['scheme'] ?? '') === 'https' && isset($parts['host']) && preg_match('~^[a-z0-9.-]+$~i', $parts['host'])) {
+            $sources[] = 'https://' . strtolower($parts['host']) . (isset($parts['port']) ? ':' . (int)$parts['port'] : '');
+        }
+        if (self::ga4Id((array)($config['ga4'] ?? [])) !== '') {
+            $sources[] = 'https://www.googletagmanager.com';
+        }
+        if (in_array(($config['chat'] ?? [])['rezim'] ?? 'vypnuto', ['skryte', 'verejne'], true)) {
+            $sources[] = 'https://challenges.cloudflare.com';
+        }
+        return 'script-src ' . implode(' ', array_unique($sources)) . "; script-src-attr 'none'; object-src 'none'; base-uri 'self'";
     }
 
     public static function footer(): void

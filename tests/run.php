@@ -4466,6 +4466,62 @@ db()->run('DELETE FROM pn_text WHERE ct = 9980');
 db()->run('DELETE FROM pn WHERE ct = 9980');
 db()->run('DELETE FROM kroky WHERE ct = 9980');
 db()->run('DELETE FROM tisk_text WHERE ct = 9980');
+echo "\nCSP a tokeny\n";
+// Content-Security-Policy: skripty jen ze souborů webu a ze služeb, které konfigurace zapíná
+check('CSP: bez služeb jen vlastní skripty, bez vložených skriptů a obsluh v atributech', Hlidac\View::csp([]),
+    "script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'self'");
+check('CSP: Umami, GA4 a Turnstile podle konfigurace', [
+    Hlidac\View::csp(['umami' => ['src' => 'https://stat.example.test/sv.js'], 'ga4' => ['measurement_id' => 'G-ABC123'], 'chat' => ['rezim' => 'skryte']]),
+    Hlidac\View::csp(['umami' => ['src' => 'http://stat.example.test/sv.js'], 'ga4' => ['measurement_id' => 'nesmysl'], 'chat' => ['rezim' => 'vypnuto']]),
+    Hlidac\View::csp(['umami' => ['src' => "https://a.test'; script-src *"]])],
+    ["script-src 'self' https://stat.example.test https://www.googletagmanager.com https://challenges.cloudflare.com; script-src-attr 'none'; object-src 'none'; base-uri 'self'",
+        "script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'self'",
+        "script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'self'"]);
+// vykreslené stránky (oddíl „Stránky“) nesmějí mít vložený skript ani obsluhu události v atributu: CSP by je zablokovala
+$cspInline = [];
+foreach (glob($tmp . '/*.html') ?: [] as $cspFile) {
+    $cspHtml = (string)file_get_contents($cspFile);
+    if (preg_match_all('~<script(?![^>]*\bsrc=)(?![^>]*type="application/(?:ld\+)?json")[^>]*>~i', $cspHtml, $cspM) || preg_match('~<[a-z][^>]*\son[a-z]+\s*=~i', $cspHtml)) {
+        $cspInline[] = basename($cspFile);
+    }
+}
+check('CSP: stránky bez vložených skriptů a obsluh událostí v atributech', [$cspInline, count(glob($tmp . '/*.html') ?: []) > 5], [[], true]);
+check('CSP: chování stránek je v assets/site.js', [is_file(APP_ROOT . '/assets/site.js'),
+    str_contains((string)file_get_contents($tmp . '/index.html'), '/assets/site.js?v=')], [true, true]);
+
+// tokeny: jen v hlavičce, v adrese u cron.php jen se zapnutým cron_query_token
+check('tokeny: hlavička, adresa jen na výslovné povolení, pole místo textu', [
+    Hlidac\Http::requestToken(['HTTP_X_HLIDAC_TOKEN' => 'h'], ['token' => 'q']),
+    Hlidac\Http::requestToken([], ['token' => 'q']),
+    Hlidac\Http::requestToken([], ['token' => 'q'], true),
+    Hlidac\Http::requestToken([], ['token' => ['q']], true),
+    config('cron_query_token', false)], ['h', '', 'q', '', false]);
+// ai_api.php v samostatném procesu (odpověď končí exit): token cronu ani token v adrese neplatí
+$tokCfg = require $tmp . '/config.php';
+$tokCfg['cron_token'] = str_repeat('c', 40);
+$tokCfg['ai']['remote_token'] = '';
+$tokRun = function (array $cfg, array $server, array $get) use ($tmp): string {
+    file_put_contents($tmp . '/config-tokeny.php', '<?php return ' . var_export($cfg, true) . ';');
+    $code = '$_SERVER["REQUEST_METHOD"] = "GET"; $_SERVER = array_merge($_SERVER, ' . var_export($server, true) . '); $_GET = ' . var_export($get, true)
+        . '; require ' . var_export(APP_ROOT . '/ai_api.php', true) . ';';
+    $env = getenv();
+    $env['HLIDAC_CONFIG'] = $tmp . '/config-tokeny.php';
+    $proc = proc_open([PHP_BINARY, '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, APP_ROOT, $env);
+    $out = (string)stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    proc_close($proc);
+    return $out;
+};
+$tokNoAi = $tokRun($tokCfg, ['HTTP_X_HLIDAC_TOKEN' => str_repeat('c', 40)], ['action' => 'queue']);
+$tokCfg['ai']['remote_token'] = str_repeat('r', 40);
+check('tokeny: ai_api.php nepřijme token cronu ani token v adrese, vlastní token v hlavičce ano', [
+    str_contains($tokNoAi, 'Neplatný token'),
+    str_contains($tokRun($tokCfg, [], ['action' => 'queue', 'token' => str_repeat('r', 40)]), 'Neplatný token'),
+    str_contains($tokRun($tokCfg, ['HTTP_X_HLIDAC_TOKEN' => str_repeat('c', 40)], ['action' => 'queue']), 'Neplatný token'),
+    str_contains($tokRun($tokCfg, ['HTTP_X_HLIDAC_TOKEN' => str_repeat('r', 40)], ['action' => 'queue']), 'AI rozbor je vypnutý')],
+    [true, true, true, true]);
+@unlink($tmp . '/config-tokeny.php');
 
 echo "\nVýstupy: $tmp\n";
 echo $failures === 0 ? "VŠE OK\n" : "CHYB: $failures\n";

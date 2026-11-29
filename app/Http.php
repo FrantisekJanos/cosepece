@@ -69,6 +69,16 @@ final class Http
         return is_array($data) ? $data : ['raw' => $response];
     }
 
+    /**
+     * Token z požadavku na chráněnou adresu (cron.php, ai_api.php): z hlavičky X-Hlidac-Token, z adresy
+     * (?token=) jen s $allowQuery. Token v adrese končí v logu přístupů, proxy i v historii prohlížeče.
+     */
+    public static function requestToken(array $server, array $get, bool $allowQuery = false): string
+    {
+        $token = $server['HTTP_X_HLIDAC_TOKEN'] ?? ($allowQuery ? ($get['token'] ?? '') : '');
+        return is_string($token) ? $token : '';
+    }
+
     /** Přechodný výpadek, kdy má smysl zkusit to znovu: bez odpovědi (0) nebo 502/503/504 od proxy před webem. */
     public static function transient(int $status): bool
     {

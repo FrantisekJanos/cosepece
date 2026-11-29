@@ -20,8 +20,11 @@ return [
     'source_url' => 'https://www.psp.cz/eknih/cdrom/opendata/',
     'source_dir' => null, // lokální adresář se ZIPy místo stahování (testy)
 
-    // tajný klíč pro webcron: https://vas-web.cz/cron.php?token=...
+    // tajný klíč pro webcron (cron.php): posílá se v hlavičce X-Hlidac-Token
     'cron_token' => 'ZMENTE-NA-DLOUHY-NAHODNY-RETEZEC',
+    // true = cron.php přijme token i v adrese (cron.php?token=…), jen pro webcron, který hlavičku poslat neumí;
+    // token v adrese končí v logu přístupů, proto je výchozí false
+    'cron_query_token' => false,
 
     // sledované zákony (číslo/rok) a tisky – dostanou přednost a vlastní upozornění
     'watch_laws' => ['159/2006', '586/1992'],
@@ -103,7 +106,7 @@ return [
         'backend' => 'cli',
         'cli_path' => 'claude', // v cronu bývá potřeba plná cesta, např. /Users/jmeno/.local/bin/claude
         // 'cli_prefix' => [], // spouštěč před cli_path, např. [PHP_BINARY] pro skript .php (Windows, testy)
-        'remote_token' => '',   // token pro ai_api.php; prázdné = cron_token
+        'remote_token' => '',   // vlastní token pro ai_api.php (jiný než cron_token); prázdné = rozhraní vypnuté
         'api_key' => '',
         'model' => 'claude-haiku-5-5',
         // druhé kolo: nálezy se závažností ≥ verify_min znovu posoudí silnější model (php bin/ai.php --verify)

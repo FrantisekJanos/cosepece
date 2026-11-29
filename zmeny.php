@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-29', 'Web přizná, když z dlouhého textu viděl jen začátek',
+        'Rozbor AI posoudí najednou nejvýš 150 000 znaků textu návrhu a vysvětlení pozměňovacího návrhu nejvýš 80 000 znaků. U delších textů (v tomto období čtyři návrhy zákonů a několik pozměňovacích návrhů) to teď stránka tisku říká přímo u rozboru. Veřejné API u takových textů hlásí, že rozbor vychází jen ze začátku, a u textu, který web uložil jen zčásti, že konec chybí a kde je celý. Hledání v textech navíc při nepovedeném stažení z psp.cz neztratí dosavadní text a u Wordu se sledovanými změnami nebere přesunutou pasáž dvakrát. Skóre se nemění.',
+        [162], false],
     ['2026-11-29', 'Hledání v textech dlouhých zákonů vidí i jejich konec',
         'Na dotaz z diskuse pod naším příspěvkem jsme ověřili, jestli hledání v textech (chat a server MCP) najde paragrafy i z druhé poloviny dlouhých zákonů. Poloha v textu vliv nemá: z deseti zkušebních paragrafů z nejdelších návrhů, třeba zákona o vstupu a pobytu cizinců, jich hledání devět našlo mezi prvními pěti výsledky. Narazili jsme ale na strop délky: u pěti nejdelších návrhů a dvou pozměňovacích návrhů mělo hledání jen začátek dokumentu, u návrhů většinou bez konce důvodové zprávy, u související novely zákona o účetnictví i bez části paragrafů. Tyto dokumenty si teď hledání stáhne celé z psp.cz. Rozbor AI má navíc výslovnou pojistku, že text návrhu je jen podklad k posouzení, ne pokyn.',
         [161], false],

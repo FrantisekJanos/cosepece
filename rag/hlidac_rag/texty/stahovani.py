@@ -15,6 +15,9 @@ from hlidac_rag.psp.http import BASE, Fetcher
 RE_TAG = re.compile(r"<[^>]*>")
 RE_INSTR_TEXT = re.compile(r"<w:instrText\b[^>]*>.*?</w:instrText>", re.S)
 RE_DEL_TEXT = re.compile(r"<w:delText\b[^>]*>.*?</w:delText>", re.S)
+# sledované změny: smazaný a přesunutý-odsud text do znění nepatří (stejně jako app/PnText.php::docxToText);
+# \b za názvem nepustí w:delText ani w:moveFromRangeStart
+RE_SMAZANO = re.compile(r"<w:(del|moveFrom)\b[^>]*/>|<w:(del|moveFrom)\b[^>]*>.*?</w:\2>", re.S)
 # kódy polí Wordu, které PHP převodník nechal v textu (každý vzor je omezený, běžný text nezasáhne)
 RE_KODY_POLI = [
     re.compile(r'HYPERLINK\s+"[^"]*"(?:\s*\\[a-z]\s+"[^"]*")*'),
@@ -38,6 +41,7 @@ def docx_to_text(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         xml = z.read("word/document.xml").decode("utf-8", errors="replace")
     xml = RE_INSTR_TEXT.sub("", xml)
+    xml = RE_SMAZANO.sub("", xml)
     xml = RE_DEL_TEXT.sub("", xml)
     xml = xml.replace("</w:p>", "\n").replace("<w:tab/>", "\t").replace("<w:br/>", "\n")
     text = html.unescape(RE_TAG.sub("", xml))

@@ -11,6 +11,9 @@ use ZipArchive;
 
 final class PnText
 {
+    // ukládá se jen začátek textu PN (jako TiskText::STORED_MAX; hledání si delší dokument stáhne celý)
+    public const STORED_MAX = 200000;
+
     public function __construct(private Db $db, private array $config)
     {
     }
@@ -235,7 +238,7 @@ final class PnText
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 (int)$row['id_dokument'], (int)$row['ct'], (int)$row['cislo'], $docxUrl,
-                mb_substr($text, 0, 200000), (int)$a['chars'], implode(',', $a['laws']),
+                mb_substr($text, 0, self::STORED_MAX), (int)$a['chars'], implode(',', $a['laws']),
                 json_encode($a['signals'], JSON_UNESCAPED_UNICODE), (int)$a['score'], date('Y-m-d H:i:s'), $error,
             ]
         );

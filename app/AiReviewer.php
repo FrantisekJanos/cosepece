@@ -478,6 +478,16 @@ TXT;
         return str_replace(['<<<', '>>>'], ['‹‹‹', '›››'], $body);
     }
 
+    /**
+     * Posoudil rozbor jen začátek textu? $chars = délka normativní části (sloupec chars v tisk_text / pn_text);
+     * model dostane nejvýš ai.max_chars znaků (billPrompt, pnPrompt) a delší text jako „(zkráceno)“.
+     */
+    public static function clippedAt(int $chars, array $config): ?int
+    {
+        $max = (int)($config['ai']['max_chars'] ?? 150000);
+        return $chars > $max ? $max : null;
+    }
+
     private static function clip(string $text, int $maxChars): array
     {
         return mb_strlen($text) > $maxChars ? [mb_substr($text, 0, $maxChars), true] : [$text, false];

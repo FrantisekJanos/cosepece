@@ -133,9 +133,16 @@ final class Api
             'zpetne_pouziti' => array_values(array_filter((array)($text['signals']['retro'] ?? []), 'is_string')),
             'zmena_lhut' => array_values(array_filter((array)($text['signals']['deadline'] ?? []), 'is_string')),
             'docx_url' => $text['docx_url'] ?? null,
+            // model dostal jen začátek normativní části (ai.max_chars), zbytek neposoudil
+            'posouzen_jen_zacatek' => $ai !== null && AiReviewer::clippedAt((int)$text['chars'], $this->config) !== null,
         ];
         if ($withText) {
-            $out['text_navrhu'] = PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct]));
+            $stored = (string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct]);
+            $normative = PnText::normativePart($stored);
+            $out['text_navrhu'] = $normative;
+            // uložený text je uříznutý (TiskText::STORED_MAX) a důvodová zpráva v něm nezačala: chybí konec
+            // normativní části; celý text je ve Wordu (docx_url) a v MCP (osnova_textu, get_cel)
+            $out['text_navrhu_zkracen'] = mb_strlen($stored) >= TiskText::STORED_MAX && $normative === $stored;
         }
         return $out;
     }
@@ -154,8 +161,9 @@ final class Api
         }
         $ct = (int)$p['ct'];
         $obdobi = (int)$this->db->getMeta('obdobi_cislo', '0');
-        $x = $this->db->one('SELECT text, docx_url, signals, ai_score, ai_json, ai_model, praxe_json, praxe_model, praxe_zobrazit, praxe_at,
+        $x = $this->db->one('SELECT text, chars, docx_url, signals, ai_score, ai_json, ai_model, praxe_json, praxe_model, praxe_zobrazit, praxe_at,
             praxe_kontrola, praxe_kontrola_for FROM pn_text WHERE id_dokument = ?', [(int)$p['id_dokument']]);
+        $chars = (int)($x['chars'] ?? 0);
         $text = (string)($x['text'] ?? '');
         [$normative, $justification, $attachment] = PnPractice::parts($text);
         $context = $text === '' ? '' : PnPractice::billContext(PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct])),
@@ -177,6 +185,8 @@ final class Api
                 'oduvodneni' => $justification,
                 'prilozene_zneni' => $attachment,
                 'dotcena_cast_navrhu' => $context,
+                // uložený text je uříznutý (PnText::STORED_MAX): chybí konec, celý je ve Wordu (docx_url)
+                'zkraceno' => mb_strlen($text) >= PnText::STORED_MAX,
             ],
             'priznaky' => [
                 'jine_zakony' => array_values(array_filter((array)($signals['other_laws'] ?? []), 'is_string')),
@@ -191,12 +201,14 @@ final class Api
                 'duvod' => is_string($ai['duvod'] ?? null) ? $ai['duvod'] : null,
                 'citace' => array_values(array_filter((array)($ai['citace'] ?? []), 'is_string')),
                 'model' => $x['ai_model'],
+                'posouzen_jen_zacatek' => AiReviewer::clippedAt($chars, $this->config) !== null,
             ],
             'v_praxi' => !is_array($praxe) ? null : array_intersect_key($praxe, array_flip(['typ', 'koho_se_tyka', 'co_se_meni', 'pred', 'pred_zdroj', 'po',
                 'v_praxi', 'priklad', 'podle_predkladatele', 'nejiste', 'citace'])) + [
                 'model' => $x['praxe_model'],
                 'verze' => $x['praxe_at'],
                 'kontrola' => $x['praxe_kontrola_for'] === $x['praxe_at'] ? $x['praxe_kontrola'] : null,
+                'posouzen_jen_zacatek' => PnPractice::clippedAt($chars, $this->config) !== null,
             ],
             'vysledek_3_cteni' => $outcome['stav'] ?? null,
             'docx_url' => $x['docx_url'] ?? null,

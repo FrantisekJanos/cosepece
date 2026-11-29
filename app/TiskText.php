@@ -9,6 +9,10 @@ namespace Hlidac;
 
 final class TiskText
 {
+    // ukládá se jen začátek textu (rag/hlidac_rag/texty/ingest.py STROP_PHP si delší dokument stáhne celý);
+    // text této délky je uříznutý, API to hlásí v text_navrhu_zkracen
+    public const STORED_MAX = 400000;
+
     public function __construct(private Db $db, private array $config)
     {
     }
@@ -147,7 +151,7 @@ final class TiskText
         $this->db->run(
             'INSERT INTO tisk_text (ct, docx_url, text, chars, signals, fetched_at, error) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [
-                $ct, $docxUrl, mb_substr($text, 0, 400000), (int)$a['chars'],
+                $ct, $docxUrl, mb_substr($text, 0, self::STORED_MAX), (int)$a['chars'],
                 json_encode($a['signals'], JSON_UNESCAPED_UNICODE), date('Y-m-d H:i:s'), $error,
             ]
         );

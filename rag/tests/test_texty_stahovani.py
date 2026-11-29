@@ -105,6 +105,21 @@ def test_docx_bez_kodu_poli_a_smazaneho_textu():
     assert "HYPERLINK" not in text and "smazáno" not in text
 
 
+def test_docx_bez_presunuteho_textu_ze_sledovanych_zmen():
+    """Přesunutý text (moveFrom) je v DOCX i na novém místě (moveTo): ve znění má být jen jednou, jako v PHP."""
+    xml = (
+        '<w:document><w:body>'
+        '<w:p><w:moveFrom w:id="2"><w:r><w:t>Přesunutý odstavec.</w:t></w:r></w:moveFrom>'
+        '<w:moveFromRangeStart w:id="3" w:name="m"/><w:r><w:t>Zůstává.</w:t></w:r><w:moveFromRangeEnd w:id="3"/></w:p>'
+        '<w:p><w:r><w:rPr><w:del w:id="4" w:author="x"/></w:rPr><w:t>Text se značkou.</w:t></w:r></w:p>'
+        '<w:p><w:moveTo w:id="5"><w:r><w:t>Přesunutý odstavec.</w:t></w:r></w:moveTo></w:p>'
+        '</w:body></w:document>'
+    )
+    text = docx_to_text(vzor_docx(xml))
+    assert text.count("Přesunutý odstavec.") == 1
+    assert "Zůstává." in text and "Text se značkou." in text
+
+
 def test_vycisti_hyperlink_pageref_mergeformat():
     assert vycisti_kody_poli(
         'HYPERLINK "https://www.e-sbirka.cz/"Zákon č. 2/1969 Sb., o zřízení ministerstev'

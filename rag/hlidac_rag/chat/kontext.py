@@ -125,8 +125,9 @@ def over(conn, k: Kontext) -> Kontext:
 
 
 def _stranka(k: Kontext) -> tuple:
-    # stránka webu = typ a její identifikátor; PN a hlasování jsou místa na stránce tisku, ne jiná stránka
-    return k.typ, k.ct, k.z, k.pid
+    # místo, ke kterému se čtenář ptá: stránka a položka, kterou na ní výslovně vybral (PN, hlasování).
+    # Položku volí čtenář kliknutím (widget ji už neodvozuje z posunu), proto je její změna změnou místa.
+    return k.typ, k.ct, k.z, k.pid, k.pn, k.hlasovani
 
 
 def popis(k: Kontext) -> str:
@@ -144,6 +145,8 @@ def popis(k: Kontext) -> str:
 
 def znacka(k: Kontext, predchozi: Kontext | None) -> str:
     """Značka serveru do uživatelské zprávy (spec 5.5): `[stránka: tisk 221, PN 2329 · stranka_zmenena: ne]`.
-    Stejný tvar jako eval/chat/f0.znacka. Bez předchozího kontextu (první zpráva) se stránka nezměnila."""
+    Stejný tvar jako eval/chat/f0.znacka. `stranka_zmenena: ano` = jiná stránka nebo jiná vybraná položka
+    (PN, hlasování, i návrat na celý tisk); příznak `uzke` místo nemění. Bez předchozího kontextu (první zpráva)
+    se stránka nezměnila."""
     zmena = predchozi is not None and _stranka(predchozi) != _stranka(k)
     return f"[stránka: {popis(k)} · stranka_zmenena: {'ano' if zmena else 'ne'}]"

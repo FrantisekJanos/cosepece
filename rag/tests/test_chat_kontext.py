@@ -67,12 +67,14 @@ def test_z_a_pid_podle_vzoru():
 
 
 def test_znacka():
-    assert znacka(K("tisk", ct=221, pn=2329), K("tisk", ct=221)) == "[stránka: tisk 221, PN 2329 · stranka_zmenena: ne]"
+    assert znacka(K("tisk", ct=221, pn=2329), K("tisk", ct=221)) == "[stránka: tisk 221, PN 2329 · stranka_zmenena: ano]"
+    assert znacka(K("tisk", ct=221, pn=2329), K("tisk", ct=221, pn=2329, uzke=True)).endswith("stranka_zmenena: ne]")
+    assert znacka(K("tisk", ct=221), K("tisk", ct=221, pn=2329)).endswith("stranka_zmenena: ano]")
     assert znacka(K("tisk", ct=300), K("tisk", ct=221)).endswith("stranka_zmenena: ano]")
     assert znacka(K("tisk", ct=221), None) == "[stránka: tisk 221 · stranka_zmenena: ne]"
     assert znacka(K("zakon", z="89/2012"), K("zakon", z="159/2006")) == "[stránka: zakon 89/2012 · stranka_zmenena: ano]"
     assert znacka(K("tisk", ct=221, hlasovani=88876), K("tisk", ct=221, uzke=True)).endswith(
-        "hlasování 88876 · stranka_zmenena: ne]")
+        "hlasování 88876 · stranka_zmenena: ano]")
 
 
 def test_kontext_obrazovky_neni_mezi_nastroji():

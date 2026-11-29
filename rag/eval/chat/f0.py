@@ -201,8 +201,9 @@ def rozeber(stdout: str, model: str) -> dict:
 
 
 def _stranka(k: dict) -> tuple:
-    # stránka webu = typ a tisk; PN a hlasování jsou místa na stránce tisku (jako kontext.znacka, úloha 12)
-    return k.get("typ"), k.get("ct")
+    # místo jako kontext._stranka: stránka (typ, tisk, zákon, pid) a vybraná položka (PN, hlasování);
+    # změna PN nebo hlasování je změna místa, příznak uzke ne
+    return k.get("typ"), k.get("ct"), k.get("z"), k.get("pid"), k.get("pn"), k.get("hlasovani")
 
 
 def znacka(kontext: dict | None, predchozi: dict | None = None) -> str:

@@ -5,7 +5,8 @@ modelem vysvětluje, co by pozměňovací návrhy změnily v praxi. Modely se m�
 (Claude Code, OpenAI Codex, Gemini CLI nebo jiný agent, který umí pracovat se soubory) nezávisle zkontroluje
 jeden tisk a výsledek pošlete sem. Jiný model najde chyby, které naše vlastní kontrola přehlédne.
 
-Kontroluje se správnost proti textu návrhu, ne politika: nehodnotíme, zda je zákon dobrý.
+Kontroluje se správnost proti textu návrhu, ne politika: nehodnotíme, zda je zákon dobrý. Stejný návod pro čtenáře
+webu je na stránce [Zapojte se do kontroly](https://cosepece.cz/zapojte-se).
 
 ## Co potřebujete
 

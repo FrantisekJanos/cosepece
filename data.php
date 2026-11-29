@@ -64,7 +64,7 @@ $endpoints = [
         ['pn', 'text'], ['tisk' => (string)$exampleCt]],
     'pn' => ['Pozměňovací návrh', 'api.php?pn={číslo}', 'Jeden pozměňovací návrh se vším, z čeho vznikl rozbor a vysvětlení: text změn, odůvodnění předkladatele a přiložené znění zvlášť, dotčená část projednávaného návrhu, příznaky pravidel, rozbor AI a vysvětlení „v praxi“. Slouží i ke kontrole rozborů zvenčí (složka kontrola v repozitáři).',
         [], ['pn' => (string)$examplePn]],
-    'kontrola' => ['Tisky ke kontrole', 'api.php?kontrola=1', 'Všechny tisky od nejvyššího skóre s počtem pozměňovacích návrhů a zobrazených vysvětlení, aby si dobrovolní kontroloři mohli rozdělit práci. Jiné filtry nemá.',
+    'kontrola' => ['Tisky ke kontrole', 'api.php?kontrola=1', 'Všechny tisky od nejvyššího skóre s počtem pozměňovacích návrhů a zobrazených vysvětlení, aby si dobrovolní kontroloři mohli rozdělit práci (návod na stránce Zapojte se do kontroly). Jiné filtry nemá.',
         [], ['kontrola' => '1']],
     'upozorneni' => ['Upozornění', 'api.php?upozorneni=1', 'Upozornění na kroky v projednávání (nové pozměňovací návrhy, § 90/2, zkrácené lhůty, schválení, vyhlášení) a na připravované zákony u vlády (krátké připomínky, mimo plán), od nejnovějších. Bez min_score jen od úrovně „Pozor“ (' . (int)$w['level_watch'] . ' bodů).',
         ['since', 'min_score', 'zakon', 'ct', 'limit'], ['upozorneni' => '1', 'limit' => '3']],

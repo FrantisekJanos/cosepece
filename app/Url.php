@@ -29,6 +29,7 @@ final class Url
         'data' => 'data-a-api',
         'mcp' => 'mcp',
         'zmeny' => 'zmeny',
+        'zapojte-se' => 'zapojte-se',
         'hledat' => 'hledat',
         'revize' => 'revize',
         'hlaseni' => 'hlaseni',

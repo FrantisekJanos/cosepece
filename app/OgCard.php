@@ -88,6 +88,10 @@ final class OgCard
                 'Data Hlídače zákonů pro AI asistenty',
                 'MCP server pro Claude a další asistenty: návrhy zákonů, jejich texty, pozměňovací návrhy, rozpravy ve Sněmovně a hlasování.',
             ],
+            'zapojte' => [
+                'Zapojte se do kontroly',
+                'Zkontrolujte rozbory Hlídače zákonů svým AI asistentem (Claude Code, Codex, Gemini CLI) proti textu návrhu a pošlete nám výsledek.',
+            ],
             'zmeny' => [
                 'Co jsme na webu změnili',
                 'Opravy a změny v hodnocení legislativního postupu, hlavně podle připomínek čtenářů.',

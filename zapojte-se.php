@@ -51,7 +51,7 @@ View::header('Zapojte se do kontroly', 'zapojte',
       <h2>Co se kontroluje</h2>
       <p>Kontrola se týká jednoho tisku (návrhu zákona) a jeho pozměňovacích návrhů. Kontroluje se správnost proti textu, ne politika: nehodnotíme, zda je zákon dobrý, ani strany a poslance.</p>
       <ul>
-        <li><b>Vysvětlení „v praxi“</b>: sedí čísla, lhůty a směr změny, je každé tvrzení doložené textem změn, nepopisuje vysvětlení jiný návrh?</li>
+        <li><b>Vysvětlení „v praxi“</b>: sedí čísla, lhůty a směr změny, nestala se z možnosti („může“) povinnost, je každé tvrzení doložené textem změn, nepopisuje vysvětlení jiný návrh?</li>
         <li><b>Důvody skóre</b>: sedí každý bod na podklady (zkrácená lhůta v krocích projednávání, přílepek v textu návrhu…)? Pravidla jsou na stránce <a href="<?= e(url('metodika')) ?>">Jak hodnotíme</a>.</li>
         <li><b>Rozbor AI</b>: jsou citace doslova v textu a odpovídá závažnost tomu, co text opravdu dělá?</li>
       </ul>

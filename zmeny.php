@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-29', 'Vysvětlení hlídají, jestli jde o možnost, nebo povinnost',
+        'Na radu z diskuse pod naším příspěvkem: shrnutí od AI umí nenápadně posunout smysl, třeba z „úřad může uložit“ udělat „úřad uloží“. Model, který píše vysvětlení „v praxi“, má teď výslovně zachovat, jestli text něco jen dovoluje, nebo přikazuje, a slova jako „nejvýše“ nebo „zpravidla“. Kontrola před zobrazením i pokyny pro dobrovolníky na to mají samostatný bod. Platí pro nová a přepisovaná vysvětlení, skóre se nemění.',
+        [153], false],
     ['2026-11-29', 'Stránka Zapojte se do kontroly',
         'V patičce je nový odkaz Zapojte se do kontroly. Stránka vysvětluje, proč na nezávislé kontrole rozborů záleží, jak ji udělat vlastním AI asistentem (Claude Code, Codex, Gemini CLI) krok za krokem a co udělat s výsledkem, až kontrola doběhne: přečíst, ověřit a poslat jako pull request. Skóre se nemění.',
         [152], false],

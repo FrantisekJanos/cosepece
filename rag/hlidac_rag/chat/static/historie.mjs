@@ -70,3 +70,16 @@ export function bezPolozky(polozky, id) {
 export function nedavne(polozky, aktualniId = null, n = 3) {
   return bezPolozky(polozky, aktualniId).slice(0, n);
 }
+
+// Výsledek GET /konverzace/{id}: {data} | {nenalezeno: true} (404: smazaná, vypršelá, jiná relace) | {chyba: true}
+// (výpadek sítě = status 0, jiný stav, neplatné tělo). Jen nenalezená konverzace smí zmizet ze seznamu.
+export function vysledekKonverzace(status, telo) {
+  if (status === 404) return {nenalezeno: true};
+  if (status !== 200 || !telo || typeof telo !== "object" || !Array.isArray(telo.zpravy)) return {chyba: true};
+  return {data: telo};
+}
+
+// Má se seznam pro nedávné konverzace načíst znovu? Poslední pokus (i neúspěšný) platí ms milisekund.
+export function historieZastarala(maPokus, cas, ted, ms) {
+  return !maPokus || ted - cas > ms;
+}

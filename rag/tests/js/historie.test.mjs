@@ -80,3 +80,22 @@ test("nedávné: nejvýš 3, bez aktuální konverzace, v pořadí seznamu", () 
   assert.deepEqual(nedavne(p.slice(0, 2), undefined).map((x) => x.nazev), ["a", "b"]);
   assert.deepEqual(nedavne(null), []);
 });
+
+test("načtení konverzace: 404 = nenalezeno, jiná chyba nebo neplatné tělo = chyba (položka zůstává)", async () => {
+  const {vysledekKonverzace} = await import("../../hlidac_rag/chat/static/historie.mjs");
+  const d = {zpravy: []};
+  assert.deepEqual(vysledekKonverzace(200, d), {data: d});
+  assert.deepEqual(vysledekKonverzace(404, null), {nenalezeno: true});
+  assert.deepEqual(vysledekKonverzace(500, null), {chyba: true});
+  assert.deepEqual(vysledekKonverzace(503, d), {chyba: true});
+  assert.deepEqual(vysledekKonverzace(200, {zpravy: "x"}), {chyba: true});
+  assert.deepEqual(vysledekKonverzace(200, null), {chyba: true});
+  assert.deepEqual(vysledekKonverzace(0, undefined), {chyba: true});    // výpadek sítě (fetch vyhodil)
+});
+
+test("nedávné konverzace: znovu se načtou až po uplynutí cache, i po neúspěchu", async () => {
+  const {historieZastarala} = await import("../../hlidac_rag/chat/static/historie.mjs");
+  assert.equal(historieZastarala(false, 0, 1000, 30000), true);         // ještě nenačteno
+  assert.equal(historieZastarala(true, 1000, 20000, 30000), false);     // čerstvé (i neúspěšné) načtení platí
+  assert.equal(historieZastarala(true, 1000, 31001, 30000), true);
+});

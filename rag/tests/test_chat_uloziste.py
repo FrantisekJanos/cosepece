@@ -453,3 +453,15 @@ def test_seznam_konverzaci_limit_a_orez_nazvu(conn, relace):
         _odpoved(conn, uloziste.zaloz_konverzaci(conn, r), "x" * 200)
     s = uloziste.seznam_konverzaci(conn, r, limit=2)
     assert len(s) == 2 and len(s[0]["nazev"]) == 80 and s[0]["nazev"].endswith("…")
+
+
+def test_seznam_konverzaci_najde_starsi_platnou_za_mnoha_neobnovitelnymi(conn, relace):
+    # filtr obnovitelných odpovědí musí být v SQL před LIMIT: novější neobnovitelné konverzace nesmí vytlačit platnou
+    from hlidac_rag.chat import uloziste
+    r = relace()
+    platna = uloziste.zaloz_konverzaci(conn, r)
+    _odpoved(conn, platna, "Starší platná")
+    conn.execute("UPDATE chat.konverzace SET posledni_aktivita = now() - interval '1 hour' WHERE id = %s", (platna,))
+    for _ in range(5):                                                   # 5 > 3 × limit (1)
+        _odpoved(conn, uloziste.zaloz_konverzaci(conn, r), "odmítnutá", stav="odmitnuto")
+    assert [x["id"] for x in uloziste.seznam_konverzaci(conn, r, limit=1)] == [platna]

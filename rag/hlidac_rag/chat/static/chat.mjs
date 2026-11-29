@@ -7,7 +7,7 @@
 
 import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
-import { bezPolozky, nedavne, polozkyHistorie } from "./historie.mjs";
+import { bezPolozky, historieZastarala, nedavne, polozkyHistorie, vysledekKonverzace } from "./historie.mjs";
 import { kontext } from "./kontext.mjs";
 import { otazkyProCil, otazkyProStranku } from "./otazky.mjs";
 import { pravidlaRezimu, rezim } from "./rozvrzeni.mjs";
@@ -65,6 +65,7 @@ const S = {
   historie: null,         // poslední načtený seznam historie [{id, nazev, cas, kdy}] (historie.mjs), null = nenačteno
   historieKolo: 0,        // pořadí načtení pohledu historie: pozdě došlá odpověď staršího otevření se zahodí
   historieSlib: null, historieCas: 0,   // sdílené načtení pro nedávné konverzace (HISTORIE_CACHE_MS)
+  konvKolo: 0,            // pořadí otevření konverzace: odpověď, kterou předběhlo jiné otevření nebo Nový chat, se zahodí
   el: {},
 };
 
@@ -812,7 +813,7 @@ function zahodTah(b) {
 
 // Tah se nepodařilo dočíst: konečný stav odpovědi z GET /konverzace/{id} (server je zdroj pravdy)
 async function dohledejZeServeru(b) {
-  const d = await nactiKonverzaci(S.konv.id);
+  const d = (await nactiKonverzaci(S.konv.id)).data;
   const posledni = d && [...d.zpravy].reverse().find((z) => z.role === "bot");
   if (posledni && posledni.stav !== "probiha") {
     b.bot.text = posledni.text || "";
@@ -828,9 +829,11 @@ function nabidniNacteni(kod) {
   const p = systemovyPrvek(hlaska(kod), [tlacitko("Načíst znovu", async () => {
     if (S.bezi) return;      // mezitím běží nový tah: načtení konverzace by ho přepsalo
     p.remove();
-    const d = await nactiKonverzaci(S.konv.id);
-    if (!d) return ukazHlasku("konverzace_nedostupna");
+    const v = await nactiKonverzaci(S.konv.id);
     if (S.bezi) return;      // tah se rozběhl během načítání
+    if (v.chyba) return nabidniNacteni("spojeni");       // výpadek sítě: načtení jde zkusit znovu
+    if (!v.data) return ukazHlasku("konverzace_nedostupna");
+    const d = v.data;
     S.zpravy = zpravyZeServeru(d);
     const posledni = S.zpravy[S.zpravy.length - 1];
     const vznika = posledni && posledni.role === "bot" && posledni.stav === "probiha";
@@ -852,19 +855,24 @@ function zastav() {
 
 // ---------------------------------------------------------------- konverzace: obnova, nový chat, smazání
 
+// {data} | {nenalezeno: true} (404) | {chyba: true} (síť, jiný stav, neplatné tělo), viz historie.mjs
 async function nactiKonverzaci(id) {
-  if (typeof id !== "string" || !RE_ID.test(id)) return null;
+  if (typeof id !== "string" || !RE_ID.test(id)) return {nenalezeno: true};
+  let r;
   try {
-    const r = await fetch(`${API}/konverzace/${id}`, {cache: "no-store"});
-    if (!r.ok) return null;
-    const d = await r.json();
-    return d && Array.isArray(d.zpravy) ? d : null;
+    r = await fetch(`${API}/konverzace/${id}`, {cache: "no-store"});
   } catch {
-    return null;
+    return {chyba: true};
   }
+  let telo = null;
+  if (r.ok) {
+    try { telo = await r.json(); } catch { /* neplatné tělo = chyba */ }
+  }
+  return vysledekKonverzace(r.status, telo);
 }
 
 function vycisti() {
+  S.konvKolo++;                 // rozběhnuté otevření konverzace ze seznamu už panel nepřepíše
   S.konv = {stranka: popisStranky(zakladniKontext())};
   S.zpravy = [];
   S.volba = "stranka";
@@ -906,16 +914,16 @@ function zapamatujHistorii(p) {
 }
 
 // Prázdný stav se překresluje často (volba kontextu, nabídka otázek): seznam se sdílí a nejvýš jednou za
-// HISTORIE_CACHE_MS načte znovu; neúspěšné načtení se nepamatuje
+// HISTORIE_CACHE_MS načte znovu. I neúspěch (slib s null) platí do konce té doby, jinak by každé překreslení
+// prázdného stavu při výpadku poslalo nový dotaz.
 function historieProNedavne() {
-  if (!S.historieSlib || Date.now() - S.historieCas > HISTORIE_CACHE_MS) {
-    S.historieCas = Date.now();
-    const slib = nactiHistorii().then((p) => {
+  const ted = Date.now();
+  if (historieZastarala(Boolean(S.historieSlib), S.historieCas, ted, HISTORIE_CACHE_MS)) {
+    S.historieCas = ted;
+    S.historieSlib = nactiHistorii().then((p) => {
       if (p) S.historie = p;
-      else if (S.historieSlib === slib) S.historieSlib = null;
       return p;
     });
-    S.historieSlib = slib;
   }
   return S.historieSlib;
 }
@@ -986,7 +994,8 @@ function hlaskaVPohledu(kod) {
 }
 
 // Otevře konverzaci ze seznamu (historie, nedávné): načte ji ze serveru a vrátí se do chatu.
-// Nedostupná konverzace (404: smazaná, vypršelá, jiná relace) ze seznamu zmizí.
+// Nedostupná konverzace (404: smazaná, vypršelá, jiná relace) ze seznamu zmizí; při výpadku sítě zůstane.
+// Dvě otevření rychle po sobě (nebo otevření a Nový chat): platí poslední akce (S.konvKolo).
 async function otevriKonverzaci(id) {
   if (S.bezi || S.odesila || typeof id !== "string" || !RE_ID.test(id)) return;
   if (id === S.konv.id && S.zpravy.length) {
@@ -995,13 +1004,17 @@ async function otevriKonverzaci(id) {
     S.el.pole.focus();
     return;
   }
-  const d = await nactiKonverzaci(id);
+  const kolo = ++S.konvKolo;
+  const v = await nactiKonverzaci(id);
+  if (kolo !== S.konvKolo) return;      // mezitím jiné otevření, Nový chat nebo smazání aktuální konverzace
   if (S.bezi || S.odesila) return;      // mezitím se rozběhl tah: načtená konverzace by ho přepsala
-  if (!d) {
+  if (v.chyba) return hlaskaVPohledu("spojeni");
+  if (!v.data) {
     if (S.historie) zapamatujHistorii(bezPolozky(S.historie, id));
     obnovNedavne();
     return hlaskaVPohledu("konverzace_nedostupna");
   }
+  const d = v.data;
   const vyber = S.konv.vyber;           // výběr položky patří ke stránce, ne ke konverzaci
   S.konv = {id, tah: null, stranka: popisStranky(zakladniKontext()), cas: Date.now()};
   if (vyber) S.konv.vyber = vyber;

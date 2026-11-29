@@ -47,14 +47,18 @@
 .cz-chat-tl:hover:not(:disabled) { background: var(--cz-chat-plocha); }
 .cz-chat-tl:disabled { opacity: .5; cursor: default; }
 .cz-chat-zavrit { font-size: 20px; line-height: 1; width: 32px; padding: 0; }
-.cz-chat-kontext { margin-top: 8px; position: relative; }
+.cz-chat-kontext { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.cz-chat-kontext .cz-chat-cip { flex: 0 1 auto; min-width: 0; }
+.cz-chat-zrusit { font-size: 16px; line-height: 1; width: 32px; padding: 0; }
+.cz-chat-zrusit[hidden] { display: none; }
+.cz-chat-kontext .cz-chat-volby { flex-basis: 100%; margin-top: 2px; }
 .cz-chat-cip {
   border: 1px solid var(--cz-chat-cara); background: var(--cz-chat-plocha); color: var(--cz-chat-text-2);
   border-radius: 999px; padding: 3px 12px; font-size: 13px; cursor: pointer; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cz-chat-volby { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.cz-chat-volby[hidden], .cz-chat-nabidka[hidden] { display: none; }
+.cz-chat-volby[hidden] { display: none; }
 .cz-chat-volba {
   border: 1px solid var(--cz-chat-cara); background: var(--cz-chat-pozadi); color: var(--cz-chat-text);
   border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer;
@@ -65,6 +69,7 @@
   background: var(--cz-chat-plocha); overscroll-behavior: contain; }
 .cz-chat-zprava { max-width: 92%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cz-chat-uzivatel { align-self: flex-end; background: var(--cz-chat-uzivatel); }
+.cz-chat-k { display: block; margin-top: 2px; font-size: 12px; color: var(--cz-chat-tlumeny); white-space: normal; }
 .cz-chat-bot { align-self: flex-start; background: var(--cz-chat-pozadi); border: 1px solid var(--cz-chat-cara); }
 .cz-chat-ceka .cz-chat-text::after { content: "…"; color: var(--cz-chat-tlumeny); }
 .cz-chat-poznamka { margin: 6px 0 0; font-size: 13px; color: var(--cz-chat-tlumeny); white-space: normal; }
@@ -90,7 +95,8 @@
 .cz-chat-stav { min-height: 0; padding: 0 12px; font-size: 13px; color: var(--cz-chat-tlumeny); background: var(--cz-chat-plocha); }
 .cz-chat-stav:not(:empty) { padding: 4px 12px; }
 .cz-chat-pata { padding: 8px 12px 10px; border-top: 1px solid var(--cz-chat-cara); display: flex; flex-direction: column; gap: 6px; }
-.cz-chat-nabidka { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--cz-chat-text-2); }
+.cz-chat-rychle { display: flex; flex-direction: column; gap: 6px; }
+.cz-chat-rychle[hidden] { display: none; }
 .cz-chat-ts:empty { display: none; }
 .cz-chat-treti, .cz-chat-info, .cz-chat-zbyva { margin: 0; font-size: 12px; color: var(--cz-chat-tlumeny); }
 .cz-chat-treti[hidden], .cz-chat-zbyva[hidden] { display: none; }

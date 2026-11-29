@@ -6,9 +6,10 @@
 import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
 import { kontext } from "./kontext.mjs";
-import { otazkyProStranku } from "./otazky.mjs";
+import { otazkyProCil, otazkyProStranku } from "./otazky.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
 import { Turnstile } from "./turnstile.mjs";
+import { popisKontextu, popisStranky, pocatecniVolba, volbaOdpovidaCili } from "./volba.mjs";
 import { zdrojeZpravy } from "./vykresleni.mjs";
 import { nastav as nastavZdroje, vyplnText, doplnky, zavriNahled, prizpusobTabulky } from "./zdroje.mjs";
 
@@ -25,11 +26,6 @@ const MAX_ZNAKU = 500;
 
 const TRETI_STRANY = "Dotazy zpracovávají AI služby Anthropic a OpenAI. Anonymně je procházíme kvůli zlepšování. " +
   "Nepište osobní údaje.";
-
-const NAZVY_STRANEK = {
-  prehled: "přehled", seznam_tisku: "seznam tisků", zakony: "zákony", hledani: "hledání",
-  upozorneni: "upozornění", pripravovane: "připravované zákony", staticka: "tato stránka", jina: "jiná stránka",
-};
 
 // ---------------------------------------------------------------- úložiště (prohlížeč může přístup odmítnout)
 
@@ -50,7 +46,8 @@ const S = {
   bublina: null, poloha: null,
   stav: null, maxZnaku: MAX_ZNAKU, sitekey: "",
   konv: {}, zpravy: [],
-  volba: "auto",          // "auto" | "tisk" | "obecny" | {druh, id}
+  volba: "stranka",       // "stranka" | "obecny" | {druh, id}; PN a hlasování jen odsud (volba.mjs)
+  nabidkaCil: null,       // cíl ikonky {druh, id}, ke kterému se nad polem nabízejí otázky
   bezi: null,             // {tahId, od, bot, el, hotovo, konec: Promise, dokonci}
   odesila: false,
   blok: null,             // {kod, el, casovac}
@@ -72,29 +69,10 @@ function zakladniKontext() {
   return kontext(document, window);
 }
 
+// Kontext otázky: PN nebo hlasování se do něj dostane jen ze S.volba (výběr čtenáře)
 function aktualniKontext() {
-  const k = zakladniKontext();
-  const v = S.volba;
-  if (v === "obecny") return {typ: "jina", uzke: k.uzke};
-  if (k.typ === "tisk" && v !== "auto") {
-    delete k.pn;
-    delete k.hlasovani;
-    if (typeof v === "object") k[v.druh === "pn" ? "pn" : "hlasovani"] = v.id;
-  }
-  return k;
-}
-
-function popisStranky(k) {
-  if (k.typ === "tisk") return `tisk ${k.ct}`;
-  if (k.typ === "zakon") return `zákon ${k.z}`;
-  return NAZVY_STRANEK[k.typ] || NAZVY_STRANEK.jina;
-}
-
-function popisKontextu(k) {
-  if (k.typ === "jina") return "obecný dotaz";
-  if (k.typ === "tisk" && k.pn) return `PN ${k.pn} · tisk ${k.ct}`;
-  if (k.typ === "tisk" && k.hlasovani) return `hlasování ${k.hlasovani} · tisk ${k.ct}`;
-  return popisStranky(k);
+  if (S.volba === "obecny") return {typ: "jina", uzke: innerWidth < UZKE};
+  return kontext(document, window, typeof S.volba === "object" ? S.volba : null);
 }
 
 // Oddělovač „— teď na: tisk 300 —“, když se konverzace přenesla na jinou stránku (spec 5.5).
@@ -156,14 +134,18 @@ function postav() {
   el.nadpis = e("h2", {id: "cz-chat-nadpis", class: "cz-chat-nadpis", text: "Asistent cosepece.cz"});
   el.cip = e("button", {type: "button", class: "cz-chat-cip", "aria-haspopup": "true", "aria-expanded": "false",
     "aria-controls": "cz-chat-volby", onclick: () => prepniVolby()});
+  el.zrusitVyber = e("button", {type: "button", class: "cz-chat-tl cz-chat-zrusit",
+    "aria-label": "Zrušit výběr, ptát se k celé stránce", text: "×", hidden: true, onclick: () => nastavVolbu("stranka")});
   el.volby = e("div", {id: "cz-chat-volby", class: "cz-chat-volby", role: "group", "aria-label": "K čemu se ptáte", hidden: true});
+  // čip kontextu a nabídka otázek k položce jsou v patě nad polem zprávy (spec 4.2, 4.4)
+  el.kontext = e("div", {class: "cz-chat-kontext"}, el.cip, el.zrusitVyber, el.volby);
+  el.otazky = e("div", {class: "cz-chat-rychle", role: "group", "aria-label": "Návrhy otázek", hidden: true});
   el.novy = tlacitko("Nový chat", () => novyChat());
   el.smazat = tlacitko("Smazat konverzaci", () => smazatKonverzaci());
   el.zavrit = e("button", {type: "button", class: "cz-chat-tl cz-chat-zavrit", "aria-label": "Zavřít", text: "×",
     onclick: () => zavri()});
   const hlava = e("div", {class: "cz-chat-hlava"},
-    e("div", {class: "cz-chat-hlava-radek"}, el.nadpis, e("div", {class: "cz-chat-akce"}, el.novy, el.smazat, el.zavrit)),
-    e("div", {class: "cz-chat-kontext"}, el.cip, el.volby));
+    e("div", {class: "cz-chat-hlava-radek"}, el.nadpis, e("div", {class: "cz-chat-akce"}, el.novy, el.smazat, el.zavrit)));
 
   el.zpravy = e("div", {class: "cz-chat-zpravy"});
   el.stav = e("div", {class: "cz-chat-stav", role: "status", "aria-live": "polite"});
@@ -188,7 +170,7 @@ function postav() {
   el.formular = e("form", {class: "cz-chat-formular", onsubmit: (ev) => { ev.preventDefault(); odeslatNeboZastavit(); }},
     el.pole, e("div", {class: "cz-chat-formular-pata"}, el.citac, el.odeslat));
   el.zbyva = e("p", {class: "cz-chat-zbyva", hidden: true});
-  const pata = e("div", {class: "cz-chat-pata"}, el.ts, el.tretiStrany, el.formular, el.zbyva,
+  const pata = e("div", {class: "cz-chat-pata"}, el.ts, el.tretiStrany, el.otazky, el.kontext, el.formular, el.zbyva,
     e("p", {class: "cz-chat-info"}, "Odpovědi píše AI, ověřujte ve zdrojích. ",
       e("a", {href: `${API}/zasady`, target: "_blank", rel: "noopener", text: "Zásady"})));
 
@@ -277,13 +259,32 @@ function klavesy(ev) {
 
 function obnovCip() {
   S.el.cip.textContent = `Ptáte se k: ${popisKontextu(aktualniKontext())} ▾`;
+  S.el.zrusitVyber.hidden = S.volba === "stranka";
 }
 
-function nastavVolbu(v) {
+// Nová volba kontextu: uloží výběr položky k této stránce (cz-chat-konv.vyber), překreslí čip a nabídku
+// a změnu ohlásí čtečce. Nabídka otázek k ikonce zmizí, když nová volba k jejímu cíli nepatří.
+function nastavVolbu(v, {fokus = true} = {}) {
   S.volba = v;
+  if (typeof v === "object") S.konv.vyber = {stranka: popisStranky(zakladniKontext()), druh: v.druh, id: v.id};
+  else delete S.konv.vyber;
+  if (S.nabidkaCil && !volbaOdpovidaCili(v, S.nabidkaCil)) S.nabidkaCil = null;
+  ulozHned();
   prepniVolby(false);
   obnovCip();
-  S.el.pole.focus();
+  obnovOtazky();
+  S.el.oznameni.textContent = `Ptáte se k: ${popisKontextu(aktualniKontext())}`;
+  if (fokus) S.el.pole.focus();
+}
+
+// Otázky k položce vybrané ikonkou, nad čipem (spec 4.4); klik otázku hned odešle
+function obnovOtazky() {
+  const el = S.el;
+  const otazky = S.nabidkaCil ? otazkyProCil(S.nabidkaCil) : [];
+  el.otazky.replaceChildren(...otazky.map((o) => tlacitko(o, () => odesli(o), "cz-chat-otazka")));
+  el.otazky.hidden = !otazky.length;
+  // prázdný panel: návrhy stránky se schovají, dokud jsou nad polem otázky k položce (ať nejsou dvoje)
+  el.zpravy.querySelector(".cz-chat-prazdne")?.replaceWith(prazdnyStav());
 }
 
 function prepniVolby(ukaz) {
@@ -293,9 +294,7 @@ function prepniVolby(ukaz) {
   el.cip.setAttribute("aria-expanded", String(otevrit));
   if (!otevrit) return;
   const k = zakladniKontext();
-  const moznosti = [];
-  moznosti.push({v: "auto", text: popisKontextu(k)});
-  if (k.typ === "tisk" && (k.pn || k.hlasovani)) moznosti.push({v: "tisk", text: `celý tisk ${k.ct}`});
+  const moznosti = [{v: "stranka", text: `celá stránka (${popisStranky(k)})`}];
   if (k.typ !== "jina") moznosti.push({v: "obecny", text: "obecný dotaz"});
   el.volby.replaceChildren(...moznosti.map((m) => {
     const vybrano = JSON.stringify(m.v) === JSON.stringify(S.volba);
@@ -320,7 +319,11 @@ function systemovyPrvek(h, navic = []) {
 
 function prvekZpravy(z) {
   if (z.role === "oddelovac") return e("div", {class: "cz-chat-oddelovac", role: "separator", text: z.text});
-  if (z.role === "uzivatel") return e("div", {class: "cz-chat-zprava cz-chat-uzivatel", text: z.text});
+  if (z.role === "uzivatel") {
+    // popisek kontextu („k PN 2330 · tisk 311“) jen u otázek k položce; zprávy ze serveru ho nemají
+    return e("div", {class: "cz-chat-zprava cz-chat-uzivatel", text: z.text},
+      typeof z.kontext === "string" && z.kontext ? e("span", {class: "cz-chat-k", text: "k " + z.kontext}) : null);
+  }
   if (z.stav === "odmitnuto") return systemovyPrvek(hlaska("odmitnuto"));
   const obal = e("div", {class: "cz-chat-zprava cz-chat-bot"});
   const text = e("div", {class: "cz-chat-text"});
@@ -335,10 +338,11 @@ function prvekZpravy(z) {
 
 function prazdnyStav() {
   const k = zakladniKontext();
-  const otazky = otazkyProStranku(k.typ);
+  const otazky = S.nabidkaCil ? [] : otazkyProStranku(k.typ);
   return e("div", {class: "cz-chat-prazdne"},
     e("p", {class: "cz-chat-uvod", text: "Zeptejte se na tisky, pozměňovací návrhy, hlasování nebo zákony."}),
-    e("ul", {class: "cz-chat-otazky"}, ...otazky.map((o) => e("li", {}, tlacitko(o, () => odesli(o), "cz-chat-otazka")))));
+    otazky.length ? e("ul", {class: "cz-chat-otazky"},
+      ...otazky.map((o) => e("li", {}, tlacitko(o, () => odesli(o), "cz-chat-otazka")))) : null);
 }
 
 function vykresliVse() {
@@ -565,6 +569,9 @@ async function odesli(text) {
   zkontrolujStranku();
   const k = aktualniKontext();
   const otazka = {role: "uzivatel", text};
+  if (k.pn || k.hlasovani) otazka.kontext = popisKontextu(k);
+  S.nabidkaCil = null;
+  obnovOtazky();
   S.zpravy.push(otazka);
   const prvek = pripojZpravu(otazka);
   S.el.tretiStrany.hidden = true;
@@ -760,11 +767,13 @@ async function nactiKonverzaci(id) {
 function vycisti() {
   S.konv = {stranka: popisStranky(zakladniKontext())};
   S.zpravy = [];
-  S.volba = "auto";
+  S.volba = "stranka";
+  S.nabidkaCil = null;
   zavriNahled();
   if (S.blok && S.blok.kod === "limit_konverzace") zrusBlok();
   ulozHned();
   obnovCip();
+  obnovOtazky();
   vykresliVse();
 }
 
@@ -796,7 +805,10 @@ async function smazatKonverzaci() {
 
 // ---------------------------------------------------------------- otevření a zavření
 
-export function otevri() {
+// zUzivatele: panel otevřel čtenář (bublina, ikonka), ne obnova rozběhnutého tahu. Fokus a režimy panelu
+// podle něj rozliší úloha 11; zatím se otevření chová jako dosud (fokus do pole).
+// eslint-disable-next-line no-unused-vars
+export function otevri({zUzivatele = false} = {}) {
   const el = S.el;
   if (!el.panel.hidden) return;
   el.podklad.hidden = false;
@@ -810,6 +822,15 @@ export function otevri() {
   el.zpravy.scrollTop = el.zpravy.scrollHeight;     // skrytý panel měl nulovou výšku, posun se dožene teď
   el.pole.focus();
   udalost("chat_open", {stranka: zakladniKontext().typ});
+}
+
+// Klik na ikonku AI u položky: nastaví kontext, nabídne otázky a otevře panel. Nic neodesílá.
+export function vyber(cil) {
+  const v = cil && (cil.druh === "pn" || cil.druh === "hlasovani") ? {druh: cil.druh, id: cil.id} : "stranka";
+  S.nabidkaCil = cil || null;
+  nastavVolbu(v, {fokus: false});
+  otevri({zUzivatele: true});
+  udalost("chat_ikona", {druh: cil ? cil.druh : "?"});
 }
 
 export function zavri() {
@@ -834,6 +855,11 @@ export function spust({bublina, stav, poloha}) {
   S.stav = stav || null;
   bublina.removeAttribute("aria-busy");
   const tah = nactiUlozene();
+  // výběr položky platí jen na stránce, kde vznikl; na tisku jinak počáteční kotva #pn-N (spec 4.1, 4.2)
+  const p = pocatecniVolba(zakladniKontext(), S.konv.vyber, location.hash);
+  S.volba = p.volba;
+  if (p.vyber) S.konv.vyber = p.vyber;
+  else delete S.konv.vyber;
   postav();
   obnovCitac();
   // rozběhnutý tah z předchozí stránky: připojí se od posledního přijatého offsetu (spec 7.3)

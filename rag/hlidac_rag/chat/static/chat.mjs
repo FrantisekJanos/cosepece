@@ -10,7 +10,7 @@ import { hlaska, zbyvaText } from "./hlasky.mjs";
 import { bezPolozky, historieZastarala, nedavne, polozkyHistorie, vysledekKonverzace } from "./historie.mjs";
 import { kontext } from "./kontext.mjs";
 import { otazkyProCil, otazkyProStranku } from "./otazky.mjs";
-import { pravidlaRezimu, rezim } from "./rozvrzeni.mjs";
+import { pravidlaRezimu, rezim, SIRKA_PANELU } from "./rozvrzeni.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
 import { Turnstile } from "./turnstile.mjs";
 import { popisKontextu, popisStranky, pocatecniVolba, volbaOdpovidaCili } from "./volba.mjs";
@@ -58,6 +58,8 @@ const S = {
   odesila: false,
   blok: null,             // {kod, el, casovac}
   ts: null,               // Turnstile (turnstile.mjs)
+  ctenar: false,          // čtenář s panelem něco udělal (otevřel ho, klikl do pole, poslal otázku): teprve pak Turnstile
+  rezervace: false,       // inline padding-right na <html> patří panelu (rezervace z w.js nebo režim dok)
   ukladani: null, prekresleni: null,
   hlasenyLimit: null,     // kód limitu, který už šel do Umami (chat_limit jen při změně)
   rezim: null,            // poslední použitý režim panelu ("dok" | "prekryv" | "mobil")
@@ -178,6 +180,7 @@ function postav() {
   el.pole = e("textarea", {class: "cz-chat-pole", rows: 2, "aria-label": "Vaše otázka", placeholder: "Zeptejte se…",
     maxlength: S.maxZnaku});
   el.pole.addEventListener("input", () => obnovCitac());
+  el.pole.addEventListener("focus", () => akceCtenare());
   el.pole.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
       ev.preventDefault();
@@ -239,12 +242,18 @@ function rozmer() {
   const html = document.documentElement;
   if (p.hidden) {
     html.classList.remove("cz-chat-dok");
+    zrusRezervaci();
     return;
   }
   const r = rezim(innerWidth);
   const pravidla = pravidlaRezimu(r);
   html.classList.toggle("cz-chat-dok", pravidla.dok);
-  html.style.paddingRight = "";       // rezervace místa z w.js (před /stav); od teď odsouvá třída cz-chat-dok
+  // V režimu dok drží místo i inline padding (jako rezervace z w.js): třída cz-chat-dok začne platit až
+  // s načteným chat.css a do té doby by obsah poskočil. Mimo dok se rezervace zruší.
+  if (pravidla.dok) {
+    html.style.paddingRight = SIRKA_PANELU + "px";
+    S.rezervace = true;
+  } else zrusRezervaci();
   if (pravidla.zamekPosunu) zamkniPosun();
   else odemkniPosun();
   if (r === "mobil") {
@@ -260,6 +269,13 @@ function rozmer() {
     nastavRoli(r);
     prizpusobTabulky(S.el.zpravy);    // šířka zpráv se změnou režimu mění
   }
+}
+
+// Inline padding na <html> maže jen panel, který ho nastavil (sám nebo w.js), ať nesmaže cizí styl stránky
+function zrusRezervaci() {
+  if (!S.rezervace) return;
+  S.rezervace = false;
+  document.documentElement.style.paddingRight = "";
 }
 
 // Role a aria atributy panelu podle režimu (spec 3.4): mobil = modální dialog, jinak doplňkový panel
@@ -278,9 +294,10 @@ function fokusovatelne() {
 }
 
 // Vrstvy v panelu, které Esc zavře dřív než panel, od nejvyšší: {otevrena: () => boolean, zavri: () => void}
+// Výběr u čipu leží nad historií (otevřít jde i při otevřené historii), proto se zavírá první.
 const VRSTVY = [
-  {otevrena: () => !S.el.historie.hidden, zavri: () => { prepniHistorii(false); S.el.historieTl.focus(); }},
   {otevrena: () => !S.el.volby.hidden, zavri: () => { prepniVolby(false); S.el.cip.focus(); }},
+  {otevrena: () => !S.el.historie.hidden, zavri: () => { prepniHistorii(false); S.el.historieTl.focus(); }},
 ];
 
 // Zavře nejvyšší otevřenou vrstvu; vrací, jestli nějakou zavřela
@@ -352,7 +369,7 @@ function oznam(text) {
 function obnovOtazky() {
   const el = S.el;
   const otazky = S.nabidkaCil ? otazkyProCil(S.nabidkaCil) : [];
-  el.otazky.replaceChildren(...otazky.map((o) => tlacitko(o, () => odesli(o), "cz-chat-otazka")));
+  el.otazky.replaceChildren(...otazky.map((o) => tlacitkoOtazky(o)));
   el.otazky.hidden = !otazky.length;
   // prázdný panel: návrhy stránky se schovají, dokud jsou nad polem otázky k položce (ať nejsou dvoje)
   el.zpravy.querySelector(".cz-chat-prazdne")?.replaceWith(prazdnyStav());
@@ -407,13 +424,25 @@ function prvekZpravy(z) {
   return obal;
 }
 
+// Nabídnutá otázka (prázdný stav, nabídka k ikonce): klik ji hned odešle. Během odpovědi a při tvrdém limitu
+// je zakázaná (odesli by ji tiše zahodil), obnovTlacitka() ji pak zase povolí.
+function otazkyZakazane() {
+  return Boolean(S.bezi || S.blok);
+}
+
+function tlacitkoOtazky(o) {
+  const b = tlacitko(o, () => odesli(o), "cz-chat-otazka");
+  b.disabled = otazkyZakazane();
+  return b;
+}
+
 function prazdnyStav() {
   const k = zakladniKontext();
   const otazky = S.nabidkaCil ? [] : otazkyProStranku(k.typ);
   const obal = e("div", {class: "cz-chat-prazdne"},
     e("p", {class: "cz-chat-uvod", text: "Zeptejte se na tisky, pozměňovací návrhy, hlasování nebo zákony."}),
     otazky.length ? e("ul", {class: "cz-chat-otazky"},
-      ...otazky.map((o) => e("li", {}, tlacitko(o, () => odesli(o), "cz-chat-otazka")))) : null);
+      ...otazky.map((o) => e("li", {}, tlacitkoOtazky(o)))) : null);
   doplnNedavne(obal);
   return obal;
 }
@@ -545,6 +574,7 @@ function obnovTlacitka() {
   // během běžící odpovědi je historie vypnutá (spec 6.3)
   el.historieTl.disabled = Boolean(S.bezi);
   for (const b of el.panel.querySelectorAll(".cz-chat-hist-polozka, .cz-chat-hist .cz-chat-mini")) b.disabled = Boolean(S.bezi);
+  for (const b of el.panel.querySelectorAll(".cz-chat-otazka")) b.disabled = otazkyZakazane();
   obnovCitac();
 }
 
@@ -561,7 +591,21 @@ function obnovZbyva(n) {
   S.el.zbyva.hidden = !t;
 }
 
-// ---------------------------------------------------------------- /stav
+// ---------------------------------------------------------------- /stav a Turnstile
+
+// Turnstile (spec 11.2 navrhu v3): skript se načte až po akci čtenáře, ne při automatickém otevření panelu
+// na každé stránce (rozběhnutá odpověď, panel otevřený podle localStorage). Token po 428 řeší Turnstile.novy().
+function pripravOvereni() {
+  if (S.ctenar && S.sitekey) S.ts.priprav(S.sitekey);
+}
+
+// Čtenář panel otevřel nebo ho používá (pole, otázka, Nový chat): načte se Turnstile a do localStorage jde
+// „otevřeno“. Tak se stav otevření zapíše i u panelu, který se předtím otevřel sám (rozběhnutá odpověď).
+function akceCtenare() {
+  S.ctenar = true;
+  pripravOvereni();
+  ulozOtevreni(true);
+}
 
 async function obnovStav() {
   let d = null, kod = null;
@@ -579,7 +623,7 @@ async function obnovStav() {
     S.sitekey = typeof d.turnstile_sitekey === "string" ? d.turnstile_sitekey : "";
     kod = d.kod || null;
     obnovZbyva(d.zbyva_otazek);
-    if (S.sitekey) S.ts.priprav(S.sitekey);
+    pripravOvereni();
   }
   if (kod === "spojeni") return ukazHlasku(kod);
   if (kod) return zablokuj(kod, d || {});
@@ -664,6 +708,7 @@ async function posliZpravu(text, k) {
 async function odesli(text) {
   text = String(text || "").trim().slice(0, S.maxZnaku);
   if (!text || S.blok || S.bezi || S.odesila) return;
+  akceCtenare();
   if (!S.el.historie.hidden) prepniHistorii(false);     // otázka patří do plochy zpráv
   S.odesila = true;
   S.el.odeslat.disabled = true;
@@ -878,6 +923,7 @@ function vycisti() {
   S.volba = "stranka";
   S.nabidkaCil = null;
   S.historieSlib = null;        // dokončená konverzace patří mezi nedávné: seznam se načte znovu
+  odeberTecku();
   zavriNahled();
   if (S.blok && S.blok.kod === "limit_konverzace") zrusBlok();
   ulozHned();
@@ -888,6 +934,7 @@ function vycisti() {
 
 function novyChat() {
   if (S.bezi) return;
+  akceCtenare();
   prepniHistorii(false);
   vycisti();
   obnovStav();
@@ -1062,13 +1109,24 @@ function bublinaRozbalena(ano) {
   S.bublina?.setAttribute("aria-expanded", String(ano));
 }
 
+// Tečka rozpracované konverzace z w.js (jen mobil, spec 3.3): s otevřeným panelem (a po Novém chatu nebo
+// smazání aktuální konverzace) už neplatí, bublina dostane zpět výchozí popisek
+function odeberTecku() {
+  const t = S.bublina?.querySelector(".cz-chat-tecka");
+  if (!t) return;
+  t.remove();
+  S.bublina.setAttribute("aria-label", "Zeptat se asistenta");
+}
+
 // zUzivatele: panel otevřel čtenář (bublina, ikonka). Jen pak jde fokus do pole, zapamatuje se prvek, na který
-// se fokus po zavření vrátí, a odejde chat_open. Automatické otevření (obnova tahu, stav z localStorage)
-// fokus nebere (spec 3.2).
+// se fokus po zavření vrátí, odejde chat_open, načte se Turnstile a do localStorage se zapíše „otevřeno“.
+// Automatické otevření (obnova tahu, stav z localStorage) fokus nebere a stav otevření nepřepisuje: čtenářovo
+// zavření ani mobil (tam po přechodu zůstává zavřeno) nesmí přebít (spec 3.2, 3.3).
 export function otevri({zUzivatele = false} = {}) {
   const el = S.el;
   const aktivni = document.activeElement;
   if (zUzivatele && aktivni && aktivni !== document.body && !el.panel.contains(aktivni)) S.vratFokus = aktivni;
+  if (zUzivatele) akceCtenare();
   if (!el.panel.hidden) {
     if (zUzivatele) el.pole.focus();
     return;
@@ -1078,7 +1136,7 @@ export function otevri({zUzivatele = false} = {}) {
   el.panel.hidden = false;
   S.bublina.style.display = "none";     // inline styl bubliny z w.js přebije atribut hidden
   bublinaRozbalena(true);
-  ulozOtevreni(true);
+  odeberTecku();
   S.rezim = null;                       // rozmer() znovu nastaví roli a přizpůsobí tabulky
   rozmer();
   prizpusobTabulky(el.zpravy);      // ve skrytém panelu se šířky změřit nedaly
@@ -1098,6 +1156,7 @@ export function vyber(cil) {
   const v = cil && (cil.druh === "pn" || cil.druh === "hlasovani") && zakladniKontext().typ === "tisk"
     ? {druh: cil.druh, id: cil.id} : "stranka";
   S.nabidkaCil = cil || null;
+  prepniHistorii(false);                // nabídka otázek k položce patří do plochy zpráv
   // nejdřív odkrýt panel: aria-live oblast ve skrytém panelu by změnu kontextu čtečce neohlásila
   otevri({zUzivatele: true});
   nastavVolbu(v, {fokus: false});
@@ -1114,7 +1173,7 @@ export function zavri() {
   el.podklad.hidden = true;
   odemkniPosun();
   document.documentElement.classList.remove("cz-chat-dok");
-  document.documentElement.style.paddingRight = "";
+  zrusRezervaci();
   S.bublina.style.display = "flex";
   bublinaRozbalena(false);
   S.poloha?.();
@@ -1129,7 +1188,7 @@ export function zavri() {
 // Volá w.js při prvním otevření: zUzivatele = klik na bublinu nebo ikonku (cil = {druh, id} ikonky),
 // jinak automatické otevření (rozběhnutá odpověď, panel otevřený podle localStorage). Další otevření jdou
 // přes export otevri({zUzivatele: true}) nebo vyber(cil).
-export function spust({bublina, stav, poloha, zUzivatele = false, cil = null}) {
+export function spust({bublina, stav, poloha, zUzivatele = false, cil = null, rezervace = false}) {
   if (S.el.panel) {
     otevri({zUzivatele});
     if (cil) vyber(cil);
@@ -1138,6 +1197,8 @@ export function spust({bublina, stav, poloha, zUzivatele = false, cil = null}) {
   S.bublina = bublina;
   S.poloha = poloha;
   S.stav = stav || null;
+  if (stav && typeof stav.turnstile_sitekey === "string") S.sitekey = stav.turnstile_sitekey;
+  S.rezervace = Boolean(rezervace);     // místo pro panel rezervoval w.js; zruší ho rozmer() mimo dok nebo zavri()
   bublina.removeAttribute("aria-busy");
   bublina.removeAttribute("aria-haspopup");     // panel už není vždy dialog (spec 3.4)
   bublina.setAttribute("aria-controls", "cz-chat-panel");

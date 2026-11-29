@@ -40,7 +40,8 @@
   }
 
   // Rezervace místa pro ukotvený panel hned při spuštění, před /stav, aby obsah po otevření neposkočil (spec 3.2).
-  // Styl přes CSSOM, ne vložený do HTML (CSP, spec 8). Po postavení panelu ji smaže chat.mjs a odsouvá třída cz-chat-dok.
+  // Styl přes CSSOM, ne vložený do HTML (CSP, spec 8). Po postavení panelu ji převezme chat.mjs (spust: rezervace),
+  // drží ji v režimu dok a zruší ji mimo dok nebo při zavření panelu.
   var rezervovano = false;
   if (panelOtevren() && innerWidth >= SIROKE) {
     document.documentElement.style.paddingRight = SIRKA_PANELU + "px";
@@ -83,7 +84,7 @@
       bublina.setAttribute("aria-busy", "true");
       modul = import(MODUL).then(function (m) {
         m.spust({bublina: bublina, stav: stav, poloha: poloha, zUzivatele: !!volby.zUzivatele,
-          cil: volby.cil || null, zdroj: volby.zdroj});
+          cil: volby.cil || null, zdroj: volby.zdroj, rezervace: rezervovano});
         return m;
       });
       modul.catch(function () { modul = null; bublina.removeAttribute("aria-busy"); zrusRezervaci(); });
@@ -96,7 +97,8 @@
     }
   }
 
-  // tečka na bublině: v kartě je rozpracovaná konverzace, panel se ale sám neotevřel (spec 3.3)
+  // tečka na bublině (jen mobil): v kartě je rozpracovaná konverzace, panel se ale sám neotevřel (spec 3.3).
+  // Odebere ji chat.mjs po otevření panelu (třída cz-chat-tecka).
   function tecka() {
     var t = document.createElement("span");
     t.className = "cz-chat-tecka";
@@ -133,6 +135,9 @@
       }
     });
     addEventListener("resize", poloha);
+    // tisk: bez bubliny i na stránce, kde se ještě nenačetl chat.css (jeho @media print ji skrývá taky)
+    addEventListener("beforeprint", function () { bublina.style.visibility = "hidden"; });
+    addEventListener("afterprint", function () { bublina.style.visibility = ""; });
     // Samo se otevře: rozběhnutá odpověď z předchozí stránky (všude, spec 7.3), nebo panel otevřený podle
     // localStorage, ale ne na mobilu: tam po přechodu na další stránku zůstává zavřený (spec 3.3).
     // Bez fokusu a bez chat_open (spec 3.2).
@@ -141,7 +146,7 @@
       otevri(stav, {zUzivatele: false, zdroj: "auto"});
     } else {
       zrusRezervaci();
-      if (konv && typeof konv.id === "string") tecka();
+      if (konv && typeof konv.id === "string" && innerWidth < UZKE) tecka();
     }
   }
 

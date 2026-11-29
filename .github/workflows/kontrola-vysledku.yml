@@ -1,0 +1,35 @@
+name: kontrola-vysledku
+
+# Výsledky kontrol od dobrovolníků (kontrola/vysledky/*.json): formát a doložené úryvky proti veřejnému API.
+# Jen čtení: žádné tajné údaje, token jen pro čtení; obsah souborů se parsuje jako JSON, nic z něj se nespouští.
+on:
+  pull_request:
+    paths: ["kontrola/**", ".github/workflows/kontrola-vysledku.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  overit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test ověřovacího skriptu (bez sítě)
+        run: python3 -I kontrola/overit.py --test
+      - name: Ověření změněných výsledků
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only --diff-filter=AM "$BASE_SHA"...HEAD -- 'kontrola/vysledky/*.json')
+          if [ -z "$files" ]; then
+            echo "Žádný nový ani změněný výsledek."
+            exit 0
+          fi
+          echo "$files"
+          python3 -I kontrola/overit.py $files

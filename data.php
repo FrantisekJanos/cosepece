@@ -54,11 +54,18 @@ $example = function (array $query) use ($api, $trim): string {
 // tisk s hlasováním pro ukázku detailu (jinak 221)
 $exampleCt = (int)(db()->value('SELECT t.ct FROM tisky t JOIN kroky k ON k.id_tisk = t.id_tisk JOIN hlasovani h ON h.id_hlasovani = k.id_hlasovani ORDER BY t.score DESC LIMIT 1') ?: 221);
 
+// ukázkový pozměňovací návrh: s vysvětlením „v praxi“, jinak jakýkoli
+$examplePn = (int)(db()->value('SELECT p.cislo FROM pn p JOIN pn_text x ON x.id_dokument = p.id_dokument WHERE x.praxe_json IS NOT NULL AND x.praxe_zobrazit = 1 ORDER BY p.cas DESC LIMIT 1')
+    ?: db()->value('SELECT cislo FROM pn ORDER BY cas DESC LIMIT 1') ?: 1);
 $endpoints = [
     'tisky' => ['Tisky', 'api.php', 'Návrhy zákonů aktuálního volebního období seřazené od poslední změny, se skóre a důvody.',
         ['since', 'min_score', 'zakon', 'limit'], ['limit' => '3']],
-    'tisk' => ['Detail tisku', 'api.php?tisk={číslo}', 'Jeden tisk: vše jako v seznamu a navíc hlasování ve Sněmovně (i podle klubů), upozornění a stav rozboru textů. S parametrem pn=1 i pozměňovací návrhy s vysvětlením, co by změnily v praxi.',
-        ['pn'], ['tisk' => (string)$exampleCt]],
+    'tisk' => ['Detail tisku', 'api.php?tisk={číslo}', 'Jeden tisk: vše jako v seznamu a navíc hlasování ve Sněmovně (i podle klubů), upozornění, kroky projednávání a rozbor textu návrhu. S parametrem pn=1 i pozměňovací návrhy s vysvětlením, co by změnily v praxi, s text=1 i text návrhu zákona.',
+        ['pn', 'text'], ['tisk' => (string)$exampleCt]],
+    'pn' => ['Pozměňovací návrh', 'api.php?pn={číslo}', 'Jeden pozměňovací návrh se vším, z čeho vznikl rozbor a vysvětlení: text změn, odůvodnění předkladatele a přiložené znění zvlášť, dotčená část projednávaného návrhu, příznaky pravidel, rozbor AI a vysvětlení „v praxi“. Slouží i ke kontrole rozborů zvenčí (složka kontrola v repozitáři).',
+        [], ['pn' => (string)$examplePn]],
+    'kontrola' => ['Tisky ke kontrole', 'api.php?kontrola=1', 'Všechny tisky od nejvyššího skóre s počtem pozměňovacích návrhů a zobrazených vysvětlení, aby si dobrovolní kontroloři mohli rozdělit práci. Jiné filtry nemá.',
+        [], ['kontrola' => '1']],
     'upozorneni' => ['Upozornění', 'api.php?upozorneni=1', 'Upozornění na kroky v projednávání (nové pozměňovací návrhy, § 90/2, zkrácené lhůty, schválení, vyhlášení) a na připravované zákony u vlády (krátké připomínky, mimo plán), od nejnovějších. Bez min_score jen od úrovně „Pozor“ (' . (int)$w['level_watch'] . ' bodů).',
         ['since', 'min_score', 'zakon', 'ct', 'limit'], ['upozorneni' => '1', 'limit' => '3']],
     'pripravovane' => ['Připravované zákony', 'api.php?pripravovane=1', 'Návrhy zákonů, které připravuje vláda a Sněmovna je ještě nedostala, od nejpokročilejší fáze. S parametrem druh=narizeni připravovaná nařízení vlády (ta do Sněmovny nejdou). Jiné filtry nemá.',
@@ -68,6 +75,7 @@ $filters = [
     'since' => ['YYYY-MM-DD', 'jen tisky změněné / upozornění od tohoto dne (včetně)', 'since=2026-11-01'],
     'min_score' => ['0–100', 'jen se skóre aspoň tolik (alias min)', 'min_score=50'],
     'pn' => ['1', 'u detailu tisku přidá pole pozmenovaci_navrhy (návrhy s vysvětlením „v praxi“; u tisků s desítkami návrhů je odpověď výrazně větší)', 'pn=1'],
+    'text' => ['1', 'u detailu tisku přidá pole text_navrhu (normativní část návrhu zákona bez důvodové zprávy; desítky až stovky kB)', 'text=1'],
     'zakon' => ['číslo/rok', 'jen tisky, které mění daný zákon, a upozornění k nim i k připravovaným změnám tohoto zákona (alias law)', 'zakon=159/2006'],
     'ct' => ['číslo', 'jen upozornění k tomuto tisku', 'ct=221'],
     'limit' => ['1–500', 'nejvýš tolik položek (výchozí 100)', 'limit=20'],
@@ -98,7 +106,19 @@ $fields = [
         ['rozbor_textu', 'objekt', 'posouzeno / celkem: kolik textů (návrh a pozměňovací návrhy) už posoudil rozbor AI'],
         ['vysledky_pn', 'pole objektů', 'výsledek písemných pozměňovacích návrhů ve 3. čtení: cislo, pismena (ze souhrnu po 2. čtení), stav (prijat, castecne, zamitnut, nehlasovatelny = podle zpravodaje se o něm nehlasovalo, nezaznel = v souhrnu po 2. čtení není, ceka = 3. čtení ještě neproběhlo, neurceno = nelze určit), stanovisko_vyboru, hlasovani (cislo, vysledek, pismeno, varianta, psp_url); prázdné pole, dokud souhrn a hlasování nejsou'],
         ['pozmenovaci_navrhy', 'pole objektů', 'jen s parametrem pn=1 (api.php?tisk=311&pn=1): písemné pozměňovací návrhy od nejnovějšího: cislo, predkladatel, klub (ke dni podání), podano, ai_zavaznost (0–10 nebo null), shrnuti (z rozboru AI), v_praxi, psp_url, url. v_praxi je vysvětlení, co by se změnilo, kdyby návrh prošel (null, dokud není): typ, koho_se_tyka, co_se_meni, pred a pred_zdroj (navrh = podle projednávaného návrhu, zakon = podle dnešního zákona), po, v_praxi, priklad (modelový příklad), podle_predkladatele (tvrzení z odůvodnění), nejiste, citace (doslova z textu návrhu), model. Vysvětlení připravuje jazykový model, může se mýlit a do skóre nevstupuje'],
+        ['kroky', 'pole objektů', 'kroky projednávání z otevřených dat Sněmovny: datum, stav, akce, typ_stavu, akce_id (číselníky psp.cz); podklad důvodů skóre jako zkrácená lhůta nebo § 90/2'],
+        ['rozbor_navrhu', 'objekt nebo null', 'rozbor textu návrhu zákona: ai_zavaznost (0–10 nebo null), shrnuti, duvod, citace (doslova z textu), model, zpetne_pouziti a zmena_lhut (pasáže nalezené pravidly), docx_url; null, dokud text není stažený'],
+        ['text_navrhu', 'text', 'jen s parametrem text=1: normativní část návrhu zákona (bez důvodové zprávy), převedená z Wordu na psp.cz'],
         ['senat', 'objekt nebo null', 'průchod Senátem: doruceno, vysledek (schvalen, vracen, zamitnut, nezabyval, necinny, bez_usneseni nebo null), rozhodnuto, lhuta_do (30 dní od doručení, dokud Senát nerozhodl), snemovna (setrvala = přehlasovala Senát, prijala = přijala jeho znění), snemovna_datum, veto, veto_prehlasovano, popis (věty česky); null = návrh do Senátu nedošel'],
+    ],
+    'Pozměňovací návrh (api.php?pn=…)' => [
+        ['cislo, ct, tisk', 'číslo, číslo, objekt', 'číslo návrhu, číslo tisku a jeho název (nazev, uplny_nazev, url)'],
+        ['predkladatel, klub, podano', 'text, text nebo null, datum a čas', 'kdo návrh podal, jeho klub ke dni podání a kdy'],
+        ['texty', 'objekt nebo null', 'text_zmen (rozhodující text), oduvodneni (tvrzení předkladatele), prilozene_zneni (znění s vyznačením změn, které předkladatel přiložil; staré a nové znění v něm stojí za sebou), dotcena_cast_navrhu (část projednávaného návrhu, kterou dostává model jako kontext); null, dokud text není stažený'],
+        ['priznaky', 'objekt', 'příznaky pravidel: jine_zakony (zákony mimo předmět návrhu), rozsahly, zmena_lhut a zpetne_pouziti (doslovné pasáže)'],
+        ['rozbor_ai', 'objekt nebo null', 'procedurální rozbor AI: zavaznost (0–10), titulek, shrnuti, duvod, citace (doslova z textu), model'],
+        ['v_praxi', 'objekt nebo null', 'vysvětlení, co by se změnilo (pole jako u detailu tisku) a navíc verze (čas uložení) a kontrola (verdikt nezávislé kontroly: v_poradku, drobnost, chyba nebo null); null, dokud není nebo když ho kontrola nepustila'],
+        ['vysledek_3_cteni, docx_url, psp_url, url', 'text nebo null, odkazy', 'výsledek ve 3. čtení (stav jako u vysledky_pn), Word s textem na psp.cz, stránka na psp.cz a na webu'],
     ],
     'Upozornění' => [
         ['id', 'text', 'jednoznačný klíč upozornění (vhodný k odstranění duplicit)'],

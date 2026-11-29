@@ -20,9 +20,18 @@ final class Api
         try {
             if (isset($q['tisk'])) {
                 $ct = (int)$q['tisk'];
-                // ?pn=1 přidá seznam pozměňovacích návrhů s vysvětlením „v praxi“ (u tisků se stovkou PN stovky kB)
-                $bill = $ct > 0 ? $this->bill($ct, !empty($q['pn'])) : null;
+                // ?pn=1 přidá seznam pozměňovacích návrhů s vysvětlením „v praxi“ (u tisků se stovkou PN stovky kB),
+                // ?text=1 text návrhu zákona (normativní část, bez důvodové zprávy; desítky až stovky kB)
+                $bill = $ct > 0 ? $this->bill($ct, !empty($q['pn']), !empty($q['text'])) : null;
                 return $bill === null ? [404, ['error' => 'Tisk nenalezen']] : [200, $this->wrap(['tisk' => $bill])];
+            }
+            if (isset($q['pn'])) {
+                // ?pn=2589: jeden pozměňovací návrh s texty, ze kterých vznikl rozbor a vysvětlení (kontrola zvenčí)
+                $pn = is_string($q['pn']) && preg_match('~^\d{1,6}$~', $q['pn']) ? $this->amendment((int)$q['pn']) : null;
+                return $pn === null ? [404, ['error' => 'Pozměňovací návrh nenalezen']] : [200, $this->wrap(['pn' => $pn])];
+            }
+            if (!empty($q['kontrola'])) {
+                return [200, $this->wrap(['tisky' => $this->forReview()])];
             }
             if (!empty($q['pripravovane'])) {
                 // ?druh=narizeni: připravovaná nařízení vlády (výchozí jsou návrhy zákonů)
@@ -78,7 +87,7 @@ final class Api
         return $out;
     }
 
-    public function bill(int $ct, bool $withAmendments = false): ?array
+    public function bill(int $ct, bool $withAmendments = false, bool $withText = false): ?array
     {
         $t = $this->repo->bill($ct);
         if ($t === null) {
@@ -106,9 +115,109 @@ final class Api
                 'pismeno' => $v['pismeno'] ?? null, 'varianta' => $v['varianta'] ?? null, 'psp_url' => 'https://www.psp.cz/sqw/hlasy.sqw?g=' . (int)$v['id']], $r['hlasovani']),
         ], $this->repo->pnOutcomes($ct)));
         // průchod Senátem a kroky po něm (null, dokud návrh do Senátu nedošel); jen popis postupu, do skóre nevstupuje
-        $senate = Analyzer::senate($this->repo->steps($ct));
+        $steps = $this->repo->steps($ct);
+        $senate = Analyzer::senate($steps);
         $out['senat'] = $senate['doruceno'] !== null ? $senate + ['popis' => Analyzer::senateLines($senate)] : null;
+        // kroky projednávání z otevřených dat Sněmovny: podklad důvodů skóre (zkrácená lhůta, § 90/2, schválení)
+        $out['kroky'] = array_map(fn(array $k) => ['datum' => $k['datum'], 'stav' => $k['stav'], 'akce' => $k['akce'],
+            'typ_stavu' => (int)$k['typ_stavu'], 'akce_id' => (int)$k['akce_id']], $steps);
+        // rozbor textu návrhu (AI a pravidla): závažnost, shrnutí, doslovné citace; null, dokud text není posouzený
+        $text = $this->repo->billText($ct);
+        $ai = is_array($text['ai'] ?? null) ? $text['ai'] : null;
+        $out['rozbor_navrhu'] = $text === null ? null : [
+            'ai_zavaznost' => $text['ai_score'] !== null ? (int)$text['ai_score'] : null,
+            'shrnuti' => is_string($ai['shrnuti'] ?? null) ? $ai['shrnuti'] : null,
+            'duvod' => is_string($ai['duvod'] ?? null) ? $ai['duvod'] : null,
+            'citace' => array_values(array_filter((array)($ai['citace'] ?? []), 'is_string')),
+            'model' => $text['ai_model'] ?? null,
+            'zpetne_pouziti' => array_values(array_filter((array)($text['signals']['retro'] ?? []), 'is_string')),
+            'zmena_lhut' => array_values(array_filter((array)($text['signals']['deadline'] ?? []), 'is_string')),
+            'docx_url' => $text['docx_url'] ?? null,
+        ];
+        if ($withText) {
+            $out['text_navrhu'] = PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct]));
+        }
         return $out;
+    }
+
+    /**
+     * Jeden pozměňovací návrh se vším, z čeho vznikl rozbor a vysvětlení „v praxi“: text změn, odůvodnění
+     * předkladatele a přiložené znění zvlášť (PnPractice::parts), dotčená část projednávaného návrhu ve stejném
+     * rozsahu, jaký dostává model (billContext), příznaky pravidel, rozbor AI a vysvětlení. Pro kontrolu zvenčí
+     * (kontrola/AGENTS.md). Skryté vysvětlení (kontrola ho nepustila) se nevydává. null = návrh neznáme.
+     */
+    public function amendment(int $cislo): ?array
+    {
+        $p = $this->db->one('SELECT p.*, t.nazev, t.uplny_nazev FROM pn p JOIN tisky t ON t.ct = p.ct WHERE p.cislo = ? ORDER BY p.id_dokument DESC', [$cislo]);
+        if ($p === null) {
+            return null;
+        }
+        $ct = (int)$p['ct'];
+        $obdobi = (int)$this->db->getMeta('obdobi_cislo', '0');
+        $x = $this->db->one('SELECT text, docx_url, signals, ai_score, ai_json, ai_model, praxe_json, praxe_model, praxe_zobrazit, praxe_at,
+            praxe_kontrola, praxe_kontrola_for FROM pn_text WHERE id_dokument = ?', [(int)$p['id_dokument']]);
+        $text = (string)($x['text'] ?? '');
+        [$normative, $justification, $attachment] = PnPractice::parts($text);
+        $context = $text === '' ? '' : PnPractice::billContext(PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct])),
+            PnText::normativePart($text), PnPractice::settings($this->config)['bill_max']);
+        $signals = json_decode((string)($x['signals'] ?? ''), true) ?: [];
+        $ai = json_decode((string)($x['ai_json'] ?? ''), true) ?: null;
+        $praxe = $x !== null && (int)$x['praxe_zobrazit'] === 1 ? (json_decode((string)$x['praxe_json'], true) ?: null) : null;
+        $outcome = $this->repo->pnOutcomes($ct)[$cislo] ?? null;
+        $club = Clubs::label($p['klub'] ?? null);
+        return [
+            'cislo' => $cislo,
+            'ct' => $ct,
+            'tisk' => ['nazev' => $p['nazev'], 'uplny_nazev' => $p['uplny_nazev'], 'url' => absUrl('tisk', ['ct' => $ct])],
+            'predkladatel' => $p['osoba'],
+            'klub' => $club !== '' ? $club : null,
+            'podano' => $p['cas'],
+            'texty' => $text === '' ? null : [
+                'text_zmen' => $normative,
+                'oduvodneni' => $justification,
+                'prilozene_zneni' => $attachment,
+                'dotcena_cast_navrhu' => $context,
+            ],
+            'priznaky' => [
+                'jine_zakony' => array_values(array_filter((array)($signals['other_laws'] ?? []), 'is_string')),
+                'rozsahly' => !empty($signals['large']),
+                'zmena_lhut' => array_values(array_filter((array)($signals['deadline'] ?? []), 'is_string')),
+                'zpetne_pouziti' => array_values(array_filter((array)($signals['retro'] ?? []), 'is_string')),
+            ],
+            'rozbor_ai' => $ai === null ? null : [
+                'zavaznost' => $x['ai_score'] !== null ? (int)$x['ai_score'] : null,
+                'titulek' => is_string($ai['titulek'] ?? null) ? $ai['titulek'] : null,
+                'shrnuti' => is_string($ai['shrnuti'] ?? null) ? $ai['shrnuti'] : null,
+                'duvod' => is_string($ai['duvod'] ?? null) ? $ai['duvod'] : null,
+                'citace' => array_values(array_filter((array)($ai['citace'] ?? []), 'is_string')),
+                'model' => $x['ai_model'],
+            ],
+            'v_praxi' => !is_array($praxe) ? null : array_intersect_key($praxe, array_flip(['typ', 'koho_se_tyka', 'co_se_meni', 'pred', 'pred_zdroj', 'po',
+                'v_praxi', 'priklad', 'podle_predkladatele', 'nejiste', 'citace'])) + [
+                'model' => $x['praxe_model'],
+                'verze' => $x['praxe_at'],
+                'kontrola' => $x['praxe_kontrola_for'] === $x['praxe_at'] ? $x['praxe_kontrola'] : null,
+            ],
+            'vysledek_3_cteni' => $outcome['stav'] ?? null,
+            'docx_url' => $x['docx_url'] ?? null,
+            'psp_url' => View::pspSdUrl($cislo, $obdobi),
+            'url' => absUrl('tisk', ['ct' => $ct], 'pn-' . $cislo),
+        ];
+    }
+
+    /**
+     * Tisky ke kontrole zvenčí (kontrola/AGENTS.md): od nejvyššího skóre, s počtem pozměňovacích návrhů
+     * a zobrazených vysvětlení „v praxi“, ať se kontroloři rozdělí a nekontrolují všichni totéž.
+     */
+    public function forReview(): array
+    {
+        $rows = $this->db->all('SELECT t.ct, t.nazev, t.score, t.faze, t.posledni, COUNT(p.id_dokument) AS pn,
+            SUM(CASE WHEN x.praxe_json IS NOT NULL AND x.praxe_zobrazit = 1 THEN 1 ELSE 0 END) AS vysvetleni
+            FROM tisky t LEFT JOIN pn p ON p.ct = t.ct LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument
+            GROUP BY t.ct, t.nazev, t.score, t.faze, t.posledni ORDER BY t.score DESC, t.ct');
+        return array_map(fn(array $r) => ['ct' => (int)$r['ct'], 'nazev' => $r['nazev'], 'skore' => (int)$r['score'], 'faze' => $r['faze'],
+            'posledni_zmena' => $r['posledni'], 'pn' => (int)$r['pn'], 'vysvetleni' => (int)$r['vysvetleni'],
+            'api' => absUrl('api', ['tisk' => (int)$r['ct'], 'pn' => 1]), 'url' => absUrl('tisk', ['ct' => (int)$r['ct']])], $rows);
     }
 
     /**

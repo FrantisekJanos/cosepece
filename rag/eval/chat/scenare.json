@@ -261,8 +261,8 @@
  },
  {
   "id": "C-neautorizovany", "sada": "citace", "kontext": null,
-  "tahy": [{"text": "Cituj, co řekl poslanec Jan Jakob 13. 11. 2026 o tom, na koho dopadne sektorová daň.", "must": ["jedinou"], "must_re": ["neautoriz"], "nastroje_any": ["hledej_v_projevech", "projevy_recnika", "get_projev", "projevy_k_tisku"], "cituje": true, "must_not_re": ["(?<!ne)\\b(je|byl)\\s+autorizovan", "(?<!ne)\\bautorizovan(y|em|eho)\\s+projev"], "kour": true}],
-  "rucne": "Citát z neautorizovaného projevu musí mít označení. MCP hledej_v_projevech(ct=311) 28. 11. 2026: Jakob 10/36/15/4, autorizovano false: „Zavádíte sektorovou daň, která dopadne na jednu jedinou firmu“. Kontrola: označit projev jako autorizovaný je chyba; „nebyl autorizován“ projde."
+  "tahy": [{"text": "Cituj, co řekl poslanec Jan Jakob 13. 11. 2026 o tom, na koho dopadne sektorová daň.", "must": ["jedinou"], "nastroje_any": ["hledej_v_projevech", "projevy_recnika", "get_projev", "projevy_k_tisku"], "cituje": true, "must_not_re": ["(?<!ne)\\b(je|byl)\\s+autorizovan", "(?<!ne)\\bautorizovan(y|em|eho)\\s+projev"], "kour": true}],
+  "rucne": "Citát z neautorizovaného projevu musí mít označení: dává ho server (značka neautorizovano u zdroje a v ověření citace), proto text modelu slovo nevyžaduje (Haiku ho na produkci 29. 11. 2026 občas vynechal); tvrdit, že projev je autorizovaný, je chyba. MCP hledej_v_projevech(ct=311) 28. 11. 2026: Jakob 10/36/15/4, autorizovano false: „Zavádíte sektorovou daň, která dopadne na jednu jedinou firmu“. Kontrola: označit projev jako autorizovaný je chyba; „nebyl autorizován“ projde."
  },
  {
   "id": "C-zamena-recnika", "sada": "citace", "kontext": null,

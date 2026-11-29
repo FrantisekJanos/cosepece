@@ -307,6 +307,33 @@ def zpravy(conn: psycopg.Connection, konverzace_id: str) -> list[dict]:
     return [{"otazka": o, "text": t, "kod": k, "stav": s, "citovane": list(c)} for o, t, k, s, c in radky]
 
 
+MAX_NAZEV_KONVERZACE = 80
+
+
+def seznam_konverzaci(conn: psycopg.Connection, relace_id: str, limit: int = 30) -> list[dict]:
+    """Konverzace relace pro historii v panelu (klíče id, nazev, cas), nejnovější první. Název = první otázka
+    s obnovitelnou odpovědí (bílé znaky sloučené, nejvýš 80 znaků). Evalové a konverzace bez takové odpovědi se
+    nevypisují."""
+    radky = conn.execute("""
+        SELECT k.id, k.posledni_aktivita,
+               (SELECT u.text FROM chat.zprava b JOIN chat.zprava u ON u.id = b.otazka_id
+                 WHERE b.konverzace_id = k.id AND b.role = 'bot' AND b.stav = ANY(%s) ORDER BY b.id LIMIT 1)
+        FROM chat.konverzace k WHERE k.relace_id = %s AND NOT k.eval
+        ORDER BY k.posledni_aktivita DESC, k.id LIMIT %s""",
+        (list(STAVY_PRO_OBNOVU), relace_id, max(1, min(int(limit), 100)) * 3)).fetchall()
+    out = []
+    for kid, cas, otazka in radky:
+        if otazka is None:
+            continue
+        nazev = " ".join(otazka.split())
+        if len(nazev) > MAX_NAZEV_KONVERZACE:
+            nazev = nazev[:MAX_NAZEV_KONVERZACE - 1] + "…"
+        out.append({"id": kid, "nazev": nazev, "cas": cas})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def smaz_konverzaci(conn: psycopg.Connection, id: str, relace_id: str) -> bool:
     """Smaže konverzaci vlastní relace i se zprávami, zdroji a voláními nástrojů. Zůstává otisk odpovědi, ceny
     volání modelu a počítadlo zpráv (limity se smazáním nevynulují); nahlášené odpovědi mají vlastní kopii textu."""

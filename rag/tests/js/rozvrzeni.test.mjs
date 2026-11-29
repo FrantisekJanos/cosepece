@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { rezim, pravidlaRezimu, UZKE, SIROKE, SIRKA_PANELU } from "../../hlidac_rag/chat/static/rozvrzeni.mjs";
 
 test("režim panelu podle šířky okna", () => {
@@ -28,4 +30,20 @@ test("pravidla režimu: role, past fokusu, zámek posunu a Esc (spec 3.4)", () =
 
 test("neznámý režim se chová jako mobil", () => {
   assert.deepEqual(pravidlaRezimu("?"), pravidlaRezimu("mobil"));
+});
+
+// zavaděč w.js je klasický skript a modul importovat nemůže: konstanty má opsané, shodu hlídá tento test
+const statika = (soubor) =>
+  readFileSync(fileURLToPath(new URL("../../hlidac_rag/chat/static/" + soubor, import.meta.url)), "utf8");
+
+test("w.js a chat.css mají stejné prahy a šířku panelu jako rozvrzeni.mjs", () => {
+  const w = statika("w.js");
+  for (const [jmeno, hodnota] of Object.entries({UZKE, SIROKE, SIRKA_PANELU})) {
+    const m = w.match(new RegExp("\\b" + jmeno + "\\s*=\\s*(\\d+)"));
+    assert.ok(m, "w.js nemá konstantu " + jmeno);
+    assert.equal(Number(m[1]), hodnota, jmeno);
+  }
+  const css = statika("chat.css").match(/--cz-chat-sirka:\s*(\d+)px/);
+  assert.ok(css, "chat.css nemá --cz-chat-sirka");
+  assert.equal(Number(css[1]), SIRKA_PANELU);
 });

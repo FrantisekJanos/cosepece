@@ -1,12 +1,18 @@
-// Zavaděč chatu cosepece.cz (spec 4, 7.1): klasický skript, ne modul. Vykreslí bublinu a teprve po kliknutí
-// načte panel (chat.mjs a chat.css). Značku hashe v adrese MODUL nahradí služba otiskem statických souborů (app.ZNACKA_HASHE).
+// Zavaděč chatu cosepece.cz (spec 3.2, 4, 7): klasický skript, ne modul. Vykreslí bublinu, načte ikonky AI u položek
+// a panel (chat.mjs a chat.css) až po kliknutí nebo když má zůstat otevřený z minulé stránky. Značku hashe v adresách
+// MODUL a IKONY nahradí služba otiskem statických souborů (app.ZNACKA_HASHE, všechny výskyty).
 (function () {
   "use strict";
   var API = "/chat-api";
   var MODUL = API + "/s/__CHAT_HASH__/chat.mjs";
+  var IKONY = API + "/s/__CHAT_HASH__/ikony.mjs";
   // Cesty bez bubliny; stejný výčet má kontext.mjs (hlídá test F38)
   var BEZ_BUBLINY = ["/revize", "/mcp"];
   var MEZERA = 16;
+  // Prahy a šířka panelu: stejné hodnoty má rozvrzeni.mjs a chat.css (--cz-chat-sirka), shodu hlídá rozvrzeni.test.mjs
+  var UZKE = 640;
+  var SIROKE = 1280;
+  var SIRKA_PANELU = 420;
 
   if (window.__czChat) return;
   window.__czChat = true;
@@ -16,9 +22,35 @@
     return p.length > 1 ? p.replace(/\/+$/, "") || "/" : p;
   }
   if (BEZ_BUBLINY.indexOf(cesta()) >= 0) return;
+  // zrušený klíč starší verze (spec 7)
+  try { localStorage.removeItem("cz-chat-posledni"); } catch (e) {}
 
   function cti(klic) {
     try { return JSON.parse(sessionStorage.getItem(klic) || "null"); } catch (e) { return null; }
+  }
+
+  function ctiL(klic) {
+    try { return JSON.parse(localStorage.getItem(klic) || "null"); } catch (e) { return null; }
+  }
+
+  // stav „otevřeno“ platí napříč stránkami i kartami (spec 3.2); zapisuje ho chat.mjs
+  function panelOtevren() {
+    var p = ctiL("cz-chat-panel");
+    return !!p && typeof p === "object" && p.otevreno === true;
+  }
+
+  // Rezervace místa pro ukotvený panel hned při spuštění, před /stav, aby obsah po otevření neposkočil (spec 3.2).
+  // Styl přes CSSOM, ne vložený do HTML (CSP, spec 8). Po postavení panelu ji smaže chat.mjs a odsouvá třída cz-chat-dok.
+  var rezervovano = false;
+  if (panelOtevren() && innerWidth >= SIROKE) {
+    document.documentElement.style.paddingRight = SIRKA_PANELU + "px";
+    rezervovano = true;
+  }
+
+  function zrusRezervaci() {
+    if (!rezervovano) return;
+    rezervovano = false;
+    document.documentElement.style.paddingRight = "";
   }
 
   // ?chat=<kód> odemkne skrytý režim (cookie chat_beta); parametr z adresy hned zmizí
@@ -43,17 +75,36 @@
     bublina.style.bottom = dole + "px";
   }
 
-  function otevri(stav) {
+  // volby = {zUzivatele, cil, zdroj}: zUzivatele = otevřel čtenář (fokus do pole, chat_open), cil = {druh, id}
+  // z ikonky AI, zdroj = odkud otevření přišlo ("bublina", "ikonka", "auto"; spust ho zatím nečte)
+  function otevri(stav, volby) {
+    volby = volby || {};
     if (!modul) {
       bublina.setAttribute("aria-busy", "true");
       modul = import(MODUL).then(function (m) {
-        m.spust({bublina: bublina, stav: stav, poloha: poloha});
+        m.spust({bublina: bublina, stav: stav, poloha: poloha, zUzivatele: !!volby.zUzivatele,
+          cil: volby.cil || null, zdroj: volby.zdroj});
         return m;
       });
-      modul.catch(function () { modul = null; bublina.removeAttribute("aria-busy"); });
+      modul.catch(function () { modul = null; bublina.removeAttribute("aria-busy"); zrusRezervaci(); });
     } else {
-      modul.then(function (m) { m.otevri(); });
+      // vyber() předpokládá postavený panel, proto až po spust
+      modul.then(function (m) {
+        if (volby.cil) m.vyber(volby.cil);
+        else m.otevri({zUzivatele: true});
+      });
     }
+  }
+
+  // tečka na bublině: v kartě je rozpracovaná konverzace, panel se ale sám neotevřel (spec 3.3)
+  function tecka() {
+    var t = document.createElement("span");
+    t.className = "cz-chat-tecka";
+    t.setAttribute("aria-hidden", "true");
+    t.style.cssText = "position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;" +
+      "background:#F59E0B;pointer-events:none";
+    bublina.appendChild(t);
+    bublina.setAttribute("aria-label", "Zeptat se asistenta, máte rozpracovanou konverzaci");
   }
 
   function vykresli(stav) {
@@ -61,7 +112,8 @@
     bublina.type = "button";
     bublina.className = "cz-chat-bublina";
     bublina.setAttribute("aria-label", "Zeptat se asistenta");
-    bublina.setAttribute("aria-haspopup", "dialog");
+    bublina.setAttribute("aria-expanded", "false");
+    bublina.setAttribute("aria-controls", "cz-chat-panel");
     bublina.title = "Zeptat se asistenta";
     bublina.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483000;width:56px;height:56px;" +
       "border-radius:50%;border:0;padding:0;cursor:pointer;background:#1D4ED8;color:#fff;" +
@@ -70,7 +122,7 @@
     bublina.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
-    bublina.addEventListener("click", function () { otevri(stav); });
+    bublina.addEventListener("click", function () { otevri(stav, {zUzivatele: true, zdroj: "bublina"}); });
     document.body.appendChild(bublina);
     poloha();
     // tlačítka cookie lišty ji schovají nebo znovu ukážou: poloha se přepočítá po kliknutí
@@ -81,9 +133,23 @@
       }
     });
     addEventListener("resize", poloha);
-    // rozběhnutá odpověď z předchozí stránky: panel se otevře sám a k tahu se připojí (spec 7.3)
+    // Samo se otevře: rozběhnutá odpověď z předchozí stránky (všude, spec 7.3), nebo panel otevřený podle
+    // localStorage, ale ne na mobilu: tam po přechodu na další stránku zůstává zavřený (spec 3.3).
+    // Bez fokusu a bez chat_open (spec 3.2).
     var konv = cti("cz-chat-konv");
-    if (konv && (konv.tah || (konv.otevreno && innerWidth >= 640))) otevri(stav);
+    if ((konv && konv.tah) || (panelOtevren() && innerWidth >= UZKE)) {
+      otevri(stav, {zUzivatele: false, zdroj: "auto"});
+    } else {
+      zrusRezervaci();
+      if (konv && typeof konv.id === "string") tecka();
+    }
+  }
+
+  // ikonky AI u položek stránky; modul sám pozná, že tu žádné cíle nejsou (spec 4.3)
+  function ikonky(stav) {
+    import(IKONY).then(function (m) {
+      m.oznac(document, window, function (cil) { otevri(stav, {zUzivatele: true, cil: cil, zdroj: "ikonka"}); });
+    }).catch(function () {});
   }
 
   function start() {
@@ -93,8 +159,13 @@
       if (!r.ok) return null;          // skrytý režim bez cookie (404) nebo výpadek: bez bubliny
       return r.json();
     }).then(function (stav) {
-      if (stav && stav.kod !== "vypnuto") vykresli(stav);
-    }).catch(function () {});
+      if (stav && stav.kod !== "vypnuto") {
+        vykresli(stav);
+        ikonky(stav);
+      } else {
+        zrusRezervaci();               // chat se nespustí: místo pro panel zpět obsahu
+      }
+    }).catch(function () { zrusRezervaci(); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

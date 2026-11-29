@@ -1738,7 +1738,7 @@ $apiPrep = array_values(array_filter((new Hlidac\Api(db(), new Hlidac\Repo(db())
 check('API: upozornění bez čísla tisku', array_key_exists(0, $apiPrep) ? [$apiPrep[0]['ct'], $apiPrep[0]['skore']] : 'chybí', [null, 50]);
 
 echo "Stránky\n";
-foreach (['index.php' => [], 'pripravovane.php' => [], 'data.php' => [], 'mcp.php' => [], 'tisky.php' => ['f' => 'p90'], 'tisk.php' => ['ct' => '90'], 'tisk-aktualizace.php' => ['ct' => '90'], 'upozorneni.php' => [], 'aktualizace.php' => [], 'metodika.php' => [], 'zmeny.php' => [], 'rss.php' => [], 'revize.php' => ['druh' => 'tisk', 'id' => '221'], 'api.php' => ['tisk' => '221']] as $page => $get) {
+foreach (['index.php' => [], 'pripravovane.php' => [], 'data.php' => [], 'mcp.php' => [], 'tisky.php' => ['f' => 'p90'], 'tisk.php' => ['ct' => '90'], 'tisk-aktualizace.php' => ['ct' => '90'], 'upozorneni.php' => [], 'aktualizace.php' => [], 'metodika.php' => [], 'zmeny.php' => [], 'zapojte-se.php' => [], 'rss.php' => [], 'revize.php' => ['druh' => 'tisk', 'id' => '221'], 'api.php' => ['tisk' => '221']] as $page => $get) {
     $_GET = $get;
     ob_start();
     try {
@@ -3136,7 +3136,7 @@ $htRoute = static function (string $path) use ($htRules): ?array {
     return null;
 };
 $htSamples = ['tisky', 'tisky/', 'tisk', 'tisk/221', 'tisk/221/', 'tisk/0', 'tisk/abc', 'tisk/221/x', 'tisk/221/aktualizace', 'tisk/221/aktualizace/', 'tisk/221/aktualizace/x', 'tisk/abc/aktualizace', 'tisk-aktualizace', 'xtisk/221/aktualizace', 'zakony', 'zakony/', 'zakon', 'zakon/159/2006', 'zakon/159/2006/',
-    'zakon/12345/2006', 'zakon/159/06', 'upozorneni', 'aktualizace', 'aktualizace/', 'aktualizace/x', 'pripravovane', 'metodika', 'data-a-api', 'data', 'data/x', 'mcp', 'zmeny', 'hledat', 'revize', 'neznama', 'app/Url.php', 'xtisky', 'tiskyx',
+    'zakon/12345/2006', 'zakon/159/06', 'upozorneni', 'aktualizace', 'aktualizace/', 'aktualizace/x', 'pripravovane', 'metodika', 'data-a-api', 'data', 'data/x', 'mcp', 'zmeny', 'zapojte-se', 'zapojte-se/', 'hledat', 'revize', 'neznama', 'app/Url.php', 'xtisky', 'tiskyx',
     'kontrola', 'kontrola/AGENTS.md', 'kontrola/podklady.py', 'sitemap.xml', 'sitemap.xml/', 'sitemap', 'xsitemap.xml', 'robots.txt', 'robots.txt/', 'robots', 'xrobots.txt'];
 $htDiff = [];
 foreach ($htSamples as $sample) {
@@ -4522,6 +4522,19 @@ check('tokeny: ai_api.php nepřijme token cronu ani token v adrese, vlastní tok
     str_contains($tokRun($tokCfg, ['HTTP_X_HLIDAC_TOKEN' => str_repeat('r', 40)], ['action' => 'queue']), 'AI rozbor je vypnutý')],
     [true, true, true, true]);
 @unlink($tmp . '/config-tokeny.php');
+
+echo "\nStránka Zapojte se do kontroly\n";
+$zsHtml = (string)@file_get_contents($tmp . '/zapojte-se.html');
+check('zapojte se: oddíly, postup, kopírování příkazů a odkazy na pokyny', [
+    str_contains($zsHtml, '<h1>Zapojte se do kontroly</h1>'), str_contains($zsHtml, 'id="proc"'), str_contains($zsHtml, 'id="po-kontrole"'),
+    str_contains($zsHtml, 'data-copy="cmd-prompt"'), str_contains($zsHtml, 'Proveď kontrolu podle AGENTS.md.'),
+    str_contains($zsHtml, 'https://github.com/FrantisekJanos/cosepece/tree/main/kontrola/AGENTS.md'), str_contains($zsHtml, 'og.php?p=zapojte')],
+    [true, true, true, true, true, true, true]);
+check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hlidac\Url::route('zapojte-se'), str_ends_with(url('zapojte-se'), '/zapojte-se'),
+    in_array(absUrl('zapojte-se'), array_column(Hlidac\Sitemap::entries(db()), 'loc'), true),
+    str_contains((string)@file_get_contents($tmp . '/index.html'), '>Zapojte se do kontroly</a>'), str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'zapojte-se')],
+    [['zapojte-se.php', []], true, true, true, true]);
+check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');
 
 echo "\nVýstupy: $tmp\n";
 echo $failures === 0 ? "VŠE OK\n" : "CHYB: $failures\n";

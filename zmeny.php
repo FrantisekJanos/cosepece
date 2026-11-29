@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-29', 'Stránka Zapojte se do kontroly',
+        'V patičce je nový odkaz Zapojte se do kontroly. Stránka vysvětluje, proč na nezávislé kontrole rozborů záleží, jak ji udělat vlastním AI asistentem (Claude Code, Codex, Gemini CLI) krok za krokem a co udělat s výsledkem, až kontrola doběhne: přečíst, ověřit a poslat jako pull request. Skóre se nemění.',
+        [152], false],
     ['2026-11-29', 'Kontrolu může pomoct udělat i váš AI asistent',
         'V repozitáři projektu je nová složka kontrola s pokyny pro AI asistenty (Claude Code, Codex, Gemini CLI). Dobrovolník v ní asistenta spustí, ten nezávisle zkontroluje jeden tisk (vysvětlení pozměňovacích návrhů, důvody skóre a rozbor AI) a výsledek se pošle jako pull request. Každou výtku musí doložit doslovným úryvkem z textu návrhu, což automaticky ověřujeme; o opravě rozhoduje naše kontrola proti textu. Veřejné API k tomu nově vydává jednotlivé pozměňovací návrhy i s texty (api.php?pn=…), kroky projednávání a rozbor textu návrhu. Skóre se nemění.',
         [151], false],

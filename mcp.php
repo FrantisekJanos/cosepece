@@ -210,14 +210,5 @@ View::header('Pro AI asistenty (MCP)', 'mcp', 'Napojení AI asistentů (Claude a
     </section>
   </div>
 </div>
-<script>
-// kopírování tokenu do schránky
-document.querySelectorAll('[data-copy]').forEach(function (b) {
-  b.addEventListener('click', function () {
-    var t = document.getElementById(b.getAttribute('data-copy')).textContent;
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Zkopírováno'; }, function () { b.textContent = 'Označte a zkopírujte ručně'; });
-  });
-});
-</script>
 <?php
 View::footer();

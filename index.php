@@ -123,19 +123,6 @@ View::header('Přehled', 'prehled');
     <div class="findings-more">
       <a class="btn btn-ghost" id="findings-more" href="<?= e($findingsUrl(['n' => $findingsShown + 3])) ?>">Zobrazit další nálezy <span class="muted">(zbývá <?= count($findings) - $findingsShown ?>)</span></a>
     </div>
-    <script>
-    // odkryje další 3 nálezy bez načtení stránky; bez JS funguje odkaz ?n=
-    (function () {
-      var btn = document.getElementById('findings-more');
-      btn.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        var hidden = document.querySelectorAll('#nalezy .finding[hidden]');
-        for (var i = 0; i < 3 && i < hidden.length; i++) { hidden[i].hidden = false; }
-        var left = hidden.length - Math.min(3, hidden.length);
-        if (left === 0) { btn.parentNode.remove(); } else { btn.querySelector('span').textContent = '(zbývá ' + left + ')'; }
-      });
-    })();
-    </script>
   <?php endif; ?>
 </section>
 

@@ -190,19 +190,6 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
       <?php endforeach; ?>
     </ul>
     <?php if (count($pn) > $pnVisible): ?></details>
-    <script>
-    // odkaz na konkrétní PN (#pn-123, např. z hledání): rozbalit skryté a posunout se na něj;
-    // i při změně kotvy na téže stránce (výběr z našeptávače stránku znovu nenačte)
-    (function () {
-      function show() {
-        var el = location.hash.indexOf('#pn-') === 0 ? document.getElementById(location.hash.slice(1)) : null;
-        var box = el && el.closest('details');
-        if (box && !box.open) { box.open = true; el.scrollIntoView(); }
-      }
-      show();
-      window.addEventListener('hashchange', show);
-    })();
-    </script>
     <?php endif; ?>
     <?php if ($reportsOn): ?><?= View::reportDialog() ?><?php endif; ?>
   </section>

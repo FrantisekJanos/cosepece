@@ -60,6 +60,10 @@ STATUS=0
   "$PHP_BIN" "$DIR/bin/ai.php" --remote="$HLIDAC_URL" --limit="${AI_PRAXE_LIMIT:-20}" --praxe --verify || STATUS=1
   # kontrola hotových vysvětlení nezávislým modelem: co neprojde, se skryje a příští --verify ho přepíše s výtkami
   "$PHP_BIN" "$DIR/bin/ai.php" --remote="$HLIDAC_URL" --limit="${AI_PRAXE_LIMIT:-20}" --praxe --kontrola || STATUS=1
+  # zvláštní pravidla pro vymezenou skupinu (do skóre nevstupuje): rychlý model projde texty, silnější potvrdí nálezy;
+  # jedna dávka za běh, dohnání celého období jednorázově ručně s --all
+  "$PHP_BIN" "$DIR/bin/ai.php" --remote="$HLIDAC_URL" --limit="${AI_SKUPINY_LIMIT:-20}" --skupiny || STATUS=1
+  "$PHP_BIN" "$DIR/bin/ai.php" --remote="$HLIDAC_URL" --limit="${AI_SKUPINY_LIMIT:-20}" --skupiny --verify || STATUS=1
   # hlášení čtenářů k vysvětlením: rychlý model je roztřídí (platné, spam, nesmysl, manipulace, mimo téma)
   "$PHP_BIN" "$DIR/bin/ai.php" --remote="$HLIDAC_URL" --limit="${AI_HLASENI_LIMIT:-20}" --hlaseni || STATUS=1
   # vysvětlení, ke kterým přišlo platné hlášení, zkontroluje silnější model; opravu pustí hosting jen přes pojistky

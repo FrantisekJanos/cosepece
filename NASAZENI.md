@@ -182,11 +182,15 @@ Body 1–4 stejně (Claude Code přihlášený pod uživatelem, pod kterým pob�
    starších návrhů neblokovalo rozbor nových. Jednorázově lze dohnat ručně s `--all`. Web výsledek uloží jen
    tehdy, když projde pojistkami (citace a čísla musí být v textu); odmítnutý se v logu ukáže jako `ODMÍTNUTO`
    a zkusí se příště. Skóre se nemění.
-5. `php bin/ai.php --remote=… --hlaseni` – hlášení čtenářů k vysvětlením (praporek u vysvětlení) roztřídí Haiku:
+5. `php bin/ai.php --remote=… --skupiny` a totéž s `--verify` – zvláštní pravidla pro vymezenou skupinu (horší postavení
+   pro příslušníky konkrétního státu, národnost, náboženství, pohlaví, politickou příslušnost nebo konkrétní subjekt).
+   Haiku projde texty, **Sonnet** znovu posoudí jen jeho nálezy; na webu je jen nález potvrzený Sonnetem s ověřenou
+   citací. Jedna dávka za běh (`AI_SKUPINY_LIMIT`, výchozí 20), celé období jednorázově ručně s `--all`. Skóre se nemění.
+6. `php bin/ai.php --remote=… --hlaseni` – hlášení čtenářů k vysvětlením (praporek u vysvětlení) roztřídí Haiku:
    platné, spam, nesmysl, pokus o manipulaci, mimo téma (`AI_HLASENI_LIMIT`, výchozí 20). Web přijme jen verdikt
    z tohoto seznamu, jinak hlášení počká na ruční posouzení. Přehled hlášení: `php bin/hlaseni.php` na serveru
    (v Dockeru `docker exec docker-web-1 php bin/hlaseni.php`).
-6. `php bin/ai.php --remote=… --hlaseni --verify` – vysvětlení, ke kterému přišlo platné hlášení, zkontroluje **Sonnet**.
+7. `php bin/ai.php --remote=… --hlaseni --verify` – vysvětlení, ke kterému přišlo platné hlášení, zkontroluje **Sonnet**.
    Dostane označenou část a ustanovení ověřená v textu návrhu, ne text čtenáře. Potvrdí vysvětlení beze změny, nebo ho
    opraví; opravu web uloží jen tehdy, když projde pojistkami (v logu jinak `ODMÍTNUTO`, po třech pokusech hlášení
    počká na ruční posouzení). Výsledek je v `php bin/hlaseni.php` a u vysvětlení na webu.

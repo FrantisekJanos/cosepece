@@ -68,6 +68,7 @@ php bin/ai.php --praxe [--verify] # vysvětlení PN „v praxi“ (PnPractice); 
 php bin/ai.php --praxe --resanitize   # pojistky znovu na uložená vysvětlení (bez modelu); nevyhovující zpět do fronty
 php bin/ai.php --praxe --retry    # PN s vyčerpanými pokusy (odmítnuté pojistkami) zpět do fronty, bez modelu
 php bin/ai.php --praxe --kontrola # kontrola hotových vysvětlení nezávislým modelem (ai.praxe_check_model, výchozí Opus)
+php bin/ai.php --skupiny [--verify]  # zvláštní pravidla pro vymezenou skupinu (GroupRules); Sonnet potvrzuje nálezy
 php bin/ai.php --hlaseni          # roztřídí hlášení čtenářů k vysvětlením (Reports); s --remote fronta z hostingu
 php bin/ai.php --hlaseni --verify # silnější model zkontroluje vysvětlení s platným hlášením (oprava jen přes pojistky)
 php bin/hlaseni.php [--vse]       # přehled hlášení čtenářů; --rozhodnout=ID --jako=platne|spam|… ruční rozhodnutí
@@ -127,6 +128,15 @@ cron.php / bin/sync.php → Hlidac\Sync::run()   (každý běh zapíše řádek 
                    vysvětlení nevydají; nová verze je skrytá do kontroly, „chyba“ ji nechá skrytou. Chybné vysvětlení
                    přepíše --praxe --verify s předchozí verzí a výtkami (PnPractice::feedback), nejvýš ai.praxe_rewrites×
                    po sobě (praxe_prepis). Vysvětlení čekající na Sonnet se nekontroluje, dokud ho Sonnet nepřepíše.
+  6d. GroupRules   zvláštní pravidla pro vymezenou skupinu (#114, vzor PN 727/2 z 9. období): stanoví text návrhu nebo PN
+                   pro skupinu vymezenou osobním znakem (státní příslušnost ke konkrétnímu státu, národnost, náboženství,
+                   pohlaví, politická příslušnost) nebo pro konkrétní subjekt horší postavení než pro ostatní? Samostatný
+                   průchod, sloupce skupina_* v tisk_text i pn_text, do skóre nevstupuje. Fronta ai_api.php?skupiny=1
+                   (kind skupina_tisk / skupina_pn), klient bin/ai.php --skupiny [--verify]: Haiku všechny texty, Sonnet
+                   jen nálezy Haiku (skupina_hit = 1). Na webu (štítek, View::groupRule) a v API (zvlastni_pravidla_skupiny)
+                   jen nález Sonnetu v aktuální GroupRules::VERSION. Pojistky: nález bez ověřené citace nebo se znakem
+                   mimo GroupRules::MARKS neplatí, věta s hodnoticím slovem (diskriminace, protiústavní…) se vypustí.
+                   Web nic nehodnotí: jen ukazuje místo s citací. Po změně promptu zvyš GroupRules::VERSION.
   6c. Reports     hlášení chyb ve vysvětlení „v praxi“ od čtenářů (app/Reports.php, tabulka hlaseni): praporek
                    v rohu bloku vysvětlení (View::reportLink) otevře vrstvu s formulářem (View::reportDialog,
                    assets/report.js; bez JavaScriptu stránka hlaseni.php). submit(): stejný původ, past na roboty,

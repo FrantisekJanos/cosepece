@@ -749,7 +749,10 @@ final class View
         <?php
     }
 
-    /** Štítky pozměňovacího návrhu z řádku Repo::pnTexts(): přílepek, lhůta se zpětným použitím, rozsáhlý, AI N/10. */
+    /**
+     * Štítky pozměňovacího návrhu z řádku Repo::pnTexts(): přílepek, lhůta se zpětným použitím, rozsáhlý,
+     * zvláštní pravidla pro skupinu, AI N/10.
+     */
     public static function pnChips(array $x): string
     {
         $out = '';
@@ -762,10 +765,29 @@ final class View
         if (!empty($x['signals']['large'])) {
             $out .= '<span class="chip chip-surge">Rozsáhlý</span>';
         }
+        if (!empty($x['skupina'])) {
+            $out .= '<span class="chip chip-surge">Zvláštní pravidla pro skupinu</span>';
+        }
         if (($x['ai_score'] ?? null) !== null) {
             $out .= '<span class="chip ' . ((int)$x['ai_score'] >= 6 ? 'chip-cut' : 'chip-surge') . '">AI ' . (int)$x['ai_score'] . '/10</span>';
         }
         return $out;
+    }
+
+    /**
+     * Rámeček „Zvláštní pravidla pro vymezenou skupinu“ (GroupRules::finding): komu se pravidlo týká, co by pro něj
+     * platilo jinak a doslovná citace. Bez hodnocení; prázdný řetězec bez nálezu.
+     */
+    public static function groupRule(?array $f): string
+    {
+        if ($f === null) {
+            return '';
+        }
+        $quote = trim((string)($f['citace'][0] ?? ''));
+        return '<div class="group-rule small"><p><strong>Zvláštní pravidla pro vymezenou skupinu:</strong> ' . e((string)$f['skupina']) . '.'
+            . (is_string($f['co_plati'] ?? null) && $f['co_plati'] !== '' ? ' ' . e($f['co_plati']) : '') . '</p>'
+            . ($quote !== '' ? '<blockquote class="quote">' . e($quote) . '</blockquote>' : '')
+            . '<p class="muted">Upozornění připravil jazykový model a ověřil ho silnější model; neříká, zda je úprava oprávněná nebo v souladu s Ústavou. Do skóre nevstupuje. <a href="' . e(url('metodika', [], 'skupiny')) . '">Jak to posuzujeme</a></p></div>';
     }
 
     /**

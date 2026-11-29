@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-29', 'Upozornění na zvláštní pravidla pro vymezenou skupinu',
+        'Na podnět čtenáře (issue č. 114) hledáme v textech návrhů a pozměňovacích návrhů ještě jednu věc: zda pro skupinu vymezenou státní příslušností ke konkrétnímu státu, národností, náboženstvím, pohlavím nebo politickou příslušností, případně pro konkrétní firmu či osobu, stanoví horší postavení než pro ostatní. Typicky odepřou nebo pozastaví právo či řízení nebo přidají podmínku. Texty projde rychlý model a jeho nálezy znovu posoudí silnější; na webu je jen potvrzený nález s doslovnou citací a štítkem Zvláštní pravidla pro skupinu. Upozornění neříká, zda je úprava oprávněná nebo ústavní, a do skóre nevstupuje.',
+        [155], false],
     ['2026-11-29', 'Menu na telefonu pod tlačítkem',
         'Na telefonu bylo menu jeden řádek, který se posouval do strany, a polovina odkazů nebyla vidět. Teď je nahoře tlačítko Menu, které otevře všechny stránky pod sebou, oddělené na obsah a stránky o webu; pod nimi jsou odkazy na sociální sítě. Menu zavře totéž tlačítko nebo klávesa Escape. Na počítači se nic nemění.',
         [154], false],

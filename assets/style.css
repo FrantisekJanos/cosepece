@@ -146,6 +146,11 @@ code { background: #F0F0EC; padding: 1px 5px; border-radius: 4px; }
 .pn-flagged a.chip { text-decoration: none; }
 .pn-flagged a.chip:hover { text-decoration: underline; }
 .quote { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid #F59E0B; background: #FFFBEB; border-radius: 0 8px 8px 0; color: var(--ink); overflow-wrap: anywhere; }
+/* zvláštní pravidla pro vymezenou skupinu (View::groupRule): věcné upozornění, ne hodnocení */
+.group-rule { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 8px; background: #FAFAF7; }
+.group-rule p { margin: 0 0 6px; }
+.group-rule p:last-child { margin-bottom: 0; }
+.group-rule .quote { margin: 6px 0 8px; }
 
 /* upozornění */
 .alert { display: flex; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--line-soft); }

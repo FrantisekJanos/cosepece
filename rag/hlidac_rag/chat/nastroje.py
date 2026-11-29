@@ -4,9 +4,9 @@
 max_znaku) a vrátí položky pod kanonickým klíčem pro registr zdrojů. Nástroje jen čtou: žádný zápis, nic se
 nestahuje z webu (funkce z tools.py a modulů hlidac_rag.nastroje pracují jen s databází).
 
-Strict režim API má limity: nejvýš 20 strict nástrojů, 24 nepovinných parametrů a 16 parametrů s union typem
-(`["integer", "null"]`) v jednom požadavku. Proto jsou všechny parametry povinné a „nezadáno“ je prázdná hodnota
-parametru (0, "", [], u poradi -1); adaptér ji funkci nepředá a platí výchozí hodnota funkce.
+Nástroje nejsou ve strict režimu: s 20 nástroji API vrací 400 „compiled grammar is too large“. Všechny parametry
+jsou dál v required a „nezadáno“ je prázdná hodnota parametru (0, "", [], u poradi -1); adaptér ji funkci nepředá
+a platí výchozí hodnota funkce. Typy a povinné hodnoty kontroluje adaptér (_argumenty) a chybu vrací modelu.
 """
 from __future__ import annotations
 
@@ -178,7 +178,9 @@ def _schema(nazev: str, popis: str, vlastnosti: dict) -> dict:
     return {"name": nazev, "description": popis,
             "input_schema": {"type": "object", "properties": vlastnosti, "required": list(vlastnosti),
                              "additionalProperties": False},
-            "strict": True}
+            # bez strict: API u 20 nástrojů odmítá gramatiku („compiled grammar is too large“, 400, ověřeno
+            # na produkci 29. 11. 2026); argumenty stejně kontroluje _argumenty/_over a chybu vrací modelu
+            "strict": False}
 
 
 SCHEMATA: list[dict] = [_schema(n, p, v) for n, (p, v) in _DEFINICE.items()] + [_schema(*_NACTI_ZDROJ)]

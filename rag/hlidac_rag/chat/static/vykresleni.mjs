@@ -161,7 +161,21 @@ export function vykresliMarkdown(text, {uzke = false} = {}) {
       od = i + 1;
     }
   }
-  return html + md.renderer.render(tokens.slice(od), md.options, env);
+  return zalomeniZpet(html + md.renderer.render(tokens.slice(od), md.options, env));
+}
+
+// Model píše do buněk tabulky `<br>` (v buňce markdownu nejde nový řádek). HTML je vypnuté, takže by se ukázal
+// jako text „<br>“; escapovaná podoba se vrátí na zalomení, jen mimo kód. Jiné HTML zůstává escapované.
+function zalomeniZpet(html) {
+  let vKodu = 0;
+  return html.split(/(<[^>]*>)/).map((cast) => {
+    if (cast.startsWith("<")) {
+      if (/^<(code|pre)[\s>]/i.test(cast)) vKodu++;
+      else if (/^<\/(code|pre)>/i.test(cast)) vKodu = Math.max(0, vKodu - 1);
+      return cast;
+    }
+    return vKodu ? cast : cast.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+  }).join("");
 }
 
 // `[N]` známého zdroje → tlačítko; jen v textu mimo značky a mimo kód, neznámé číslo zůstane textem

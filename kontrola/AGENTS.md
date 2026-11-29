@@ -57,7 +57,9 @@ Vysvětlení říká čtenáři bez právního vzdělání, co by PN změnil, kd
    dvou čísel z textu.
 3. **Hlavní změna.** Vystihuje vysvětlení hlavní změnu? Nepopisuje jiný PN (třeba ten, který zmiňuje jen
    odůvodnění) nebo změnu, kterou obsahuje už projednávaný návrh?
-4. **Podmínky.** Jsou podmínky a výjimky („jen pokud“, „ledaže“) převzaté přesně, ne obrácené ani zúžené?
+4. **Podmínky a modalita.** Jsou podmínky a výjimky („jen pokud“, „ledaže“) převzaté přesně, ne obrácené ani
+   zúžené? Nestala se z možnosti v textu („může“, „lze“, „je oprávněn“) povinnost nebo jistý dopad („úřad by
+   uložil“ místo „úřad by mohl uložit“), nebo naopak? Nezmizelo „nejvýše“, „nejméně“, „zpravidla“?
 5. **Typ a zdroj.** Sedí `typ` (`vecna_zmena`, `technicka_uprava`, `presun_penez`, `vypusteni_casti_navrhu`)
    a `pred_zdroj` (`navrh` = podle projednávaného návrhu, `zakon` = podle dnešního zákona)?
 6. **Jazyk.** Je to neutrální, v podmiňovacím způsobu a srozumitelné? Odpovídá `podle_predkladatele` odůvodnění?

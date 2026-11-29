@@ -15,7 +15,7 @@ require_once $root . '/app/Url.php';
 
 $rel = ltrim((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/');
 // stejné zákazy jako v .htaccess: interní adresáře, soubory začínající tečkou, konfigurace a dokumentace
-if (preg_match('~^(app|bin|data|deploy|docker|rag|reels|tests|podnety)(/|$)~', $rel)
+if (preg_match('~^(app|bin|data|deploy|docker|rag|reels|tests|podnety|kontrola)(/|$)~', $rel)
     || preg_match('~(^|/)\.(?!well-known/)~', $rel)
     || preg_match('~(^|/)(config\.php|config\.example\.php|[^/]*\.md|[^/]*\.sh|[^/]*\.env[^/]*|[^/]*\.plist|composer\.[^/]*)$~', $rel)) {
     http_response_code(403);

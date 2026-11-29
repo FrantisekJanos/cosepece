@@ -3,6 +3,9 @@
 //   api.php                       tisky od poslední změny (since=YYYY-MM-DD, min_score, zakon=159/2006, limit)
 //   api.php?tisk=221              detail tisku: skóre, důvody, hlasování, upozornění
 //   api.php?upozorneni=1          upozornění (since, min_score, zakon, ct=221, limit)
+//   api.php?tisk=221&text=1       detail tisku i s textem návrhu zákona (normativní část)
+//   api.php?pn=2589               pozměňovací návrh: texty, příznaky, rozbor AI, vysvětlení „v praxi“
+//   api.php?kontrola=1            tisky ke kontrole zvenčí (kontrola/AGENTS.md): skóre, počet PN a vysvětlení
 
 declare(strict_types=1);
 

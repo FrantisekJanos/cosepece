@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-29', 'Kontrolu může pomoct udělat i váš AI asistent',
+        'V repozitáři projektu je nová složka kontrola s pokyny pro AI asistenty (Claude Code, Codex, Gemini CLI). Dobrovolník v ní asistenta spustí, ten nezávisle zkontroluje jeden tisk (vysvětlení pozměňovacích návrhů, důvody skóre a rozbor AI) a výsledek se pošle jako pull request. Každou výtku musí doložit doslovným úryvkem z textu návrhu, což automaticky ověřujeme; o opravě rozhoduje naše kontrola proti textu. Veřejné API k tomu nově vydává jednotlivé pozměňovací návrhy i s texty (api.php?pn=…), kroky projednávání a rozbor textu návrhu. Skóre se nemění.',
+        [151], false],
     ['2026-11-28', 'Opravy po kontrole kódu',
         'Řádek „Poslední aktualizace“ a časová osa aktualizací nově vynechávají první načtení dat a dávkové doplnění historie: nejde o nové dění, tyto události zůstávají na stránce Upozornění. Hlášení chyb ve vysvětlení má kromě hodinového i denní limit z jedné adresy, aby pár odesílatelů nevyčerpalo denní strop pro ostatní; vyřazená hlášení (reklama, nesmysly) se do stropu nepočítají. Stejné hlášení k přepsanému vysvětlení se znovu přijme. Poznámku s odkazem, e-mailem nebo telefonem zveřejníme na GitHubu až po ručním schválení. Komentáře s výsledkem kontroly se na GitHubu už nezaseknou na jednom podnětu a další hlášení ke smazanému podnětu nezakládají pořád nové. Skóre se nemění.',
         [142], false],

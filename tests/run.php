@@ -3137,7 +3137,7 @@ $htRoute = static function (string $path) use ($htRules): ?array {
 };
 $htSamples = ['tisky', 'tisky/', 'tisk', 'tisk/221', 'tisk/221/', 'tisk/0', 'tisk/abc', 'tisk/221/x', 'tisk/221/aktualizace', 'tisk/221/aktualizace/', 'tisk/221/aktualizace/x', 'tisk/abc/aktualizace', 'tisk-aktualizace', 'xtisk/221/aktualizace', 'zakony', 'zakony/', 'zakon', 'zakon/159/2006', 'zakon/159/2006/',
     'zakon/12345/2006', 'zakon/159/06', 'upozorneni', 'aktualizace', 'aktualizace/', 'aktualizace/x', 'pripravovane', 'metodika', 'data-a-api', 'data', 'data/x', 'mcp', 'zmeny', 'hledat', 'revize', 'neznama', 'app/Url.php', 'xtisky', 'tiskyx',
-    'sitemap.xml', 'sitemap.xml/', 'sitemap', 'xsitemap.xml', 'robots.txt', 'robots.txt/', 'robots', 'xrobots.txt'];
+    'kontrola', 'kontrola/AGENTS.md', 'kontrola/podklady.py', 'sitemap.xml', 'sitemap.xml/', 'sitemap', 'xsitemap.xml', 'robots.txt', 'robots.txt/', 'robots', 'xrobots.txt'];
 $htDiff = [];
 foreach ($htSamples as $sample) {
     if ($htRoute($sample) !== Hlidac\Url::route($sample)) {
@@ -4422,6 +4422,50 @@ check('review Reels: „a dalších poslanců“ počet neurčí, tituly nejsou 
     Hlidac\Proposers::pnCosigners('Pozměňovací návrh poslance Ing. Jana Nováka, Ph.D., k vládnímu návrhu zákona', 'Jan Novák'),
     Hlidac\Proposers::pnSigners('Pozměňovací návrh poslanců Mgr. Jany Nové, CSc., a Petra Dvořáka k vládnímu návrhu zákona')],
     [null, [1, 'Jana Nováka'], 0, [2, 'Jany Nové']]);
+
+echo "\nAPI pro kontrolu zvenčí\n";
+// api.php?pn=…, kroky a rozbor návrhu v detailu tisku, ?text=1, ?kontrola=1 (kontrola/AGENTS.md)
+$fixtureBill(9980, 0, []);
+db()->run("INSERT INTO tisk_text (ct, text, chars, signals, ai_score, ai_json, ai_model, fetched_at) VALUES (9980, ?, 100, ?, 3, ?, 'claude-haiku-5-5', ?)",
+    ["Vládní návrh ZÁKON\nČl. I\n2. V § 5 se částka „500 Kč“ nahrazuje částkou „1 000 Kč“.\nDůvodová zpráva\nObecná část.", '{"retro":["platí i zpětně"]}',
+        json_encode(['shrnuti' => 'Zvyšuje poplatek.', 'citace' => ['V § 5 se částka „500 Kč“ nahrazuje částkou „1 000 Kč“.']], JSON_UNESCAPED_UNICODE), date('Y-m-d H:i:s')]);
+db()->run("INSERT INTO kroky (id_hist, id_tisk, ct, datum, typ_stavu, stav, akce_id, akce) VALUES (998001, 998000, 9980, '2031-05-01 00:00:00', 21, 'Pozměňovací návrhy', 59, 'změna lhůty pozmň. návrhu')");
+$apiPnText = "Pozměňovací návrh\nV čl. I bodě 2 se částka „1 000 Kč“ nahrazuje částkou „2 000 Kč“.\n"
+    . "Platné znění s vyznačením navrhovaných změn\n§ 5 Poplatek 500 1 000 Kč.\nOdůvodnění\nPoplatek pokryje náklady.";
+foreach ([[99981, 9981, 1], [99982, 9982, 0]] as [$apiId, $apiCislo, $apiVisible]) {
+    db()->run("INSERT INTO pn (id_dokument, cislo, ct, id_osoba, osoba, cas, klub) VALUES (?, ?, 9980, 1, 'Jan Novotný', '2031-05-01 10:00:00', 'ODS')", [$apiId, $apiCislo]);
+    db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, laws, signals, rule_score, fetched_at, ai_score, ai_json, ai_model, praxe_json, praxe_model, praxe_at, praxe_v, praxe_zobrazit, praxe_kontrola, praxe_kontrola_for)
+        VALUES (?, 9980, ?, ?, 300, '', ?, 0, ?, 4, ?, 'claude-haiku-5-5', ?, 'claude-sonnet-5-5', '2031-05-02 10:00:00', 1, ?, 'drobnost', '2031-05-02 10:00:00')",
+        [$apiId, $apiCislo, $apiPnText, '{"other_laws":["250/2025"],"large":true}', date('Y-m-d H:i:s'),
+            json_encode(['titulek' => 'Vyšší poplatek', 'shrnuti' => 'Zvyšuje poplatek.', 'citace' => ['x']], JSON_UNESCAPED_UNICODE),
+            json_encode(['typ' => 'vecna_zmena', 'co_se_meni' => 'Poplatek by vzrostl.', 'po' => 'Poplatek 2 000 Kč.', 'v_praxi' => 'Víc by se platilo.', 'citace' => ['c'], 'upravy' => ['interní']], JSON_UNESCAPED_UNICODE),
+            $apiVisible]);
+}
+$apiX = new Hlidac\Api(db(), new Hlidac\Repo(db()), config());
+[$apiSt, $apiBody] = $apiX->handle(['pn' => '9981']);
+$apiPn = $apiBody['pn'] ?? [];
+check('API pn: texty rozdělené jako pro model, příznaky, rozbor AI a vysvětlení s verzí a kontrolou (bez interních poznámek)', [$apiSt, $apiPn['ct'] ?? null,
+    $apiPn['texty']['text_zmen'] ?? null, str_starts_with((string)($apiPn['texty']['prilozene_zneni'] ?? ''), 'Platné znění s vyznačením'),
+    $apiPn['texty']['oduvodneni'] ?? null, str_contains((string)($apiPn['texty']['dotcena_cast_navrhu'] ?? ''), '§ 5'),
+    $apiPn['priznaky'] ?? null, $apiPn['rozbor_ai']['zavaznost'] ?? null, $apiPn['v_praxi']['verze'] ?? null, $apiPn['v_praxi']['kontrola'] ?? null,
+    array_key_exists('upravy', $apiPn['v_praxi'] ?? []), $apiPn['url'] ?? null],
+    [200, 9980, "Pozměňovací návrh\nV čl. I bodě 2 se částka „1 000 Kč“ nahrazuje částkou „2 000 Kč“.", true, 'Poplatek pokryje náklady.', true,
+        ['jine_zakony' => ['250/2025'], 'rozsahly' => true, 'zmena_lhut' => [], 'zpetne_pouziti' => []], 4, '2031-05-02 10:00:00', 'drobnost', false, absUrl('tisk', ['ct' => 9980], 'pn-9981')]);
+$apiHidden = $apiX->handle(['pn' => '9982'])[1]['pn'] ?? [];
+check('API pn: skryté vysvětlení se nevydá, neznámý nebo neplatný návrh je 404', [array_key_exists('v_praxi', $apiHidden) ? $apiHidden['v_praxi'] : 'chybí',
+    $apiX->handle(['pn' => '999999'])[0], $apiX->handle(['pn' => 'abc'])[0], $apiX->handle(['pn' => ['1']])[0]], [null, 404, 404, 404]);
+[, $apiBill] = $apiX->handle(['tisk' => '9980']);
+[, $apiBillText] = $apiX->handle(['tisk' => '9980', 'text' => '1']);
+check('API tisk: kroky, rozbor návrhu a text jen s text=1', [array_column($apiBill['tisk']['kroky'], 'akce'), $apiBill['tisk']['rozbor_navrhu']['ai_zavaznost'],
+    $apiBill['tisk']['rozbor_navrhu']['zpetne_pouziti'], array_key_exists('text_navrhu', $apiBill['tisk']), str_starts_with((string)($apiBillText['tisk']['text_navrhu'] ?? ''), 'Vládní návrh ZÁKON')],
+    [['změna lhůty pozmň. návrhu'], 3, ['platí i zpětně'], false, true]);
+$apiReview = array_values(array_filter($apiX->handle(['kontrola' => '1'])[1]['tisky'], fn(array $t): bool => $t['ct'] === 9980));
+check('API kontrola: tisk s počtem PN a zobrazených vysvětlení', [$apiReview[0]['pn'] ?? null, $apiReview[0]['vysvetleni'] ?? null, $apiReview[0]['api'] ?? null],
+    [2, 1, absUrl('api', ['tisk' => 9980, 'pn' => 1])]);
+db()->run('DELETE FROM pn_text WHERE ct = 9980');
+db()->run('DELETE FROM pn WHERE ct = 9980');
+db()->run('DELETE FROM kroky WHERE ct = 9980');
+db()->run('DELETE FROM tisk_text WHERE ct = 9980');
 
 echo "\nVýstupy: $tmp\n";
 echo $failures === 0 ? "VŠE OK\n" : "CHYB: $failures\n";

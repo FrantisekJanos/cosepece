@@ -34,7 +34,8 @@ function stlacena(t) {
   for (const r of t.rows) {
     for (const c of r.cells) {
       const b = c.getBoundingClientRect();
-      if (b.width < MIN_SLOUPEC && c.textContent.trim().length > 6) return true;
+      // krátký obsah („311 [1]“, „85“) úzký sloupec snese, stlačený text ne
+      if (b.width < MIN_SLOUPEC && c.textContent.trim().length > 10) return true;
       const lh = parseFloat(getComputedStyle(c).lineHeight) || 20;
       if (b.height > lh * MAX_RADKU_V_BUNCE + 8) return true;      // buňka zalomená na mnoho řádků
     }

@@ -11,9 +11,10 @@ from dataclasses import dataclass, field
 
 from .nastroje import Polozka
 
-_ODKAZ = re.compile(r"\[(\d+)\]")
+# `[N]` hned před `(` je text odkazu v markdownu („[311](https://cosepece.cz/tisk/311)“), ne citace.
+_ODKAZ = re.compile(r"\[(\d+)\](?!\()")
 # Neznámý odkaz se odstraní i s mezerami před ním (ne s koncem řádku).
-_ODKAZ_S_MEZEROU = re.compile(r"[ \t]*\[(\d+)\]")
+_ODKAZ_S_MEZEROU = re.compile(r"[ \t]*\[(\d+)\](?!\()")
 
 
 @dataclass

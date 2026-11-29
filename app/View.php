@@ -191,7 +191,7 @@ final class View
         }
         $js = asset('assets/consent.js') . '?v=' . (int)@filemtime(APP_ROOT . '/assets/consent.js');
         return '<div id="cookie-bar" class="cookie-bar" role="region" aria-label="Souhlas s cookies" hidden>'
-            . '<p>Návštěvnost měříme bez cookies (Umami). Se souhlasem ji měříme i v Google Analytics, které ukládá cookies. '
+            . '<p>Se souhlasem měříme návštěvnost v Google Analytics, které ukládá cookies. '
             . '<a href="' . e(url('metodika', [], 'cookies')) . '">Víc o cookies</a></p>'
             . '<div class="cookie-actions">'
             . '<button type="button" class="btn" data-consent="granted">Přijmout</button>'

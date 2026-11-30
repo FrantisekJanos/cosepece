@@ -84,6 +84,18 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-system-akce { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 .cz-chat-prazdne { margin: auto 0; display: flex; flex-direction: column; gap: 10px; }
 .cz-chat-uvod { margin: 0; color: var(--cz-chat-text-2); }
+/* úvodní upozornění v prázdném panelu: AI, ne člověk (audit E2); odlišené rámečkem v barvě akcentu */
+.cz-chat-ai-uvod {
+  margin: 0; padding: 10px 12px; border-radius: 10px; white-space: normal;
+  background: var(--cz-chat-pozadi); border: 1px solid var(--cz-chat-akcent); color: var(--cz-chat-text);
+}
+/* čip „AI“ v úvodu a nad každou odpovědí (audit E5) */
+.cz-chat-ai {
+  display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; vertical-align: 1px;
+  font: 700 12px/1.5 Inter, system-ui, sans-serif; letter-spacing: .02em;
+  background: var(--cz-chat-akcent); color: var(--cz-chat-akcent-text);
+}
+.cz-chat-bot > .cz-chat-ai { margin-bottom: 4px; }
 .cz-chat-otazky { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .cz-chat-otazka {
   width: 100%; text-align: left; border: 1px solid var(--cz-chat-cara); background: var(--cz-chat-pozadi);
@@ -118,7 +130,9 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-rychle { display: flex; flex-direction: column; gap: 6px; }
 .cz-chat-rychle[hidden] { display: none; }
 .cz-chat-ts:empty { display: none; }
-.cz-chat-treti, .cz-chat-info, .cz-chat-zbyva { margin: 0; font-size: 12px; color: var(--cz-chat-tlumeny); }
+.cz-chat-treti, .cz-chat-zbyva { margin: 0; font-size: 12px; color: var(--cz-chat-tlumeny); }
+/* označení AI (AI Act čl. 50 odst. 1, audit E2): řádek u pole běžným písmem a s plným kontrastem, ne drobně šedě */
+.cz-chat-info { margin: 0; font-size: 14px; color: var(--cz-chat-text-2); }
 .cz-chat-treti[hidden], .cz-chat-zbyva[hidden] { display: none; }
 .cz-chat-zbyva { color: var(--cz-chat-varovani); font-weight: 600; }
 .cz-chat-formular { display: flex; flex-direction: column; gap: 4px; }

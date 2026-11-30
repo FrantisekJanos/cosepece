@@ -1,22 +1,15 @@
 /* Panel chatu cosepece.cz (spec 7.1). Samostatné styly, všechny třídy s předponou cz-chat-; style.css webu se nemění.
-   Barvy podle proměnných webu (assets/style.css), kde existují; tmavý režim podle prefers-color-scheme.
+   Barvy: vždy tmavá paleta panelu (nesplývá se světlým webem).
    Režimy (rozvrzeni.mjs, spec 3.1): od 1280 px ukotvený vpravo (html.cz-chat-dok odsune stránku), 640–1279 px
    překryvný přes celou výšku, pod 640 px celá obrazovka. */
 /* šířka panelu: musí sedět s SIRKA_PANELU v rozvrzeni.mjs */
 :root { --cz-chat-sirka: 420px; }
+/* Panel má vždy tmavou paletu (jako horní lišta webu), aby nesplýval se světlou stránkou (přání majitele 30. 11.). */
 .cz-chat-panel, .cz-chat-nahled-pozadi {
-  --cz-chat-pozadi: var(--surface, #fff);
-  --cz-chat-plocha: var(--ground, #F6F6F3);
-  --cz-chat-cara: var(--line, #E3E3DE);
-  --cz-chat-text: var(--ink, #15171C);
-  --cz-chat-text-2: var(--ink-2, #3C4049);
-  --cz-chat-tlumeny: var(--muted, #5B5F68);
-  --cz-chat-akcent: var(--accent, #1D4ED8);
-  --cz-chat-akcent-text: #fff;
-  --cz-chat-uzivatel: #E8EEFD;
-  --cz-chat-system: #FFF7ED;
-  --cz-chat-system-cara: #F3D9B5;
-  --cz-chat-varovani: var(--warn, #B45309);
+  --cz-chat-pozadi: #1B1E24; --cz-chat-plocha: #14161B; --cz-chat-cara: #343842; --cz-chat-text: #ECEDEF;
+  --cz-chat-text-2: #C9CCD3; --cz-chat-tlumeny: #A2A7B1; --cz-chat-akcent: #7AA2FF; --cz-chat-akcent-text: #0B1020;
+  --cz-chat-uzivatel: #24304D; --cz-chat-system: #2B2418; --cz-chat-system-cara: #5A4626; --cz-chat-varovani: #F0A85A;
+  color-scheme: dark;
 }
 .cz-chat-panel {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 2147483001;
@@ -34,13 +27,6 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 @media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
   .cz-chat-panel { transition: transform .18s ease-out; }
   @starting-style { .cz-chat-panel { transform: translateX(100%); } }
-}
-@media (prefers-color-scheme: dark) {
-  .cz-chat-panel, .cz-chat-nahled-pozadi {
-    --cz-chat-pozadi: #1B1E24; --cz-chat-plocha: #14161B; --cz-chat-cara: #343842; --cz-chat-text: #ECEDEF;
-    --cz-chat-text-2: #C9CCD3; --cz-chat-tlumeny: #A2A7B1; --cz-chat-akcent: #7AA2FF; --cz-chat-akcent-text: #0B1020;
-    --cz-chat-uzivatel: #24304D; --cz-chat-system: #2B2418; --cz-chat-system-cara: #5A4626; --cz-chat-varovani: #F0A85A;
-  }
 }
 .cz-chat-panel[hidden] { display: none; }
 .cz-chat-panel *, .cz-chat-panel *::before, .cz-chat-panel *::after,
@@ -259,11 +245,8 @@ html.cz-chat-zamceno, html.cz-chat-zamceno body { overflow: hidden; }
 .cz-chat-podklad { display: none; }
 @media (max-width: 639px) {
   .cz-chat-podklad { display: block; position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh;
-    z-index: 2147483000; background: var(--surface, #fff); }
+    z-index: 2147483000; background: #1B1E24; }
   .cz-chat-podklad[hidden] { display: none; }
-}
-@media (max-width: 639px) and (prefers-color-scheme: dark) {
-  .cz-chat-podklad { background: #1B1E24; }
 }
 
 /* tisk stránky s otevřeným panelem: bez panelu, bubliny a podkladu, obsah v plné šířce. !important přebije

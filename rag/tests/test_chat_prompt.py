@@ -7,7 +7,20 @@ from hlidac_rag.chat.registr import Registr
 
 
 def test_prompt_je_pripnuty():
-    assert hash_promptu() == "5dca0eff334e81a121f56b52c77116f3ccaadfcbbb45a138a2794f81c6c2a94a"   # změna promptu = vědomá změna testu
+    assert hash_promptu() == "11d3d9ce5b541451c48cebb7d4a34b9d7eb6a1438ebc0a8b340e0a7d7dd025f5"   # změna promptu = vědomá změna testu
+
+
+def test_prompt_vzdy_priznava_ze_je_ai():
+    # AI Act čl. 50 odst. 1, POK50 (40), audit E3 (#170): na otázku po své povaze bot vždy přizná, že je AI
+    assert SYSTEM.startswith("Jsi AI asistent webu cosepece.cz") and "ne člověk" in SYSTEM.splitlines()[0]
+    pravidla = {int(m.group(1)): m.group(2) for m in re.finditer(r"^(\d+)\. (.+)$", SYSTEM, re.M)}
+    povaha = next(n for n, t in pravidla.items() if t.startswith("Na otázku, zda jsi člověk"))
+    mimo = next(n for n, t in pravidla.items() if t.startswith("Mimo téma"))
+    assert povaha < mimo, "pravidlo o povaze musí stát před pravidlem „mimo téma“"
+    assert "umělá inteligence" in pravidla[povaha] and "ne člověk" in pravidla[povaha]
+    assert f"pravidlo {mimo}" in pravidla[povaha] or f"pravidla {povaha}" in pravidla[mimo]
+    assert "Nepředstírej, že jsi člověk" in SYSTEM
+    assert sorted(pravidla) == list(range(1, len(pravidla) + 1)), "pravidla číslovaná souvisle"
 
 
 def test_prompt_cituje_projev_jako_to_co_zaznelo():

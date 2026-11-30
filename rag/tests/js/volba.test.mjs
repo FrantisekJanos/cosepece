@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { popisStranky, popisKontextu, pocatecniVolba, volbaOdpovidaCili } from "../../hlidac_rag/chat/static/volba.mjs";
+import { popisStranky, popisKontextu, pocatecniVolba, volbaOdpovidaCili, moznostiVolby, hodnotaVolby,
+  volbaZHodnoty } from "../../hlidac_rag/chat/static/volba.mjs";
 
 test("popisStranky a popisKontextu", () => {
   assert.equal(popisStranky({typ: "tisk", ct: 311}), "tisk 311");
@@ -50,4 +51,29 @@ test("volbaOdpovidaCili", () => {
   assert.equal(volbaOdpovidaCili("obecny", {druh: "tisk", id: 311}), false);
   assert.equal(volbaOdpovidaCili("stranka", {druh: "pn", id: 5}), false);
   assert.equal(volbaOdpovidaCili("stranka", null), false);
+});
+
+test("moznostiVolby: nabídka rozvíracího seznamu „Ptáte se k“", () => {
+  const k = {typ: "tisk", ct: 311};
+  assert.deepEqual(moznostiVolby(k, "stranka"), [
+    {hodnota: "stranka", text: "celá stránka (tisk 311)"},
+    {hodnota: "obecny", text: "obecný dotaz"},
+  ]);
+  // vybraná položka je v seznamu jako první, ať ji select umí ukázat
+  assert.deepEqual(moznostiVolby(k, {druh: "pn", id: 2330})[0], {hodnota: "pn:2330", text: "PN 2330 · tisk 311"});
+  assert.deepEqual(moznostiVolby(k, {druh: "hlasovani", id: 9})[0], {hodnota: "hlasovani:9", text: "hlasování 9 · tisk 311"});
+  assert.equal(moznostiVolby(k, {druh: "pn", id: 2330}).length, 3);
+  // jiná stránka: jen obecný dotaz
+  assert.deepEqual(moznostiVolby({typ: "jina"}, "stranka"), [{hodnota: "stranka", text: "obecný dotaz"}]);
+  assert.deepEqual(moznostiVolby({typ: "zakon", z: "1/2000"}, "obecny").map((m) => m.hodnota), ["stranka", "obecny"]);
+});
+
+test("hodnotaVolby a volbaZHodnoty jsou navzájem inverzní", () => {
+  for (const v of ["stranka", "obecny", {druh: "pn", id: 2330}, {druh: "hlasovani", id: 9}]) {
+    assert.deepEqual(volbaZHodnoty(hodnotaVolby(v)), v);
+  }
+  assert.equal(volbaZHodnoty("pn:abc"), null);
+  assert.equal(volbaZHodnoty("x:1"), null);
+  assert.equal(volbaZHodnoty(""), null);
+  assert.equal(volbaZHodnoty("pn:-1"), null);
 });

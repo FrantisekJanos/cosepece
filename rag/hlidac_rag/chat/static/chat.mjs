@@ -14,7 +14,8 @@ import { otazkyProCil, otazkyProStranku } from "./otazky.mjs";
 import { pravidlaRezimu, rezim, SIRKA_PANELU } from "./rozvrzeni.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
 import { Turnstile } from "./turnstile.mjs";
-import { popisKontextu, popisStranky, pocatecniVolba, volbaOdpovidaCili } from "./volba.mjs";
+import { popisKontextu, popisStranky, pocatecniVolba, volbaOdpovidaCili, moznostiVolby, hodnotaVolby,
+  volbaZHodnoty } from "./volba.mjs";
 import { zdrojeZpravy } from "./vykresleni.mjs";
 import { nastav as nastavZdroje, vyplnText, doplnky, zavriNahled, prizpusobTabulky } from "./zdroje.mjs";
 
@@ -151,13 +152,15 @@ function postav() {
   nactiCss();
   const el = S.el;
   el.nadpis = e("h2", {id: "cz-chat-nadpis", class: "cz-chat-nadpis", text: NADPIS});
-  el.cip = e("button", {type: "button", class: "cz-chat-cip", "aria-haspopup": "true", "aria-expanded": "false",
-    "aria-controls": "cz-chat-volby", onclick: () => prepniVolby()});
-  el.zrusitVyber = e("button", {type: "button", class: "cz-chat-tl cz-chat-zrusit",
-    "aria-label": "Zrušit výběr, ptát se k celé stránce", text: "×", hidden: true, onclick: () => nastavVolbu("stranka")});
-  el.volby = e("div", {id: "cz-chat-volby", class: "cz-chat-volby", role: "group", "aria-label": "K čemu se ptáte", hidden: true});
-  // čip kontextu a nabídka otázek k položce jsou v patě nad polem zprávy (spec 4.2, 4.4)
-  el.kontext = e("div", {class: "cz-chat-kontext"}, el.cip, el.zrusitVyber, el.volby);
+  // výběr kontextu je nativní <select>: rozbalený seznam leží nad stránkou a patu panelu neposouvá
+  // (dřív čip s tlačítky voleb pod sebou). Šipky v zavřeném seznamu mění volbu hned, proto fokus zůstává na něm.
+  el.cip = e("select", {id: "cz-chat-volba", class: "cz-chat-cip", onchange: () => {
+    const v = volbaZHodnoty(el.cip.value);
+    if (v !== null) nastavVolbu(v, {fokus: false});
+  }});
+  // výběr kontextu a nabídka otázek k položce jsou v patě nad polem zprávy (spec 4.2, 4.4)
+  el.kontext = e("div", {class: "cz-chat-kontext"},
+    e("label", {for: "cz-chat-volba", class: "cz-chat-kontext-popis", text: "Ptáte se k:"}), el.cip);
   el.otazky = e("div", {class: "cz-chat-rychle", role: "group", "aria-label": "Návrhy otázek", hidden: true});
   el.historieTl = e("button", {type: "button", class: "cz-chat-tl", "aria-expanded": "false",
     "aria-controls": "cz-chat-historie", text: "Historie", onclick: () => prepniHistorii()});
@@ -290,14 +293,12 @@ function nastavRoli(r) {
 // ---------------------------------------------------------------- přístupnost: fokus a Esc
 
 function fokusovatelne() {
-  return [...S.el.panel.querySelectorAll("button, a[href], textarea, input, [tabindex]:not([tabindex='-1'])")]
+  return [...S.el.panel.querySelectorAll("button, a[href], textarea, input, select, [tabindex]:not([tabindex='-1'])")]
     .filter((x) => !x.disabled && x.getClientRects().length > 0);
 }
 
 // Vrstvy v panelu, které Esc zavře dřív než panel, od nejvyšší: {otevrena: () => boolean, zavri: () => void}
-// Výběr u čipu leží nad historií (otevřít jde i při otevřené historii), proto se zavírá první.
 const VRSTVY = [
-  {otevrena: () => !S.el.volby.hidden, zavri: () => { prepniVolby(false); S.el.cip.focus(); }},
   {otevrena: () => !S.el.historie.hidden, zavri: () => { prepniHistorii(false); S.el.historieTl.focus(); }},
 ];
 
@@ -334,11 +335,13 @@ function klavesy(ev) {
   }
 }
 
-// ---------------------------------------------------------------- čip kontextu
+// ---------------------------------------------------------------- výběr kontextu „Ptáte se k:“
 
 function obnovCip() {
-  S.el.cip.textContent = `Ptáte se k: ${popisKontextu(aktualniKontext())} ▾`;
-  S.el.zrusitVyber.hidden = S.volba === "stranka";
+  const sel = S.el.cip;
+  sel.replaceChildren(...moznostiVolby(zakladniKontext(), S.volba).map((m) =>
+    e("option", {value: m.hodnota, text: m.text})));
+  sel.value = hodnotaVolby(S.volba);
 }
 
 // Nová volba kontextu: uloží výběr položky k této stránce (cz-chat-konv.vyber), překreslí čip a nabídku
@@ -349,7 +352,6 @@ function nastavVolbu(v, {fokus = true} = {}) {
   else delete S.konv.vyber;
   if (S.nabidkaCil && !volbaOdpovidaCili(v, S.nabidkaCil)) S.nabidkaCil = null;
   ulozHned();
-  prepniVolby(false);
   obnovCip();
   obnovOtazky();
   oznam(`Ptáte se k: ${popisKontextu(aktualniKontext())}`);
@@ -376,22 +378,6 @@ function obnovOtazky() {
   el.zpravy.querySelector(".cz-chat-prazdne")?.replaceWith(prazdnyStav());
 }
 
-function prepniVolby(ukaz) {
-  const el = S.el;
-  const otevrit = ukaz === undefined ? el.volby.hidden : ukaz;
-  el.volby.hidden = !otevrit;
-  el.cip.setAttribute("aria-expanded", String(otevrit));
-  if (!otevrit) return;
-  const k = zakladniKontext();
-  const moznosti = [{v: "stranka", text: `celá stránka (${popisStranky(k)})`}];
-  if (k.typ !== "jina") moznosti.push({v: "obecny", text: "obecný dotaz"});
-  el.volby.replaceChildren(...moznosti.map((m) => {
-    const vybrano = JSON.stringify(m.v) === JSON.stringify(S.volba);
-    return e("button", {type: "button", class: "cz-chat-volba", "aria-pressed": String(vybrano), text: m.text,
-      onclick: () => nastavVolbu(m.v)});
-  }));
-  el.volby.querySelector("button")?.focus();
-}
 
 // ---------------------------------------------------------------- vykreslení zpráv
 
@@ -1001,7 +987,6 @@ async function prepniHistorii(ukaz) {
     el.zpravy.scrollTop = el.zpravy.scrollHeight;
     return;
   }
-  prepniVolby(false);
   el.historie.replaceChildren(e("p", {class: "cz-chat-hist-info", text: "Načítám…"}));
   const p = await nactiHistorii();
   if (kolo !== S.historieKolo || el.historie.hidden) return;
@@ -1177,7 +1162,6 @@ export function vyber(cil) {
 export function zavri() {
   const el = S.el;
   if (el.panel.hidden) return;
-  prepniVolby(false);
   prepniHistorii(false);
   zavriNahled();
   el.panel.hidden = true;

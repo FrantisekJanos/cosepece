@@ -45,3 +45,26 @@ export function volbaOdpovidaCili(v, cil) {
   }
   return v === "stranka";
 }
+
+// Rozvírací seznam „Ptáte se k:“ (podnět spoluautora 30. 11.: tlačítka voleb pod čipem posouvala patu panelu).
+// Hodnota <option> je řetězec: "stranka" | "obecny" | "pn:<id>" | "hlasovani:<id>".
+export function hodnotaVolby(v) {
+  return typeof v === "object" && v !== null ? `${v.druh}:${v.id}` : v;
+}
+
+export function volbaZHodnoty(h) {
+  if (h === "stranka" || h === "obecny") return h;
+  const m = /^(pn|hlasovani):([1-9]\d{0,9})$/.exec(String(h));
+  return m ? {druh: m[1], id: Number(m[2])} : null;
+}
+
+// Možnosti seznamu k základnímu kontextu stránky k; vybraná položka (PN, hlasování) jde první
+export function moznostiVolby(k, volba) {
+  if (k.typ === "jina") return [{hodnota: "stranka", text: popisKontextu(k)}];
+  const m = [{hodnota: "stranka", text: `celá stránka (${popisStranky(k)})`}, {hodnota: "obecny", text: "obecný dotaz"}];
+  if (typeof volba === "object" && volba !== null) {
+    const pole = volba.druh === "pn" ? "pn" : "hlasovani";
+    m.unshift({hodnota: hodnotaVolby(volba), text: popisKontextu({...k, [pole]: volba.id})});
+  }
+  return m;
+}

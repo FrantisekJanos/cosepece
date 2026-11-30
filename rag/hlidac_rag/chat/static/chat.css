@@ -1,7 +1,8 @@
 /* Panel chatu cosepece.cz (spec 7.1). Samostatné styly, všechny třídy s předponou cz-chat-; style.css webu se nemění.
    Barvy: vždy šedá tmavá paleta panelu (nesplývá se světlým webem ani s tmavou lištou).
    Režimy (rozvrzeni.mjs, spec 3.1): od 1280 px ukotvený vpravo (html.cz-chat-dok odsune stránku), 640–1279 px
-   překryvný přes celou výšku, pod 640 px celá obrazovka. */
+   překryvný přes celou výšku, pod 640 px celá obrazovka.
+   Písmo: základ 14 px jako obsah karet webu (assets/style.css), drobnosti 12–13 px (podnět spoluautora 30. 11.). */
 /* šířka panelu: musí sedět s SIRKA_PANELU v rozvrzeni.mjs */
 :root { --cz-chat-sirka: 420px; }
 /* Panel má vždy šedou tmavou paletu (#303134, světlejší než horní lišta), aby nesplýval se stránkou ani
@@ -18,7 +19,7 @@
   display: flex; flex-direction: column; box-sizing: border-box;
   background: var(--cz-chat-pozadi); color: var(--cz-chat-text);
   border: 0; border-left: 1px solid var(--cz-chat-cara); border-radius: 0; box-shadow: -6px 0 24px rgba(21, 23, 28, .12);
-  font: 15px/1.5 Inter, system-ui, sans-serif; overflow: hidden;
+  font: 14px/1.5 Inter, system-ui, sans-serif; overflow: hidden;
 }
 /* ukotvený režim: stránka se zúží o šířku panelu, stín mezi nimi není potřeba; cookie lišta webu se odsune */
 html.cz-chat-dok { padding-right: var(--cz-chat-sirka); }
@@ -33,12 +34,12 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-panel *, .cz-chat-panel *::before, .cz-chat-panel *::after,
 .cz-chat-nahled-pozadi *, .cz-chat-nahled-pozadi *::before, .cz-chat-nahled-pozadi *::after { box-sizing: border-box; }
 .cz-chat-panel a, .cz-chat-nahled-pozadi a { color: var(--cz-chat-akcent); }
-.cz-chat-panel button, .cz-chat-nahled-pozadi button { font: inherit; }
+.cz-chat-panel button, .cz-chat-panel select, .cz-chat-nahled-pozadi button { font: inherit; }
 .cz-chat-panel :focus-visible, .cz-chat-nahled-pozadi :focus-visible { outline: 2px solid var(--cz-chat-akcent); outline-offset: 2px; }
 
 .cz-chat-hlava { padding: 10px 12px 8px; border-bottom: 1px solid var(--cz-chat-cara); }
 .cz-chat-hlava-radek { display: flex; align-items: center; gap: 8px; }
-.cz-chat-nadpis { flex: 1; margin: 0; font: 600 16px/1.3 'Space Grotesk', Inter, sans-serif; }
+.cz-chat-nadpis { flex: 1; margin: 0; font: 600 15px/1.3 'Space Grotesk', Inter, sans-serif; }
 .cz-chat-akce { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .cz-chat-tl {
   border: 1px solid var(--cz-chat-cara); background: transparent; color: var(--cz-chat-text-2);
@@ -47,23 +48,17 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-tl:hover:not(:disabled) { background: var(--cz-chat-plocha); }
 .cz-chat-tl:disabled { opacity: .5; cursor: default; }
 .cz-chat-zavrit { font-size: 20px; line-height: 1; width: 32px; padding: 0; }
-.cz-chat-kontext { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.cz-chat-kontext .cz-chat-cip { flex: 0 1 auto; min-width: 0; }
-.cz-chat-zrusit { font-size: 16px; line-height: 1; width: 32px; padding: 0; }
-.cz-chat-zrusit[hidden] { display: none; }
-.cz-chat-kontext .cz-chat-volby { flex-basis: 100%; margin-top: 2px; }
+.cz-chat-kontext { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cz-chat-kontext-popis { flex: 0 0 auto; font-size: 13px; color: var(--cz-chat-text-2); }
+/* „Ptáte se k:“ jako nativní seznam: jednu výšku řádku drží vždy, rozbalený seznam patu neposouvá.
+   color-scheme: dark (z panelu) a barvy <option> dávají tmavý čitelný seznam i ve Windows a na mobilu. */
 .cz-chat-cip {
-  border: 1px solid var(--cz-chat-cara); background: var(--cz-chat-plocha); color: var(--cz-chat-text-2);
-  border-radius: 999px; padding: 3px 12px; font-size: 13px; cursor: pointer; max-width: 100%;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 32px; padding: 4px 8px;
+  border: 1px solid var(--cz-chat-cara); border-radius: 8px; background: var(--cz-chat-plocha);
+  color: var(--cz-chat-text); cursor: pointer; text-overflow: ellipsis;
 }
-.cz-chat-volby { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.cz-chat-volby[hidden] { display: none; }
-.cz-chat-volba {
-  border: 1px solid var(--cz-chat-cara); background: var(--cz-chat-pozadi); color: var(--cz-chat-text);
-  border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer;
-}
-.cz-chat-volba[aria-pressed="true"] { border-color: var(--cz-chat-akcent); color: var(--cz-chat-akcent); }
+.cz-chat-cip:hover { border-color: var(--cz-chat-akcent); }
+.cz-chat-cip option { background: var(--cz-chat-pozadi); color: var(--cz-chat-text); }
 
 .cz-chat-zpravy { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
   background: var(--cz-chat-plocha); overscroll-behavior: contain; }
@@ -75,7 +70,7 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-poznamka { margin: 6px 0 0; font-size: 13px; color: var(--cz-chat-tlumeny); white-space: normal; }
 .cz-chat-oddelovac { align-self: center; font-size: 12px; color: var(--cz-chat-tlumeny); }
 .cz-chat-system {
-  align-self: stretch; padding: 8px 12px; border-radius: 10px; font-size: 14px; white-space: normal;
+  align-self: stretch; padding: 8px 12px; border-radius: 10px; white-space: normal;
   background: var(--cz-chat-system); border: 1px solid var(--cz-chat-system-cara); color: var(--cz-chat-text);
 }
 .cz-chat-bot .cz-chat-system { margin-top: 8px; }
@@ -158,9 +153,9 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-text > :last-child, .cz-chat-konec > :last-child { margin-bottom: 0; }
 .cz-chat-text p, .cz-chat-text ul, .cz-chat-text ol, .cz-chat-text blockquote, .cz-chat-text pre { margin: 0 0 8px; }
 .cz-chat-text ul, .cz-chat-text ol { padding-left: 20px; }
-.cz-chat-text h1, .cz-chat-text h2, .cz-chat-text h3, .cz-chat-text h4 { margin: 8px 0 4px; font-size: 15px; }
+.cz-chat-text h1, .cz-chat-text h2, .cz-chat-text h3, .cz-chat-text h4 { margin: 8px 0 4px; font-size: 14px; }
 .cz-chat-text blockquote { padding-left: 10px; border-left: 3px solid var(--cz-chat-cara); color: var(--cz-chat-text-2); }
-.cz-chat-text code { font-size: 13px; background: var(--cz-chat-plocha); padding: 0 3px; border-radius: 4px; }
+.cz-chat-text code { font-size: 12px; background: var(--cz-chat-plocha); padding: 0 3px; border-radius: 4px; }
 .cz-chat-text pre { overflow-x: auto; }
 /* Web hostitele má globální `table { width: 100%; min-width: 980px }` a th velkými písmeny (assets/style.css),
    tabulka v panelu by přetekla. Reset pro panel i náhled. */
@@ -172,7 +167,7 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-text th, .cz-chat-text td { border: 1px solid var(--cz-chat-cara); padding: 3px 6px; text-align: left;
   overflow-wrap: break-word; }
 .cz-chat-text th { font-weight: 600; }
-.cz-chat-vycet { list-style: none; padding-left: 0 !important; font-size: 14px; }
+.cz-chat-vycet { list-style: none; padding-left: 0 !important; font-size: 13px; }
 .cz-chat-vycet li { margin: 0 0 8px; padding: 0 0 8px; border-bottom: 1px solid var(--cz-chat-cara); }
 .cz-chat-vycet li:last-child { border-bottom: 0; padding-bottom: 0; }
 .cz-chat-vycet li > div { margin-top: 2px; }
@@ -223,7 +218,7 @@ button.cz-chat-zdroj:hover { border-color: var(--cz-chat-akcent); }
 .cz-chat-nahled-pozadi {
   position: fixed; inset: 0; z-index: 2147483002; background: rgba(21, 23, 28, .45);
   display: flex; align-items: center; justify-content: center; padding: 16px;
-  font: 15px/1.5 Inter, system-ui, sans-serif; color: var(--cz-chat-text);
+  font: 14px/1.5 Inter, system-ui, sans-serif; color: var(--cz-chat-text);
 }
 .cz-chat-nahled {
   width: 640px; max-width: 100%; max-height: min(80vh, 760px); display: flex; flex-direction: column;
@@ -231,11 +226,11 @@ button.cz-chat-zdroj:hover { border-color: var(--cz-chat-akcent); }
   box-shadow: 0 10px 40px rgba(21, 23, 28, .3); overflow: hidden; outline: none;
 }
 .cz-chat-nahled-hlava { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--cz-chat-cara); }
-.cz-chat-nahled-nadpis { flex: 1; margin: 0; font: 600 15px/1.3 'Space Grotesk', Inter, sans-serif; }
+.cz-chat-nahled-nadpis { flex: 1; margin: 0; font: 600 14px/1.3 'Space Grotesk', Inter, sans-serif; }
 .cz-chat-nahled-obsah { overflow-y: auto; padding: 10px 14px 14px; overscroll-behavior: contain; }
 .cz-chat-nahled-obsah > p { margin: 0 0 8px; }
 .cz-chat-nahled-cesta { font-size: 13px; color: var(--cz-chat-tlumeny); }
-.cz-chat-nahled-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; margin-bottom: 10px; }
+.cz-chat-nahled-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; margin-bottom: 10px; }
 .cz-chat-nahled-text mark { background: #FDE68A; color: #15171C; padding: 0 1px; }
 .cz-chat-kluby { border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
 .cz-chat-kluby th, .cz-chat-kluby td { border: 1px solid var(--cz-chat-cara); padding: 2px 6px; text-align: right; }
@@ -248,7 +243,7 @@ button.cz-chat-zdroj:hover { border-color: var(--cz-chat-akcent); }
 @media (max-width: 639px) {
   .cz-chat-panel { left: 0; right: 0; top: 0; bottom: auto; width: 100%; max-width: none; height: 100%;
     max-height: none; border-radius: 0; border: 0; }
-  .cz-chat-pole { font-size: 16px; }    /* iOS při menším písmu stránku přiblíží */
+  .cz-chat-pole, .cz-chat-panel .cz-chat-cip { font-size: 16px; }    /* iOS při menším písmu stránku přiblíží */
   .cz-chat-nahled-pozadi { align-items: flex-end; padding: 0; }
   .cz-chat-nahled { width: 100%; max-height: 85vh; border-radius: 14px 14px 0 0; border-bottom: 0; }
 }

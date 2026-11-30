@@ -101,3 +101,14 @@ test("čip AI u odpovědi je čitelný (kontrast aspoň 4,5:1)", () => {
   const d = pravidlo(css, ".cz-chat-ai");
   assert.ok(kontrast(barva(css, d, "color"), barva(css, d, "background")) >= 4.5);
 });
+
+test("písmo panelu odpovídá obsahu webu (14 px), drobnosti 11–13 px", () => {
+  const css = statika("chat.css");
+  assert.match(css, /\n\.cz-chat-panel \{[^}]*font: 14px\/1\.5 /);
+  assert.match(css, /\n\.cz-chat-nahled-pozadi \{[^}]*font: 14px\/1\.5 /);
+  // mobil (16 px proti přiblížení v iOS) a glyf × zavírání nejsou text
+  const bez = css.replace(/@media \(max-width: 639px\)[^]*?\n}\n/g, "").replace(/\.cz-chat-zavrit \{[^}]*\}/, "");
+  for (const [, px] of bez.matchAll(/font-size:\s*(\d+)px/g)) {
+    assert.ok(Number(px) <= 14, `font-size ${px}px je větší než základ panelu`);
+  }
+});

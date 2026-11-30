@@ -160,6 +160,57 @@ def _norm_sb(sb: str) -> str:
     return f"{int(m.group(1))}/{m.group(2)}"
 
 
+# ---------------------------------------------------------------- označení textů od AI (AI Act čl. 50, #170)
+
+# důvody skóre, jejichž popis obsahuje odůvodnění od jazykového modelu (Scorer.php: ai = nejhorší PN, ai_bill = text návrhu)
+AI_DUVODY = ("ai", "ai_bill")
+_DUVOD_AI_PN = re.compile(r"^Rozbor (?:AI u )?PN č\. (\d+)(?: \(.*?\))?: závažnost (\d+)/10(.*)$", re.S)
+_DUVOD_AI_TISK = re.compile(r"^Rozbor (?:AI )?textu návrhu: závažnost (\d+)/10(.*)$", re.S)
+
+
+def _podle_ai(zbytek: str) -> str:
+    """„ – odůvodnění…“ → „ – podle AI: odůvodnění…“ (už označené se nemění)."""
+    if zbytek.startswith(" – ") and not zbytek.startswith(" – podle AI:"):
+        return " – podle AI: " + zbytek[3:]
+    return zbytek
+
+
+def _duvod_ai(d: dict) -> int | None:
+    """Přepíše popis důvodu skóre od AI na označený tvar bez jména předkladatele (audit A4, Q8):
+    „Rozbor AI u PN č. N: závažnost X/10 – podle AI: …“, „Rozbor AI textu návrhu: závažnost X/10 – podle AI: …“.
+    Jméno a klub předkladatele jsou u PN (get_pn), ne ve větě s hodnocením modelu. Vrací číslo PN (u ai), jinak None."""
+    label = str(d.get("label") or "")
+    d["ai"] = True
+    if m := _DUVOD_AI_PN.match(label):
+        d["label"] = f"Rozbor AI u PN č. {m[1]}: závažnost {m[2]}/10{_podle_ai(m[3])}"
+        d["pn"] = int(m[1])
+        return d["pn"]
+    if m := _DUVOD_AI_TISK.match(label):
+        d["label"] = f"Rozbor AI textu návrhu: závažnost {m[1]}/10{_podle_ai(m[2])}"
+        return None
+    # neznámý tvar: aspoň zřetelně od AI (jméno se v ostatních tvarech popisu nevyskytuje)
+    d["label"] = label if label.startswith("Podle AI:") else "Podle AI: " + label
+    return None
+
+
+def _oznac_duvody(conn, ct: int, reasons: Any) -> bool:
+    """Důvody skóre od AI dostanou ai=true, model (kdo odůvodnění napsal) a označený popis. Vrací, zda nějaký byl."""
+    if not isinstance(reasons, list):
+        return False
+    ai = [d for d in reasons if isinstance(d, dict) and d.get("key") in AI_DUVODY]
+    if not ai:
+        return False
+    pn = None
+    for d in ai:
+        pn = _duvod_ai(d) or pn
+    m = _one(conn, """SELECT (SELECT ai_model FROM tisk_text WHERE ct = %s) AS bill,
+                             (SELECT t.ai_model FROM pn p JOIN pn_text t ON t.id_dokument = p.id_dokument
+                              WHERE p.cislo = %s LIMIT 1) AS pn""", (ct, pn)) or {}
+    for d in ai:
+        d["model"] = m.get("pn") if d["key"] == "ai" else m.get("bill")
+    return True
+
+
 # ---------------------------------------------------------------- tisky
 
 # projev patří k tisku přes steno.projev_tisk (bod z rec, konec bodu, nadpis; sloučená rozprava 76 a 77 patří
@@ -211,15 +262,22 @@ def get_tisk(conn, ct: int, vcetne: list[str] | None = None) -> dict:
                                   max(datum) FILTER (WHERE {_POCITANY}) AS posledni
                            FROM ({_PROJEVY_TISKU}) p""", (ct,))
     out["projevy"] = stats
+    ai_pole = []
+    if t and _oznac_duvody(conn, ct, out.get("reasons")):
+        ai_pole.append("reasons[ai=true].label")
     if "rozbor" in vcetne:
         tt = _one(conn, "SELECT ai_json, ai_score, ai_model, signals, chars, docx_url FROM tisk_text WHERE ct = %s", (ct,))
         if tt:
             out["rozbor"] = {"ai": _json(tt["ai_json"]), "ai_skore": tt["ai_score"], "model": tt["ai_model"],
                              "priznaky": _json(tt["signals"]), "znaku_textu": tt["chars"], "docx": tt["docx_url"]}
+            if out["rozbor"]["ai"]:
+                ai_pole.append("rozbor.ai")
     if "kroky" in vcetne:
         out["kroky"] = _rows(conn, "SELECT datum, stav, akce FROM kroky WHERE ct = %s ORDER BY datum, id_hist", (ct,))
     if "pn" in vcetne:
-        out["pn"] = pn_k_tisku(conn, ct)["pn"]
+        pn = pn_k_tisku(conn, ct)
+        out["pn"] = pn["pn"]
+        ai_pole += pn.get("ai_pole", [])
     if "upozorneni" in vcetne:
         out["upozorneni"] = _rows(conn, "SELECT alert_key, kind, event_at, title, body, score FROM alerts WHERE ct = %s ORDER BY event_at", (ct,))
     if "body" in vcetne:
@@ -234,6 +292,8 @@ def get_tisk(conn, ct: int, vcetne: list[str] | None = None) -> dict:
                                                      WHERE d.druh = 'tisk' AND d.ct = %s AND d.cislo_pn = 0
                                                        AND {_DOSTUPNY}""", (ct,))}
     out["texty"] = {"puvodni": "puvodni" in verze, "schvalene": "schvalene" in verze}
+    if ai_pole:
+        out["ai_pole"] = ai_pole
     return out
 
 
@@ -319,6 +379,7 @@ def _praxe(praxe_json: str | None, model: str | None) -> dict | None:
     out = {k: praxe.get(k) for k in ("typ", "koho_se_tyka", "co_se_meni", "pred", "pred_zdroj", "po", "v_praxi", "priklad",
                                      "podle_predkladatele", "nejiste", "citace")}
     out["model"] = model
+    out["ai"] = True
     return out
 
 
@@ -365,24 +426,36 @@ def pn_k_tisku(conn, ct: int, id_osoba: int | None = None, limit: int = 100, off
     total = sum(a["n"] for a in autori)
     off = _offset(offset)
     # vysvětlení „v praxi“ jen tehdy, když ho web ukazuje (praxe_zobrazit: kontrola ho pustila)
-    rows = _rows(conn, f"""SELECT p.cislo, p.id_osoba, p.osoba, p.klub, p.cas, t.ai_score, t.ai_json, t.laws, t.chars,
+    rows = _rows(conn, f"""SELECT p.cislo, p.id_osoba, p.osoba, p.klub, p.cas, t.ai_score, t.ai_json, t.ai_model, t.laws, t.chars,
                                   CASE WHEN t.praxe_zobrazit = 0 THEN NULL ELSE t.praxe_json END AS praxe_json,
+                                  t.praxe_model,
                                   v.stav AS v_stav, v.pismena AS v_pismena,
                                   v.hlasovani AS v_hlasovani, v.stanovisko AS v_stanovisko
                            FROM pn p LEFT JOIN pn_text t ON t.id_dokument = p.id_dokument
                                      LEFT JOIN pn_vysledek v ON v.ct = p.ct AND v.cislo = p.cislo
                            WHERE {w} ORDER BY p.cas, p.cislo LIMIT %s OFFSET %s""",
                  (*params, _limit(limit, 100), off))
+    modely: dict[str, list] = {"titulek": [], "v_praxi": []}
     for r in rows:
         ai = _json(r.pop("ai_json"))
         r["titulek"] = ai.get("titulek") if isinstance(ai, dict) else None
         # z vysvětlení „v praxi“ jen hlavní věta (celé je v get_pn), aby se seznam vešel do limitu odpovědi
         praxe = _json(r.pop("praxe_json", None))
         r["v_praxi"] = praxe.get("co_se_meni") if isinstance(praxe, dict) else None
+        # modely do souhrnu ai_modely (ne u každé položky, kvůli limitu odpovědi)
+        for pole, model in (("titulek", r.pop("ai_model", None)), ("v_praxi", r.pop("praxe_model", None))):
+            if r[pole] and model not in modely[pole]:
+                modely[pole].append(model)
         r["vysledek"] = _vysledek(r.pop("v_stav", None), r.pop("v_pismena", None), r.pop("v_hlasovani", None), r.pop("v_stanovisko", None), detail=False)
         r["url_psp"] = f"{PSP}/sqw/sd.sqw?cd={r['cislo']}&o={OBDOBI}"
-    return {"ct": ct, "celkem": total, "offset": off, "dalsi_offset": _next_offset(total, off, len(rows)),
-            "pocet": len(rows), "predkladatele": [(a["osoba"], a["n"]) for a in autori], "pn": rows}
+    out = {"ct": ct, "celkem": total, "offset": off, "dalsi_offset": _next_offset(total, off, len(rows)),
+           "pocet": len(rows), "predkladatele": [(a["osoba"], a["n"]) for a in autori], "pn": rows}
+    # titulek a v_praxi napsal jazykový model: strojové označení (AI Act čl. 50, #170)
+    ai_pole = [f"pn[].{pole}" for pole in modely if modely[pole]]
+    if ai_pole:
+        out["ai_pole"] = ai_pole
+        out["ai_modely"] = {pole: m for pole, m in modely.items() if m}
+    return out
 
 
 def get_pn(conn, cislo: int) -> dict:
@@ -401,6 +474,10 @@ def get_pn(conn, cislo: int) -> dict:
     r["ai"] = _json(r.pop("ai_json"))
     r["v_praxi"] = _praxe(r.pop("praxe_json", None), r.pop("praxe_model", None))
     r["priznaky"] = _json(r.pop("signals"))
+    # AI rozbor (ai, model v ai_model) a vysvětlení v_praxi napsal jazykový model (AI Act čl. 50, #170)
+    ai_pole = [k for k in ("ai", "v_praxi") if r.get(k)]
+    if ai_pole:
+        r["ai_pole"] = ai_pole
     r["url_psp"] = f"{PSP}/sqw/sd.sqw?cd={cislo}&o={OBDOBI}"
     r["url_web"] = f"{SITE}/tisk/{r['ct']}"
     r["osnova_dostupna"] = _texty_ok(conn) and bool(_one(conn, f"""

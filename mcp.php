@@ -111,7 +111,7 @@ View::header('Pro AI asistenty (MCP)', 'mcp', 'Napojení AI asistentů (Claude a
       <h3>Kdo co dělá</h3>
       <ul>
         <li><b>Váš asistent</b> (Claude, ChatGPT a další) přemýšlí, co hledat, čte výsledky a píše odpověď. Běží u vás a na váš účet.</li>
-        <li><b>Náš server</b> jen vydává data z databáze: tisk, paragraf, projev, hlasování. Žádná umělá inteligence u nás odpovědi nepíše ani neupravuje.</li>
+        <li><b>Náš server</b> odpovědi nepíše, jen vydává uložená data z databáze: tisk, paragraf, projev, hlasování. Část dat ale napsala umělá inteligence (AI): rozbory, titulky, vysvětlení „v praxi“ a odůvodnění skóre. V odpovědích jsou označené: pole <code>ai_pole</code> je vyjmenuje a u textu je <code>ai</code> nebo <code>model</code>. Kdo je dál zveřejní, má je označit jako texty od AI.</li>
         <li>Váš rozhovor s asistentem nevidíme. K nám dorazí jen jednotlivá volání nástrojů, například „najdi projevy o zdražování energií“ nebo „dej mi § 44a tisku 221“.</li>
       </ul>
       <h3>Hledání podle slov a podle významu</h3>
@@ -206,7 +206,7 @@ View::header('Pro AI asistenty (MCP)', 'mcp', 'Napojení AI asistentů (Claude a
 
     <section class="card pad" id="upozorneni">
       <h2>Upozornění</h2>
-      <p>Data jsou stejná jako na webu, ale odpověď skládá váš asistent a může se mýlit: špatně shrnout, přehlédnout souvislost nebo si citaci domyslet. Doslovné citace si nechte ověřit nástrojem <code>over_citaci</code> a důležité údaje zkontrolujte na psp.cz. Hodnocení AI v datech (skóre, titulky) má stejná omezení jako na webu, viz <a href="<?= e(url('metodika', [], 'odpovednost')) ?>">omezení odpovědnosti</a>. Jiná strojová data (JSON, RSS) jsou na stránce <a href="<?= e(url('data')) ?>">Data a API</a>.</p>
+      <p>Data jsou stejná jako na webu, ale odpověď skládá váš asistent a může se mýlit: špatně shrnout, přehlédnout souvislost nebo si citaci domyslet. Doslovné citace si nechte ověřit nástrojem <code>over_citaci</code> a důležité údaje zkontrolujte na psp.cz. Texty a hodnocení od AI v datech (skóre, titulky, rozbory, vysvětlení „v praxi“) mají stejná omezení jako na webu, viz <a href="<?= e(url('metodika', [], 'odpovednost')) ?>">omezení odpovědnosti</a>. Jiná strojová data (JSON, RSS) jsou na stránce <a href="<?= e(url('data')) ?>">Data a API</a>.</p>
     </section>
   </div>
 </div>

@@ -1440,6 +1440,10 @@ foreach ([['z' => '159/2006'], []] as $get) {
 $_GET = [];
 
 echo "Tokeny MCP na webu\n";
+// AI Act čl. 50 (#170, D4): stránka /mcp netvrdí, že data nepíše AI; AI texty v datech jsou označené
+$mcpSrc = (string)file_get_contents(__DIR__ . '/../mcp.php');
+check('stránka /mcp přizná texty od AI v datech', !str_contains($mcpSrc, 'Žádná umělá inteligence')
+    && str_contains($mcpSrc, 'Část dat ale napsala umělá inteligence (AI)') && str_contains($mcpSrc, 'ai_pole'), true);
 check('tvar tokenu jako hlidac_rag.tokens', (bool)preg_match('~^hz_[A-Za-z0-9_-]{43}$~', Hlidac\McpTokens::generate()), true);
 check('jméno tokenu bez řídicích znaků a zkrácené', Hlidac\McpTokens::label("rešerše\nk článku") === 'web: ' . date('Y-m-d') . ' · rešerše k článku'
     && mb_strlen(Hlidac\McpTokens::label(str_repeat('x', 300))) === mb_strlen('web: ' . date('Y-m-d') . ' · ') + 80, true);

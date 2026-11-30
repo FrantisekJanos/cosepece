@@ -47,6 +47,7 @@ def test_ig_cela_cesta():
                 "video_url": "https://cosepece.cz/v.mp4",
                 "caption": "Popisek",
                 "share_to_feed": "true",
+                "is_ai_generated": "true",  # štítek „AI info“ (AI Act čl. 50, audit F6)
             }
             return httpx.Response(200, json={"id": "C1"})
         if req.method == "GET" and url.startswith(f"{G}/C1?"):
@@ -206,7 +207,7 @@ def test_chyba_ne_json_odpovedi():
 
 
 def test_find_recent_shoda_a_cas():
-    prefix = "A" * 80 + " konec se liší"
+    prefix = "A" * 120 + " konec se liší"
     since = datetime(2026, 11, 20, 10, 0, tzinfo=timezone.utc)
 
     def handler(req: httpx.Request) -> httpx.Response:
@@ -216,14 +217,14 @@ def test_find_recent_shoda_a_cas():
             assert req.url.params["limit"] == "10"
             return httpx.Response(200, json={"data": [
                 # shoda textu, ale starší
-                {"id": "OLD", "caption": "A" * 80 + " jiné", "timestamp": "2026-11-20T09:59:59+0000",
+                {"id": "OLD", "caption": "A" * 120 + " jiné", "timestamp": "2026-11-20T09:59:59+0000",
                  "permalink": "https://www.instagram.com/reel/old/"},
                 # jiný text
-                {"id": "X", "caption": "B" * 90, "timestamp": "2026-11-20T11:00:00+0000",
+                {"id": "X", "caption": "B" * 130, "timestamp": "2026-11-20T11:00:00+0000",
                  "permalink": "https://www.instagram.com/reel/x/"},
                 # bez popisku
                 {"id": "Y", "timestamp": "2026-11-20T11:00:00+0000"},
-                {"id": "NEW", "caption": "A" * 80 + " jiné", "timestamp": "2026-11-20T10:00:00+0000",
+                {"id": "NEW", "caption": "A" * 120 + " jiné", "timestamp": "2026-11-20T10:00:00+0000",
                  "permalink": "https://www.instagram.com/reel/new/"},
             ]})
         if url.startswith(f"{G}/PAGE1?"):
@@ -233,7 +234,7 @@ def test_find_recent_shoda_a_cas():
             assert req.url.params["fields"] == "id,description,created_time,permalink_url"
             assert req.url.params["limit"] == "10"
             return httpx.Response(200, json={"data": [
-                {"id": "F1", "description": "A" * 80, "created_time": "2026-11-20T10:05:00+0000",
+                {"id": "F1", "description": "A" * 120, "created_time": "2026-11-20T10:05:00+0000",
                  "permalink_url": "/reel/F1/"},
             ]})
         raise AssertionError(url)
@@ -306,3 +307,15 @@ def test_chyba_limitu_ma_subcode_a_pozna_se():
     assert is_rate_limit(MetaError("x", status=400, code=100, subcode=1390008))
     assert not is_rate_limit(MetaError("x", status=400, code=100))
     assert not is_rate_limit(MetaError("x"))
+
+
+def test_ig_create_bez_stitku_ai_jde_vypnout():
+    seen = {}
+
+    def handler(req):
+        seen.update(_form(req))
+        return httpx.Response(200, json={"id": "C1"})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    Meta(TOKEN, "PAGE1", "IG1", client=client, sleep=lambda s: None, ig_ai_label=False).ig_create("u", "x")
+    assert "is_ai_generated" not in seen

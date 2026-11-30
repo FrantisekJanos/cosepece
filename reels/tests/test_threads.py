@@ -152,7 +152,7 @@ def test_threads_chyba_bez_tokenu():
 
 
 def test_threads_find_recent():
-    prefix = "A" * 80 + " konec se liší"
+    prefix = "A" * 120 + " konec se liší"
     since = datetime(2026, 11, 20, 10, 0, tzinfo=timezone.utc)
 
     def handler(req: httpx.Request) -> httpx.Response:
@@ -161,12 +161,12 @@ def test_threads_find_recent():
         assert req.url.params["fields"] == "id,text,timestamp,permalink"
         assert req.url.params["limit"] == "10"
         return httpx.Response(200, json={"data": [
-            {"id": "OLD", "text": "A" * 80 + " jiné", "timestamp": "2026-11-20T09:59:59+0000",
+            {"id": "OLD", "text": "A" * 120 + " jiné", "timestamp": "2026-11-20T09:59:59+0000",
              "permalink": "https://www.threads.net/p/old"},
-            {"id": "X", "text": "B" * 90, "timestamp": "2026-11-20T11:00:00+0000",
+            {"id": "X", "text": "B" * 130, "timestamp": "2026-11-20T11:00:00+0000",
              "permalink": "https://www.threads.net/p/x"},
             {"id": "Y", "timestamp": "2026-11-20T11:00:00+0000"},
-            {"id": "NEW", "text": "A" * 80 + " jiné", "timestamp": "2026-11-20T10:00:00+0000",
+            {"id": "NEW", "text": "A" * 120 + " jiné", "timestamp": "2026-11-20T10:00:00+0000",
              "permalink": "https://www.threads.net/p/new"},
         ]})
 

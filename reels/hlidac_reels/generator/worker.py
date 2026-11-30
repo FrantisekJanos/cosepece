@@ -221,6 +221,16 @@ def _retrying(call, what: str, sleep):
         sleep(delay)
 
 
+def export_c2pa_env(env: dict[str, str]) -> None:
+    """Cesty k certifikátu a klíči C2PA ze souboru --env do prostředí procesu: render (provenance.label_video)
+    je čte z os.environ. Proměnná nastavená v prostředí má přednost."""
+    from ..provenance import ENV_CERT, ENV_KEY
+
+    for name in (ENV_CERT, ENV_KEY):
+        if env.get(name) and not os.environ.get(name):
+            os.environ[name] = env[name]
+
+
 def load_env(path: Path) -> dict[str, str]:
     """Jednoduchý soubor KEY=VALUE: komentáře #, prázdné řádky, volitelně export a uvozovky."""
     out: dict[str, str] = {}
@@ -649,6 +659,7 @@ def main(argv: list[str] | None = None) -> int:
     if not url or not token:
         print("v --env chybí REELS_API_URL nebo REELS_WORKER_TOKEN", file=sys.stderr)
         return 1
+    export_c2pa_env(env)
     if not args.mcp_config.is_file():
         print(f"chybí konfigurace MCP: {args.mcp_config}", file=sys.stderr)
         return 1

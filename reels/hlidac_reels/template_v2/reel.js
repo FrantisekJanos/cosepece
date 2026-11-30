@@ -427,7 +427,7 @@
     'cosepece.cz'.split('').forEach(function (ch) { logo.appendChild(mk('span', '', ch)); });
     $('end-ct').textContent = 'Tisk ' + c.ct + ' · ' + c.faze;
     $('end-url').textContent = String(c.url || ('cosepece.cz/tisk/' + c.ct)).replace(/^https?:\/\//, '');
-    $('ai-note').textContent = 'Shrnutí AI, doloženo citací' + (c.verified ? ', ověřeno druhým modelem' : '');
+    $('ai-note').textContent = 'Shrnutí AI, doloženo citací' + (c.verified ? ', ověřeno druhým modelem' : '') + ' · může se mýlit';
 
     // časová osa
     scenes = [];

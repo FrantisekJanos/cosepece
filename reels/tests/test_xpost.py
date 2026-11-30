@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from hlidac_reels import db, queue, xpost
+from hlidac_reels import caption, db, queue, xpost
 from test_bot import conn, media_dir  # noqa: F401 – fixture
 
 pg = pytest.mark.pg
@@ -110,8 +110,8 @@ def test_jmeno_souboru_a_zpravy():
     item = xpost.XItem(12, 221, "Krátký text.\n\nDruhý.", "ready")
     text, url = xpost.ready_message(item)
     assert text.startswith("Pro X: #0012 · tisk 221\nVideo: 0012-tisk221.mp4 (složka Pro X)\n\n")
-    assert "Krátký text.\n\nCelý rozbor: https://cosepece.cz/tisk/221" in text
-    assert url.startswith("https://x.com/intent/post?text=Kr%C3%A1tk%C3%BD")
+    assert caption.AI_HEAD + "Krátký text.\n\nCelý rozbor: https://cosepece.cz/tisk/221" in text
+    assert url.startswith("https://x.com/intent/post?text=%F0%9F%A4%96%20Shrnut%C3%AD%20AI")
     assert xpost.ready_buttons(12, url) == [("Otevřít X", url), ("Hotovo na X", "xdone:12"), ("Zrušit", "xskip:12")]
     assert xpost.missing_text(12) == "Video #0012 na PC není (ručně nahrané video, nebo složka sady chybí)."
     assert xpost.missing_buttons(12) == [("Zkusit znovu", "x:12")]

@@ -330,13 +330,13 @@ def test_reply_prilis_dlouhy_odmitnut(bot, conn, api, media_dir):
     bot.send_next()
     r = _get(conn, rid)
     api.calls.clear()
-    bot.handle(_msg("x" * 2121, reply_to=r.telegram_msg_id))
+    bot.handle(_msg("x" * 2001, reply_to=r.telegram_msg_id))
     assert _get(conn, rid).caption == "Sněmovna zkrátila lhůtu na 4 roky"
-    assert "2 121" in api.texts()[-1] and "2 120" in api.texts()[-1]
+    assert "2 001" in api.texts()[-1] and "2 000" in api.texts()[-1]
     assert _get(conn, rid).telegram_msg_id == r.telegram_msg_id
     # přesně na limitu projde
-    bot.handle(_msg("y" * 2120, reply_to=r.telegram_msg_id))
-    assert _get(conn, rid).caption == "y" * 2120
+    bot.handle(_msg("y" * 2000, reply_to=r.telegram_msg_id))
+    assert _get(conn, rid).caption == "y" * 2000
 
 
 @pg

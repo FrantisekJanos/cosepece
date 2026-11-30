@@ -12,6 +12,8 @@ dependencies = [
 [project.optional-dependencies]
 render = ["playwright==1.49.1", "numpy>=2.0"]
 dev = ["pytest"]
+# podpis C2PA ve videu (provenance.py), bez něj má video jen XMP
+c2pa = ["c2pa-python==0.39.0", "cryptography>=44"]
 
 [project.scripts]
 reels-enqueue = "hlidac_reels.enqueue:main"
@@ -21,6 +23,8 @@ reels-threads-backfill = "hlidac_reels.backfill:main"
 reels-generate = "hlidac_reels.generator.generate:main"
 reels-worker = "hlidac_reels.generator.worker:main"
 reels-audit-atribuce = "hlidac_reels.audit_atribuce:main"
+reels-oznaceni-ai = "hlidac_reels.oznaceni_ai:main"
+reels-provenance = "hlidac_reels.provenance:main"
 
 [tool.setuptools.packages.find]
 include = ["hlidac_reels*"]

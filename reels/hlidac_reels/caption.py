@@ -1,4 +1,7 @@
-"""Konce popisků Reels podle sítě (FB umí klikací odkaz, IG ne, Threads má limit 500 znaků, X 280 vážených znaků)."""
+"""Konce popisků Reels podle sítě (FB umí klikací odkaz, IG ne, Threads má limit 500 znaků, X 280 vážených znaků).
+
+Označení AI (AI Act čl. 50 odst. 4, audit F3): text na každé síti začíná hlavičkou AI_HEAD, FB a IG mají
+na konci patku AI_FOOTER. Doplňuje je systém při publikaci, model je psát nemusí (a když je napíše, nezdvojí se)."""
 from __future__ import annotations
 
 import re
@@ -21,6 +24,32 @@ _BARE_DOMAIN_RE = re.compile(r"(?<![\w@./-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.
                              re.IGNORECASE)
 
 _PARAGRAPH_RE = re.compile(r"\n[ \t\r]*\n")
+
+# první řádek popisku na každé síti (FB, IG, Threads, X): ve feedu ho lidé vidí jako první
+AI_HEAD = "🤖 Shrnutí AI z dat Sněmovny: "
+# patka FB a IG (Threads a X mají jen hlavičku, kvůli limitu znaků)
+AI_FOOTER = ("Text a video připravila umělá inteligence (AI) z otevřených dat Poslanecké sněmovny "
+             "a může se mýlit. Ověřte na cosepece.cz.")
+
+
+def with_ai_label(caption: str) -> str:
+    """Popisek s hlavičkou AI_HEAD na začátku prvního řádku (hlavička už napsaná se nezdvojí)."""
+    text = caption.strip()
+    if text.startswith(AI_HEAD.strip()):
+        return text
+    return AI_HEAD + text
+
+
+def _head_and_first(caption: str) -> tuple[str, str]:
+    """(hlavička AI, první odstavec bez ní): zkracuje se jen text za hlavičkou, hlavička zůstane vždy celá."""
+    first = _PARAGRAPH_RE.split(with_ai_label(caption), maxsplit=1)[0].strip()
+    head = AI_HEAD if first.startswith(AI_HEAD) else ""
+    return head, first[len(head):].strip()
+
+
+def _with_footer(caption: str) -> str:
+    text = with_ai_label(caption)
+    return text if AI_FOOTER in text else f"{text}\n\n{AI_FOOTER}"
 
 
 def _link_ending(ct: int | None) -> str:
@@ -50,20 +79,20 @@ def _shorten(text: str, limit: int = THREADS_FIRST_MAX) -> str:
 
 def threads_text(caption: str, ct: int | None) -> str:
     """Text pro Threads: první odstavec (do prázdného řádku) zkrácený do 440 znaků + odkaz, celkem ≤ 500."""
-    first = _PARAGRAPH_RE.split(caption, maxsplit=1)[0].strip()
-    text = _shorten(first) + _link_ending(ct)
+    head, first = _head_and_first(caption)
+    text = head + _shorten(first, THREADS_FIRST_MAX - len(head)) + _link_ending(ct)
     if len(text) > THREADS_LIMIT:
         raise ValueError(f"text pro Threads má {len(text)} znaků (limit {THREADS_LIMIT})")
     return text
 
 
 def for_network(caption: str, ct: int | None, network: Literal["fb", "ig", "threads"]) -> str:
-    """Popisek s koncem pro danou síť: FB odkaz na rozbor tisku (bez ct na web), IG odkaz v profilu,
-    Threads zkrácený první odstavec s odkazem."""
+    """Popisek s hlavičkou AI a koncem pro danou síť: FB patka AI a odkaz na rozbor tisku (bez ct na web),
+    IG patka AI a odkaz v profilu, Threads zkrácený první odstavec s odkazem."""
     if network == "ig":
-        return caption + IG_ENDING
+        return _with_footer(caption) + IG_ENDING
     if network == "fb":
-        return caption + _link_ending(ct)
+        return _with_footer(caption) + _link_ending(ct)
     if network == "threads":
         return threads_text(caption, ct)
     raise ValueError(f"neznámá síť: {network!r}")
@@ -100,15 +129,16 @@ def _x_chars(text: str) -> int:
 def x_text(caption: str, ct: int | None) -> str:
     """Text pro X: první odstavec zkrácený tak, aby celek s odkazem měl nejvýš 280 znaků podle počítání X
     (stejná logika jako threads_text)."""
-    first = _PARAGRAPH_RE.split(caption, maxsplit=1)[0].strip()
+    head, first = _head_and_first(caption)
     ending = _link_ending(ct)
-    limit = X_LIMIT - x_length(ending)
+    budget = X_LIMIT - x_length(ending) - x_length(head)
+    limit = budget
     body = _shorten(first, limit)
     # _shorten počítá znaky; emoji a odkazy v textu váží jinak, proto zkracovat, dokud se celek nevejde
-    while x_length(body) > limit and limit > 1:
-        limit -= max(1, x_length(body) - (X_LIMIT - x_length(ending)))
+    while x_length(body) > budget and limit > 1:
+        limit -= max(1, x_length(body) - budget)
         body = _shorten(first, limit)
-    text = body + ending
+    text = head + body + ending
     if x_length(text) > X_LIMIT:
         raise ValueError(f"text pro X má {x_length(text)} znaků (limit {X_LIMIT})")
     return text

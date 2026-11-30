@@ -792,7 +792,11 @@
     'cosepece.cz'.split('').forEach(function (ch) { logo.appendChild(mk('span', '', ch)); });
     fillPlain($('end-ct'), (p ? 'PN ' + p.cislo + ' · ' : '') + 'tisk ' + c.ct + ' · ' + c.faze);
     $('end-url').textContent = cutWords(String(c.url || ('cosepece.cz/tisk/' + c.ct)).replace(/^https?:\/\//, ''), 60);
-    $('ai-note').textContent = cutWords(c.ai_note ? String(c.ai_note) : 'Data a hlasování: psp.cz · popisky a dopad: shrnutí AI', 90);
+    // AI Act čl. 50 odst. 4 (audit F1, F2): patka vždy s „AI“ a „může se mýlit“, karta nesmí tvrdit „bez AI“
+    var note = c.ai_note && /(^|[^\w])AI([^\w]|$)/.test(String(c.ai_note)) && !/bez\s+(\S+\s+){0,2}AI/i.test(String(c.ai_note))
+      ? String(c.ai_note) : 'Data a hlasování: psp.cz · popisky a dopad: shrnutí AI';
+    if (!/může se mýlit/.test(note)) note += ' · může se mýlit';
+    $('ai-note').textContent = cutWords(note, 90);
     setOpt($('end-src'), cutWords(String(c.zdroje || 'Zdroj: psp.cz, sněmovní dokumenty, hlasování a stenozáznamy'), 110));
     a.show($('s-end').querySelector('.lab'), 0, 0, 30);
     var letters = logo.children;

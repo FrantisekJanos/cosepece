@@ -16,7 +16,7 @@ import httpx
 RUPLOAD = "https://rupload.facebook.com/video-upload"
 FB_WEB = "https://www.facebook.com"
 FIND_LIMIT = 10
-PREFIX_LEN = 80
+PREFIX_LEN = 120  # hlavička AI (caption.AI_HEAD) je u všech stejná, rozliší až text za ní
 
 _TOKEN_RE = re.compile(r"access_token=[^&\s\"]+")
 
@@ -56,6 +56,7 @@ class Meta:
         version: str = "v23.0",
         client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        ig_ai_label: bool = True,
     ):
         self._token = token
         self.page_id = page_id
@@ -65,6 +66,8 @@ class Meta:
         self._client = client or httpx.Client(timeout=60)
         self._sleep = sleep
         self._page_token: str | None = None
+        # štítek „AI info“ na IG (is_ai_generated, Content Publishing API od 22. 6. 2026); vypnout META_IG_AI_LABEL=0
+        self.ig_ai_label = ig_ai_label
 
     # --- pomocné ---------------------------------------------------------
 
@@ -213,6 +216,17 @@ class Meta:
         video_id, link = found[0]
         return video_id, self._fb_url(link)
 
+    def fb_description(self, video_id: str) -> str:
+        """Dnešní popis Reelu stránky (oznaceni_ai: co by se změnilo)."""
+        body = self._graph("GET", video_id, self.page_token(), params={"fields": "description"})
+        return str(body.get("description") or "")
+
+    def fb_set_description(self, video_id: str, description: str) -> None:
+        """Přepíše popis zveřejněného Reelu stránky (Graph API: POST /{video-id} s description)."""
+        body = self._graph("POST", video_id, self.page_token(), data={"description": description})
+        if body.get("success") is False:
+            raise MetaError(self._clean(f"úprava popisu videa {video_id} selhala: {str(body)[:300]}"))
+
     # --- Instagram -------------------------------------------------------
 
     def ig_create(self, video_url: str, caption: str) -> str:
@@ -222,6 +236,7 @@ class Meta:
             "video_url": video_url,
             "caption": caption,
             "share_to_feed": "true",
+            **({"is_ai_generated": "true"} if self.ig_ai_label else {}),
         })
         return self._field(body, "id")
 

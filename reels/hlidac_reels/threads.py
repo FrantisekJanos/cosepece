@@ -16,7 +16,7 @@ import httpx
 
 API = "https://graph.threads.net"
 FIND_LIMIT = 10
-PREFIX_LEN = 80
+PREFIX_LEN = 120  # hlavička AI (caption.AI_HEAD) je u všech stejná, rozliší až text za ní
 
 _TOKEN_RE = re.compile(r"access_token=[^&\s\"]+")
 

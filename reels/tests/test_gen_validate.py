@@ -79,7 +79,7 @@ def test_rozprava_bod_bez_url():
 
 def test_popisek_dlouhy():
     errs = _check(load_fixture("v3-cesta-311.json"), caption="x" * 2121 + "\nHodnotíme postup, ne politický obsah.")
-    assert any("2120" in e.replace(" ", "") for e in errs)
+    assert any("2000" in e.replace(" ", "") for e in errs)
 
 
 def test_popisek_bez_zaverecne_vety():

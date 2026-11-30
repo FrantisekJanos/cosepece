@@ -2010,7 +2010,8 @@ def main() -> None:
     meta_token, tg_token = env["META_SYSTEM_TOKEN"], env["REELS_TELEGRAM_TOKEN"]
     threads_env_token = env.get("THREADS_TOKEN") or ""
     meta = Meta(meta_token, env["META_PAGE_ID"], env["META_IG_USER_ID"],
-                version=env.get("META_GRAPH_VERSION") or "v23.0")
+                version=env.get("META_GRAPH_VERSION") or "v23.0",
+                ig_ai_label=env.get("META_IG_AI_LABEL", "1") != "0")
     conn = db.connect()
     threads = None
     if env.get("THREADS_USER_ID"):

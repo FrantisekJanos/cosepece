@@ -253,7 +253,7 @@ def test_public_useknuta_citace_v_odvozenem_textu():
 
 def test_public_znacka_useknuta_na_x():
     # první odstavec bez konce věty: x_text ho zkrátí na slovo hned za klubem a značka „a 2 další“ odpadne
-    filler = "slovo " * 36 + "abcdef "
+    filler = "slovo " * 31 + "abcdef "  # hlavička AI (caption.AI_HEAD) ubere asi 31 znaků
     first = filler + "Jan Novák (ANO) a 2 další poslanci podali PN 2376 a mění jím lhůtu u dotací"
     card = {"pn_autor": [{"cislo": 2376, "jmeno": "Jan Novák", "klub": "ANO", "spolu": 2}]}
     caption = _caption(first)

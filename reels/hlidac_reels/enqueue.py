@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import db, media, queue
 
-CAPTION_LIMIT = 2200 - 80  # 80 znaků rezerva na konec popisku
+CAPTION_LIMIT = 2200 - 200  # 200 znaků rezerva na hlavičku a patku AI a konec popisku (caption.for_network)
 
 
 def _fail(msg: str) -> int:

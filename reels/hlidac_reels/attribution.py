@@ -150,6 +150,8 @@ LEAD = re.compile(
 MARKER = re.compile(r"(?<!\w)(?:(\d+)\s+dalš\w*|dalš\w*\s+(\d+))", re.IGNORECASE)
 SOME_MORE = re.compile(r"(?<!\w)(?:a|s|se)\s+dalš\w*", re.IGNORECASE)
 EVIDENCE = "podle evidence psp.cz"
+# „bez AI“, „bez shrnutí AI“, „bez pomoci AI“: nepravdivé tvrzení, texty videa i popisku píše model (audit F1)
+NO_AI_CLAIM = re.compile(r"(?<!\w)bez\s+(?:\w+\s+){0,2}AI(?!\w)", re.IGNORECASE)
 AI_WORDS = re.compile(r"(?<!\w)(?:přílep\w*|závažnost\w*|mimo\s+předmět)", re.IGNORECASE)
 WORD = re.compile(r"[^\W\d_][\w-]*")
 MARKER_WINDOW = 60
@@ -803,6 +805,20 @@ def public_text_errors(card: dict | None, caption: str, ct: int | None) -> list[
         if speech_leads(text):
             errs.append(f"R6 {where}: citace projevu sem nepatří (titulek, háček a první odstavec popisku jdou "
                         "zkrácené na Threads a X). Přesuň ji do dalšího odstavce.")
+    # AI Act čl. 50 odst. 4 (audit F1, F3): žádný text nesmí tvrdit, že je bez AI, a každý text pro síť musí mít
+    # „AI“ v prvním řádku, bez výjimky podle formátu (hlavičku doplňuje caption.with_ai_label)
+    for where, text in texts + derived:
+        if NO_AI_CLAIM.search(text):
+            errs.append(f"{where}: text tvrdí, že je bez AI („{NO_AI_CLAIM.search(text).group()}“), "
+                        "ale texty videa a popisku píše AI. Napiš „Text: AI z dat psp.cz“.")
+    if caption:
+        for name, network in (("Facebook", "fb"), ("Instagram", "ig"), ("Threads", "threads"), ("X", "x")):
+            try:
+                out = _cap.x_text(caption, ct) if network == "x" else _cap.for_network(caption, ct, network)
+            except ValueError:
+                continue  # chybu délky už hlásí odvozené texty výše
+            if not _has_ai(out.strip().splitlines()[0] if out.strip() else ""):
+                errs.append(f"text pro {name}: první řádek nemá označení AI (např. „{_cap.AI_HEAD.strip()}“).")
     if caption:
         if _needs_ai(card) and not _has_ai(caption):
             errs.append("popisek musí zmínit, že hodnocení nebo titulky jsou od AI (slovo „AI“, např. „shrnutí AI“).")

@@ -72,3 +72,7 @@ html.landscape .pts { font-size: 72px; }
 /* konec: logo a odkaz vlevo, poznámky vpravo */
 html.landscape #s-end .body.two > .side-a { flex: 0 0 auto; }
 html.landscape .logo { font-size: 184px; }
+
+/* označení AI na šířku */
+html.landscape .aichip { font-size: 26px; margin-left: 16px; padding: 5px 10px; }
+html.landscape .aibanner { font-size: 32px; padding: 8px 16px; }

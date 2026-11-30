@@ -420,17 +420,24 @@
     a.show($('ai-note'), 1.05, 0, 30).show($('end-src'), 1.2, 0, 30).show($('end-motto'), 1.35, 0, 30);
   }
 
+  // patka závěru (AI Act čl. 50 odst. 4, audit F1 a 3.5): texty karet píše AI u všech formátů
+  var AI_PATKA = 'Text: AI z dat psp.cz · může se mýlit · ověřte na cosepece.cz';
+
   function aiNote(c) {
-    // co ve videu shrnula AI, musí být vidět; výchozí text podle formátu a dat
-    if (c.ai_note) return String(c.ai_note);
+    // co ve videu shrnula AI, musí být vidět; výchozí text podle formátu a dat. Karta nesmí tvrdit „bez AI“.
+    if (c.ai_note && /(^|[^\w])AI([^\w]|$)/.test(String(c.ai_note)) && !/bez\s+(\S+\s+){0,2}AI/i.test(String(c.ai_note))) {
+      return withMayErr(String(c.ai_note));
+    }
     if (c.format === 'rozprava') {
       var n = c.rozprava && +c.rozprava.ai_z_projevu;
-      return 'Shrnutí AI' + (n > 0 ? ' z ' + n + ' ' + plural(n, 'projevu', 'projevů', 'projevů') : '') + ', odkazy na cosepece.cz';
+      return withMayErr('Shrnutí AI' + (n > 0 ? ' z ' + n + ' ' + plural(n, 'projevu', 'projevů', 'projevů') : '') + ', odkazy na cosepece.cz');
     }
-    if (c.format === 'zmena') return 'Doslovné citace z textu návrhu, výběr a popisky: AI';
-    if (c.format === 'pn') return c.pn && c.pn.top && c.pn.top.length ? 'Počty: data psp.cz · titulky návrhů: shrnutí AI' : 'Data psp.cz, bez shrnutí AI';
-    return 'Data: historie tisku psp.cz, bez shrnutí AI';
+    if (c.format === 'zmena') return withMayErr('Doslovné citace z textu návrhu, výběr a popisky: AI');
+    if (c.format === 'pn' && c.pn && c.pn.top && c.pn.top.length) return withMayErr('Počty: data psp.cz · titulky návrhů: shrnutí AI');
+    return AI_PATKA;
   }
+
+  function withMayErr(t) { return /může se mýlit/.test(t) ? t : t + ' · může se mýlit'; }
 
   // ---------- formát „cesta“ ----------
 

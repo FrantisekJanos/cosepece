@@ -21,7 +21,7 @@ from .meta import MetaError, MetaTimeout, is_rate_limit
 from .queue import Reel
 from .threads import ThreadsError, ThreadsNoToken, ThreadsTimeout
 
-PREFIX_LEN = 80
+PREFIX_LEN = 120  # hlavička AI (caption.AI_HEAD) je u všech stejná, rozliší až text za ní
 # začátek chyby položky, které FB odmítl limit Meta: autopilot FB odloží a dopublikuje sám (bot._autopublish)
 FB_LIMIT_PREFIX = "Facebook: limit Meta"
 

@@ -182,3 +182,10 @@ i { font-style: normal; display: block; }
 
 /* dvě strany scény pro rozvržení na šířku (landscape.css); na výšku se děti řadí přímo do .body */
 .side-a, .side-b { display: contents; }
+
+/* označení AI (AI Act čl. 50 odst. 4, audit F2): trvalý čip v horní liště a štítek v úvodní scéně (= obálka) */
+.aichip { margin-left: 22px; padding: 6px 12px; font: 600 34px/1 'IBM Plex Mono', monospace; letter-spacing: .04em;
+  color: var(--ink); background: var(--yellow); }
+#frame.end .aichip { color: var(--paper); background: var(--ink); }
+.aibanner { align-self: flex-start; padding: 10px 20px; font: 600 40px/1.2 'IBM Plex Mono', monospace;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--ink); background: var(--yellow); }

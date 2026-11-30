@@ -34,6 +34,8 @@ Hodnoty patří jen do `docker/.env` na serveru (vzor `docker/.env.example`), ni
 | `META_PAGE_ID` | id stránky na Facebooku |
 | `META_IG_USER_ID` | id účtu Instagram |
 | `META_GRAPH_VERSION` | verze Graph API, výchozí `v23.0` |
+| `META_IG_AI_LABEL` | `0` vypne štítek „AI info“ na IG (`is_ai_generated`), výchozí zapnuto |
+| `REELS_C2PA_CERT`, `REELS_C2PA_KEY` | jen na PC s generátorem: řetěz certifikátů a klíč (PEM) pro podpis C2PA ve videu; bez nich jen XMP |
 | `REELS_TELEGRAM_TOKEN` | token Telegram bota |
 | `REELS_TELEGRAM_CHAT_ID` | id soukromého chatu vlastníka s botem (číslo); skupina ne, tam by Schválit mohl zmáčknout kdokoli z členů |
 | `REELS_PUBLIC_BASE` | veřejná adresa složky s kopiemi, výchozí `https://cosepece.cz/reels-media` |
@@ -417,6 +419,31 @@ přidá bot při startu (`schema_reels.sql`).
   se starým serverem (400 Neznámá akce) to jednou zapíše do logu a zkusí znovu za hodinu; generování běží dál.
 - Chyby vlákna `x_sync` (síť, disk) jdou jen do `worker.log` (stejná chyba jednou), generování nezdrží.
 - Když PC spí nebo worker neběží, položka čeká ve stavu `wanted`.
+
+## Označení AI (AI Act čl. 50 odst. 2 a 4)
+
+Texty karet i popisků píše model, proto je označení AI u každého videa a na každé síti, bez výjimky podle formátu.
+
+- **Ve videu** (šablony `template_v2`, `template_v3`, `template_pn_v1`): štítek „Shrnutí AI z dat Sněmovny“ v úvodní
+  scéně (je i obálkou, snímek 0), trvalý čip `AI` v horní liště po celé video a patka závěru s „AI“ a „může se mýlit“
+  (formát `cesta` a `pn` bez titulků: „Text: AI z dat psp.cz · může se mýlit · ověřte na cosepece.cz“).
+  `ai_note` z karty se použije, jen když obsahuje „AI“ a netvrdí „bez AI“. Hlídá `tests/test_ai_oznaceni.py`.
+- **Popisek** (`caption.py`): text pro FB, IG, Threads i X začíná `AI_HEAD` („🤖 Shrnutí AI z dat Sněmovny: …“),
+  FB a IG mají na konci patku `AI_FOOTER`. Doplňuje je systém při publikaci a v náhledu, model je psát nemusí.
+  `attribution.public_text_errors` odmítne text, který tvrdí „bez AI“, a text pro síť bez „AI“ v prvním řádku.
+  `CAPTION_LIMIT` je 2 000 znaků (rezerva 200 na hlavičku, patku a konec sítě).
+- **Metadata MP4** (`provenance.py`, volá ho `render.render_reel`): XMP s IPTC `DigitalSourceType` =
+  `compositeWithTrainedAlgorithmicMedia` vždy; manifest C2PA (akce `c2pa.created` se stejným typem), když jsou
+  nastavené `REELS_C2PA_CERT` (řetěz PEM) a `REELS_C2PA_KEY` (klíč PEM, ES256) a je nainstalované extra `c2pa`
+  (`pip install -e '.[render,c2pa]'`). Vlastní certifikát: `reels-provenance --make-cert SLOŽKA` (mimo repozitář).
+  Ověření: `exiftool -XMP:all -G1 video.mp4`, `c2patool video.mp4` (vlastní certifikát hlásí
+  `signingCredential.untrusted`, podpis i otisk jsou platné). Sítě metadata při převodu obvykle zahodí.
+- **Štítek „AI info“ platforem:** IG dostane při založení kontejneru `is_ai_generated=true` (Content Publishing API
+  od 22. 6. 2026; kdyby ho IG odmítal, vypne se `META_IG_AI_LABEL=0`). Pro Reels stránky FB (`video_reels`)
+  a pro Threads takový parametr API nemá; Meta štítek odvozuje z metadat C2PA/IPTC, jinak jen ručně v aplikaci.
+- **Starší příspěvky:** `reels-oznaceni-ai` (v kontejneru `reels`) vypíše, co by se změnilo (dry-run, `--fetch`
+  přidá dnešní popis z FB). Přepsat jde jen popis na FB (`--apply-fb --ids 12,15`, hromadně nikdy). Popisek IG
+  ani příspěvek Threads API změnit neumí: ručně v aplikaci, případně komentář nebo odpověď pod příspěvkem.
 
 ## Hlídání dat
 

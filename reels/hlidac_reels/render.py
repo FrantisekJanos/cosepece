@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Literal
 
 from .audio import build_soundtrack, loudnorm_filter
+from .provenance import label_video
 from .card import Card
 
 TEMPLATE = Path(__file__).parent / "template" / "reel.html"
@@ -144,6 +145,8 @@ def render_reel(card: Card, out_path: Path, *, fps: int = 30, template: str = "t
             ],
             check=True,
         )
+        # strojové označení AI (XMP IPTC digitalSourceType, s certifikátem i C2PA): provenance.py
+        label_video(out_path)
         return RenderResult(path=out_path, duration_s=duration, frames=frames)
     finally:
         shutil.rmtree(frames_dir, ignore_errors=True)

@@ -182,9 +182,9 @@ class FalesneUloziste:
         return True
 
     def tahy(self, kid):
-        return [Tah(o["text"], o["kontext"].get("znacka", ""), b["text"], list(b["citovane"]))
+        return [Tah(o["text"], o["kontext"].get("znacka", ""), b["text"], list(b["citovane"]), b["stav"] == "strop")
                 for b in self.zpravy for o in self.otazky
-                if b["konverzace_id"] == kid and b["otazka"] == o["id"] and b["stav"] in ("ok", "nemam")]
+                if b["konverzace_id"] == kid and b["otazka"] == o["id"] and b["stav"] in ("ok", "nemam", "strop")]
 
     def zaloz_odpoved(self, kid, text, kontext):
         oid = len(self.otazky) + 1

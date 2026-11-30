@@ -89,7 +89,12 @@ export function vyplnText(el, z, {streamuje = false, uzke = false} = {}) {
     if (!zdroj) return;
     udalost("citation_open", {typ: zdroj.typ});
     if (zdroj.klic) otevriNahled(zdroj.klic, zvyrazneniZdroje(z.citaty, n), b);
-    else el.parentNode?.querySelector(`[data-zdroj="${n}"]`)?.focus();
+    else {
+      const cil = el.parentNode?.querySelector(`[data-zdroj="${n}"]`);
+      const ul = cil?.closest?.("ul");
+      if (ul && cil.closest("li")?.hidden) odkryj(ul);     // [N] na zdroj skrytý pod „+N další“
+      cil?.focus();
+    }
   };
 }
 
@@ -111,20 +116,46 @@ function radekZdroju(z) {
     return e("li", {}, cip, ...znacky);
   });
   return e("div", {class: "cz-chat-zdroje"}, e("span", {class: "cz-chat-zdroje-nadpis", text: `Zdroje (${zdroje.length})`}),
-    e("ul", {}, ...polozky));
+    sbalitelnySeznam(polozky));
+}
+
+const VIDET_POLOZEK = 4;
+
+function textDalsich(n) {
+  return `+${n} ${n >= 5 ? "dalších" : "další"}`;
+}
+
+// Seznam s nejvýš VIDET_POLOZEK viditelnými položkami, zbytek odkryje tlačítko „+N další“ (pak zmizí).
+function sbalitelnySeznam(polozky, vlastnosti = {}) {
+  const ul = e("ul", vlastnosti);
+  const skryte = polozky.slice(VIDET_POLOZEK);
+  for (const li of skryte) li.setAttribute("hidden", "");
+  ul.append(...polozky);
+  if (!skryte.length) return ul;
+  const vice = e("button", {type: "button", class: "cz-chat-zdroj cz-chat-vice", "aria-expanded": "false",
+    text: textDalsich(skryte.length), onclick: () => odkryj(ul)});
+  ul.append(e("li", {class: "cz-chat-vice-li"}, vice));
+  return ul;
+}
+
+function odkryj(ul) {
+  for (const li of [...(ul.children ?? ul.deti)]) {
+    if (li.className === "cz-chat-vice-li") li.remove();
+    else li.hidden = false;
+  }
 }
 
 function radekOvereni(z) {
   const cipy = cipyOvereni(z.citaty);
   if (!cipy.length) return null;
-  return e("ul", {class: "cz-chat-overeni", "aria-label": "Ověření citací"}, ...cipy.map((c) => {
+  return sbalitelnySeznam(cipy.map((c) => {
     const pozn = c.poznamka ? e("span", {class: "cz-chat-znacka", text: c.poznamka}) : null;
     const cip = c.klic
       ? e("button", {type: "button", class: "cz-chat-zdroj", text: c.text,
         onclick: (ev) => otevriNahled(c.klic, c.zv, ev.currentTarget)})
       : e("span", {class: "cz-chat-zdroj cz-chat-zdroj-bez", text: c.text});
     return e("li", {}, cip, pozn);
-  }));
+  }), {class: "cz-chat-overeni", "aria-label": "Ověření citací"});
 }
 
 async function posli(cesta, telo) {

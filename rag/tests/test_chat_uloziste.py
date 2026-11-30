@@ -465,3 +465,17 @@ def test_seznam_konverzaci_najde_starsi_platnou_za_mnoha_neobnovitelnymi(conn, r
     for _ in range(5):                                                   # 5 > 3 × limit (1)
         _odpoved(conn, uloziste.zaloz_konverzaci(conn, r), "odmítnutá", stav="odmitnuto")
     assert [x["id"] for x in uloziste.seznam_konverzaci(conn, r, limit=1)] == [platna]
+
+
+def test_useknuty_tah_jde_do_historie(conn, relace):
+    from hlidac_rag.chat import uloziste
+
+    r = relace()
+    k = uloziste.zaloz_konverzaci(conn, r)
+    zid, _ = uloziste.zaloz_odpoved(conn, k, "Shrň každý PN", {})
+    uloziste.dokonci(conn, zid, "Karta ukazuje osm PN", "strop", "claude-x", [], {})
+    zid2, _ = uloziste.zaloz_odpoved(conn, k, "Rozbij to", {})
+    uloziste.dokonci(conn, zid2, "", "chyba", "claude-x", [], {})
+    tahy = uloziste.tahy(conn, k)
+    assert [(t.text_uzivatele, t.text_bota, t.useknuto) for t in tahy] == [
+        ("Shrň každý PN", "Karta ukazuje osm PN", True)]

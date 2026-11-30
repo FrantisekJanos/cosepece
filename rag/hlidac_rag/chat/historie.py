@@ -27,6 +27,7 @@ class Tah:
     znacka: str
     text_bota: str
     zdroje: list[int] = field(default_factory=list)
+    useknuto: bool = False      # odpověď skončila na stropu výstupu (stav strop), text je nedokončený
 
 
 def odhad_tokenu(text: str) -> int:
@@ -39,6 +40,8 @@ def _uzivatel(znacka: str, text: str) -> str:
 
 def _bot(tah: Tah) -> str:
     text = tah.text_bota.strip() or "(bez odpovědi)"
+    if tah.useknuto:
+        text += "\n\n[Tato odpověď byla useknutá na délce a čtenář ji neviděl celou.]"
     if tah.zdroje:
         text += "\n\npoužité zdroje: " + " ".join(f"[{n}]" for n in tah.zdroje)
     return text

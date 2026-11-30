@@ -32,7 +32,7 @@ from .registr import Zdroj
 TZ = "Europe/Prague"
 KONCOVE_STAVY = ("ok", "nemam", "odmitnuto", "chyba", "strop", "preruseno")
 # Do historie pro model patří jen dokončené odpovědi, na které model navázal věcně.
-STAVY_DO_HISTORIE = ("ok", "nemam")
+STAVY_DO_HISTORIE = ("ok", "nemam", "strop")   # strop = useknutá odpověď, jde s poznámkou
 # bez 0/O, 1/l/I: kód se čte a opisuje
 ABECEDA_KODU = "abcdefghjkmnpqrstuvwxyz23456789"
 DELKA_KODU = 8
@@ -196,12 +196,14 @@ def konverzace(conn: psycopg.Connection, id: str, relace_id: str) -> dict | None
 
 
 def tahy(conn: psycopg.Connection, konverzace_id: str) -> list[Tah]:
-    """Dokončené tahy (otázka + odpověď bota) v pořadí; rozpracované a neúspěšné se do historie nedávají."""
-    radky = conn.execute("""SELECT u.text, u.kontext, b.text, b.citovane
+    """Dokončené tahy (otázka + odpověď bota) v pořadí; rozpracované a neúspěšné se do historie nedávají,
+    useknuté (strop) ano, s příznakem."""
+    radky = conn.execute("""SELECT u.text, u.kontext, b.text, b.citovane, b.stav
                             FROM chat.zprava b JOIN chat.zprava u ON u.id = b.otazka_id
                             WHERE b.konverzace_id = %s AND b.role = 'bot' AND b.stav = ANY(%s)
                             ORDER BY b.id""", (konverzace_id, list(STAVY_DO_HISTORIE))).fetchall()
-    return [Tah(text_uzivatele=t, znacka=(k or {}).get("znacka", ""), text_bota=o, zdroje=list(c)) for t, k, o, c in radky]
+    return [Tah(text_uzivatele=t, znacka=(k or {}).get("znacka", ""), text_bota=o, zdroje=list(c),
+                useknuto=stav == "strop") for t, k, o, c, stav in radky]
 
 
 def _nahodny_kod() -> str:

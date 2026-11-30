@@ -1,16 +1,16 @@
 /* Panel chatu cosepece.cz (spec 7.1). Samostatné styly, všechny třídy s předponou cz-chat-; style.css webu se nemění.
-   Barvy: vždy zelená paleta panelu (nesplývá se světlým webem ani s tmavou lištou).
+   Barvy: vždy šedá tmavá paleta panelu (nesplývá se světlým webem ani s tmavou lištou).
    Režimy (rozvrzeni.mjs, spec 3.1): od 1280 px ukotvený vpravo (html.cz-chat-dok odsune stránku), 640–1279 px
    překryvný přes celou výšku, pod 640 px celá obrazovka. */
 /* šířka panelu: musí sedět s SIRKA_PANELU v rozvrzeni.mjs */
 :root { --cz-chat-sirka: 420px; }
-/* Panel má vždy světlou zelenou paletu (odstín pozadí webu, lehce sytější), aby nesplýval se stránkou ani
+/* Panel má vždy šedou tmavou paletu (#303134, světlejší než horní lišta), aby nesplýval se stránkou ani
    s tmavou horní lištou (přání majitele 30. 11.; kontrast textu ověřený na WCAG AA). */
 .cz-chat-panel, .cz-chat-nahled-pozadi {
-  --cz-chat-pozadi: #EEF3E7; --cz-chat-plocha: #E5ECDB; --cz-chat-cara: #C3CEB3; --cz-chat-text: #15171C;
-  --cz-chat-text-2: #303929; --cz-chat-tlumeny: #414C38; --cz-chat-akcent: #254E1C; --cz-chat-akcent-text: #FFFFFF;
-  --cz-chat-uzivatel: #D3E3C2; --cz-chat-system: #FFF4DC; --cz-chat-system-cara: #DDBB77; --cz-chat-varovani: #8F4207;
-  color-scheme: light;
+  --cz-chat-pozadi: #303134; --cz-chat-plocha: #28292C; --cz-chat-cara: #4A4C51; --cz-chat-text: #E8EAED;
+  --cz-chat-text-2: #C8CACE; --cz-chat-tlumeny: #B0B3B8; --cz-chat-akcent: #8AB4F8; --cz-chat-akcent-text: #202124;
+  --cz-chat-uzivatel: #3C4A63; --cz-chat-system: #3A3322; --cz-chat-system-cara: #6B5A2E; --cz-chat-varovani: #F5B968;
+  color-scheme: dark;
 }
 .cz-chat-panel {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 2147483001;
@@ -246,7 +246,7 @@ html.cz-chat-zamceno, html.cz-chat-zamceno body { overflow: hidden; }
 .cz-chat-podklad { display: none; }
 @media (max-width: 639px) {
   .cz-chat-podklad { display: block; position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh;
-    z-index: 2147483000; background: #EEF3E7; }
+    z-index: 2147483000; background: #303134; }
   .cz-chat-podklad[hidden] { display: none; }
 }
 

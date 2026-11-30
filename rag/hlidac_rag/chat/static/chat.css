@@ -82,7 +82,7 @@ html.cz-chat-dok .cookie-bar { right: calc(var(--cz-chat-sirka) + 16px); }
 .cz-chat-system p { margin: 0; }
 .cz-chat-odkazy { margin: 6px 0 0; padding-left: 18px; }
 .cz-chat-system-akce { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-.cz-chat-prazdne { margin: auto 0; display: flex; flex-direction: column; gap: 10px; }
+.cz-chat-prazdne { margin: 0 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .cz-chat-uvod { margin: 0; color: var(--cz-chat-text-2); }
 /* úvodní upozornění v prázdném panelu: AI, ne člověk (audit E2); odlišené rámečkem v barvě akcentu */
 .cz-chat-ai-uvod {

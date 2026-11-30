@@ -126,6 +126,26 @@ test("odpověď: titulky zdrojů a poznámky ověření jako text, bez zdroje, p
   assert.deepEqual(doplnky({stav: "odmitnuto", text: ""}), []);
 });
 
+test("kopírování připojí původ odpovědi: AI asistent, kód a upozornění (E6)", async () => {
+  const puvodni = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const zkopirovano = [];
+  Object.defineProperty(globalThis, "navigator", {configurable: true,
+    value: {clipboard: {writeText: async (t) => { zkopirovano.push(t); }}}});
+  try {
+    const obal = new Uzel("div");
+    const z = {role: "bot", stav: "ok", kod: "abcd1234", text: "Ano [1].\n", zdroje: []};
+    obal.append(...doplnky(z));
+    const tlacitko = obal.vse().find((u) => u.tagName === "BUTTON" && u.textContent === "Kopírovat");
+    for (const f of tlacitko.posluchaci.click) await f();
+    assert.deepEqual(zkopirovano,
+      ["Ano [1].\n\n— Odpověď AI asistenta cosepece.cz (kód abcd1234), může obsahovat chyby."]);
+    assert.equal(z.text, "Ano [1].\n");            // uložená odpověď se nemění
+    assert.ok(obal.textContent.includes("Zkopírováno."));
+  } finally {
+    if (puvodni) Object.defineProperty(globalThis, "navigator", puvodni); else delete globalThis.navigator;
+  }
+});
+
 test("text odpovědi: innerHTML jen z markdown-it, [N] jen u známých zdrojů", () => {
   const el = new Uzel("div");
   vyplnText(el, {text: `**A** [1] [3] ${ZLE}`, zdroje: [{n: 1, klic: "tisk:1"}]});

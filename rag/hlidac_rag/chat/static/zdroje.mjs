@@ -4,6 +4,7 @@
 // výstup markdown-it bez HTML.
 
 import { e, tlacitko, udalost } from "./dom.mjs";
+import { kopieOdpovedi } from "./oznaceni.mjs";
 import {
   htmlOdpovedi, castiOdpovedi, cipyOvereni, zvyrazneniZdroje, useky, odkazyNahledu, popisZnacky, vycetHtml,
 } from "./vykresleni.mjs";
@@ -187,7 +188,7 @@ function pata(z) {
   });
   const kopirovat = tlacitko("Kopírovat", async () => {
     try {
-      await navigator.clipboard.writeText(z.text || "");
+      await navigator.clipboard.writeText(kopieOdpovedi(z.text, z.kod));
       zprava.textContent = "Zkopírováno.";
     } catch {
       zprava.textContent = "Kopírování prohlížeč nepovolil.";

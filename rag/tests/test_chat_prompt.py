@@ -7,7 +7,7 @@ from hlidac_rag.chat.registr import Registr
 
 
 def test_prompt_je_pripnuty():
-    assert hash_promptu() == "11d3d9ce5b541451c48cebb7d4a34b9d7eb6a1438ebc0a8b340e0a7d7dd025f5"   # změna promptu = vědomá změna testu
+    assert hash_promptu() == "ab5635767f99e78d558fa944556628da020eca74ad9b884592cd6a53b588ebbc"   # změna promptu = vědomá změna testu
 
 
 def test_prompt_vzdy_priznava_ze_je_ai():
@@ -21,6 +21,18 @@ def test_prompt_vzdy_priznava_ze_je_ai():
     assert f"pravidlo {mimo}" in pravidla[povaha] or f"pravidla {povaha}" in pravidla[mimo]
     assert "Nepředstírej, že jsi člověk" in SYSTEM
     assert sorted(pravidla) == list(range(1, len(pravidla) + 1)), "pravidla číslovaná souvisle"
+
+
+def test_prompt_neradi_koho_volit():
+    # AI Act příloha III bod 8 písm. b), audit E4 (#170): žádné volební rady, hodnocení stran ani předpovědi
+    pravidla = dict(re.findall(r"^(\d+)\. (.+?)(?=^\d+\. |\Z)", SYSTEM, re.M | re.S))
+    volby = next(int(n) for n, t in pravidla.items() if t.startswith("Neraď, koho volit"))
+    mimo = next(int(n) for n, t in pravidla.items() if t.startswith("Mimo téma"))
+    text = pravidla[str(volby)]
+    assert volby < mimo, "pravidlo o volbách musí stát před pravidlem „mimo téma“"
+    assert "nehodnoť strany ani politiky" in text and "nepředpovídej výsledky hlasování ani voleb" in text
+    assert "podle názorů uživatele" in text, "ani volební kalkulačka"
+    assert "jak kluby a poslanci hlasovali" in text, "fakta o proběhlých hlasováních zůstávají"
 
 
 def test_prompt_cituje_projev_jako_to_co_zaznelo():

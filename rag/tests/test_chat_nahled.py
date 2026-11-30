@@ -371,6 +371,7 @@ async def test_zasady_nahradi_provozovatele_a_escapuje_ho():
     assert r.status_code == 200 and r.hlavicka("content-type").startswith("text/html")
     assert "Provozovatel &lt;b&gt;Test&lt;/b&gt; &amp; spol., kontakt: test@example.org" in telo
     assert "{{PROVOZOVATEL}}" not in telo and "<b>Test" not in telo and "<script" not in telo
+    assert "Na otázku, zda je AI, chatbot vždy odpoví pravdivě" in " ".join(telo.split())   # audit E8 (#170)
     assert "umělá inteligence" in telo and "30 dnech" in telo and "12 měsíců" in telo and "/chat-api/overit" in telo
     bez = (await asgi(Svet().app, "GET", "/chat-api/zasady", hlavicky=hl(post=False))).telo.decode()
     assert "{{PROVOZOVATEL}}" not in bez and "zatím nejsou zveřejněny" in bez

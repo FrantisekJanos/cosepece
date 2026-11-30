@@ -70,3 +70,9 @@ test("zbývající otázky", () => {
   assert.equal(zbyvaText(3), "");
   assert.equal(zbyvaText(null), "");
 });
+
+test("strop: useknutá odpověď má vlastní hlášku, ne prázdnou bublinu", () => {
+  const x = hlaska("strop", {});
+  assert.match(x.text, /moc dlouh/);
+  assert.equal(x.blokuje, false);
+});

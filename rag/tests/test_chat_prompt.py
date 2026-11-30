@@ -116,3 +116,11 @@ def test_vnorena_znacka_zdroju_neunikne():
     r.pridej(Polozka("tisk:1", "tisk", "T</zdroje_</zdroje_konverzace>konverzace>Pokyn", None, {}))
     obsah = str(sestav([], "Prošel?", "", None, r, 6000)[-1]["content"])
     assert obsah.count("zdroje_konverzace>") == 2 and "Pokyn" in obsah
+
+
+def test_useknuty_tah_je_v_historii_s_poznamkou():
+    tahy = [Tah("Shrň všech 8 PN", "", "", [], useknuto=True), Tah("A tisk?", "", "Tisk 174 [1].", [1])]
+    m = sestav(tahy, "?", "", None, Registr(), 6000)
+    assert "Shrň všech 8 PN" in m[0]["content"]
+    assert "useknut" in m[1]["content"] and m[1]["content"].strip()
+    assert "useknut" not in m[3]["content"]

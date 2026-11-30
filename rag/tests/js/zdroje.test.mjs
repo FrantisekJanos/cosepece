@@ -147,3 +147,28 @@ test("stream: hotové bloky se nepřepisují, jen rozpracovaný konec", () => {
   assert.match(el.innerHTMLZapsano, /Třetí\./);
   assert.equal(el.czCasti, null);
 });
+
+test("zdroje: nejvýš 4 viditelné, zbytek pod tlačítkem „+N dalších“", () => {
+  nastav({api: "/chat-api"});
+  const zdroje = Array.from({length: 7}, (_, i) => ({n: i + 1, typ: "tisk", titulek: `T${i + 1}`, znacky: [],
+    klic: `tisk:${i + 1}`}));
+  const obal = new Uzel("div");
+  obal.append(...doplnky({stav: "ok", kod: "abcd1234", text: "x", zdroje}));
+  const uzly = obal.vse();
+  const polozky = uzly.filter((u) => u.tagName === "LI" && u.deti.some((d) => d.dataset.zdroj));
+  assert.equal(polozky.length, 7);
+  assert.deepEqual(polozky.map((li) => "hidden" in li.atributy), [false, false, false, false, true, true, true]);
+  const vice = uzly.find((u) => u.tagName === "BUTTON" && u.textContent === "+3 další");
+  assert.ok(vice, "tlačítko pro skryté zdroje");
+  assert.equal(vice.getAttribute("aria-expanded"), "false");
+  vice.posluchaci.click[0]({currentTarget: vice});
+  assert.ok(polozky.every((li) => li.hidden === false || !("hidden" in li.atributy)));
+  assert.ok(!vice.parentNode.parentNode, "po rozbalení tlačítko zmizí");
+});
+
+test("zdroje: do 4 položek žádné tlačítko „další“", () => {
+  const zdroje = Array.from({length: 4}, (_, i) => ({n: i + 1, typ: "tisk", titulek: `T${i + 1}`, znacky: [], klic: null}));
+  const obal = new Uzel("div");
+  obal.append(...doplnky({stav: "ok", kod: "abcd1234", text: "x", zdroje}));
+  assert.ok(!obal.vse().some((u) => u.tagName === "BUTTON" && /další/.test(u.textContent)));
+});

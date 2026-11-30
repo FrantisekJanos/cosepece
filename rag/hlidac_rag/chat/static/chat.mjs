@@ -420,6 +420,7 @@ function prvekZpravy(z) {
   if (z.stav === "probiha" && !z.text) obal.classList.add("cz-chat-ceka");
   if (z.stav === "preruseno") obal.append(e("p", {class: "cz-chat-poznamka", text: "Odpověď jste zastavili."}));
   if (z.stav === "chyba") obal.append(systemovyPrvek(hlaska("chyba")));
+  if (z.stav === "strop") obal.append(systemovyPrvek(hlaska("strop")));
   obal.append(...doplnky(z));
   return obal;
 }

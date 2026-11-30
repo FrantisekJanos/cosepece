@@ -49,6 +49,8 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
         {odkazy: odkazyLimitu(d.ct), blokuje: true});
     case "limit_konverzace":
       return h("Tahle konverzace je dlouhá. Začněte novou, kontext stránky převezmu.", {blokuje: true, akce: "novy_chat"});
+    case "strop":
+      return h("Odpověď byla na jeden tah moc dlouhá a skončila v půlce. Zeptejte se na méně položek najednou.");
     case "obsazeno":
       return h("Asistent je vytížený, zkouším to znovu…", {opakovat: true});
     case "obsazeno_trvale":

@@ -4,11 +4,12 @@
    překryvný přes celou výšku, pod 640 px celá obrazovka. */
 /* šířka panelu: musí sedět s SIRKA_PANELU v rozvrzeni.mjs */
 :root { --cz-chat-sirka: 420px; }
-/* Panel má vždy tmavou paletu (jako horní lišta webu), aby nesplýval se světlou stránkou (přání majitele 30. 11.). */
+/* Panel má vždy tmavou zelenou paletu „Mech“ (odstín pozadí webu, tmavší a sytější), aby nesplýval se stránkou ani
+   s tmavou horní lištou (přání majitele 30. 11.; kontrast textu ověřený na WCAG AA). */
 .cz-chat-panel, .cz-chat-nahled-pozadi {
-  --cz-chat-pozadi: #1B1E24; --cz-chat-plocha: #14161B; --cz-chat-cara: #343842; --cz-chat-text: #ECEDEF;
-  --cz-chat-text-2: #C9CCD3; --cz-chat-tlumeny: #A2A7B1; --cz-chat-akcent: #7AA2FF; --cz-chat-akcent-text: #0B1020;
-  --cz-chat-uzivatel: #24304D; --cz-chat-system: #2B2418; --cz-chat-system-cara: #5A4626; --cz-chat-varovani: #F0A85A;
+  --cz-chat-pozadi: #344427; --cz-chat-plocha: #26341A; --cz-chat-cara: #556746; --cz-chat-text: #F2F5EC;
+  --cz-chat-text-2: #CFD8C3; --cz-chat-tlumeny: #C2CCB3; --cz-chat-akcent: #C4E785; --cz-chat-akcent-text: #131E0A;
+  --cz-chat-uzivatel: #375B2B; --cz-chat-system: #3A3016; --cz-chat-system-cara: #75602A; --cz-chat-varovani: #F5B968;
   color-scheme: dark;
 }
 .cz-chat-panel {
@@ -245,7 +246,7 @@ html.cz-chat-zamceno, html.cz-chat-zamceno body { overflow: hidden; }
 .cz-chat-podklad { display: none; }
 @media (max-width: 639px) {
   .cz-chat-podklad { display: block; position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh;
-    z-index: 2147483000; background: #1B1E24; }
+    z-index: 2147483000; background: #344427; }
   .cz-chat-podklad[hidden] { display: none; }
 }
 

@@ -1,0 +1,58 @@
+/* Ikonky „AI“ u tisku, PN, hlasování a zákona (spec 4.3 a 3.4, issue #163). Vkládá je ikony.mjs. */
+.cz-chat-ikona {
+  --cz-ikona-akcent: var(--accent, #1D4ED8);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--cz-ikona-akcent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cz-ikona-akcent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  margin-left: 8px;
+  vertical-align: middle;
+  cursor: pointer;
+}
+/* cíl dotyku nejméně 32 × 32 px (mobil 40 × 40): průhledná plocha kolem viditelné 24px ikonky */
+.cz-chat-ikona::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 32px);
+  height: 32px;
+  transform: translate(-50%, -50%);
+}
+.cz-chat-ikona svg { flex: none; }
+.cz-chat-ikona:hover {
+  background: var(--cz-ikona-akcent);
+  color: #fff;
+}
+.cz-chat-ikona:focus-visible {
+  outline: 2px solid var(--cz-ikona-akcent);
+  outline-offset: 2px;
+}
+/* ikonka za nadpisem: pod něj, nesmí rozbít .hero. Ve sloupcovém flexu (.detail-head na stránce tisku) by se
+   jinak roztáhla přes celou šířku; v .hero je h1 v bloku, tam align-self nic nemění. */
+h1 + .cz-chat-ikona {
+  margin: 8px 0 0;
+  align-self: flex-start;
+}
+@media (max-width: 639px) {
+  .cz-chat-ikona::before { width: max(100%, 40px); height: 40px; }
+}
+@media (prefers-color-scheme: dark) {
+  .cz-chat-ikona { --cz-ikona-akcent: var(--accent, #7AA2FF); }
+}
+@media print {
+  .cz-chat-ikona { display: none; }
+}

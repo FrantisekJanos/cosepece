@@ -413,3 +413,55 @@ def test_soubeh_vlaken_pusti_prave_jeden_tah(conn, relace):
     finally:
         [c.close() for c in spojeni]
     assert sum(v is not None for v in vysledky) == 1
+
+
+def _odpoved(conn, k, otazka, stav="ok"):
+    from hlidac_rag.chat import uloziste
+    zid, _ = uloziste.zaloz_odpoved(conn, k, otazka, {})
+    uloziste.dokonci(conn, zid, "odpověď", stav, "m", [], {})
+
+
+def test_seznam_konverzaci_jen_vlastni_relace_nejnovejsi_prvni(conn, relace):
+    from hlidac_rag.chat import uloziste
+    r, cizi = relace(), relace()
+    k1 = uloziste.zaloz_konverzaci(conn, r)
+    _odpoved(conn, k1, "První otázka")
+    _odpoved(conn, k1, "Druhá otázka téže konverzace")
+    k2 = uloziste.zaloz_konverzaci(conn, r)
+    _odpoved(conn, k2, "  Jiná\n konverzace  ")
+    conn.execute("UPDATE chat.konverzace SET posledni_aktivita = now() + interval '1 minute' WHERE id = %s", (k2,))
+    _odpoved(conn, uloziste.zaloz_konverzaci(conn, cizi), "cizí")
+    s = uloziste.seznam_konverzaci(conn, r)
+    assert [x["id"] for x in s] == [k2, k1]
+    assert s[0]["nazev"] == "Jiná konverzace" and s[1]["nazev"] == "První otázka"
+    assert s[0]["cas"].tzinfo is not None
+
+
+def test_seznam_konverzaci_vynecha_eval_prazdne_a_neobnovitelne(conn, relace):
+    from hlidac_rag.chat import uloziste
+    r = relace()
+    uloziste.zaloz_konverzaci(conn, r)                                   # bez zpráv
+    _odpoved(conn, uloziste.zaloz_konverzaci(conn, r, True), "eval")     # evalová
+    _odpoved(conn, uloziste.zaloz_konverzaci(conn, r), "odmítnutá", stav="odmitnuto")
+    assert uloziste.seznam_konverzaci(conn, r) == []
+
+
+def test_seznam_konverzaci_limit_a_orez_nazvu(conn, relace):
+    from hlidac_rag.chat import uloziste
+    r = relace()
+    for i in range(3):
+        _odpoved(conn, uloziste.zaloz_konverzaci(conn, r), "x" * 200)
+    s = uloziste.seznam_konverzaci(conn, r, limit=2)
+    assert len(s) == 2 and len(s[0]["nazev"]) == 80 and s[0]["nazev"].endswith("…")
+
+
+def test_seznam_konverzaci_najde_starsi_platnou_za_mnoha_neobnovitelnymi(conn, relace):
+    # filtr obnovitelných odpovědí musí být v SQL před LIMIT: novější neobnovitelné konverzace nesmí vytlačit platnou
+    from hlidac_rag.chat import uloziste
+    r = relace()
+    platna = uloziste.zaloz_konverzaci(conn, r)
+    _odpoved(conn, platna, "Starší platná")
+    conn.execute("UPDATE chat.konverzace SET posledni_aktivita = now() - interval '1 hour' WHERE id = %s", (platna,))
+    for _ in range(5):                                                   # 5 > 3 × limit (1)
+        _odpoved(conn, uloziste.zaloz_konverzaci(conn, r), "odmítnutá", stav="odmitnuto")
+    assert [x["id"] for x in uloziste.seznam_konverzaci(conn, r, limit=1)] == [platna]

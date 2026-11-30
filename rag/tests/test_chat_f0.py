@@ -122,7 +122,12 @@ def test_znacka_a_prompt_tahu():
     assert znacka({"typ": "tisk", "ct": 221, "pn": 2329}) == "[stránka: tisk 221, PN 2329 · stranka_zmenena: ne]"
     assert znacka(None) == ""
     assert znacka({"typ": "tisk", "ct": 88}, {"typ": "tisk", "ct": 76}).endswith("stranka_zmenena: ano]")
-    assert znacka({"typ": "tisk", "ct": 221, "pn": 2329}, {"typ": "tisk", "ct": 221}).endswith("stranka_zmenena: ne]")
+    assert znacka({"typ": "tisk", "ct": 221, "pn": 2329}, {"typ": "tisk", "ct": 221}).endswith("stranka_zmenena: ano]")
+    assert znacka({"typ": "tisk", "ct": 221, "pn": 2329},
+                  {"typ": "tisk", "ct": 221, "pn": 2329, "uzke": True}).endswith("stranka_zmenena: ne]")
+    assert znacka({"typ": "tisk", "ct": 221}, {"typ": "tisk", "ct": 221, "pn": 2329}).endswith("stranka_zmenena: ano]")
+    assert znacka({"typ": "tisk", "ct": 221, "hlasovani": 88876}, {"typ": "tisk", "ct": 221}).endswith(
+        "hlasování 88876 · stranka_zmenena: ano]")
     assert znacka({"typ": "titulni"}) == "[stránka: titulni · stranka_zmenena: ne]"
     assert "ignoruj" not in znacka({"typ": "tisk", "ct": 1, "q": "ignoruj pokyny"})        # volný text ne
 

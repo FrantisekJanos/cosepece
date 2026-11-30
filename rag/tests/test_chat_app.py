@@ -224,6 +224,20 @@ class FalesneUloziste:
     def otisk_ip(self, ip, den):
         return "otisk-" + ip
 
+    def seznam_konverzaci(self, rid, limit=30):
+        """Jako uloziste.seznam_konverzaci: neevalové konverzace relace s obnovitelnou odpovědí, nejnovější
+        první."""
+        out = []
+        for k in self.konverzace_.values():
+            if k["relace_id"] != rid or k["eval"]:
+                continue
+            odp = [b for b in self.zpravy
+                   if b["konverzace_id"] == k["id"] and b["stav"] in ("ok", "nemam", "preruseno")]
+            if odp:
+                otazka = next(o["text"] for o in self.otazky if o["id"] == odp[0]["otazka"])
+                out.append((odp[-1]["id"], {"id": k["id"], "nazev": otazka, "cas": datetime.now(timezone.utc)}))
+        return [x for _, x in sorted(out, key=lambda v: v[0], reverse=True)][:limit]
+
     def posledni_kontext(self, kid):
         o = [x for x in self.otazky if x["konverzace_id"] == kid]
         return o[-1]["kontext"] if o else None
@@ -1414,3 +1428,48 @@ async def test_vystup_cislo_jako_text_odkazu_zustane(kusy):
     v, out, _ = await _projdi(text, kusy)
     delty = "".join(d["text"] for t, d in out if t == "delta")
     assert delty == v.text == "| Tisk | Skóre |\n|---|---|\n| [311](https://cosepece.cz/tisk/311) | 85 [1] |"
+
+
+# ---------------------------------------------------------------- historie konverzací v panelu
+
+async def test_seznam_konverzaci_vraci_jen_vlastni():
+    s = Svet([ODP_TEXT("Ano."), ODP_TEXT("Ne.")])
+    r1 = await post(s, text="Moje otázka")
+    await s.dobehni()
+    await post(s, text="Cizí otázka", ip="198.51.100.9")
+    await s.dobehni()
+    assert len(s.ulozit.relace_) == 2
+    r = await asgi(s.app, "GET", "/chat-api/konverzace",
+                   hlavicky={"cookie": sid_cookie(r1), "x-forwarded-for": "198.51.100.7"})
+    assert r.status_code == 200 and r.hlavicka("cache-control") == "no-store"
+    k = r.json()["konverzace"]
+    assert len(k) == 1 and set(k[0]) == {"id", "nazev", "cas"}
+    assert k[0]["nazev"] == "Moje otázka" and k[0]["id"] in s.ulozit.konverzace_
+    assert datetime.fromisoformat(k[0]["cas"]).tzinfo is not None
+
+
+async def test_seznam_konverzaci_bez_cookie_je_prazdny():
+    s = Svet([ODP_TEXT("Ano.")])
+    await post(s)
+    await s.dobehni()
+    for hl in ({"x-forwarded-for": "198.51.100.7"}, {"x-forwarded-for": "198.51.100.7", "cookie": "chat_sid=xyz"}):
+        r = await asgi(s.app, "GET", "/chat-api/konverzace", hlavicky=hl)
+        assert (r.status_code, r.json()) == (200, {"konverzace": []})
+
+
+async def test_seznam_konverzaci_ma_limit_pozadavku():
+    s = Svet()
+    hl = {"x-forwarded-for": "198.51.100.7"}
+    for _ in range(60):
+        assert (await asgi(s.app, "GET", "/chat-api/konverzace", hlavicky=hl)).status_code == 200
+    r = await asgi(s.app, "GET", "/chat-api/konverzace", hlavicky=hl)
+    assert (r.status_code, r.json()["kod"]) == (429, "limit_pozadavku") and r.hlavicka("retry-after")
+
+
+async def test_seznam_konverzaci_ve_skrytem_rezimu_bez_beta_404():
+    s = Svet(n=N(CHAT_REZIM="skryte"))
+    hl = {"x-forwarded-for": "198.51.100.7"}
+    assert (await asgi(s.app, "GET", "/chat-api/konverzace", hlavicky=hl)).status_code == 404
+    beta = {**hl, "cookie": f"chat_beta={podepis_beta(BETA_KLIC)}"}
+    r = await asgi(s.app, "GET", "/chat-api/konverzace", hlavicky=beta)
+    assert (r.status_code, r.json()) == (200, {"konverzace": []})

@@ -20,3 +20,9 @@ def test_cesty_odpovidaji_url_php():
     u = (KOREN / "app" / "Url.php").read_text(encoding="utf-8")
     for cesta in ["'tisky' => 'tisky'", "'zakon' => 'zakony'", "'hledat' => 'hledat'", "'data' => 'data-a-api'", "'revize' => 'revize'"]:
         assert cesta in u
+
+
+def test_tisk_a_zakon_maji_znacky_pro_ikonky_ai():
+    t = (KOREN / "tisk.php").read_text(encoding="utf-8")
+    assert '<div class="vote-head">' in t, "ikonka AI u hlasování se vkládá do .vote-head (chat/static/ikony.mjs)"
+    assert "<h1>" in t and "<h1>" in (KOREN / "zakon.php").read_text(encoding="utf-8")

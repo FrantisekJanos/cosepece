@@ -2,29 +2,41 @@
 // stránku nebo výpadku spojení, zastavení tahu a obnova stavu panelu ze zrcadla v sessionStorage.
 // Bez DOM: události předává volajícímu (chat.mjs), který je vykreslí.
 
+import { platnyVyber } from "./kontext.mjs";
 import { rozeber } from "./sse.mjs";
 
 export const MAX_PRIPOJENI = 3;
 export const NECINNOST_MS = 2 * 3600 * 1000;    // po 2 hodinách nečinnosti začíná panel prázdný
+const MAX_KONTEXT = 60;                          // popisek kontextu u zprávy uživatele
 
 const cekej = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-// Stav panelu z uloženého zrcadla. Vstupy jsou hodnoty ze sessionStorage (konv, zpravy) a localStorage (posledni),
-// které mohou být cokoli (poškozené, cizí). Výsledek:
-// {konv, zpravy, nabidnoutPredchozi, tah: {id, od} | null}; při tahu je poslední zpráva rozepsaná odpověď bota.
-export function obnovZeZrcadla(konv, zpravy, posledni, ted, necinnostMs = NECINNOST_MS) {
+// Zpráva ze zrcadla: role a text, zpráva uživatele smí nést kontext (popisek do 60 znaků), jiný se zahodí
+function zpravaZeZrcadla(x) {
+  if (!x || typeof x !== "object" || !["uzivatel", "bot", "oddelovac"].includes(x.role)
+    || typeof (x.text ?? "") !== "string") return null;
+  const z = {...x};
+  if ("kontext" in z && !(x.role === "uzivatel" && typeof z.kontext === "string" && z.kontext.length <= MAX_KONTEXT)) {
+    delete z.kontext;
+  }
+  return z;
+}
+
+// Stav panelu z uloženého zrcadla. Vstupy jsou hodnoty ze sessionStorage (konv, zpravy), které mohou být cokoli
+// (poškozené, cizí). Výsledek: {konv, zpravy, tah: {id, od} | null}; konv nese jen id, cas, tah, stranka a vyber
+// (spec 7), otevření panelu se tu nepřenáší. Při tahu je poslední zpráva rozepsaná odpověď bota.
+export function obnovZeZrcadla(konv, zpravy, ted, necinnostMs = NECINNOST_MS) {
   const k = konv && typeof konv === "object" && !Array.isArray(konv) ? konv : {};
   const tah = k.tah && typeof k.tah.id === "string" && Number.isInteger(k.tah.od) && k.tah.od >= 0
     ? {id: k.tah.id, od: k.tah.od} : null;
   const cerstve = typeof k.id === "string" && (tah || ted - (Number(k.cas) || 0) < necinnostMs);
-  let out;
-  if (cerstve) {
-    const z = Array.isArray(zpravy) ? zpravy.filter((x) => x && typeof x === "object"
-      && ["uzivatel", "bot", "oddelovac"].includes(x.role) && typeof (x.text ?? "") === "string") : [];
-    out = {konv: {...k, tah}, zpravy: z, nabidnoutPredchozi: null, tah};
-  } else {
-    out = {konv: {otevreno: Boolean(k.otevreno)}, zpravy: [], nabidnoutPredchozi: null, tah: null};
-  }
+  if (!cerstve) return {konv: {}, zpravy: [], tah: null};
+  const out = {konv: {id: k.id, tah}, zpravy: [], tah};
+  if (Number.isFinite(k.cas)) out.konv.cas = k.cas;
+  if (typeof k.stranka === "string") out.konv.stranka = k.stranka;
+  const v = k.vyber && typeof k.vyber === "object" && typeof k.vyber.stranka === "string" ? platnyVyber(k.vyber) : null;
+  if (v) out.konv.vyber = {stranka: k.vyber.stranka, ...v};
+  if (Array.isArray(zpravy)) out.zpravy = zpravy.map(zpravaZeZrcadla).filter(Boolean);
   if (tah) {
     let bot = out.zpravy[out.zpravy.length - 1];
     if (!bot || bot.role !== "bot") {
@@ -33,7 +45,6 @@ export function obnovZeZrcadla(konv, zpravy, posledni, ted, necinnostMs = NECINN
     }
     bot.stav = "probiha";
   }
-  if (!out.konv.id && posledni && typeof posledni.id === "string") out.nabidnoutPredchozi = posledni;
   return out;
 }
 

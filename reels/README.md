@@ -443,7 +443,12 @@ Texty karet i popisků píše model, proto je označení AI u každého videa a 
   a pro Threads takový parametr API nemá; Meta štítek odvozuje z metadat C2PA/IPTC, jinak jen ručně v aplikaci.
 - **Starší příspěvky:** `reels-oznaceni-ai` (v kontejneru `reels`) vypíše, co by se změnilo (dry-run, `--fetch`
   přidá dnešní popis z FB). Přepsat jde jen popis na FB (`--apply-fb --ids 12,15`, hromadně nikdy). Popisek IG
-  ani příspěvek Threads API změnit neumí: ručně v aplikaci, případně komentář nebo odpověď pod příspěvkem.
+  ani příspěvek Threads API změnit neumí, proto `--apply-ig` přidá pod Reel komentář a `--apply-threads` pod
+  příspěvek odpověď „🤖 Shrnutí AI z dat Sněmovny, může se mýlit.“ (`AI_MARK`). Jen s `--ids`, mezi položkami
+  pauza `--pause` (výchozí 15 s), chyba limitu sítě běh zastaví (kód 3). Podruhé se nepřidají: id komentáře
+  nebo odpovědi je v `reel_state` (`ai_oznaceni:ig:<id>`, `ai_oznaceni:threads:<id>`) a před odesláním se
+  kontroluje, jestli stejný text pod příspěvkem už není. Komentář na IG potřebuje u tokenu oprávnění
+  `instagram_manage_comments`, odpověď na Threads `threads_manage_replies`.
 
 ## Hlídání dat
 

@@ -196,6 +196,23 @@ class Threads:
             return str(item.get("id")), str(item.get("permalink") or "")
         return None
 
+    # --- odpovědi --------------------------------------------------------
+
+    def replies(self, media_id: str) -> list[dict[str, Any]]:
+        """Odpovědi pod příspěvkem (oznaceni_ai: kontrola, že označení AI už nevisí). Jen první stránka."""
+        body = self._graph("GET", f"{media_id}/replies", params={"fields": "id,text,username"})
+        return [r for r in body.get("data") or [] if isinstance(r, dict)]
+
+    def reply(self, media_id: str, text: str, timeout: float = 120, interval: float = 3) -> str:
+        """Zveřejní textovou odpověď pod příspěvkem (kontejner s reply_to_id + publish, threads_manage_replies)."""
+        body = self._graph("POST", f"{self.user_id}/threads", data={
+            "media_type": "TEXT", "text": text, "reply_to_id": media_id,
+        })
+        container_id = self._field(body, "id")
+        self.wait(container_id, timeout=timeout, interval=interval)
+        pub = self._graph("POST", f"{self.user_id}/threads_publish", data={"creation_id": container_id})
+        return self._field(pub, "id")
+
     # --- token -----------------------------------------------------------
 
     def refresh_token(self, token: str) -> tuple[str, int]:

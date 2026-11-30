@@ -229,6 +229,17 @@ class Meta:
 
     # --- Instagram -------------------------------------------------------
 
+    def ig_comments(self, media_id: str) -> list[dict[str, Any]]:
+        """Komentáře pod příspěvkem IG (oznaceni_ai: kontrola, že označení AI už nevisí). Jen první stránka."""
+        body = self._graph("GET", f"{media_id}/comments", self._token,
+                           params={"fields": "id,text,username", "limit": 50})
+        return [c for c in body.get("data") or [] if isinstance(c, dict)]
+
+    def ig_comment(self, media_id: str, text: str) -> str:
+        """Přidá komentář pod příspěvek IG (POST /{ig-media-id}/comments, oprávnění instagram_manage_comments)."""
+        body = self._graph("POST", f"{media_id}/comments", self._token, data={"message": text})
+        return self._field(body, "id")
+
     def ig_create(self, video_url: str, caption: str) -> str:
         """Založí kontejner Reels; IG si video stáhne z video_url."""
         body = self._graph("POST", f"{self.ig_user_id}/media", self._token, data={

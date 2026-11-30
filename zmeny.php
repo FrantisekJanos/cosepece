@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-11-30', 'Server MCP označuje texty, které napsala AI',
+        'Na stránce Pro AI asistenty stálo, že u nás odpovědi nepíše žádná umělá inteligence. To nebylo přesné: server odpovědi sám nepíše, ale část dat, která vydává, napsala AI (rozbory, titulky, vysvětlení „v praxi“ a odůvodnění skóre). Větu jsme opravili a server tyto texty ve svých odpovědích nově označuje, takže je váš asistent pozná a může je označit i dál. Odůvodnění skóre od AI začíná slovy „podle AI“ a už v něm není jméno předkladatele pozměňovacího návrhu, které model při hodnocení nevidí.',
+        [172], false],
     ['2026-11-29', 'Web přizná, když z dlouhého textu viděl jen začátek',
         'Rozbor AI posoudí najednou nejvýš 150 000 znaků textu návrhu a vysvětlení pozměňovacího návrhu nejvýš 80 000 znaků. U delších textů (v tomto období čtyři návrhy zákonů a několik pozměňovacích návrhů) to teď stránka tisku říká přímo u rozboru. Veřejné API u takových textů hlásí, že rozbor vychází jen ze začátku, a u textu, který web uložil jen zčásti, že konec chybí a kde je celý. Hledání v textech navíc při nepovedeném stažení z psp.cz neztratí dosavadní text a u Wordu se sledovanými změnami nebere přesunutou pasáž dvakrát. Skóre se nemění.',
         [162], false],

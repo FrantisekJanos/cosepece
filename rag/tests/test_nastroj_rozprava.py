@@ -674,7 +674,8 @@ def test_pg_get_pn_projevy(pgconn):
     assert r["v_praxi"] == {"typ": "vecna_zmena", "koho_se_tyka": ["agentury práce"], "co_se_meni": "Kauce by vzrostla.",
                             "pred": None, "pred_zdroj": None, "po": "Kauce by byla 5 000 000 Kč.",
                             "v_praxi": "Agentura by složila 5 000 000 Kč.", "priklad": None, "podle_predkladatele": None,
-                            "nejiste": None, "citace": ["V čl. I se částka nahrazuje."], "model": "claude-haiku-5-5"}
+                            "nejiste": None, "citace": ["V čl. I se částka nahrazuje."], "model": "claude-haiku-5-5",
+                            "ai": True}
     assert tools.get_pn(pgconn, 2246)["v_praxi"] is None and "praxe_json" not in r
     assert r["projevy_celkem"] == 1
     assert r["projevy"] == [{"klic": "10/980/2/1", "datum": DEN1.isoformat(), "recnik": "Poslanec Karel Haas",

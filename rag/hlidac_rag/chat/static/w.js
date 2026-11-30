@@ -106,17 +106,17 @@
     t.style.cssText = "position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;" +
       "background:#F59E0B;pointer-events:none";
     bublina.appendChild(t);
-    bublina.setAttribute("aria-label", "Zeptat se asistenta, máte rozpracovanou konverzaci");
+    bublina.setAttribute("aria-label", "Zeptat se AI asistenta, máte rozpracovanou konverzaci");
   }
 
   function vykresli(stav) {
     bublina = document.createElement("button");
     bublina.type = "button";
     bublina.className = "cz-chat-bublina";
-    bublina.setAttribute("aria-label", "Zeptat se asistenta");
+    bublina.setAttribute("aria-label", "Zeptat se AI asistenta");
     bublina.setAttribute("aria-expanded", "false");
     bublina.setAttribute("aria-controls", "cz-chat-panel");
-    bublina.title = "Zeptat se asistenta";
+    bublina.title = "Zeptat se AI asistenta";
     bublina.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483000;width:56px;height:56px;" +
       "border-radius:50%;border:0;padding:0;cursor:pointer;background:#1D4ED8;color:#fff;" +
       "box-shadow:0 6px 20px rgba(21,23,28,.25);display:flex;align-items:center;justify-content:center";

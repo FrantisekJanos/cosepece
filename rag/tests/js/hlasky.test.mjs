@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { hlaska, zbyvaText } from "../../hlidac_rag/chat/static/hlasky.mjs";
 
 test("hlášky limitů", () => {
-  assert.match(hlaska("limit_den", {}).text, /Dnešní kapacita asistenta je vyčerpaná/);
+  assert.match(hlaska("limit_den", {}).text, /Dnešní kapacita AI asistenta je vyčerpaná/);
   assert.ok(hlaska("limit_den", {ct: 221}).odkazy.some(o => o.href === "/mcp"));
   assert.ok(hlaska("limit_den", {ct: 221}).odkazy.some(o => o.href.includes("historie.sqw?o=10&t=221")));
   assert.equal(hlaska("limit_den", {}).blokuje, true);
@@ -14,21 +14,21 @@ test("hlášky limitů", () => {
 
 test("texty doslova ze spec 11.3", () => {
   assert.equal(hlaska("limit_den", {}).text,
-    "Dnešní kapacita asistenta je vyčerpaná. Běží na malém denním rozpočtu, znovu odpoví zítra.");
+    "Dnešní kapacita AI asistenta je vyčerpaná. Běží na malém denním rozpočtu, znovu odpoví zítra.");
   assert.equal(hlaska("limit_ip", {}).text,
     "Z vaší sítě dnes přišlo hodně dotazů (může jít o školu nebo firmu se společnou adresou). Zkuste to zítra.");
   assert.equal(hlaska("limit_konverzace", {}).text, "Tahle konverzace je dlouhá. Začněte novou, kontext stránky převezmu.");
-  assert.equal(hlaska("obsazeno", {}).text, "Asistent je vytížený, zkouším to znovu…");
+  assert.equal(hlaska("obsazeno", {}).text, "AI asistent je vytížený, zkouším to znovu…");
   assert.equal(hlaska("overeni_nedostupne", {}).text, "Ověření, že nejste robot, teď nefunguje. Zkuste to za chvíli.");
-  assert.equal(hlaska("vypnuto", {}).text, "Asistent je dočasně vypnutý.");
+  assert.equal(hlaska("vypnuto", {}).text, "AI asistent je dočasně vypnutý.");
   assert.equal(hlaska("limit_relace", {otazek: 6}).text,
-    "Dnes jste položili 6 otázek, víc jich asistent na jednoho návštěvníka denně nezvládne. Zítra pokračujte.");
+    "Dnes jste položili 6 otázek, víc jich AI asistent na jednoho návštěvníka denně nezvládne. Zítra pokračujte.");
 });
 
 test("limit_hodina: minuty od teď, skloňování, nejméně 1", () => {
   const ted = Date.parse("2026-11-28T10:00:00+01:00");
   assert.equal(hlaska("limit_hodina", {znovu_v: "2026-11-28T10:20:00+01:00"}, ted).text,
-    "Asistent má teď hodně dotazů. Zkuste to znovu za 20 minut.");
+    "AI asistent má teď hodně dotazů. Zkuste to znovu za 20 minut.");
   assert.match(hlaska("limit_hodina", {znovu_v: "2026-11-28T10:01:00+01:00"}, ted).text, /za 1 minutu\./);
   assert.match(hlaska("limit_hodina", {znovu_v: "2026-11-28T10:03:00+01:00"}, ted).text, /za 3 minuty\./);
   assert.match(hlaska("limit_hodina", {znovu_v: "2026-11-28T09:00:00+01:00"}, ted).text, /za 1 minutu\./);

@@ -9,6 +9,7 @@ import { e, tlacitko, udalost } from "./dom.mjs";
 import { hlaska, zbyvaText } from "./hlasky.mjs";
 import { bezPolozky, historieZastarala, nedavne, polozkyHistorie, vysledekKonverzace } from "./historie.mjs";
 import { kontext } from "./kontext.mjs";
+import { BUBLINA, CIP_AI, INFO_AI, NADPIS, UVOD_AI } from "./oznaceni.mjs";
 import { otazkyProCil, otazkyProStranku } from "./otazky.mjs";
 import { pravidlaRezimu, rezim, SIRKA_PANELU } from "./rozvrzeni.mjs";
 import { obnovZeZrcadla, sledujTah, zastavTah } from "./proud.mjs";
@@ -149,7 +150,7 @@ function nactiCss() {
 function postav() {
   nactiCss();
   const el = S.el;
-  el.nadpis = e("h2", {id: "cz-chat-nadpis", class: "cz-chat-nadpis", text: "Asistent cosepece.cz"});
+  el.nadpis = e("h2", {id: "cz-chat-nadpis", class: "cz-chat-nadpis", text: NADPIS});
   el.cip = e("button", {type: "button", class: "cz-chat-cip", "aria-haspopup": "true", "aria-expanded": "false",
     "aria-controls": "cz-chat-volby", onclick: () => prepniVolby()});
   el.zrusitVyber = e("button", {type: "button", class: "cz-chat-tl cz-chat-zrusit",
@@ -193,7 +194,7 @@ function postav() {
     el.pole, e("div", {class: "cz-chat-formular-pata"}, el.citac, el.odeslat));
   el.zbyva = e("p", {class: "cz-chat-zbyva", hidden: true});
   const pata = e("div", {class: "cz-chat-pata"}, el.ts, el.tretiStrany, el.otazky, el.kontext, el.formular, el.zbyva,
-    e("p", {class: "cz-chat-info"}, "Odpovědi píše AI, ověřujte ve zdrojích. ",
+    e("p", {class: "cz-chat-info"}, INFO_AI + " ",
       e("a", {href: `${API}/zasady`, target: "_blank", rel: "noopener", text: "Zásady"})));
 
   // role a aria atributy podle režimu nastavuje nastavRoli() z rozmer()
@@ -416,7 +417,7 @@ function prvekZpravy(z) {
   const obal = e("div", {class: "cz-chat-zprava cz-chat-bot"});
   const text = e("div", {class: "cz-chat-text"});
   vyplnText(text, z, {streamuje: z.stav === "probiha", uzke: uzke()});
-  obal.append(text);
+  obal.append(cipAI(), text);
   if (z.stav === "probiha" && !z.text) obal.classList.add("cz-chat-ceka");
   if (z.stav === "preruseno") obal.append(e("p", {class: "cz-chat-poznamka", text: "Odpověď jste zastavili."}));
   if (z.stav === "chyba") obal.append(systemovyPrvek(hlaska("chyba")));
@@ -437,10 +438,19 @@ function tlacitkoOtazky(o) {
   return b;
 }
 
+// Čip „AI“ nad odpovědí (audit E5): čtečka přečte celý popis, vizuálně jen zkratka. Stojí mimo .cz-chat-text,
+// takže ho překreslení rozepsané odpovědi ani „Kopírovat“ nezasáhnou.
+function cipAI() {
+  return e("span", {class: "cz-chat-ai", title: CIP_AI.titulek},
+    e("span", {"aria-hidden": "true", text: CIP_AI.text}), e("span", {class: "cz-chat-sr", text: CIP_AI.popis}));
+}
+
+// Prázdný panel začíná upozorněním, že odpovídá AI, ne člověk (AI Act čl. 50 odst. 1, audit E2)
 function prazdnyStav() {
   const k = zakladniKontext();
   const otazky = S.nabidkaCil ? [] : otazkyProStranku(k.typ);
   const obal = e("div", {class: "cz-chat-prazdne"},
+    e("p", {class: "cz-chat-ai-uvod", role: "note"}, cipAI(), " " + UVOD_AI),
     e("p", {class: "cz-chat-uvod", text: "Zeptejte se na tisky, pozměňovací návrhy, hlasování nebo zákony."}),
     otazky.length ? e("ul", {class: "cz-chat-otazky"},
       ...otazky.map((o) => e("li", {}, tlacitkoOtazky(o)))) : null);
@@ -1116,7 +1126,7 @@ function odeberTecku() {
   const t = S.bublina?.querySelector(".cz-chat-tecka");
   if (!t) return;
   t.remove();
-  S.bublina.setAttribute("aria-label", "Zeptat se asistenta");
+  S.bublina.setAttribute("aria-label", BUBLINA);
 }
 
 // zUzivatele: panel otevřel čtenář (bublina, ikonka). Jen pak jde fokus do pole, zapamatuje se prvek, na který

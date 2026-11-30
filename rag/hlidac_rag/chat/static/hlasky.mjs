@@ -34,14 +34,14 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
   const d = data || {};
   switch (kod) {
     case "limit_den":
-      return h("Dnešní kapacita asistenta je vyčerpaná. Běží na malém denním rozpočtu, znovu odpoví zítra.",
+      return h("Dnešní kapacita AI asistenta je vyčerpaná. Běží na malém denním rozpočtu, znovu odpoví zítra.",
         {odkazy: odkazyLimitu(d.ct), blokuje: true});
     case "limit_hodina":
-      return h(`Asistent má teď hodně dotazů. Zkuste to znovu ${zaMinut(d.znovu_v, ted)}.`, {blokuje: true});
+      return h(`AI asistent má teď hodně dotazů. Zkuste to znovu ${zaMinut(d.znovu_v, ted)}.`, {blokuje: true});
     case "limit_relace": {
       const n = d.otazek;
       const kolik = Number.isInteger(n) && n > 0 ? `${n} ${tvar(n, "otázku", "otázky", "otázek")}` : "hodně otázek";
-      return h(`Dnes jste položili ${kolik}, víc jich asistent na jednoho návštěvníka denně nezvládne. Zítra pokračujte.`,
+      return h(`Dnes jste položili ${kolik}, víc jich AI asistent na jednoho návštěvníka denně nezvládne. Zítra pokračujte.`,
         {blokuje: true});
     }
     case "limit_ip":
@@ -52,17 +52,17 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
     case "strop":
       return h("Odpověď byla na jeden tah moc dlouhá a skončila v půlce. Zeptejte se na méně položek najednou.");
     case "obsazeno":
-      return h("Asistent je vytížený, zkouším to znovu…", {opakovat: true});
+      return h("AI asistent je vytížený, zkouším to znovu…", {opakovat: true});
     case "obsazeno_trvale":
-      return h("Asistent je teď vytížený. Zkuste to za chvíli.");
+      return h("AI asistent je teď vytížený. Zkuste to za chvíli.");
     case "turnstile":
       return h("Potvrďte prosím, že nejste robot. Zpráva se pak odešle sama.");
     case "overeni_nedostupne":
       return h("Ověření, že nejste robot, teď nefunguje. Zkuste to za chvíli.");
     case "vypnuto":
-      return h("Asistent je dočasně vypnutý.", {blokuje: true});
+      return h("AI asistent je dočasně vypnutý.", {blokuje: true});
     case "odmitnuto":
-      return h("Na tuto otázku asistent neodpoví. Zkuste se zeptat jinak, k tisku, zákonu nebo hlasování.");
+      return h("Na tuto otázku AI asistent neodpoví. Zkuste se zeptat jinak, k tisku, zákonu nebo hlasování.");
     case "tah_bezi":
       return h("Předchozí odpověď ještě běží, možná v jiné kartě. Počkejte, až doběhne, a zeptejte se znovu.");
     case "spojeni_pred_startem":
@@ -72,7 +72,7 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
     case "konverzace_nedostupna":
       return h("Předchozí konverzace už není k dispozici.");
     case "spojeni":
-      return h("Spojení s asistentem se přerušilo. Zkuste to znovu.");
+      return h("Spojení s AI asistentem se přerušilo. Zkuste to znovu.");
     default:
       return h("Něco se nepovedlo. Zkuste to prosím znovu.");
   }

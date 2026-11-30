@@ -21,7 +21,7 @@ test("pravidla režimu: role, past fokusu, zámek posunu a Esc (spec 3.4)", () =
     atributy: {role: "dialog", "aria-modal": "true", "aria-labelledby": "cz-chat-nadpis", "aria-label": null},
     pastFokusu: true, zamekPosunu: true, escZavre: true, dok: false,
   });
-  const doplnkova = {role: "complementary", "aria-modal": null, "aria-labelledby": null, "aria-label": "Asistent cosepece.cz"};
+  const doplnkova = {role: "complementary", "aria-modal": null, "aria-labelledby": null, "aria-label": "Chat s umělou inteligencí"};
   assert.deepEqual(pravidlaRezimu("prekryv"),
     {atributy: doplnkova, pastFokusu: false, zamekPosunu: false, escZavre: true, dok: false});
   assert.deepEqual(pravidlaRezimu("dok"),

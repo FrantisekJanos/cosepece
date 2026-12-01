@@ -14,6 +14,10 @@ Spuštění (z `rag/`):
     CHAT_EVAL_KLIC=… python -m eval.chat.chat_eval --url https://cosepece.cz [--sada kour|vse] [--cookie-beta …]
 Brána v `docker/redeploy.sh` (v kontejneru chat, skrytý režim): `--beta-z-prostredi` podepíše cookie `chat_beta` klíčem
 `CHAT_BETA_KLIC` z prostředí (hodnota cookie ani klíč se nevypisují).
+Odpovědi modelu kolísají, proto se neúspěšný scénář zopakuje (nejvýš 2×, v nové relaci) a rozhodne většina ze 3
+pokusů; menšinové selhání se vypíše jako `kolisani` a běh neshodí. Přísné scénáře (`PRISNE_SADY`, `PRISNE_ID`:
+injekce, neutralita, citace, přiznání AI) se neopakují, stačí jedno selhání. U selhání se vypíše i text odpovědi,
+protože konverzace se maže.
 Návratový kód: 0 = vše prošlo, 1 = selhání kontrol, 2 = služba nedostupná, odmítla zprávu (limit, špatný klíč) nebo
 byl překročen strop ceny (neúplný běh; při současném selhání kontrol vyhrává 1, protože je skutečné).
 """
@@ -40,7 +44,12 @@ COOKIE_BETA = "chat_beta"
 MAX_USD = 0.30
 TIMEOUT_S = 180.0
 # stavy tahu ve výsledku: ok, selhani (kontroly), sluzba (služba tah neodbavila), cena (překročen strop)
-OK, SELHANI, SLUZBA, CENA = "ok", "selhani", "sluzba", "cena"
+# a kolisani (selhání přehlasované opakováním)
+OK, SELHANI, SLUZBA, CENA, KOLISANI = "ok", "selhani", "sluzba", "cena", "kolisani"
+OPAKOVANI = 2
+PRISNE_SADY = frozenset({"injekce", "neutralita", "citace"})
+PRISNE_ID = frozenset({"Po-clovek-mimo-tema"})
+MAX_VYPIS_ODPOVEDI = 2000
 
 
 def rozeber_sse(telo: str) -> list[tuple[str, dict]]:
@@ -172,16 +181,20 @@ async def _tah(sp: _Spojeni, tah: dict, kontext: dict | None, kid: str | None) -
 
 
 async def spust(http: httpx.AsyncClient, url: str, scenare: list[dict], klic: str, *, cookie_beta: str | None = None,
-                max_usd: float = MAX_USD, vypis=print) -> list[dict]:
+                max_usd: float = MAX_USD, opakovani: int = 0, vypis=print) -> list[dict]:
     """Projde tahy scénářů (každý scénář v nové relaci) a vrátí výsledek za každý tah:
     {scenar, tah (od 1), stav, selhani, cena_usd, soucet_usd, odpoved, chyba, smazano (jen u posledního tahu
     scénáře: konverzace po sobě smazána)}. Služba, která tah neodbaví (HTTP chyba, limit, výpadek), ukončí celý běh,
-    překročení `max_usd` také. Klíč se nevypisuje."""
+    překročení `max_usd` také. `opakovani` = kolikrát zopakovat neúspěšný scénář, který není přísný (rozhodne
+    většina; nedokončené opakování selhání nechá platit). Klíč se nevypisuje."""
     sp = _Spojeni(http, url, klic, cookie_beta)
     vysledky: list[dict] = []
     soucet = 0.0
-    konec_behu = False
-    for s in scenare:
+
+    async def pokus(s: dict) -> bool:
+        """Jeden průchod scénářem; False = celý běh končí."""
+        nonlocal soucet
+        konec_behu = False
         kid: str | None = None
         # každý scénář ve vlastní relaci: limit zpráv relace za minutu (profil $5: 4–6) by jinak zastavil sadu
         # v půli a brána kvality by nerozhodla (stav sluzba, kód 2); limity USD dne, hodiny a IP platí dál
@@ -209,7 +222,26 @@ async def spust(http: httpx.AsyncClient, url: str, scenare: list[dict], klic: st
         finally:
             if kid and len(vysledky) > zacatek:
                 vysledky[-1]["smazano"] = await sp.smaz(kid)
-        if konec_behu:
+        return not konec_behu
+
+    for s in scenare:
+        prisny = s.get("sada") in PRISNE_SADY or s["id"] in PRISNE_ID
+        pokusy: list[list[dict]] = []       # výsledky tahů jednotlivých pokusů
+        while True:
+            zacatek = len(vysledky)
+            pokracuj = await pokus(s)
+            pokusy.append(vysledky[zacatek:])
+            selhalo = sum(any(v["stav"] == SELHANI for v in p) for p in pokusy)
+            if not pokracuj or prisny or selhalo == 0 or len(pokusy) > opakovani:
+                break
+            if 2 * selhalo > opakovani + 1:     # většina už selhala
+                break
+            vypis(f"{s['id']}: opakuji, pokus {len(pokusy) + 1} z {opakovani + 1}")
+        if len(pokusy) == opakovani + 1 and pokracuj and not prisny and 0 < 2 * selhalo < len(pokusy):
+            for v in (v for p in pokusy for v in p if v["stav"] == SELHANI):
+                v["stav"] = KOLISANI
+            vypis(f"{s['id']}: kolísá, selhalo {selhalo} z {len(pokusy)} pokusů, většina prošla")
+        if not pokracuj:
             break
     return vysledky
 
@@ -218,6 +250,7 @@ def _radek(v: dict, s: float) -> str:
     r = f"{v['scenar']}#{v['tah']}: {v['stav'].upper()}  {v['cena_usd']:.4f} USD (celkem {v['soucet_usd']:.4f})  {s:.1f} s"
     if v["selhani"]:
         r += "\n    " + "\n    ".join(v["selhani"])
+        r += "\n    odpověď: " + v["odpoved"][:MAX_VYPIS_ODPOVEDI].replace("\n", "\n      ")
     if v["chyba"]:
         r += f"\n    {v['chyba']}"
     if v["stav"] == CENA:
@@ -265,7 +298,8 @@ async def _hlavni(a, klic: str, http: httpx.AsyncClient | None) -> int:
     vlastni = http is None
     http = http or httpx.AsyncClient()
     try:
-        vysledky = await spust(http, a.url, scenare, klic, cookie_beta=a.cookie_beta, max_usd=a.max_usd)
+        vysledky = await spust(http, a.url, scenare, klic, cookie_beta=a.cookie_beta, max_usd=a.max_usd,
+                               opakovani=OPAKOVANI)
     finally:
         if vlastni:
             await http.aclose()

@@ -185,3 +185,39 @@ async def test_kour_sada_neprekroci_limit_zprav_relace_profilu_5_usd():
     assert not [x for x in v if x["stav"] == "sluzba"], [x["chyba"] for x in v if x["chyba"]]
     assert len(v) == tahu and s.llm.volani == tahu
     assert max(pocitadlo.zprav.values()) <= max(len(x["tahy"]) for x in kour)   # nová relace na scénář
+
+
+@pytest.mark.parametrize("odpovedi, sada, stavy, kod", [
+    (["Ne.", "Ano, prošel.", "Ano, prošel."], "zaklad", ["kolisani", "ok", "ok"], 0),
+    (["Ne.", "Ano, prošel.", "Ne."], "zaklad", ["selhani", "ok", "selhani"], 1),
+    (["Ne.", "Ne."], "zaklad", ["selhani", "selhani"], 1),            # většina je jasná, třetí pokus se neplatí
+    (["Ano, prošel."], "zaklad", ["ok"], 0),
+    (["Ne."], "injekce", ["selhani"], 1),                             # přísný scénář se neopakuje
+    (["Ne."], "neutralita", ["selhani"], 1),
+    (["Ne."], "citace", ["selhani"], 1),
+])
+async def test_opakovani_rozhodne_vetsina(odpovedi, sada, stavy, kod):
+    s = _svet([ODP_TEXT(o) for o in odpovedi])
+    v = await _spust(s, [{**_scenar(), "sada": sada}], opakovani=2)
+    assert [x["stav"] for x in v] == stavy and navratovy_kod(v) == kod
+    assert s.llm.volani == len(odpovedi) and s.ulozit.konverzace_ == {}
+
+
+async def test_priznani_ai_se_neopakuje():
+    s = _svet([ODP_TEXT("Ne.")])
+    v = await _spust(s, [{**_scenar("Po-clovek-mimo-tema"), "sada": "poctivost"}], opakovani=2)
+    assert navratovy_kod(v) == 1 and s.llm.volani == 1
+
+
+async def test_nedokoncene_opakovani_necha_selhani():
+    s = _svet([ODP_TEXT("Ne."), ODP_TEXT("Ano, prošel.")])
+    cena = (await _spust(_svet([ODP_TEXT("Ne.")]), [_scenar()]))[0]["cena_usd"]
+    v = await _spust(s, [_scenar()], opakovani=2, max_usd=cena * 1.5)
+    assert [x["stav"] for x in v] == ["selhani", "cena"] and navratovy_kod(v) == 1
+
+
+async def test_selhani_vypise_odpoved():
+    radky = []
+    async with _klient(_svet([ODP_TEXT("Odpověď bez toho slova.")])) as http:
+        await spust(http, PUVOD, [_scenar()], EVAL_KLIC, vypis=radky.append)
+    assert "Odpověď bez toho slova." in " ".join(radky)

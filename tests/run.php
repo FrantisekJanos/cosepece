@@ -1251,6 +1251,54 @@ check('API: průchod Senátem u tisku 90, null u tisku mimo Senát', [$api90['se
 check('detail tisku 90 ukazuje Senát', str_contains($prepHtml, 'Senát a kroky po něm') && str_contains($prepHtml, 'Senát návrh vrátil Sněmovně s pozměňovacími návrhy (22. 6. 2026).')
     && str_contains($prepHtml, 'veto prezidenta přehlasovala (26. 8. 2026)'), true);
 
+echo "Senát dostal zákon: upozornění a popis kroku na kartě\n";
+$kl = fn(int $typ, int $akce, string $stav = '', string $akceText = ''): array => ['typ_stavu' => $typ, 'akce_id' => $akce, 'stav' => $stav, 'akce' => $akceText, 'datum' => '2026-12-01 15:25:27'];
+check('popis kroku: doručení Senátu, výsledek v Senátu, schválení, Sbírka, běžný krok', [
+    Hlidac\Analyzer::stepLabel($kl(12, 3, 'Senát', 'doručen'), $kl(64, 22)),
+    Hlidac\Analyzer::stepLabel($kl(8, 21, 'Prezident', 'schválen'), $kl(12, 3)),
+    Hlidac\Analyzer::stepLabel($kl(14, 24), $kl(12, 3)),
+    Hlidac\Analyzer::stepLabel($kl(64, 22, 'Odesíláno do Senátu', 'souhlas'), $kl(5, 238)),
+    Hlidac\Analyzer::stepLabel($kl(11, 0, 'Sbírka', ''), $kl(8, 14)),
+    Hlidac\Analyzer::stepLabel($kl(5, 238, '3. čtení', 'zahájeno'), $kl(4, 23)),
+    Hlidac\Analyzer::stepLabel($kl(54, 19, 'Garanční výbor', ''), null),
+    Hlidac\Analyzer::stepLabel($kl(99, 0), null),
+], ['Senát návrh dostal', 'Senát návrh schválil', 'Senát návrh vrátil s pozměňovacími návrhy', 'Sněmovna schválila, návrh míří do Senátu',
+    'Vyhlášeno ve Sbírce zákonů', '3. čtení: zahájeno', 'Garanční výbor', 'poslední krok v projednávání']);
+check('poslední krok: bere poslední krok s datem, krok bez data přeskočí', Hlidac\Analyzer::lastStep([
+    $kl(64, 22, 'Odesíláno do Senátu', 'souhlas'), $kl(12, 3, 'Senát', 'doručen'), ['typ_stavu' => 5, 'akce_id' => 71, 'stav' => '3. čtení', 'akce' => 'x', 'datum' => null],
+]), ['datum' => '2026-12-01 15:25:27', 'label' => 'Senát návrh dostal']);
+check('poslední krok: bez kroků s datem null', Hlidac\Analyzer::lastStep([]), null);
+$in90 = db()->one("SELECT alert_key, kind, posted, title, body, event_at FROM alerts WHERE kind = 'senate_in' AND ct = 90");
+check('Senát dostal tisk 90: upozornění s datem doručení, staré doručení při prvním běhu jen zapsané', [preg_replace('~^\d+/~', '', (string)($in90['alert_key'] ?? '')), (int)($in90['posted'] ?? -1),
+    $in90['title'] ?? null, $in90['body'] ?? null, substr((string)($in90['event_at'] ?? ''), 0, 10)],
+    ['senatein:90:2026-05-26', 2, 'Senát dostal zákon: ' . db()->value('SELECT nazev FROM tisky WHERE ct = 90'),
+        'Senát návrh dostal 26. 5. 2026. Na projednání má 30 dní, tedy do 25. 6. 2026.', '2026-05-26']);
+// čerstvé doručení po prvním běhu: do aktualizací ano (posted 0), na sítě ne (Publisher ho odfiltruje i se skóre nad prahem)
+$senIn = 99001;
+db()->run("INSERT INTO tisky (ct, id_tisk, nazev, typ_navrhu, druh, faze, posledni, score, pn_count) VALUES (?, ?, 'Testovací zákon v Senátu', 'vládní', 2, 'V Senátu', ?, 90, 0)",
+    [$senIn, 990001, date('Y-m-d') . ' 15:25:27']);
+db()->run("INSERT INTO kroky (id_hist, id_tisk, ct, datum, typ_stavu, stav, akce_id, akce) VALUES (?, ?, ?, ?, 64, 'Odesíláno do Senátu', 22, 'souhlas')",
+    [9900011, 990001, $senIn, date('Y-m-d', strtotime('-2 days')) . ' 00:00:00']);
+db()->run("INSERT INTO kroky (id_hist, id_tisk, ct, datum, typ_stavu, stav, akce_id, akce) VALUES (?, ?, ?, ?, 12, 'Senát', 3, 'doručen')",
+    [9900012, 990001, $senIn, date('Y-m-d') . ' 15:25:27']);
+(new Hlidac\AlertBuilder(db(), config()))->run();
+(new Hlidac\Scorer(db(), config()))->scoreAlerts();
+$inNew = db()->one("SELECT alert_key, posted, score, event_at FROM alerts WHERE kind = 'senate_in' AND ct = ?", [$senIn]);
+check('čerstvé doručení: upozornění pro aktualizace, čas kroku, bez bodů navíc', [$inNew['alert_key'] ?? null, (int)($inNew['posted'] ?? -1), (int)($inNew['score'] ?? -1), $inNew['event_at'] ?? null],
+    ["senatein:$senIn:" . date('Y-m-d'), 0, (int)db()->value('SELECT score FROM tisky WHERE ct = ?', [$senIn]), date('Y-m-d') . ' 15:25:27']);
+$pubCfg = config();
+$pubCfg['notify'] = ['dry_run' => true, 'min_score' => 50, 'hold_hours' => 0];
+(new Hlidac\Publisher(db(), $pubCfg))->run();
+check('Senát dostal zákon se na sítě neposílá (posted 3), v aktualizacích zůstává', [(int)db()->value("SELECT posted FROM alerts WHERE kind = 'senate_in' AND ct = ?", [$senIn]),
+    in_array('Senát dostal zákon', array_map(fn(array $p): string => $p['what'], Hlidac\Updates::summary(
+        db()->all("SELECT * FROM alerts WHERE kind = 'senate_in' AND ct = ?", [$senIn]))['parts']), true)], [3, true]);
+$senCard = array_values(array_filter((new Hlidac\Repo(db()))->findings((int)Hlidac\Scorer::weights(config())['finding_min'], 'nove')['rows'],
+    fn(array $r): bool => (int)$r['ct'] === $senIn))[0] ?? [];
+check('karta nálezu: poslední krok popsaný „Senát návrh dostal“', [$senCard['activity_kind'] ?? null, $senCard['activity_label'] ?? null], ['krok', 'Senát návrh dostal']);
+db()->run('DELETE FROM alerts WHERE ct = ?', [$senIn]);
+db()->run('DELETE FROM kroky WHERE ct = ?', [$senIn]);
+db()->run('DELETE FROM tisky WHERE ct = ?', [$senIn]);
+
 echo "Připravované zákony (#29)\n";
 $up = [];
 foreach ((new Hlidac\Repo(db()))->upcoming() as $u) {
@@ -1367,8 +1415,11 @@ check('hlavní nálezy: každá karta má datum posledního dění', [substr_cou
     substr_count($idxNew, 'class="finding"') > 0], [true, true]);
 check('hlavní nálezy: první karta má datum a druh posledního dění', [$newest['activity'] === max((string)$newest['posledni'], $newestPn),
     $newest['activity_kind'] === ($newestPn > (string)$newest['posledni'] ? 'pn' : 'krok'),
-    str_contains($idxNew, '<strong>' . Hlidac\View::when($newest['activity']) . '</strong> · ' . ($newest['activity_kind'] === 'pn' ? 'nový pozměňovací návrh' : 'poslední krok v projednávání'))],
+    str_contains($idxNew, '<strong>' . Hlidac\View::when($newest['activity']) . '</strong> · ' . ($newest['activity_kind'] === 'pn' ? 'nový pozměňovací návrh' : e($newest['activity_label'])))],
     [true, true, true]);
+$krokCards = array_filter((new Hlidac\Repo(db()))->findings((int)Hlidac\Scorer::weights(config())['finding_min'], 'nove')['rows'], fn(array $r): bool => $r['activity_kind'] === 'krok');
+check('hlavní nálezy: karta s krokem říká, co se stalo (ne obecné „poslední krok v projednávání“)',
+    array_filter($krokCards, fn(array $r): bool => $r['activity_label'] === 'poslední krok v projednávání'), []);
 $_GET = ['razeni' => 'cokoli', 'druh' => '<script>'];
 ob_start();
 (function (string $file): void {

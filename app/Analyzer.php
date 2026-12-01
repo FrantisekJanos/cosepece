@@ -136,6 +136,76 @@ final class Analyzer
         return $out;
     }
 
+    /**
+     * Poslední krok s datem (ten, podle kterého je tisky.posledni) a jeho čitelný popis pro kartu nálezu
+     * („Senát návrh dostal“, „3. čtení: zahájeno“). Bez kroku s datem null.
+     *
+     * @param array<int, array{typ_stavu:int, akce_id:int, datum:?string, stav?:?string, akce?:?string}> $kroky seřazené chronologicky
+     * @return array{datum: string, label: string}|null
+     */
+    public static function lastStep(array $kroky): ?array
+    {
+        $last = null;
+        $prev = null;
+        foreach ($kroky as $krok) {
+            if (!empty($krok['datum'])) {
+                $last = ['datum' => (string)$krok['datum'], 'label' => self::stepLabel($krok, $prev)];
+            }
+            $prev = $krok;
+        }
+        return $last;
+    }
+
+    /**
+     * Čitelný popis jednoho kroku. Výsledek v Senátu je akce kroku, který následuje po stavu „Senát“
+     * (stejně jako v senate()), proto potřebuje předchozí krok. Ostatní kroky: stav a akce z psp.cz.
+     */
+    public static function stepLabel(array $krok, ?array $prev): string
+    {
+        $typ = (int)$krok['typ_stavu'];
+        $akce = (int)$krok['akce_id'];
+        $prevTyp = $prev !== null ? (int)$prev['typ_stavu'] : 0;
+        if ($prevTyp === self::STAV_SENAT && isset(self::AKCE_SENAT[$akce])) {
+            return match (self::AKCE_SENAT[$akce]) {
+                'schvalen' => 'Senát návrh schválil',
+                'vracen' => 'Senát návrh vrátil s pozměňovacími návrhy',
+                'zamitnut' => 'Senát návrh zamítl',
+                'nezabyval' => 'Senát se návrhem odmítl zabývat',
+                'necinny' => 'Senát se ve lhůtě nevyjádřil',
+                default => 'Senát návrh projednal bez usnesení',
+            };
+        }
+        if ($typ === self::STAV_SENAT) {
+            return 'Senát návrh dostal';
+        }
+        if ($typ === self::STAV_ODESLANO_SENATU) {
+            return 'Sněmovna schválila, návrh míří do Senátu';
+        }
+        if ($typ === self::STAV_PREZIDENT && $prevTyp !== self::STAV_PREZIDENT) {
+            return 'Zákon dostal prezident';
+        }
+        if ($typ === self::STAV_SBIRKA) {
+            return 'Vyhlášeno ve Sbírce zákonů';
+        }
+        if ($typ === 6) {
+            if (in_array($akce, self::AKCE_STAZENO, true)) {
+                return 'Návrh vzat zpět';
+            }
+            if (in_array($akce, self::AKCE_ZAMITNUTO, true)) {
+                return 'Návrh zamítnut';
+            }
+            if (in_array($akce, self::AKCE_VRACENO, true)) {
+                return 'Návrh vrácen předkladateli';
+            }
+        }
+        $stav = trim((string)($krok['stav'] ?? ''));
+        $popis = trim((string)($krok['akce'] ?? ''));
+        if ($stav === '') {
+            return 'poslední krok v projednávání';
+        }
+        return $popis !== '' ? $stav . ': ' . $popis : $stav;
+    }
+
     /** Čitelný popis průchodu Senátem (věty pro detail tisku a upozornění). @return string[] */
     public static function senateLines(array $s): array
     {

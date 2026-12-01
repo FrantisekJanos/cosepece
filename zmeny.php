@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-01', 'Aktualizace ukazují, kdy zákon dostal Senát',
+        'Karty v hlavních nálezech se řadí podle posledního kroku v projednávání, ale psaly jen „poslední krok v projednávání“. Teď říkají, o jaký krok šlo, například „Senát návrh dostal“ nebo „3. čtení: zahájeno“. Do posledních aktualizací nově patří i to, že Senát dostal zákon schválený Sněmovnou, s datem, do kdy ho musí projednat. Na sociální sítě se tato událost neposílá, schválení Sněmovnou tam už odešlo. Skóre se nemění.',
+        [191], false],
     ['2026-11-30', 'Server MCP označuje texty, které napsala AI',
         'Na stránce Pro AI asistenty stálo, že u nás odpovědi nepíše žádná umělá inteligence. To nebylo přesné: server odpovědi sám nepíše, ale část dat, která vydává, napsala AI (rozbory, titulky, vysvětlení „v praxi“ a odůvodnění skóre). Větu jsme opravili a server tyto texty ve svých odpovědích nově označuje, takže je váš asistent pozná a může je označit i dál. Odůvodnění skóre od AI začíná slovy „podle AI“ a už v něm není jméno předkladatele pozměňovacího návrhu, které model při hodnocení nevidí.',
         [172], false],

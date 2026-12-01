@@ -19,6 +19,7 @@ final class View
         'passed' => ['mp', 'Schváleno Sněmovnou'],
         'law' => ['mp', 'Vyhlášeno'],
         'senate' => ['surge', 'Senát'],
+        'senate_in' => ['mp', 'V Senátu'],
         'override' => ['fast', 'Přehlasováno'],
         'prep_velmi' => ['cut', 'Připomínky < 10 dní'],
         'prep_kratke' => ['cut', 'Krátké připomínky'],

@@ -107,9 +107,19 @@ final class Repo
         foreach ($this->db->all('SELECT ct, MAX(cas) AS cas FROM pn GROUP BY ct') as $r) {
             $lastPn[(int)$r['ct']] = (string)$r['cas'];
         }
+        // poslední krok s datem u tisků na kartách: čitelný popis místo obecného „poslední krok v projednávání“
+        $steps = [];
+        $cts = array_map(fn(array $r): int => (int)$r['ct'], $rows);
+        if ($cts !== []) {
+            foreach ($this->db->all('SELECT ct, typ_stavu, akce_id, stav, akce, datum FROM kroky WHERE ct IN (' . implode(',', $cts) . ') ORDER BY id_hist') as $k) {
+                $steps[(int)$k['ct']][] = $k;
+            }
+        }
         $counts = array_fill_keys(array_keys(self::PROBLEM_GROUPS), 0);
         foreach ($rows as &$row) {
             $ct = (int)$row['ct'];
+            $last = Analyzer::lastStep($steps[$ct] ?? []);
+            $row['activity_label'] = $last !== null && $last['datum'] === (string)$row['posledni'] ? $last['label'] : 'poslední krok v projednávání';
             $row['reasons_list'] = json_decode((string)$row['reasons'], true) ?: [];
             $row['ai_verified'] = $ai[$ct]['score'] ?? null;
             // ověřený silný nález AI (štítek na kartě; pod prahem skóre je to důvod zařazení)

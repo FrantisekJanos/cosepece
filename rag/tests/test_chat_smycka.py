@@ -114,7 +114,7 @@ async def test_jedno_kolo_nastroje_a_odpoved():
     assert [x.typ for x in u if x.typ != "text"] == ["stav", "volani_llm", "stav", "volani_nastroje", "volani_llm",
                                                      "konec"]
     assert u[-1].data["stav"] == "ok" and u[-1].data["kol"] == 1 and u[-1].data["text"] == "Zamítnut [1]."
-    assert set(u[-1].data) == {"text", "stav", "cena_usd", "kol", "model"} and u[-1].data["model"] == MODEL
+    assert set(u[-1].data) == {"text", "stav", "duvod", "cena_usd", "kol", "model"} and u[-1].data["model"] == MODEL
     assert "".join(x.data["text"] for x in u if x.typ == "text") == "Zamítnut [1]."
 
 

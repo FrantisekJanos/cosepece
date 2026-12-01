@@ -2,8 +2,11 @@
 
 `tah` je asynchronní generátor událostí pro službu: `stav` (co se děje), `text` (kousek odpovědi),
 `volani_llm` (usage a cena jednoho volání), `volani_nastroje`, a vždy jako poslední `konec`
-{text, stav, cena_usd, kol, model}. Výjimka z modelu ani z nástroje do volajícího nepropadne: skončí
+{text, stav, duvod, cena_usd, kol, model}. Výjimka z modelu ani z nástroje do volajícího nepropadne: skončí
 stavem `chyba` a cenou volání, která proběhla.
+
+Důvod (`duvod`, jinak None) říká widgetu, proč tah skončil: u `strop` `delka` (text je useknutý), `kola`, `cena`,
+`data` nebo `cas` (hledání skončilo dřív, odpověď je celá); u `chyba` `pretizeno`. Důvod `preruseno` zná služba.
 
 Stavy: `ok`; `strop` (strop kol, ceny tahu nebo rozpočtu výsledků, poslední odpověď bez nástrojů, nebo
 odpověď useknutá na `max_tokens`); `odmitnuto` (stop_reason `refusal`); `chyba` (`Pretizeno` i jiná chyba);
@@ -251,15 +254,18 @@ async def _volani(llm: LLM, n: Nastaveni, model: str, zpravy: list[dict], tool_c
 
 async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]], messages: list[dict],
               registr: Registr, n: Nastaveni, model: str, prerusit: asyncio.Event,
-              cenik: dict[str, Cena] | None = None) -> AsyncIterator[Udalost]:
-    """Jeden tah konverzace nad `messages` (z historie.sestav); seznam volajícího se nemění."""
+              cenik: dict[str, Cena] | None = None,
+              dochazi_cas: asyncio.Event | None = None) -> AsyncIterator[Udalost]:
+    """Jeden tah konverzace nad `messages` (z historie.sestav); seznam volajícího se nemění.
+    Nastavený `dochazi_cas` = po rozběhnutém kole už jen závěrečná odpověď bez nástrojů."""
     zpravy = list(messages)
     cena, kol, zbyva_vysledku = 0.0, 0, n.rozpocet_vysledku_tokenu
     text: list[str] = []
     posledni_model, stav, posledni = model, "ok", False
+    duvod: str | None = None
 
     def konec() -> Udalost:
-        return Udalost("konec", {"text": "".join(text), "stav": stav, "cena_usd": cena, "kol": kol,
+        return Udalost("konec", {"text": "".join(text), "stav": stav, "duvod": duvod, "cena_usd": cena, "kol": kol,
                                  "model": posledni_model})
 
     if prerusit.is_set():
@@ -280,11 +286,11 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
                     odp = hodnota
         except Pretizeno as e:
             log.warning("model přetížený: %s", e)
-            stav = "chyba"
+            stav, duvod = "chyba", "pretizeno"
             break
         except Exception:
             log.exception("volání modelu selhalo")
-            stav = "chyba"
+            stav, duvod = "chyba", None
             break
         finally:
             await volani.aclose()     # zavřený tah (odpojený klient) zruší i rozběhnuté volání modelu
@@ -296,10 +302,12 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
                                      "vystup": u.vystup, "cache_cteni": u.cache_cteni, "cache_zapis": u.cache_zapis,
                                      "cena_usd": cena_volani, "ms": odp.ms, "kolo": kol + 1})
         if odp.stop_reason == "refusal":
-            stav = "odmitnuto"
+            stav, duvod = "odmitnuto", None
             break
         if posledni or odp.stop_reason == "max_tokens":
             stav = "strop"      # tool_use v posledním volání se nevykoná
+            if odp.stop_reason == "max_tokens":
+                duvod = "delka"
             break
         if odp.stop_reason == "pause_turn":
             # nastává jen u serverových nástrojů, které tah nemá; pokračování by bylo prefillem (400)
@@ -348,8 +356,15 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
         # jinak by tah přetekl přes strop_tahu a den by přestal být tvrdý (spec 11.1).
         novych = sum(odhad_tokenu(b["content"]) for b in vysledky) + odhad_tokenu(POKYN_STROP)
         odhad = _odhad_volani(u, novych, model, n, cenik)
-        if (kol >= n.max_kol or cena + 2 * odhad > n.strop_tahu or zbyva_vysledku < MIN_ZBYTEK_TOKENU
-                or zbyva_penez < MIN_ZBYTEK_TOKENU):
+        if zbyva_vysledku < MIN_ZBYTEK_TOKENU:
+            duvod = "data"
+        elif cena + 2 * odhad > n.strop_tahu or zbyva_penez < MIN_ZBYTEK_TOKENU:
+            duvod = "cena"
+        elif kol >= n.max_kol:
+            duvod = "kola"
+        elif dochazi_cas is not None and dochazi_cas.is_set():
+            duvod = "cas"
+        if duvod:
             vysledky.append({"type": "text", "text": POKYN_STROP})
             posledni = True
         zpravy.append({"role": "user", "content": vysledky})

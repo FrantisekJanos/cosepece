@@ -496,15 +496,15 @@ async def test_limit_hodiny_ma_retry_after():
 
 
 async def test_limit_relace_a_ip():
-    assert (await post(Svet(utrata=U(relace=0.25)))).json()["kod"] == "limit_relace"
+    assert (await post(Svet(utrata=U(relace=0.25)))).json()["kod"] == "limit_relace_cena"
     assert (await post(Svet(utrata=U(ip=0.5)))).json()["kod"] == "limit_ip"
 
 
 async def test_limit_relace_posle_pocet_otazek():
-    s = Svet(utrata=U(relace=0.25, zprav_den=7))
-    assert (await post(s)).json()["otazek"] == 7
+    s = Svet(utrata=U(zprav_den=10))
+    assert (await post(s)).json()["otazek"] == 10
     st = (await asgi(s.app, "GET", "/chat-api/stav", hlavicky={"x-forwarded-for": "1.2.3.4"})).json()
-    assert (st["kod"], st["otazek"]) == ("limit_relace", 7)
+    assert (st["kod"], st["otazek"]) == ("limit_relace", 10)
     assert "otazek" not in (await post(Svet(utrata=U(ip=0.5, zprav_den=7)))).json()
 
 

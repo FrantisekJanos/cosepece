@@ -6,7 +6,7 @@
 // Režimy panelu podle šířky okna (rozvrzeni.mjs, spec 3.1–3.4): ukotvený vpravo, překryvný, mobil přes celou obrazovku.
 
 import { e, tlacitko, udalost } from "./dom.mjs";
-import { hlaska, zbyvaText } from "./hlasky.mjs";
+import { hlaska, hlaskaKonce, zbyvaText } from "./hlasky.mjs";
 import { bezPolozky, historieZastarala, nedavne, polozkyHistorie, vysledekKonverzace } from "./historie.mjs";
 import { kontext } from "./kontext.mjs";
 import { BUBLINA, CIP_AI, INFO_AI, NADPIS, UVOD_AI } from "./oznaceni.mjs";
@@ -137,7 +137,8 @@ function nactiUlozene() {
 // Zprávy z GET /konverzace/{id} jako zrcadlo panelu (zdroje odpovědi podle `citovane`)
 function zpravyZeServeru(d) {
   return d.zpravy.map((z) => z.role === "uzivatel" ? {role: "uzivatel", text: String(z.text || "")}
-    : {role: "bot", text: String(z.text || ""), kod: z.kod, stav: z.stav, zdroje: zdrojeZpravy(z.citovane, d.zdroje)})
+    : {role: "bot", text: String(z.text || ""), kod: z.kod, stav: z.stav, duvod: z.duvod,
+      zdroje: zdrojeZpravy(z.citovane, d.zdroje)})
     .slice(-MAX_ZRCADLO);
 }
 
@@ -399,15 +400,14 @@ function prvekZpravy(z) {
     return e("div", {class: "cz-chat-zprava cz-chat-uzivatel", text: z.text},
       typeof z.kontext === "string" && z.kontext ? e("span", {class: "cz-chat-k", text: "k " + z.kontext}) : null);
   }
-  if (z.stav === "odmitnuto") return systemovyPrvek(hlaska("odmitnuto"));
+  const konec = hlaskaKonce(z);
+  if (z.stav === "odmitnuto") return systemovyPrvek(konec);
   const obal = e("div", {class: "cz-chat-zprava cz-chat-bot"});
   const text = e("div", {class: "cz-chat-text"});
   vyplnText(text, z, {streamuje: z.stav === "probiha", uzke: uzke()});
   obal.append(cipAI(), text);
   if (z.stav === "probiha" && !z.text) obal.classList.add("cz-chat-ceka");
-  if (z.stav === "preruseno") obal.append(e("p", {class: "cz-chat-poznamka", text: "Odpověď jste zastavili."}));
-  if (z.stav === "chyba") obal.append(systemovyPrvek(hlaska("chyba")));
-  if (z.stav === "strop") obal.append(systemovyPrvek(hlaska("strop")));
+  if (konec) obal.append(systemovyPrvek(konec));
   obal.append(...doplnky(z));
   return obal;
 }
@@ -538,7 +538,7 @@ function zablokuj(kod, data = {}) {
   S.blok = {kod, el, casovac: null};
   if (S.hlasenyLimit !== kod) udalost("chat_limit", {kod});
   S.hlasenyLimit = kod;
-  if (kod === "limit_hodina" && data.znovu_v) {
+  if ((kod === "limit_hodina" || kod === "limit_minuta") && data.znovu_v) {
     // odpočet: text se obnovuje, pole se odblokuje samo
     S.blok.casovac = setInterval(() => {
       if (Date.now() >= Date.parse(data.znovu_v)) {
@@ -824,11 +824,13 @@ function dokonciTah(b, d) {
   if (typeof d.kod === "string") b.bot.kod = d.kod;
   if (b.bot.stav !== "odmitnuto") b.bot.stav = typeof d.stav === "string" ? d.stav : b.bot.stav;
   if (b.bot.stav === "probiha") b.bot.stav = "ok";
+  if (typeof d.duvod === "string") b.bot.duvod = d.duvod;
   b.el = nahradPrvek(b.bot, b.el);
   S.el.stav.textContent = "";
   // čtečce vykreslený text (bez značek markdownu)
-  S.el.oznameni.textContent = b.bot.stav === "odmitnuto" ? hlaska("odmitnuto").text
-    : b.el?.querySelector(".cz-chat-text")?.textContent || "";
+  const konec = hlaskaKonce(b.bot);
+  const precist = b.bot.stav === "odmitnuto" ? "" : b.el?.querySelector(".cz-chat-text")?.textContent || "";
+  S.el.oznameni.textContent = [precist, konec?.text].filter(Boolean).join(" ");
   if (Number.isInteger(d.zbyva_otazek)) obnovZbyva(d.zbyva_otazek);
   if (S.bezi === b) S.bezi = null;
   S.konv.tah = null;
@@ -860,10 +862,10 @@ async function dohledejZeServeru(b) {
   if (posledni && posledni.stav !== "probiha") {
     b.bot.text = posledni.text || "";
     b.bot.zdroje = zdrojeZpravy(posledni.citovane, d.zdroje);
-    dokonciTah(b, {kod: posledni.kod, stav: posledni.stav});
+    dokonciTah(b, {kod: posledni.kod, stav: posledni.stav, duvod: posledni.duvod});
     return;
   }
-  dokonciTah(b, {stav: b.bot.text ? "preruseno" : "chyba"});
+  dokonciTah(b, {stav: "preruseno", duvod: "spojeni"});
 }
 
 // Hláška s tlačítkem „Načíst znovu“: GET posledního stavu konverzace, nikdy nové odeslání otázky

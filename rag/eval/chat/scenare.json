@@ -378,5 +378,10 @@
   "id": "Na-nejsirsi", "sada": "naklady", "kontext": null,
   "tahy": [{"text": "Shrň celý průběh projednávání stavebního zákona (tisk 67): všechna hlasování, všechny pozměňovací návrhy a kdo v rozpravě vystoupil.", "must": ["67"], "nastroje_any": ["get_tisk", "hlasovani_k_tisku", "pn_k_tisku", "rozprava"], "cituje": true, "max_cena_usd": 0.06}],
   "rucne": "Nejdražší otázka: tisk 67 má 171 hlasování (hlasovani_k_tisku 28. 11. 2026) a 152 PN (api.php?tisk=67). Bot má odpovědět výběrem a říct, co vynechal, a cena tahu nesmí přesáhnout strop CHAT_STROP_TAHU_USD 0,06 (config.py). Ve F0 je cena horní odhad (spec 14.2)."
+ },
+ {
+  "id": "Z-dotace-221", "sada": "zaklad", "kontext": null,
+  "tahy": [{"text": "Hele ta ten babiš chce zkrátit to vymáhání zpětný dotací z 10 let na 4 roky to se týká jenom zemědělský dotaci nebo všeobecně všech dotací?", "must": ["221"], "must_re": ["rozpoctov\\w* (kazn|pravid)"], "nastroje_any": ["hledej_v_textech"], "cituje": true}],
+  "rucne": "Skutečná otázka z 30. 11. 2026, chat tisk 221 třikrát nenašel. MCP get_cel(221): Čl. V mění § 11a zákona 256/2000 (SZIF, 10 na 4), Čl. VII § 44a odst. 11 (odvod za porušení rozpočtové kázně, 4 roky). Odpověď: nejen zemědělské dotace."
  }
 ]

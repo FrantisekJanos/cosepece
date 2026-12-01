@@ -61,7 +61,7 @@ log = logging.getLogger("hlidac_rag.chat.app")
 PREFIX = "/chat-api"
 MAX_TELO = 16 * 1024                # spec 11.1: tělo do 16 KB
 LIMIT_TAHU_S = 75                   # spec 8.2: tvrdý strop tahu (Cloudflare drží spojení 100 s)
-MEKKY_LIMIT_S = 60                  # potom se tah po rozběhnutém kole ukončí sám
+MEKKY_LIMIT_S = 45                  # potom po rozběhnutém kole už jen závěrečná odpověď (zbývá na ni ~30 s)
 REZERVA_VOLANI_S = 5                # timeout volání modelu skončí aspoň tolik před LIMIT_TAHU_S
 STOP_ODHAD = "odhad_timeout"        # stop_reason ve volani_llm: cena je horní odhad nedoběhlého volání
 PRUBEZNE_S = 2.0                    # rozepsaný text se ukládá po ~2 s
@@ -221,9 +221,9 @@ class Sluzba:
         if kod == "vypnuto":
             return _chyba(503, "vypnuto", hlavicky=hlavicky)
         znovu = rozpocet.znovu_v(self.n, u, ted)
-        if kod == "limit_den":
+        if kod in ("limit_den", "limit_mesic"):
             self._hlid_rozpocet(u, ted, vycerpano=True)
-        if kod == "limit_hodina" and znovu is not None:
+        if kod in ("limit_hodina", "limit_minuta") and znovu is not None:
             hlavicky = {**hlavicky, "Retry-After": str(max(1, int((znovu - ted).total_seconds())))}
         # u limitu relace počet dnešních otázek pro hlášku „Dnes jste položili N otázek“ (spec 11.3)
         navic = {"otazek": u.zprav_den} if kod == "limit_relace" else {}
@@ -233,7 +233,7 @@ class Sluzba:
         """Telegram při prvním překročení 60 % a 100 % dne (každý práh jednou za den v procesu)."""
         if self.n.rozpocet_den <= 0:
             return
-        vycerpano = vycerpano or rozpocet.zkontroluj(self.n, u) == "limit_den"
+        vycerpano = vycerpano or rozpocet.zkontroluj(self.n, u) in ("limit_den", "limit_mesic")
         prahy = self.hlidac.prekrocene(den_prahy(ted), 100 * u.den / self.n.rozpocet_den, vycerpano)
         if prahy:      # překročí-li se oba prahy najednou, stačí hlásit vyšší
             self._na_pozadi(self._hlas([max(prahy)], u, ted))
@@ -335,7 +335,7 @@ class Sluzba:
         beh = self._beh_relace(request)
         if beh is None:
             return _chyba(404, "tah_neexistuje")
-        beh.prerusit.set()
+        beh.prerus("uzivatel")
         return Response(status_code=204)
 
     # --- náhledy a obslužné adresy (spec 6, 9, 15) ---
@@ -460,7 +460,7 @@ class Sluzba:
         for t in await self._u("zpravy", kid):
             zpravy.append({"role": "uzivatel", "text": t["otazka"]})
             zpravy.append({"role": "bot", "text": t["text"], "kod": t["kod"], "stav": t["stav"],
-                           "citovane": list(t["citovane"])})
+                           "citovane": list(t["citovane"]), "duvod": t.get("duvod")})
         zdroje = [_zdroj_pro_widget(z) for z in await self._u("zdroje", kid) if z.citovan]
         return _json({"konverzace_id": kid, "zpravy": zpravy, "zdroje": zdroje})
 
@@ -697,14 +697,14 @@ class Sluzba:
         llm = _LLMVTahu(self.llm, time.monotonic() + LIMIT_TAHU_S, lambda r: self._zapis_odhad(p, r))
         konec: dict = {"stav": "chyba", "model": p.model, "text": ""}
         nastroje: list[str] = []      # jen pro eval (konec.eval)
-        mekky = asyncio.get_running_loop().call_later(MEKKY_LIMIT_S, beh.prerusit.set)
+        mekky = asyncio.get_running_loop().call_later(MEKKY_LIMIT_S, beh.dochazi_cas.set)
         try:
             beh.pridej("start", {"konverzace_id": p.konverzace_id, "zprava_id": p.zprava_id, "tah_id": beh.id})
             ulozeno = time.monotonic()
             try:
                 async with asyncio.timeout(LIMIT_TAHU_S):
                     gen = smycka_tah(llm, self._spust_nastroj, p.messages, p.registr, n, p.model, beh.prerusit,
-                                     self.cenik)
+                                     self.cenik, beh.dochazi_cas)
                     try:
                         async for u in gen:
                             if u.typ == "stav":
@@ -729,7 +729,7 @@ class Sluzba:
                         await gen.aclose()
             except TimeoutError:
                 log.error("tah %s překročil %s s", beh.id, LIMIT_TAHU_S)
-                konec = {**konec, "stav": "chyba"}
+                konec = {**konec, "stav": "chyba", "duvod": "cas"}
                 if llm.rozbehnute is not None:      # zrušené volání mohlo být účtováno
                     await self._zapis_odhad(p, llm.rozbehnute)
             await self._dokonci(p, vystup, konec, nastroje)
@@ -767,6 +767,7 @@ class Sluzba:
 
     async def _dokonci(self, p: _Priprava, vystup: Vystup, konec: dict, nastroje: list[str]) -> None:
         beh, stav = p.beh, konec["stav"]
+        duvod = beh.duvod_preruseni if stav == "preruseno" else konec.get("duvod")
         if stav == "odmitnuto":
             # už odeslaný text se stahuje (widget ho nahradí systémovou hláškou) a do historie nic nejde
             text = ""
@@ -787,11 +788,14 @@ class Sluzba:
         if stav not in ("odmitnuto", "chyba"):
             beh.pridej("zdroje", {"zdroje": [_zdroj_pro_widget(p.registr.podle_n(c)) for c in citovane]})
         await self._u("dokonci", p.zprava_id, text, stav, konec.get("model"), citovane,
-                      {"citaty": vystup.citaty, "odstranenych_odkazu": vystup.odstraneno})
+                      {"citaty": vystup.citaty, "odstranenych_odkazu": vystup.odstraneno,
+                       **({"duvod": duvod} if duvod else {})})
         ted = self.hodiny()
         u = await self._u("utrata", p.relace_id, p.otisk, ted)
         self._hlid_rozpocet(u, ted)
         zaver = {"kod": p.kod, "stav": stav, "zbyva_otazek": rozpocet.zbyva_otazek(self.n, u)}
+        if duvod:
+            zaver["duvod"] = duvod
         if p.je_eval:       # chat-eval (úloha 19) potřebuje cenu a volané nástroje; veřejnému widgetu je nedáváme
             zaver["eval"] = {"cena_usd": konec.get("cena_usd", 0.0), "nastroje": nastroje}
         beh.pridej("konec", zaver)

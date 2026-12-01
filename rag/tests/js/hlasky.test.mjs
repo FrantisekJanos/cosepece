@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hlaska, zbyvaText } from "../../hlidac_rag/chat/static/hlasky.mjs";
+import { hlaska, hlaskaKonce, zbyvaText } from "../../hlidac_rag/chat/static/hlasky.mjs";
 
 test("hlášky limitů", () => {
   assert.match(hlaska("limit_den", {}).text, /Dnešní kapacita AI asistenta je vyčerpaná/);
@@ -72,7 +72,32 @@ test("zbývající otázky", () => {
 });
 
 test("strop: useknutá odpověď má vlastní hlášku, ne prázdnou bublinu", () => {
-  const x = hlaska("strop", {});
+  const x = hlaska("strop_delka", {});
   assert.match(x.text, /moc dlouh/);
   assert.equal(x.blokuje, false);
+});
+
+test("každý důvod zastavení má vlastní hlášku a říká, co dál", () => {
+  const konce = [["strop", "delka"], ["strop", "kola"], ["strop", "data"], ["strop", "cena"], ["strop", "cas"],
+    ["preruseno", "uzivatel"], ["preruseno", "odpojeni"], ["preruseno", "spojeni"], ["chyba", "cas"],
+    ["chyba", "pretizeno"], ["strop", undefined], ["preruseno", undefined], ["chyba", undefined], ["odmitnuto"]];
+  const texty = konce.map(([stav, duvod]) => hlaskaKonce({stav, duvod, text: "x"}).text);
+  assert.equal(new Set(texty).size, konce.length);
+  assert.equal(hlaskaKonce({stav: "ok", text: "x"}), null);
+  assert.equal(hlaskaKonce({stav: "probiha", text: ""}), null);
+  assert.doesNotMatch(hlaskaKonce({stav: "strop", duvod: "kola", text: "x"}).text, /půlce|uprostřed/);
+  assert.match(hlaskaKonce({stav: "strop", duvod: "kola", text: ""}).text, /Odpovědět už nestihl/);
+  // „zastavili jste“ jen když to opravdu udělal uživatel
+  assert.doesNotMatch(hlaskaKonce({stav: "preruseno", text: "x"}).text, /jste zastavili/);
+});
+
+test("každé odmítnutí zprávy má vlastní hlášku", () => {
+  const obecna = hlaska("neznamy_kod").text;
+  for (const k of ["limit_mesic", "limit_den", "limit_hodina", "limit_minuta", "limit_relace", "limit_relace_cena",
+    "limit_ip", "limit_konverzace", "obsazeno", "obsazeno_trvale", "overeni_nedostupne", "vypnuto", "tah_bezi",
+    "turnstile", "prilis_dlouha_zprava", "prilis_velke", "puvod", "spatny_pozadavek", "limit_pozadavku"]) {
+    assert.notEqual(hlaska(k).text, obecna, k);
+  }
+  assert.doesNotMatch(hlaska("limit_minuta", {}).text, /[Zz]ítra/);
+  assert.doesNotMatch(hlaska("limit_mesic", {}).text, /[Zz]ítra/);
 });

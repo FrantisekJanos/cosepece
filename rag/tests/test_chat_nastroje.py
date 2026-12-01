@@ -409,6 +409,7 @@ def test_nastroje_nic_nezapisuji_ani_nestahuji():
     from hlidac_rag.nastroje import hlasovani, rozprava
 
     povolene = [getattr(tools, n) for n in dir(tools) if callable(getattr(tools, n))]
+    povolene += [nastroje._hledej_v_textech]      # obal nad tools.hledej_v_textech a hledej_v_rozborech
     povolene += [rozprava.rozprava, hlasovani._hlasovani_k_tisku, hlasovani._get_hlasovani]
     assert set(nastroje._FUNKCE) == NAZVY
     assert all(f in povolene for f in nastroje._FUNKCE.values())

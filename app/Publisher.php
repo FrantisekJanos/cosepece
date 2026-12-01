@@ -14,6 +14,8 @@ use Hlidac\Notifier\X;
 final class Publisher
 {
     private const MAX_ERRORS = 3;
+    /** Upozornění jen pro web a RSS, na sítě nikdy (Senát dostal zákon: schválení Sněmovnou už odešlo). */
+    public const QUIET_KINDS = ['senate_in'];
 
     /** @var Notifier[] */
     private array $notifiers = [];
@@ -38,7 +40,7 @@ final class Publisher
     public function run(): array
     {
         $minScore = (int)($this->config['notify']['min_score'] ?? 50);
-        $kindsOff = $this->config['notify']['kinds_off'] ?? [];
+        $kindsOff = array_merge((array)($this->config['notify']['kinds_off'] ?? []), self::QUIET_KINDS);
         $limit = (int)($this->config['notify']['max_posts_per_run'] ?? 10);
         $dryRun = !empty($this->config['notify']['dry_run']);
         // co se posílá: all = vše nad prahem, watch = jen sledované zákony, off = nic (platí i pro dry_run)

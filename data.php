@@ -159,6 +159,7 @@ $alertKinds = [
     'law' => 'vyhlášeno ve Sbírce zákonů',
     'senate' => 'Senát návrh zamítl, vrátil s pozměňovacími návrhy, odmítl se jím zabývat nebo se nevyjádřil',
     'override' => 'Sněmovna přehlasovala Senát nebo veto prezidenta',
+    'senate_in' => 'Senát dostal zákon schválený Sněmovnou (na sítě se neposílá)',
     'prep_velmi' => 'připravovaný zákon: připomínkové řízení kratší než 10 dní',
     'prep_kratke' => 'připravovaný zákon: připomínkové řízení kratší než 3 týdny',
     'prep_plan' => 'připravovaný zákon: předloženo mimo plán legislativních prací vlády',

@@ -137,7 +137,50 @@ final class AlertBuilder
                     $posted);
             }
         }
-        return $n + $this->fromSenate($tisky, $posted) + $this->fromPublication($tisky, $posted);
+        return $n + $this->fromSenate($tisky, $posted) + $this->fromSenateDelivery($tisky, $posted) + $this->fromPublication($tisky, $posted);
+    }
+
+    /**
+     * Senát dostal zákon (první krok „Senát“ po jiném kroku). Do aktualizací na webu a do RSS, na sítě nikdy
+     * (Publisher::QUIET_KINDS): schválení Sněmovnou už jako upozornění odešlo, tohle jen ukáže další krok.
+     * Bonus ke skóre je 0. Při prvním běhu se starší doručení (víc než 3 dny) jen zapíšou (posted = 2),
+     * aby aktualizace nezaplavila historie.
+     */
+    private function fromSenateDelivery(array $tisky, int $posted): int
+    {
+        $byCt = [];
+        foreach ($this->db->all('SELECT ct, typ_stavu, akce_id, datum FROM kroky ORDER BY id_hist') as $k) {
+            $byCt[(int)$k['ct']][] = $k;
+        }
+        $bootstrap = $this->db->getMeta('senate_in_alerts_bootstrapped') === null;
+        $old = date('Y-m-d', strtotime('-3 days'));
+        $n = 0;
+        foreach ($tisky as $ct => $t) {
+            // poslední doručení Senátu: krok „Senát“, před kterým nebyl jiný krok „Senát“ (jako Analyzer::senate)
+            $delivered = null;
+            $prev = 0;
+            foreach ($byCt[$ct] ?? [] as $k) {
+                $typ = (int)$k['typ_stavu'];
+                if ($typ === Analyzer::STAV_SENAT && $prev !== Analyzer::STAV_SENAT) {
+                    $delivered = $k['datum'] ?: null;
+                }
+                $prev = $typ;
+            }
+            if ($delivered === null) {
+                continue;
+            }
+            $day = substr((string)$delivered, 0, 10);
+            // popis ke dni doručení (pozdější výsledek v Senátu má vlastní upozornění 'senate')
+            $lines = Analyzer::senateLines(['doruceno' => $day, 'vysledek' => null, 'rozhodnuto' => null,
+                'lhuta_do' => date('Y-m-d', strtotime($day) + 86400 * Analyzer::SENAT_LHUTA_DNI),
+                'snemovna' => null, 'snemovna_datum' => null, 'veto' => null, 'veto_prehlasovano' => null]);
+            $n += $this->add("senatein:$ct:$day", 'senate_in', $t, strlen((string)$delivered) > 10 ? (string)$delivered : $day . ' 00:00:00',
+                'Senát dostal zákon: ' . $t['nazev'], $lines[0], $bootstrap && $day < $old ? 2 : $posted);
+        }
+        if ($bootstrap) {
+            $this->db->setMeta('senate_in_alerts_bootstrapped', date('Y-m-d H:i:s'));
+        }
+        return $n;
     }
 
     private function fromPublication(array $tisky, int $posted): int

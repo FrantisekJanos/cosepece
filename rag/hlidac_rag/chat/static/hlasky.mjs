@@ -36,6 +36,14 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
     case "limit_den":
       return h("Dnešní kapacita AI asistenta je vyčerpaná. Běží na malém denním rozpočtu, znovu odpoví zítra.",
         {odkazy: odkazyLimitu(d.ct), blokuje: true});
+    case "limit_mesic":
+      return h("Měsíční rozpočet AI asistenta je vyčerpaný. Znovu odpoví začátkem příštího měsíce.",
+        {odkazy: odkazyLimitu(d.ct), blokuje: true});
+    case "limit_minuta":
+      return h(`Posíláte otázky moc rychle za sebou. Další můžete poslat ${zaMinut(d.znovu_v, ted)}.`, {blokuje: true});
+    case "limit_relace_cena":
+      return h("Vyčerpali jste dnešní limit na jednoho návštěvníka. Nezáleží jen na počtu otázek: složitější otázky "
+        + "ho spotřebují víc. Zítra můžete pokračovat.", {odkazy: odkazyLimitu(d.ct), blokuje: true});
     case "limit_hodina":
       return h(`AI asistent má teď hodně dotazů. Zkuste to znovu ${zaMinut(d.znovu_v, ted)}.`, {blokuje: true});
     case "limit_relace": {
@@ -50,7 +58,45 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
     case "limit_konverzace":
       return h("Tahle konverzace je dlouhá. Začněte novou, kontext stránky převezmu.", {blokuje: true, akce: "novy_chat"});
     case "strop":
-      return h("Odpověď byla na jeden tah moc dlouhá a skončila v půlce. Zeptejte se na méně položek najednou.");
+      return h("Asistent narazil na limit pro jednu otázku, odpověď proto nemusí být úplná. Zeptejte se konkrétněji.");
+    case "strop_delka":
+      return h("Odpověď byla moc dlouhá, proto skončila uprostřed. Napište „pokračuj“, nebo se zeptejte na menší část.");
+    case "strop_kola":
+      return h("Asistent vyčerpal počet kroků hledání pro jednu otázku. "
+        + (d.bezTextu ? "Odpovědět už nestihl. " : "Odpověď vychází jen z toho, co do té doby našel. ")
+        + "Napište „hledej dál“, nebo přidejte číslo tisku či název zákona.");
+    case "strop_data":
+      return h("Asistent načetl tolik textů, kolik na jednu otázku smí. "
+        + (d.bezTextu ? "Odpovědět už nestihl. " : "Další už neprohledal, odpověď proto nemusí být úplná. ")
+        + "Zeptejte se na jeden tisk, paragraf nebo řečníka.");
+    case "strop_cena":
+      return h("Otázka vyčerpala rozpočet na jednu odpověď. "
+        + (d.bezTextu ? "Odpovědět už asistent nestihl. " : "Odpověď vychází jen z toho, co asistent do té doby našel. ")
+        + "Rozdělte ji na menší otázky.");
+    case "strop_cas":
+      return h("Hledání trvalo moc dlouho, asistent ho proto ukončil. "
+        + (d.bezTextu ? "Odpovědět už nestihl. " : "Odpověď vychází jen z toho, co do té doby našel. ")
+        + "Napište „hledej dál“, nebo otázku zužte.");
+    case "preruseno":
+      return h("Odpověď se nedokončila. Pošlete otázku znovu.");
+    case "preruseno_uzivatel":
+      return h("Odpověď jste zastavili.");
+    case "preruseno_odpojeni":
+      return h("Spojení s prohlížečem se přerušilo, proto se odpověď nedokončila. Pošlete otázku znovu.");
+    case "chyba_cas":
+      return h("Odpověď se nestihla v časovém limitu. Zkuste to znovu, nebo položte užší otázku.");
+    case "chyba_pretizeno":
+      return h("Služba, na které AI asistent běží, je teď přetížená. Vaší otázkou to není. Zkuste to za pár minut.");
+    case "prilis_dlouha_zprava":
+      return h("Otázka je moc dlouhá. Zkraťte ji a pošlete znovu.");
+    case "prilis_velke":
+      return h("Zpráva je moc velká. Zkraťte ji a pošlete znovu.");
+    case "puvod":
+      return h("Z této adresy asistent zprávy nepřijímá. Otevřete ho přímo na cosepece.cz.");
+    case "spatny_pozadavek":
+      return h("Zprávu se nepodařilo zpracovat. Obnovte stránku a začněte nový chat.", {akce: "novy_chat"});
+    case "limit_pozadavku":
+      return h("Moc požadavků najednou. Počkejte minutu a zkuste to znovu.");
     case "obsazeno":
       return h("AI asistent je vytížený, zkouším to znovu…", {opakovat: true});
     case "obsazeno_trvale":
@@ -74,8 +120,24 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
     case "spojeni":
       return h("Spojení s AI asistentem se přerušilo. Zkuste to znovu.");
     default:
-      return h("Něco se nepovedlo. Zkuste to prosím znovu.");
+      return h("Něco se nepovedlo na naší straně. Zkuste to prosím znovu.");
   }
+}
+
+// Proč odpověď skončila jinak než normálně (stav a důvod z události `konec` nebo z obnovy konverzace); null = nic.
+// Neznámý nebo chybějící důvod (starší odpovědi) = obecná hláška stavu.
+const DUVODY = {
+  strop: ["delka", "kola", "data", "cena", "cas"],
+  preruseno: ["uzivatel", "odpojeni"],
+  chyba: ["cas", "pretizeno"],
+};
+
+export function hlaskaKonce(z) {
+  if (z.stav === "odmitnuto") return hlaska("odmitnuto");
+  const duvody = Object.hasOwn(DUVODY, z.stav) ? DUVODY[z.stav] : null;
+  if (!duvody) return null;
+  if (z.stav === "preruseno" && z.duvod === "spojeni") return hlaska("spojeni");
+  return hlaska(duvody.includes(z.duvod) ? `${z.stav}_${z.duvod}` : z.stav, {bezTextu: !z.text});
 }
 
 // Řádek pod polem zprávy, když relaci zbývají 2 otázky nebo méně (spec 11.3); jinak prázdný řetězec.

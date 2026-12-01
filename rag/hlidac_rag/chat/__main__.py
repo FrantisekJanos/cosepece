@@ -84,9 +84,17 @@ def nastav_logovani() -> None:
         logging.getLogger(jmeno).setLevel(logging.WARNING)
 
 
+def zkontroluj_hledani() -> None:
+    """Bez klíče OpenAI chat běží dál, ale hledá jen podle slov: hlásí se jako chyba."""
+    if not hledani.je_zapnuto():
+        logging.getLogger("hlidac_rag.chat").error(
+            "hledání podle významu je vypnuté, hledá se jen podle slov: zkontrolujte CHAT_OPENAI_API_KEY a EMBED_DIM")
+
+
 def main() -> None:
     nastav_logovani()
     sentry.init("chat")
+    zkontroluj_hledani()
     env = os.environ
     n = config.nacti(env)
     cenik = nacti_cenik(env)

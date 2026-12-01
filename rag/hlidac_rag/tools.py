@@ -104,7 +104,7 @@ def _snippet(text: str | None, tsq: str, okoli: int = 150) -> str:
         return ""
     plain = unaccent_py(text).lower()
     pats = []
-    for t in tsq.split(" & "):
+    for t in re.split(r" [&|] ", tsq):
         pref = t.endswith(":*")
         pats.append(r"(?<!\w)" + re.escape(t.removesuffix(":*")) + (r"\w*" if pref else r"(?!\w)"))
     spans = []
@@ -1151,12 +1151,15 @@ def get_cel(conn, ct: int | None = None, pn: int | None = None, oznaceni: str | 
 
 def hledej_v_textech(conn, dotaz: str, ct: int | None = None, pn: int | None = None, druh: str | None = None,
                      meni_zakon: str | None = None, verze: str | None = None, vcetne_duvodove: bool = False,
-                     limit: int = 20, offset: int = 0, rezim: str = "auto") -> dict:
+                     limit: int = 20, offset: int = 0, rezim: str = "auto", volne: bool = False) -> dict:
     """Hledání v celcích textů tisků a PN: slova (fulltext, úryvek kolem první shody s diakritikou, shoda v « ») a
     s embeddingy i podle významu (hybrid RRF, rezim jako u hledej_v_projevech).
 
     Prázdný dotaz s filtrem (ct, pn nebo meni_zakon) vrátí všechny celky, které filtru odpovídají, v pořadí
-    dokumentu, s úryvkem ze začátku celku (vždy lexikální cesta). ct zahrnuje i PN podané k tomu tisku."""
+    dokumentu, s úryvkem ze začátku celku (vždy lexikální cesta). ct zahrnuje i PN podané k tomu tisku.
+
+    volne (jen chat): když hledání podle slov nenajde celek se všemi slovy, vrátí celky aspoň se dvěma z nich,
+    nejdřív ty s nejvíc slovy (shoda „cast_slov“). MCP zůstává přesné."""
     rezim = _rezim(rezim)
     if not (dotaz or "").strip():
         if ct is None and pn is None and not meni_zakon:
@@ -1226,14 +1229,27 @@ def hledej_v_textech(conn, dotaz: str, ct: int | None = None, pn: int | None = N
         total = _one(conn, f"SELECT count(*) AS n {spoj} WHERE {w}", params)["n"]
         # text se bere jen u vrácené stránky; úryvek se skládá v Pythonu z originálu (s diakritikou)
         poradi = "d.ct DESC, d.cislo_pn, c.poradi"
-        if tsq:
+        slova = list(dict.fromkeys(tsq.split(" & "))) if tsq else []
+        cast_slov = volne and total == 0 and len(slova) >= 2
+        if cast_slov:
+            tsq = " | ".join(slova)
+            pocet_slov = " + ".join(["(c.tsv @@ to_tsquery('simple', %s))::int"] * len(slova))
+            params[0] = tsq
+            w += f" AND ({pocet_slov}) >= 2"
+            params += slova
+            total = _one(conn, f"SELECT count(*) AS n {spoj} WHERE {w}", params)["n"]
+            rank, order, rank_params = f", ({pocet_slov}) AS rank", f"rank DESC, {poradi}", slova
+            poznamka += (" Žádný celek neobsahuje všechna slova dotazu: výsledky obsahují jen část slov (aspoň dvě), "
+                         "ověřte, že se týkají otázky.")
+        elif tsq:
             rank, order, rank_params = ", ts_rank(c.tsv, to_tsquery('simple', %s)) AS rank", f"rank DESC, {poradi}", [tsq]
         else:   # jen filtr: celky v pořadí dokumentu
             rank, order, rank_params = "", poradi, []
         rows = _rows(conn, f"""SELECT {sloupce}{rank} {spoj}
                                WHERE {w} ORDER BY {order} LIMIT %s OFFSET %s""",
                      (*rank_params, *params, lim, off))
-        vysledky = [vysledek(r, _snippet(r["text"], tsq) if tsq else _excerpt(r["text"], 300), "slova") for r in rows]
+        vysledky = [vysledek(r, _snippet(r["text"], tsq) if tsq else _excerpt(r["text"], 300),
+                             "cast_slov" if cast_slov else "slova") for r in rows]
         return {"dotaz": tsq, "celkem": total, "offset": off, "dalsi_offset": _next_offset(total, off, len(rows)),
                 "pocet": len(vysledky), "vysledky": vysledky, "rezim_pouzity": "fulltext",
                 "poznamka": poznamka + (f" Hledalo se jen podle slov: {duvod}." if duvod else "")}
@@ -1256,6 +1272,31 @@ def hledej_v_textech(conn, dotaz: str, ct: int | None = None, pn: int | None = N
             "pocet": len(vysledky), "vysledky": vysledky, "rezim_pouzity": "hybrid" if rezim == "auto" else rezim,
             "poznamka": poznamka + " Výsledky podle slov i podle významu sloučené (RRF); shoda říká, čím se celek "
                                    "našel (slova, vyznam, obe)."}
+
+
+def hledej_v_rozborech(conn, dotaz: str, limit: int = 3) -> dict:
+    """Tisky, jejichž AI rozbor (titulek, perex, shrnutí, důvod) obsahuje slova dotazu; nejvíc shod první.
+
+    Vede od běžných slov k tisku, když paragrafové znění mluví jinak. Rozbor je odvozený text modelu, ne fakt.
+    Rozborů jsou stovky, proto se porovnávají v Pythonu; u víc slov musí sedět aspoň dvě."""
+    vzory = [re.compile(r"(?<!\w)" + re.escape(t.removesuffix(":*")) + ("" if t.endswith(":*") else r"(?!\w)"))
+             for t in dict.fromkeys(_tsquery(dotaz).split(" & "))]
+    nalezene = []
+    for r in _rows(conn, """SELECT x.ct, t.nazev, x.ai_json, x.ai_model FROM tisk_text x JOIN tisky t ON t.ct = x.ct
+                            WHERE x.ai_json IS NOT NULL"""):
+        ai = _json(r["ai_json"])
+        if not isinstance(ai, dict):
+            continue
+        text = " ".join(str(ai.get(k) or "") for k in ("titulek", "perex", "shrnuti", "duvod"))
+        plain = unaccent_py(text).lower()
+        shod = sum(1 for v in vzory if v.search(plain))
+        if shod >= min(2, len(vzory)):
+            nalezene.append((shod, r, ai))
+    nalezene.sort(key=lambda x: (-x[0], -x[1]["ct"]))
+    tisky = [{"ct": r["ct"], "nazev": r["nazev"], "titulek": ai.get("titulek"),
+              "shrnuti": _excerpt(str(ai.get("shrnuti") or ""), 300), "ai": True, "model": r["ai_model"],
+              **_tisk_urls(r["ct"])} for _, r, ai in nalezene[:limit]]
+    return {"tisky": tisky, "ai_pole": ["tisky[].titulek", "tisky[].shrnuti"] if tisky else []}
 
 
 _ACCENTS = str.maketrans("áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽäöüÄÖÜ", "acdeeinorstuuyzACDEEINORSTUUYZaouAOU")

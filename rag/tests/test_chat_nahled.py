@@ -350,14 +350,14 @@ async def test_konverzace_obnova_jen_vlastni_a_jen_citovane_zdroje():
     kid = s.ulozit.zaloz_konverzaci(rid)
     cizi = s.ulozit.zaloz_konverzaci(s.ulozit.zaloz_relaci(CIZI_SID))
     s.ulozit.zpravy = lambda k: [{"otazka": "Prošel PN?", "text": "Ano [1].", "kod": "abcd2345", "stav": "ok",
-                                  "citovane": [1]}]
+                                  "citovane": [1], "duvod": None}]
     s.ulozit.uloz_zdroje(kid, [Zdroj(1, "pn:2329", "pn", "PN 2329 (tisk 221)", {}, True),
                                Zdroj(2, "tisk:221", "tisk", "Tisk 221", {}, False)])
     r = await asgi(s.app, "GET", f"/chat-api/konverzace/{kid}", hlavicky=hl(cookie=f"chat_sid={SID}", post=False))
     assert r.status_code == 200 and r.hlavicka("cache-control") == "no-store"
     assert r.json() == {"konverzace_id": kid, "zpravy": [
         {"role": "uzivatel", "text": "Prošel PN?"},
-        {"role": "bot", "text": "Ano [1].", "kod": "abcd2345", "stav": "ok", "citovane": [1]}],
+        {"role": "bot", "text": "Ano [1].", "kod": "abcd2345", "stav": "ok", "citovane": [1], "duvod": None}],
         "zdroje": [{"n": 1, "typ": "pn", "titulek": "PN 2329 (tisk 221)", "znacky": [], "klic": "pn:2329"}]}
     for url, cookie in ((f"/chat-api/konverzace/{cizi}", f"chat_sid={SID}"), (f"/chat-api/konverzace/{kid}", None),
                         (f"/chat-api/konverzace/{kid}", f"chat_sid={CIZI_SID}"), ("/chat-api/konverzace/x", f"chat_sid={SID}")):

@@ -24,9 +24,9 @@ def U(**kw):
 @pytest.mark.parametrize("u, kod", [
     (U(den=1.94), None), (U(den=1.95), "limit_den"),            # den tvrdě: útrata + 0,06 ≤ 2,00
     (U(hodina=0.44), None), (U(hodina=0.45), "limit_hodina"),   # 25 % dne ($0,50) za 60 min
-    (U(relace=0.24), None), (U(relace=0.25), "limit_relace"),   # relace: útrata < strop
+    (U(relace=0.24), None), (U(relace=0.25), "limit_relace_cena"),   # relace: útrata < strop
     (U(ip=0.49), None), (U(ip=0.50), "limit_ip"),
-    (U(mesic=59.95), "limit_den"), (U(zprav_min=3), "limit_relace"), (U(zprav_den=10), "limit_relace"),
+    (U(mesic=59.95), "limit_mesic"), (U(zprav_min=3), "limit_minuta"), (U(zprav_den=10), "limit_relace"),
 ])
 def test_hranice(u, kod):
     assert zkontroluj(N, u) == kod
@@ -36,7 +36,16 @@ def test_poradi_vyhodnoceni():
     u = U(den=1.95, hodina=0.45, relace=0.25, ip=0.5)
     assert zkontroluj(N, u) == "limit_den"
     assert zkontroluj(N, U(hodina=0.45, relace=0.25, ip=0.5)) == "limit_hodina"
-    assert zkontroluj(N, U(relace=0.25, ip=0.5)) == "limit_relace"
+    assert zkontroluj(N, U(relace=0.25, ip=0.5)) == "limit_relace_cena"
+    assert zkontroluj(N, U(zprav_min=3, zprav_den=10)) == "limit_relace"      # minuta by nepomohla
+    assert zkontroluj(N, U(zprav_min=3, ip=0.5)) == "limit_ip"
+    assert zkontroluj(N, U(den=1.95, mesic=59.95)) == "limit_mesic"
+
+
+def test_znovu_v_podle_duvodu():
+    ted = datetime(2026, 12, 5, 10, tzinfo=PRAHA)
+    assert znovu_v(N, U(zprav_min=3), ted) == datetime(2026, 12, 5, 10, 1, tzinfo=PRAHA)
+    assert znovu_v(N, U(mesic=59.95), ted) == datetime(2027, 1, 1, tzinfo=PRAHA)
 
 
 def test_vypnuto():
@@ -71,7 +80,7 @@ def test_znovu_v():
     assert znovu_v(N, U(), ted) is None
     assert znovu_v(N, U(hodina=0.45), ted) == ted + timedelta(minutes=60)
     pulnoc = datetime(2026, 11, 29, 0, 0, tzinfo=PRAHA)
-    for u in (U(den=1.95), U(relace=0.25), U(ip=0.5), U(mesic=60)):
+    for u in (U(den=1.95), U(relace=0.25), U(ip=0.5)):
         assert znovu_v(N, u, ted) == pulnoc
 
 

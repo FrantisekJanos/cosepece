@@ -40,6 +40,8 @@ class BehTahu:
         self.typy: list[str] = []
         self.hotovo = False
         self.prerusit = asyncio.Event()
+        self.duvod_preruseni: str | None = None      # uzivatel | odpojeni
+        self.dochazi_cas = asyncio.Event()
         self._signal = asyncio.Event()
         self._posluchacu = 0
         self._casovac: asyncio.TimerHandle | None = None
@@ -48,6 +50,11 @@ class BehTahu:
         self.udalosti.append(sse(len(self.udalosti), typ, data))
         self.typy.append(typ)
         self._probud()
+
+    def prerus(self, duvod: str) -> None:
+        """Tah skončí po rozběhnutém kole; platí první důvod."""
+        self.duvod_preruseni = self.duvod_preruseni or duvod
+        self.prerusit.set()
 
     def skonci(self) -> None:
         self.hotovo = True
@@ -76,7 +83,7 @@ class BehTahu:
         self._casovac = None
         if self._posluchacu <= 0 and not self.hotovo:
             log.info("tah %s: klient se odpojil a nevrátil, tah skončí po rozběhnutém kole", self.id)
-            self.prerusit.set()
+            self.prerus("odpojeni")
 
     @property
     def signal(self) -> asyncio.Event:

@@ -32,7 +32,7 @@ from .registr import Zdroj
 TZ = "Europe/Prague"
 KONCOVE_STAVY = ("ok", "nemam", "odmitnuto", "chyba", "strop", "preruseno")
 # Do historie pro model patří jen dokončené odpovědi, na které model navázal věcně.
-STAVY_DO_HISTORIE = ("ok", "nemam", "strop")   # strop = useknutá odpověď, jde s poznámkou
+STAVY_DO_HISTORIE = ("ok", "nemam", "strop")   # strop: useknutá (důvod delka) jde s poznámkou
 # bez 0/O, 1/l/I: kód se čte a opisuje
 ABECEDA_KODU = "abcdefghjkmnpqrstuvwxyz23456789"
 DELKA_KODU = 8
@@ -197,13 +197,14 @@ def konverzace(conn: psycopg.Connection, id: str, relace_id: str) -> dict | None
 
 def tahy(conn: psycopg.Connection, konverzace_id: str) -> list[Tah]:
     """Dokončené tahy (otázka + odpověď bota) v pořadí; rozpracované a neúspěšné se do historie nedávají,
-    useknuté (strop) ano, s příznakem."""
-    radky = conn.execute("""SELECT u.text, u.kontext, b.text, b.citovane, b.stav
+    strop ano; příznak useknutí má jen odpověď useknutá na délce (a starší bez důvodu), ostatní jsou celé."""
+    radky = conn.execute("""SELECT u.text, u.kontext, b.text, b.citovane, b.stav,
+                                   b.overeni->>'duvod'
                             FROM chat.zprava b JOIN chat.zprava u ON u.id = b.otazka_id
                             WHERE b.konverzace_id = %s AND b.role = 'bot' AND b.stav = ANY(%s)
                             ORDER BY b.id""", (konverzace_id, list(STAVY_DO_HISTORIE))).fetchall()
     return [Tah(text_uzivatele=t, znacka=(k or {}).get("znacka", ""), text_bota=o, zdroje=list(c),
-                useknuto=stav == "strop") for t, k, o, c, stav in radky]
+                useknuto=stav == "strop" and duvod in (None, "delka")) for t, k, o, c, stav, duvod in radky]
 
 
 def _nahodny_kod() -> str:
@@ -296,17 +297,19 @@ def zdroje(conn: psycopg.Connection, konverzace_id: str) -> list[Zdroj]:
     return [Zdroj(n, klic, typ, titulek, meta or {}, citovan) for n, klic, typ, titulek, meta, citovan in radky]
 
 
-STAVY_PRO_OBNOVU = ("ok", "nemam", "preruseno")
+STAVY_PRO_OBNOVU = ("ok", "nemam", "strop", "preruseno")
 
 
 def zpravy(conn: psycopg.Connection, konverzace_id: str) -> list[dict]:
-    """Otázky a odpovědi konverzace pro obnovu panelu (klíče otazka, text, kod, stav, citovane), nejstarší první.
+    """Otázky a odpovědi konverzace pro obnovu panelu (klíče otazka, text, kod, stav, citovane, duvod),
+    nejstarší první.
     Rozpracované, odmítnuté a neúspěšné odpovědi se neobnovují."""
-    radky = conn.execute("""SELECT u.text, b.text, b.kod, b.stav, b.citovane
+    radky = conn.execute("""SELECT u.text, b.text, b.kod, b.stav, b.citovane, b.overeni->>'duvod'
                             FROM chat.zprava b JOIN chat.zprava u ON u.id = b.otazka_id
                             WHERE b.konverzace_id = %s AND b.role = 'bot' AND b.stav = ANY(%s) ORDER BY b.id""",
                          (konverzace_id, list(STAVY_PRO_OBNOVU))).fetchall()
-    return [{"otazka": o, "text": t, "kod": k, "stav": s, "citovane": list(c)} for o, t, k, s, c in radky]
+    return [{"otazka": o, "text": t, "kod": k, "stav": s, "citovane": list(c), "duvod": d}
+            for o, t, k, s, c, d in radky]
 
 
 MAX_NAZEV_KONVERZACE = 80

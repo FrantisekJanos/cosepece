@@ -474,8 +474,11 @@ def test_useknuty_tah_jde_do_historie(conn, relace):
     k = uloziste.zaloz_konverzaci(conn, r)
     zid, _ = uloziste.zaloz_odpoved(conn, k, "Shrň každý PN", {})
     uloziste.dokonci(conn, zid, "Karta ukazuje osm PN", "strop", "claude-x", [], {})
+    zid3, _ = uloziste.zaloz_odpoved(conn, k, "Najdi tisk", {})
+    uloziste.dokonci(conn, zid3, "Je to tisk 221.", "strop", "claude-x", [], {"duvod": "kola"})
+    assert [(z["stav"], z["duvod"]) for z in uloziste.zpravy(conn, k)] == [("strop", None), ("strop", "kola")]
     zid2, _ = uloziste.zaloz_odpoved(conn, k, "Rozbij to", {})
     uloziste.dokonci(conn, zid2, "", "chyba", "claude-x", [], {})
     tahy = uloziste.tahy(conn, k)
     assert [(t.text_uzivatele, t.text_bota, t.useknuto) for t in tahy] == [
-        ("Shrň každý PN", "Karta ukazuje osm PN", True)]
+        ("Shrň každý PN", "Karta ukazuje osm PN", True), ("Najdi tisk", "Je to tisk 221.", False)]

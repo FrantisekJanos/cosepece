@@ -104,7 +104,8 @@ _DEFINICE: dict[str, tuple[str, dict]] = {
     "hledej_v_textech": (
         "Hledání v textech návrhů a PN po celcích podle slov i významu. Filtry ct (tisk i jeho PN), pn, "
         "meni_zakon (\"586/1992\"); 0 a \"\" = bez filtru. Prázdný dotaz s filtrem vypíše všechny celky. "
-        "Celek pak get_cel s poradi. Stránkování offset.",
+        "Celek pak get_cel s poradi. Bez filtru i rozbory_ai (tisky podle AI rozboru, ne fakt). "
+        "shoda cast_slov = jen část slov. Stránkování offset.",
         {"dotaz": _S, "ct": _I, "pn": _I, "meni_zakon": _S, "rezim": _REZIM, "offset": _I}),
     "rozprava": (
         "Rozprava k tisku v pořadí, jak zazněla (bez předsedajících), se souhrnem řečníků a klubů. format "
@@ -145,11 +146,24 @@ _DEFINICE: dict[str, tuple[str, dict]] = {
 }
 _NACTI_ZDROJ = ("nacti_zdroj", "Znovu načte obsah zdroje [n] ze seznamu zdrojů konverzace.", {"n": _I})
 
+def _hledej_v_textech(conn, dotaz: str, ct: int | None = None, pn: int | None = None, meni_zakon: str | None = None,
+                      rezim: str = "auto", offset: int = 0, limit: int = 15) -> dict:
+    """Hledání v textech pro chat: po nule podle slov volněji a u první stránky bez filtru i nejbližší AI rozbory
+    tisků. Nejsou samostatný nástroj: schémata smějí mít nejvýš 20 nástrojů a model by ho nemusel zavolat."""
+    d = tools.hledej_v_textech(conn, dotaz, ct=ct, pn=pn, meni_zakon=meni_zakon, rezim=rezim, offset=offset,
+                               limit=limit, volne=True)
+    if dotaz.strip() and not (ct or pn or meni_zakon or offset):
+        rozbory = tools.hledej_v_rozborech(conn, dotaz)["tisky"]
+        if rozbory:
+            d = {"rozbory_ai": rozbory, "ai_pole": ["rozbory_ai[].titulek", "rozbory_ai[].shrnuti"], **d}
+    return d
+
+
 # čtecí funkce (conn první argument); test je podstrkává přes monkeypatch.setitem
 _FUNKCE = {
     "get_tisk": tools.get_tisk, "seznam_tisku": tools.seznam_tisku, "tisky_menici_zakon": tools.tisky_menici_zakon,
     "tisk_podle_sbirky": tools.tisk_podle_sbirky, "pn_k_tisku": tools.pn_k_tisku, "get_pn": tools.get_pn,
-    "osnova_textu": tools.osnova_textu, "get_cel": tools.get_cel, "hledej_v_textech": tools.hledej_v_textech,
+    "osnova_textu": tools.osnova_textu, "get_cel": tools.get_cel, "hledej_v_textech": _hledej_v_textech,
     "rozprava": rozprava, "projevy_k_tisku": tools.projevy_k_tisku, "projevy_recnika": tools.projevy_recnika,
     "get_projev": tools.get_projev, "hledej_v_projevech": tools.hledej_v_projevech,
     "najdi_osobu": tools.najdi_osobu, "hlasovani_k_tisku": _hlasovani_k_tisku, "get_hlasovani": _get_hlasovani,
@@ -340,8 +354,10 @@ def _polozky(nazev: str, d: dict) -> list[Polozka]:
         return [_cel(dok["druh"], dok.get("ct"), dok.get("pn"), dok.get("verze"), c.get("oznaceni"), c.get("poradi"),
                      c.get("text"), cesta=c.get("cesta"), url_docx=dok.get("url_docx"), url_psp=dok.get("url_psp"))]
     if nazev == "hledej_v_textech":
-        return [_cel(r["druh"], r.get("ct"), r.get("pn"), r.get("verze"), r.get("oznaceni"), r.get("poradi"), None,
-                     cesta=r.get("cesta"), url_docx=r.get("url_docx")) for r in d.get("vysledky", [])]
+        rozbory = [p for r in d.get("rozbory_ai", []) for p in (_tisk(r), _rozbor("tisk", r["ct"]))]
+        return rozbory + [
+            _cel(r["druh"], r.get("ct"), r.get("pn"), r.get("verze"), r.get("oznaceni"), r.get("poradi"), None,
+                 cesta=r.get("cesta"), url_docx=r.get("url_docx")) for r in d.get("vysledky", [])]
     if nazev == "rozprava":
         # řádek rozpravy nese jen neautorizovano (False _kompaktni vypouští, chybí = autorizováno)
         return [_projev({**r, "autorizovano": not r.get("neautorizovano", False)}, r.get("text"))
@@ -381,7 +397,7 @@ def _hlavicka(nazev: str, d: dict, polozky: list[Polozka]) -> str:
                          + (f" | {TEXT_CHYBI}" if p.meta.get("text_dostupny") is False else ""))
         if len(polozky) > MAX_HLAVICKA:
             radky.append(f"- … a dalších {len(polozky) - MAX_HLAVICKA}")
-    if d.get("pocet") == 0 or d.get("celkem") == 0:
+    if (d.get("pocet") == 0 or d.get("celkem") == 0) and not d.get("rozbory_ai"):
         radky.append(PRAZDNO)
     return "\n".join(radky)
 

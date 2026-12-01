@@ -23,25 +23,29 @@ def _r(x: float) -> float:
 
 
 def zkontroluj(n: Nastaveni, u: Utrata) -> str | None:
-    """Kód limitu (`vypnuto`, `limit_den`, `limit_hodina`, `limit_relace`, `limit_ip`) nebo `None`.
+    """Kód limitu (`vypnuto`, `limit_mesic`, `limit_den`, `limit_hodina`, `limit_minuta`, `limit_relace`,
+    `limit_relace_cena`, `limit_ip`) nebo `None`.
 
-    Měsíční strop vrací `limit_den`. Pořadí vyhodnocení je pevné.
+    Každý kód má ve widgetu vlastní hlášku (hlasky.mjs), proto se důvody neslučují. Když platí denní limit
+    i limit za minutu, vrací se denní (čekat minutu by nepomohlo). Pořadí vyhodnocení je pevné.
     """
     if not n.zapnuto:
         return "vypnuto"
     t = n.strop_tahu
-    if _r(u.den + t) > _r(n.rozpocet_den) or _r(u.mesic + t) > _r(n.rozpocet_mesic):
+    if _r(u.mesic + t) > _r(n.rozpocet_mesic):
+        return "limit_mesic"
+    if _r(u.den + t) > _r(n.rozpocet_den):
         return "limit_den"
     if _r(u.hodina + t) > _r(n.podil_hodina * n.rozpocet_den):
         return "limit_hodina"
-    if (
-        _r(u.relace) >= _r(n.strop_relace)
-        or u.zprav_min >= n.zprav_relace_min
-        or u.zprav_den >= n.zprav_relace_den
-    ):
+    if u.zprav_den >= n.zprav_relace_den:
         return "limit_relace"
+    if _r(u.relace) >= _r(n.strop_relace):
+        return "limit_relace_cena"
     if _r(u.ip) >= _r(n.strop_ip):
         return "limit_ip"
+    if u.zprav_min >= n.zprav_relace_min:
+        return "limit_minuta"
     return None
 
 
@@ -64,7 +68,8 @@ def zbyva_otazek(n: Nastaveni, u: Utrata) -> int:
 
 
 def znovu_v(n: Nastaveni, u: Utrata, ted: datetime) -> datetime | None:
-    """Kdy má smysl zkusit znovu: `limit_hodina` za 60 minut (horní odhad uvolnění okna),
+    """Kdy má smysl zkusit znovu: `limit_hodina` za 60 minut a `limit_minuta` za minutu (horní odhad
+    uvolnění okna), `limit_mesic` prvního dne dalšího měsíce,
     ostatní limity v pražskou půlnoc. Bez limitu nebo při `vypnuto` `None`."""
     if ted.tzinfo is None:
         raise ValueError("ted musí mít časové pásmo")
@@ -73,7 +78,12 @@ def znovu_v(n: Nastaveni, u: Utrata, ted: datetime) -> datetime | None:
         return None
     if kod == "limit_hodina":
         return ted + timedelta(minutes=HODINA_MIN)
+    if kod == "limit_minuta":
+        return ted + timedelta(minutes=1)
     dnes = ted.astimezone(ZoneInfo(TZ))
+    if kod == "limit_mesic":
+        rok, mesic = (dnes.year + 1, 1) if dnes.month == 12 else (dnes.year, dnes.month + 1)
+        return datetime(rok, mesic, 1, tzinfo=ZoneInfo(TZ))
     zitra = (dnes + timedelta(days=1)).date()
     return datetime(zitra.year, zitra.month, zitra.day, tzinfo=ZoneInfo(TZ))
 

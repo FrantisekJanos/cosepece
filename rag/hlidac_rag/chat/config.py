@@ -41,7 +41,7 @@ PROFILY: dict[str, dict] = {
     },
     "claude-haiku-5-5": {
         "effort": "medium",
-        "max_kol": 5,
+        "max_kol": 10,
         "rozpocet_vysledku_tokenu": 40000,
         "max_tokenu_odpovedi": 2000,
         "historie_max_tokenu": 20000,

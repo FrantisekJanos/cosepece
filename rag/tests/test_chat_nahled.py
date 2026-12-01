@@ -634,7 +634,7 @@ def test_uloziste_zpravy_pro_obnovu_panelu():
         z3, _ = uloziste.zaloz_odpoved(c, kid, "Odmítnutá", {})
         uloziste.dokonci(c, z3, "", "odmitnuto", "m", [], {})
         assert uloziste.zpravy(c, kid) == [{"otazka": "První otázka", "text": "První odpověď [1].", "kod": kod1,
-                                            "stav": "ok", "citovane": [1]}]
+                                            "stav": "ok", "citovane": [1], "duvod": None}]
         assert z2 and uloziste.zpravy(c, "0" * 32) == []
     finally:
         kody = [r[0] for r in c.execute("""SELECT z.kod FROM chat.zprava z JOIN chat.konverzace k ON k.id = z.konverzace_id

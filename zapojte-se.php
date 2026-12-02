@@ -63,7 +63,7 @@ View::header('Zapojte se do kontroly', 'zapojte',
       <ul>
         <li><b>AI asistenta v příkazové řádce</b>, který umí pracovat se soubory: <a href="https://claude.com/claude-code">Claude Code</a>, <a href="https://github.com/openai/codex">OpenAI Codex CLI</a> nebo <a href="https://github.com/google-gemini/gemini-cli">Gemini CLI</a>. Kontrola běží na vašem účtu; jeden tisk zabere jednotky až desítky minut práce asistenta podle počtu pozměňovacích návrhů.</li>
         <li><b>Účet na GitHubu</b> a nainstalovaný <code>git</code>: výsledek se posílá jako pull request.</li>
-        <li><b>Python 3.9 nebo novější</b>: dva malé skripty stáhnou podklady a ověří výsledek. Nic dalšího se neinstaluje.</li>
+        <li><b>Python 3.9 nebo novější</b>: dva malé skripty stáhnou podklady a ověří výsledek. Nic dalšího se neinstaluje. Na Windows se spouští <code>python</code> místo <code>python3</code> (ten je jen odkaz do Microsoft Store).</li>
       </ul>
       <p>Žádný token ani registrace u nás nejsou potřeba: podklady jsou z veřejného <a href="<?= e(url('data', [], 'api-pn')) ?>">API</a>.</p>
     </section>

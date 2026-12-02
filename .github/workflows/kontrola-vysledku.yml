@@ -22,6 +22,8 @@ jobs:
           python-version: "3.12"
       - name: Test ověřovacího skriptu (bez sítě)
         run: python3 -I kontrola/overit.py --test
+      - name: Test skriptu podkladů (bez sítě)
+        run: python3 -I kontrola/podklady.py --test
       - name: Ověření změněných výsledků
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

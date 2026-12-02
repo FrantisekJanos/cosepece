@@ -11,7 +11,8 @@ webu je na stránce [Zapojte se do kontroly](https://cosepece.cz/zapojte-se).
 ## Co potřebujete
 
 - účet na GitHubu a nainstalovaný `git`,
-- Python 3.9 nebo novější (jen standardní knihovna, nic se neinstaluje),
+- Python 3.9 nebo novější (jen standardní knihovna, nic se neinstaluje). Na Windows se spouští `python` místo
+  `python3` (ten je jen odkaz do Microsoft Store),
 - AI agenta v příkazové řádce: [Claude Code](https://claude.com/claude-code), [Codex CLI](https://github.com/openai/codex)
   nebo [Gemini CLI](https://github.com/google-gemini/gemini-cli). Kontrola jednoho tisku spotřebuje podle velikosti
   tisku jednotky až desítky minut práce agenta z vašeho předplatného.
@@ -60,6 +61,6 @@ na stránce [Co jsme změnili](https://cosepece.cz/zmeny).
 |---|---|
 | `AGENTS.md` | pokyny pro agenta: postup, kritéria, formát výsledku |
 | `CLAUDE.md`, `GEMINI.md` | odkazy na `AGENTS.md` pro Claude Code a Gemini CLI |
-| `podklady.py` | stáhne podklady jednoho tisku z API do `podklady/` (do repozitáře se nenahrávají) |
+| `podklady.py` | stáhne podklady jednoho tisku z API do `podklady/` (do repozitáře se nenahrávají); `--test` je test bez sítě |
 | `overit.py` | ověří výsledek; `python3 overit.py --test` je test bez sítě |
 | `vysledky/` | výsledky kontrol |

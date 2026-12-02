@@ -4,6 +4,7 @@
   python3 podklady.py --vyber     vybere tisk ke kontrole: s vysvětleními, bez výsledku ve vysledky/
   python3 podklady.py 301         stáhne podklady tisku 301 do podklady/301/
   HLIDAC_URL=http://127.0.0.1:8103 python3 podklady.py 301   jiný server (výchozí https://cosepece.cz)
+  python3 podklady.py --test      vlastní test bez sítě (spouští ho GitHub Action)
 
 Drží se pod limitem API (60 dotazů za minutu): mezi dotazy čeká, při odpovědi 429 počká, kolik server řekne.
 Jen standardní knihovna Pythonu 3.9+.
@@ -109,7 +110,38 @@ def download(ct):
     print("Podklady jsou v %s (tisk.json, %d× pn-*.json, prehled.md)." % (os.path.relpath(folder), total))
 
 
+def utf8_output_check(script):
+    """Výstup skriptu přesměrovaný v kódování konzole Windows (cp1250) musí zůstat UTF-8. Vrací chybu, nebo None."""
+    import subprocess
+    env = dict(os.environ, PYTHONIOENCODING="cp1250")
+    out = subprocess.run([sys.executable, script], env=env, capture_output=True, timeout=60).stdout
+    try:
+        out.decode("utf-8")
+    except UnicodeDecodeError as ex:
+        return "výstup není UTF-8 (%s)" % ex.reason
+    return None
+
+
+def self_test():
+    """Test bez sítě."""
+    failures = 0
+    error = utf8_output_check(os.path.abspath(__file__))
+    failures += 1 if error else 0
+    print(("FAIL " if error else "OK   ") + "výstup v UTF-8 i v konzoli Windows" + (": " + error if error else ""))
+    print("VŠE OK" if failures == 0 else "CHYB: %d" % failures)
+    return 1 if failures else 0
+
+
+def use_utf8_output():
+    """Konzole Windows má kódování cp1250 a přesměrovaný výstup by agent četl rozbitý: vždy UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main(argv):
+    if len(argv) == 2 and argv[1] == "--test":
+        return self_test()
     if len(argv) == 2 and argv[1] == "--vyber":
         choose()
     elif len(argv) == 2 and argv[1].isdigit():
@@ -121,4 +153,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    use_utf8_output()
     sys.exit(main(sys.argv))

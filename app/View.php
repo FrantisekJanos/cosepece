@@ -33,8 +33,8 @@ final class View
         'mp_bill' => 'poslanecký návrh', 'senate_bill' => 'senátní návrh', 'region_bill' => 'krajský návrh', 'p90_passed' => 'schváleno v 1. čtení',
         'p90_requested' => 'návrh na § 90/2', 'deadline_cut' => 'zkrácená lhůta', 'short_gap' => 'málo času na PN',
         'late_pn' => 'PN na poslední chvíli', 'surge' => 'nával PN', 'pn_other_law' => 'přílepek', 'pn_large' => 'rozsáhlý PN',
-        'retro_deadline' => 'lhůta a zpětné použití', 'pn_many' => 'více sporných PN', 'ai_bill' => 'sporný text návrhu',
-        'ai' => 'sporné pozměňovací návrhy', 'topic' => 'citlivá oblast', 'omnibus' => 'souhrnná novela', 'watched' => 'sledovaný zákon',
+        'retro_deadline' => 'lhůta a zpětné použití', 'pn_many' => 'více sporných PN', 'ai_bill' => 'sporný text návrhu (AI)',
+        'ai' => 'sporné pozměňovací návrhy (AI)', 'topic' => 'citlivá oblast', 'omnibus' => 'souhrnná novela', 'watched' => 'sledovaný zákon',
     ];
 
     // profily projektu na sociálních sítích (ikony vpravo nahoře v hlavičce); config.php → social je může přepsat,
@@ -279,7 +279,7 @@ final class View
         ?>
 <footer class="foot">
   <p>Zdroj: <a href="https://www.psp.cz/sqw/hp.sqw?k=1300">otevřená data Poslanecké sněmovny</a> (tisky, sněmovní dokumenty, poslanci). Počty PN jsou podané písemné pozměňovací návrhy; Sněmovna neeviduje, které z nich byly platně podány ve 2. čtení. Příznaky se počítají automaticky z historie tisku.</p>
-  <p class="foot-disclaimer"><strong>Upozornění:</strong> Obsah vzniká automaticky z otevřených dat a část rozborů (shrnutí, titulky a hodnocení závažnosti textů) připravuje umělá inteligence, která se může mýlit. Údaje mají informativní povahu, nejsou právní radou ani oficiálním stanoviskem Sněmovny a před dalším použitím je ověřte v původních zdrojích. <a href="<?= e(url('metodika', [], 'odpovednost')) ?>">Omezení odpovědnosti</a></p>
+  <p class="foot-disclaimer"><strong>Upozornění:</strong> Web vzniká automaticky z otevřených dat Sněmovny a Úřadu vlády. Texty označené <?= self::aiTag() ?> (titulky, shrnutí, hodnocení, vysvětlení „v praxi“, chat) napsala umělá inteligence a mohou být chybné. Nejde o právní radu ani o oficiální stanovisko Sněmovny. Ověřte si je v původním zdroji. · <a href="<?= e(url('metodika', [], 'odpovednost')) ?>">Omezení odpovědnosti</a> · <a href="<?= e(url('provozovatel')) ?>">Provozovatel a kontakt</a></p>
   <p><a href="<?= e(url('zapojte-se')) ?>">Zapojte se do kontroly</a> · <a href="<?= e(url('zmeny')) ?>">Co jsme změnili</a> · <a href="<?= e(url('zakon')) ?>">Zákony</a> · <a href="<?= e(url('data')) ?>">Data a API</a> · <a href="<?= e(url('mcp')) ?>">Pro AI asistenty (MCP)</a> · <a href="https://github.com/FrantisekJanos/cosepece">Zdrojový kód (AGPL-3.0)</a><?php if ($ga4 !== ''): ?> · <?= self::cookieSettingsLink((array)config('ga4', [])) ?><?php endif; ?><?php if ($issues !== ''): ?> · <a href="<?= e($issues) ?>">Našli jste chybu nebo máte podnět? Napište nám.</a><?php endif; ?></p>
 </footer>
 <?= $ga4 ?>
@@ -295,7 +295,8 @@ final class View
         // barevné skóre: závažné / pozor / běžné
         $level = Scorer::level($score, config());
         $labels = [Scorer::LEVEL_MAJOR => 'Závažné', Scorer::LEVEL_WATCH => 'Pozor', Scorer::LEVEL_NORMAL => 'Běžné'];
-        return '<span class="score score-' . $level . '" title="Skóre závažnosti ' . $score . ' ze 100">'
+        // skóre je pravidlový výpočet, část bodů ale dává rozbor AI (audit #126 A3)
+        return '<span class="score score-' . $level . '" title="Skóre závažnosti ' . $score . ' ze 100. Skóre počítají pravidla z veřejné metodiky; část bodů dává rozbor AI.">'
             . '<b>' . $score . '</b> ' . $labels[$level] . '</span>';
     }
 
@@ -307,7 +308,9 @@ final class View
         }
         $out = '<ul class="reasons">';
         foreach ($list as $r) {
-            $out .= '<li><span class="pts">+' . (int)$r['points'] . '</span>' . e($r['label'])
+            // důvod s hodnocením a odůvodněním od jazykového modelu dostane štítek AI před textem (audit #126 A4)
+            $ai = in_array($r['key'] ?? '', Api::AI_REASONS, true) ? self::aiTag() . ' ' : '';
+            $out .= '<li><span class="pts">+' . (int)$r['points'] . '</span>' . $ai . e($r['label'])
                 . (!empty($r['capped']) ? ' <span class="muted small">(strop skupiny)</span>' : '') . '</li>';
         }
         return $out . '</ul>';
@@ -411,7 +414,8 @@ final class View
             return '<span class="muted small">Rozbor: ' . e((string)$x['ai_model']) . $clipped . '</span>';
         }
         $prev = $x['ai_prev_score'] !== null ? ' (první kolo ' . e((string)$x['ai_prev_model']) . ': ' . (int)$x['ai_prev_score'] . '/10)' : '';
-        return '<span class="muted small">Ověřeno druhým modelem ' . e((string)$x['ai_model']) . $prev . $clipped . '</span>';
+        // „ověřeno“ by čtenář mohl brát jako lidskou kontrolu (audit #126 A2): výslovně model, ne člověk
+        return '<span class="muted small">Potvrdil druhý jazykový model (AI), ne člověk: ' . e((string)$x['ai_model']) . $prev . $clipped . '</span>';
     }
 
     /** Počet znaků česky s pevnou mezerou mezi tisíci: „150 000 znaků“. */
@@ -441,8 +445,10 @@ final class View
             'zamitnut' => 'Co by se změnilo v praxi <span class="muted">(návrh neprošel)</span>',
             default => 'Co by se změnilo v praxi',
         };
+        // štítek AI v nadpisu a upozornění hned pod ním, ne až na konci bloku (AI Act čl. 50, audit #126 C2)
         $html = '<div class="pn-praxe' . ($report !== null ? ' has-report' : '') . '">' . ($quote !== '' ? '<blockquote class="quote small">' . e($quote) . '</blockquote>' : '')
-            . '<span class="pn-praxe-head">' . $head . '</span>'
+            . '<span class="pn-praxe-head">' . self::aiTag() . ' ' . $head . ' · AI vysvětlení</span>'
+            . '<span class="muted small">Napsala umělá inteligence z textu návrhu, může se mýlit. Rozhoduje text návrhu na psp.cz.</span>'
             . '<span class="pn-praxe-what">' . e((string)$p['co_se_meni']) . '</span>'
             . '<span class="small">' . e((string)($p['v_praxi'] ?? '')) . '</span>';
         $more = '';
@@ -451,7 +457,8 @@ final class View
             $before = trim((string)($p['pred'] ?? ''));
             $beforeLabel = match ($p['pred_zdroj'] ?? null) {
                 'navrh' => 'Podle projednávaného návrhu',
-                'zakon' => 'Podle dnešního zákona',
+                // model dnešní znění nemá, bere ho z přílohy předkladatele (audit #126 C6)
+                'zakon' => 'Podle dnešního zákona (ze znění, které přiložil předkladatel)',
                 default => 'Bez tohoto návrhu',
             };
             $more .= '<div class="pn-praxe-grid">'
@@ -462,11 +469,12 @@ final class View
                 $more .= '<p class="small"><span class="muted">Koho se to týká:</span> ' . e(implode(', ', $who)) . '</p>';
             }
             if (trim((string)($p['priklad'] ?? '')) !== '') {
-                $more .= '<p class="small">' . e((string)$p['priklad']) . ' <span class="muted">(modelový příklad)</span></p>';
+                $more .= '<p class="small">' . e((string)$p['priklad']) . ' <span class="muted">(ilustrativní příklad, napsala AI)</span></p>';
             }
         }
         if (trim((string)($p['podle_predkladatele'] ?? '')) !== '') {
-            $more .= '<p class="small"><span class="muted">Předkladatel uvádí:</span> ' . e((string)$p['podle_predkladatele']) . '</p>';
+            // parafráze modelu, ne citace předkladatele (audit #126 C4)
+            $more .= '<p class="small"><span class="muted">Předkladatel v odůvodnění uvádí (shrnutí AI):</span> ' . e((string)$p['podle_predkladatele']) . '</p>';
         }
         if (trim((string)($p['nejiste'] ?? '')) !== '') {
             $more .= '<p class="small muted">Z textu neplyne: ' . e((string)$p['nejiste']) . '</p>';
@@ -479,13 +487,25 @@ final class View
             . ($report !== null ? self::reportLink((int)$report['id_dokument'], (int)$report['cislo'], (int)$report['ct']) : '') . '</div>';
     }
 
-    /** Věta u vysvětlení, které po hlášení čtenáře prošlo kontrolou silnějším modelem ($check: kontrola, at). */
+    /**
+     * Štítek AI před textem nebo v nadpisu, který napsal jazykový model (AI Act čl. 50, audit #126 oddíl 3.1).
+     * Zkratka je vidět bez kliknutí, čtečka obrazovky a tooltip dostanou celé znění.
+     */
+    public static function aiTag(string $title = 'Napsala umělá inteligence, může se mýlit.'): string
+    {
+        return '<abbr class="ai-tag" title="' . e($title) . '">AI</abbr>';
+    }
+
+    /**
+     * Věta u vysvětlení, které po hlášení čtenáře prošlo kontrolou silnějším modelem ($check: kontrola, at).
+     * Výslovně říká, že kontroloval model, ne člověk (audit #126 C5).
+     */
     public static function reportCheckNote(?array $check): string
     {
         $when = e(formatDate((string)($check['at'] ?? '')));
         return match ($check['kontrola'] ?? null) {
-            'opraveno' => ' Po hlášení čtenáře opraveno ' . $when . '.',
-            'potvrzeno' => ' Po hlášení čtenáře zkontrolováno ' . $when . ', beze změny.',
+            'opraveno' => ' Po hlášení čtenáře znovu porovnal s textem silnější jazykový model (AI) ' . $when . ': opraveno.',
+            'potvrzeno' => ' Po hlášení čtenáře znovu porovnal s textem silnější jazykový model (AI) ' . $when . ': beze změny.',
             default => '',
         };
     }

@@ -369,7 +369,8 @@ final class Scorer
         if ($billText !== null && $billText['ai_score'] !== null && (int)$billText['ai_score'] >= 4) {
             $ai = json_decode((string)$billText['ai_json'], true) ?: [];
             $why = trim((string)($ai['duvod'] ?? ''));
-            $add('ai_bill', (int)$billText['ai_score'] * (int)$w['ai_multiplier'], 'Rozbor textu návrhu: závažnost ' . (int)$billText['ai_score'] . '/10' . ($why !== '' ? ' – ' . $why : ''));
+            // odůvodnění napsal jazykový model: v popisu výslovně „podle AI“ (AI Act čl. 50, audit #126 A4)
+            $add('ai_bill', (int)$billText['ai_score'] * (int)$w['ai_multiplier'], 'Rozbor AI textu návrhu: závažnost ' . (int)$billText['ai_score'] . '/10' . ($why !== '' ? ' – podle AI: ' . $why : ''));
         }
         if ($aiWorst !== null && $maxAi >= 4) {
             $ai = json_decode((string)$aiWorst['ai_json'], true) ?: [];
@@ -383,11 +384,12 @@ final class Scorer
             if (!$full) {
                 $points = (int)round($points * (float)$w['ai_pn_single_factor']);
             }
-            // klub předkladatele je v popisu jen k orientaci; body na jménu ani klubu nezávisí
-            $club = Clubs::label($aiWorst['klub'] ?? null);
-            $add('ai', $points, 'Rozbor PN č. ' . $aiWorst['cislo'] . ' (' . $aiWorst['osoba'] . ($club !== '' ? ', ' . $club : '') . '): závažnost ' . $maxAi . '/10' . ($why !== '' ? ' – ' . $why : '')
+            // hodnocení modelu bez jména a klubu předkladatele (ty jsou u PN samotného), odůvodnění označené
+            // „podle AI“ (audit #126 A4); za číslem PN nesmí být závorka, MCP ji při přeznačení vynechává
+            $add('ai', $points, 'Rozbor AI u PN č. ' . $aiWorst['cislo'] . ': závažnost ' . $maxAi . '/10'
                 . "; $reaching z $pnTotal PN se závažností ≥ $level"
-                . ($full ? '' : ' (ojedinělý nález mezi více PN: ' . (int)round(100 * (float)$w['ai_pn_single_factor']) . ' % bodů)'));
+                . ($full ? '' : ' (ojedinělý nález mezi více PN: ' . (int)round(100 * (float)$w['ai_pn_single_factor']) . ' % bodů)')
+                . ($why !== '' ? ' – podle AI: ' . $why : ''));
         }
 
         // 6. citlivé oblasti a souhrnné novely

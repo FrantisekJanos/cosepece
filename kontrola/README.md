@@ -52,7 +52,7 @@ na stránce [Co jsme změnili](https://cosepece.cz/zmeny).
 
 - Výsledek je veřejný (je v repozitáři pod licencí projektu). Nepište do něj nic osobního.
 - Do pole `kontrolor` můžete uvést přezdívku nebo GitHub login, nebo ho vynechat.
-- Přijetí pull requestu neznamená, že s výtkami souhlasíme: znamená, že prošly kontrolou formátu a citací.
+- Výtky ve složce `vysledky/` napsal AI asistent dobrovolníka. Přijetí pull requestu neznamená, že s výtkami souhlasíme: znamená, že prošly kontrolou formátu a citací.
 
 ## Soubory
 

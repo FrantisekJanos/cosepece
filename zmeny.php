@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-02', 'Texty od AI mají štítek přímo u sebe, nová stránka Provozovatel',
+        'Podle evropského nařízení o umělé inteligenci (AI Act) jsme prošli, kde na webu stojí text, který napsala AI, a jestli to čtenář vidí hned. Takové texty teď mají štítek AI přímo u sebe: titulky v hlavních nálezech, vysvětlení „co by se změnilo v praxi“ (štítek v nadpisu a hned pod ním upozornění, že rozhoduje text návrhu na psp.cz), shrnutí pozměňovacích návrhů a důvody skóre od AI. Ty začínají „Rozbor AI“, odůvodnění modelu uvozuje „podle AI“ a už v nich není jméno a klub předkladatele, které model při hodnocení nevidí. U skóre píšeme, že část bodů dává rozbor AI, a kde kontroloval druhý model, výslovně uvádíme, že to nebyl člověk. Veřejné API označuje texty od AI příznakem ai a nová stránka Provozovatel a kontakt (odkaz v patičce) říká, kam psát opravy a stížnosti. Skóre se nemění.',
+        [194], false],
     ['2026-12-01', 'Aktualizace ukazují, kdy zákon dostal Senát',
         'Karty v hlavních nálezech se řadí podle posledního kroku v projednávání, ale psaly jen „poslední krok v projednávání“. Teď říkají, o jaký krok šlo, například „Senát návrh dostal“ nebo „3. čtení: zahájeno“. Do posledních aktualizací nově patří i to, že Senát dostal zákon schválený Sněmovnou, s datem, do kdy ho musí projednat. Na sociální sítě se tato událost neposílá, schválení Sněmovnou tam už odešlo. Skóre se nemění.',
         [191], false],

@@ -135,6 +135,7 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
 
 <section class="card pad" aria-label="Proč toto skóre">
   <h2>Proč skóre <?= (int)$t['score'] ?> ze 100</h2>
+  <p class="muted small">Skóre počítají pravidla z veřejné metodiky; část bodů dává rozbor AI.</p>
   <?php if ($t['reasons_list'] === []): ?>
     <p class="muted">Žádné procedurální příznaky – běžné projednávání.</p>
   <?php else: ?>
@@ -175,7 +176,7 @@ View::header('Tisk ' . $ct . ' – ' . $t['nazev'], 'tisky', mb_substr($ogDesc, 
           <?php if (isset($pnOutcomes[(int)$p['cislo']])): ?><span class="pn-outcome"><?= View::pnOutcome($pnOutcomes[(int)$p['cislo']]) ?></span><?php endif; ?>
           <?php if ($x !== null): ?>
             <span class="chips"><?= View::pnChips($x) ?></span>
-            <?php if (is_string($x['ai']['shrnuti'] ?? null) && $x['ai']['shrnuti'] !== ''): ?><span class="small pn-summary"><?= e($x['ai']['shrnuti']) ?></span><?php endif; ?>
+            <?php if (is_string($x['ai']['shrnuti'] ?? null) && $x['ai']['shrnuti'] !== ''): ?><span class="small pn-summary"><span class="muted">Shrnutí AI:</span> <?= e($x['ai']['shrnuti']) ?></span><?php endif; ?>
             <?= View::aiRounds($x) ?>
             <?php $rev = $pnRev[(int)$p['id_dokument']] ?? []; ?>
             <?php if (Revisions::hasHistory($rev)): ?><a class="small" href="<?= e(Revisions::url('pn', (int)$p['id_dokument'])) ?>">Historie (<?= e(Revisions::versionsLabel($rev['text'] + $rev['ai'])) ?>)</a><?php endif; ?>

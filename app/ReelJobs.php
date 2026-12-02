@@ -564,9 +564,12 @@ final class ReelJobs
         }
         if ((new PnOutcome($this->db, []))->stenoAvailable()) {
             try {
+                // JOIN na sjednocení id místo „IN (…) OR IN (…)“: velký poddotaz nad hlasovani_poslanci se nevešel
+                // do work_mem a PostgreSQL ho procházel pro každou osobu (claim trval minuty, 2. 12. 2026)
                 foreach ($this->db->all('SELECT DISTINCT o.prijmeni FROM steno.osoba o
-                        WHERE o.id_osoba IN (SELECT id_osoba FROM hlasovani_poslanci)
-                           OR o.id_osoba IN (SELECT id_osoba FROM steno.projev WHERE id_osoba IS NOT NULL)') as $r) {
+                        JOIN (SELECT id_osoba FROM hlasovani_poslanci
+                              UNION SELECT id_osoba FROM steno.projev WHERE id_osoba IS NOT NULL) x
+                          ON x.id_osoba = o.id_osoba') as $r) {
                     $names[] = trim((string)$r['prijmeni']);
                 }
             } catch (\Throwable) {

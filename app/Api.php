@@ -9,6 +9,10 @@ final class Api
 {
     public const VERSION = 1;
     private const MAX_LIMIT = 500;
+    /** důvody skóre, jejichž popis obsahuje hodnocení a odůvodnění od jazykového modelu (Scorer: ai, ai_bill) */
+    public const AI_REASONS = ['ai', 'ai_bill'];
+    /** kořenové upozornění každé odpovědi (AI Act čl. 50, audit #126 D1); klíč upozorneni už nese seznam upozornění */
+    public const AI_NOTICE = 'Pole označená ai=true a texty s polem model (rozbory, shrnutí, titulky, vysvětlení „v praxi“) napsal jazykový model (AI) a mohou obsahovat chyby. Při přebírání je označte jako texty od AI a odkažte na zdroj.';
 
     public function __construct(private Db $db, private Repo $repo, private array $config)
     {
@@ -254,6 +258,8 @@ final class Api
                 'podano' => $p['cas'],
                 'ai_zavaznost' => $x !== null && $x['ai_score'] !== null ? (int)$x['ai_score'] : null,
                 'shrnuti' => is_string($ai['shrnuti'] ?? null) && $ai['shrnuti'] !== '' ? $ai['shrnuti'] : null,
+                // kdo napsal závažnost a shrnutí (jazykový model); null, dokud PN rozbor nemá
+                'shrnuti_model' => $x !== null && $x['ai'] !== null ? ($x['ai_model'] ?? null) : null,
                 'v_praxi' => $praxe === null ? null : [
                     'typ' => $praxe['typ'] ?? null,
                     'koho_se_tyka' => array_values(array_filter((array)($praxe['koho_se_tyka'] ?? []), 'is_string')),
@@ -352,7 +358,9 @@ final class Api
             'zakony' => array_values(array_filter(explode(',', (string)$t['zakony']))),
             'skore' => (int)$t['score'],
             'uroven' => Scorer::level((int)$t['score'], $this->config),
-            'duvody' => array_map(fn(array $r) => ['klic' => $r['key'], 'body' => (int)$r['points'], 'popis' => $r['label']],
+            // ai=true: popis obsahuje hodnocení a odůvodnění od jazykového modelu (audit #126 A4, D1)
+            'duvody' => array_map(fn(array $r) => ['klic' => $r['key'], 'body' => (int)$r['points'], 'popis' => $r['label'],
+                'ai' => in_array($r['key'], self::AI_REASONS, true)],
                 $t['reasons_list'] ?? (json_decode((string)$t['reasons'], true) ?: [])),
             'priznaky' => array_map(fn(array $f) => $f[1], $t['flags'] ?? []),
             'url' => absUrl('tisk', ['ct' => (int)$t['ct']]),
@@ -385,6 +393,6 @@ final class Api
 
     private function wrap(array $data): array
     {
-        return ['verze' => self::VERSION, 'zdroj' => siteUrl(), 'aktualizovano' => $this->repo->lastSync()] + $data;
+        return ['verze' => self::VERSION, 'zdroj' => siteUrl(), 'aktualizovano' => $this->repo->lastSync(), 'ai_upozorneni' => self::AI_NOTICE] + $data;
     }
 }

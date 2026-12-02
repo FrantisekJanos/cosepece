@@ -100,7 +100,7 @@ View::header('Zapojte se do kontroly', 'zapojte',
     <section class="card pad" id="co-dal">
       <h2>Co se stane s výsledkem</h2>
       <ul>
-        <li>Pull request, který projde ověřením, přijmeme do repozitáře. Přijetí znamená, že výtky jsou doložené citacemi, ne že s nimi souhlasíme.</li>
+        <li>Pull request, který projde ověřením, přijmeme do repozitáře. Výtky v něm napsal AI asistent dobrovolníka. Přijetí znamená, že jsou doložené citacemi, ne že s nimi souhlasíme.</li>
         <li>Doložené výtky projde naše kontrola proti textu návrhu. Když sedí, vysvětlení skryjeme a necháme přepsat, nebo opravíme skóre či rozbor.</li>
         <li>Opravy podle vašich výtek uvedeme na stránce <a href="<?= e(url('zmeny')) ?>">Co jsme změnili</a>. Když vyplníte pole <code>kontrolor</code> (přezdívka nebo GitHub login), poděkujeme jmenovitě.</li>
       </ul>

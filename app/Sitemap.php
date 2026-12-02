@@ -10,7 +10,7 @@ namespace Hlidac;
 final class Sitemap
 {
     // stránky z tabulky Url::PAGES, které do mapy patří (hledání a revize jsou výsledky dotazu, ne obsah)
-    private const PAGES = ['index', 'tisky', 'zakon', 'upozorneni', 'aktualizace', 'pripravovane', 'metodika', 'data', 'mcp', 'zmeny', 'zapojte-se'];
+    private const PAGES = ['index', 'tisky', 'zakon', 'upozorneni', 'aktualizace', 'pripravovane', 'metodika', 'data', 'mcp', 'zmeny', 'zapojte-se', 'provozovatel'];
     // stránky, které se mění s každou synchronizací
     private const LIVE = ['index', 'tisky', 'zakon', 'upozorneni', 'aktualizace', 'pripravovane'];
 

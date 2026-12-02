@@ -33,6 +33,7 @@ final class Url
         'hledat' => 'hledat',
         'revize' => 'revize',
         'hlaseni' => 'hlaseni',
+        'provozovatel' => 'provozovatel',
     ];
 
     /** null = podle config.php → pretty_urls (výchozí zapnuto); testy si hodnotu přepínají */

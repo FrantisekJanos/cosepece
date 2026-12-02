@@ -12,7 +12,7 @@ final class OgCard
     public const WIDTH = 1200;
     public const HEIGHT = 630;
     // zvýšit při změně vzhledu, aby se nepoužily staré obrázky z cache
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     private const PAD = 72;
     private const COLORS = [
@@ -95,6 +95,10 @@ final class OgCard
             'zmeny' => [
                 'Co jsme na webu změnili',
                 'Opravy a změny v hodnocení legislativního postupu, hlavně podle připomínek čtenářů.',
+            ],
+            'provozovatel' => [
+                'Provozovatel a kontakt',
+                'Kdo Hlídač zákonů provozuje, kdo odpovídá za obsah, kam psát opravy a stížnosti a jak pracujeme s umělou inteligencí.',
             ],
             'metodika' => [
                 'Jak hodnotíme legislativní postup',
@@ -238,7 +242,8 @@ final class OgCard
         // spodní řádek jen doplňkový (na X ho překryje titulek odkazu)
         imageline($im, $pad, $footerTop, $w - $pad, $footerTop, $c['line']);
         imagettftext($im, 20, 0, $pad, $footerTop + 54, $c['muted'], $regular,
-            'Hlídáme postup, ne politiku · z otevřených dat Poslanecké sněmovny');
+            // náhled se šíří bez webu kolem: štítek, že část hodnocení je od AI, jde s ním (audit #126 B6)
+            'Hlídáme postup, ne politiku · data psp.cz · část hodnocení AI');
 
         ob_start();
         imagepng($im, null, 6);

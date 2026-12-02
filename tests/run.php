@@ -902,8 +902,11 @@ $fixtureBill(9808, 20, [1 => 5, 2 => 5]);
 db()->run("UPDATE pn SET klub = 'TOP09' WHERE ct = 9805");
 $rescore();
 $d = $reasonsOf(9801);
-check('důvod skóre z rozboru PN: předkladatel s klubem, bez klubu jen jméno', [str_contains($reasonsOf(9805)['ai']['label'] ?? '', '(Test Poslanec, TOP 09): závažnost 6/10'),
-    str_contains($d['ai']['label'] ?? '', '(Test Poslanec): závažnost 6/10')], [true, true]);
+// hodnocení modelu bez jména a klubu předkladatele, s označením AI (AI Act, audit #126 A4); API ho označí ai=true
+$aiLabel = (string)($reasonsOf(9805)['ai']['label'] ?? '');
+check('důvod skóre z rozboru PN: označený jako AI, bez jména a klubu předkladatele', [str_starts_with($aiLabel, 'Rozbor AI u PN č. '),
+    str_contains($aiLabel, ': závažnost 6/10; '), str_contains($aiLabel, 'Test Poslanec'), str_contains($aiLabel, 'TOP 09'),
+    str_starts_with((string)($d['ai']['label'] ?? ''), 'Rozbor AI u PN č. '), Hlidac\Api::AI_REASONS], [true, true, false, false, true, ['ai', 'ai_bill']]);
 check('tisk D (3 z 4 PN s AI 6): pn_many', [isset($d['pn_many']), str_contains($d['pn_many']['label'] ?? '', '3 z 4')], [true, true]);
 check('tisk D: plné body AI 18 a důvod „3 z 4 PN“', [$d['ai']['points'] ?? null, str_contains($d['ai']['label'] ?? '', '3 z 4 PN se závažností ≥ 6')], [18, true]);
 $e = $reasonsOf(9802);
@@ -918,7 +921,7 @@ check('nejhorší 9/10 a další 6/10 mezi 20 PN: plné body', $reasonsOf(9807)[
 check('dva PN 5/10 mezi 20: plné body', $reasonsOf(9808)['ai']['points'] ?? null, 15);
 check('zkratka důvodů vynechá důvod s 0 body',
     Hlidac\View::reasonShortLabels([['key' => 'retro_deadline', 'points' => 0, 'label' => 'x'], ['key' => 'ai', 'points' => 18, 'label' => 'y'], ['key' => 'topic', 'points' => 5, 'label' => 'z']], 2),
-    ['sporné pozměňovací návrhy', 'citlivá oblast']);
+    ['sporné pozměňovací návrhy (AI)', 'citlivá oblast']);
 foreach (range(9801, 9808) as $fixtureCt) {
     $dropBill($fixtureCt);
 }
@@ -1804,7 +1807,7 @@ $apiPrep = array_values(array_filter((new Hlidac\Api(db(), new Hlidac\Repo(db())
 check('API: upozornění bez čísla tisku', array_key_exists(0, $apiPrep) ? [$apiPrep[0]['ct'], $apiPrep[0]['skore']] : 'chybí', [null, 50]);
 
 echo "Stránky\n";
-foreach (['index.php' => [], 'pripravovane.php' => [], 'data.php' => [], 'mcp.php' => [], 'tisky.php' => ['f' => 'p90'], 'tisk.php' => ['ct' => '90'], 'tisk-aktualizace.php' => ['ct' => '90'], 'upozorneni.php' => [], 'aktualizace.php' => [], 'metodika.php' => [], 'zmeny.php' => [], 'zapojte-se.php' => [], 'rss.php' => [], 'revize.php' => ['druh' => 'tisk', 'id' => '221'], 'api.php' => ['tisk' => '221']] as $page => $get) {
+foreach (['index.php' => [], 'pripravovane.php' => [], 'data.php' => [], 'mcp.php' => [], 'tisky.php' => ['f' => 'p90'], 'tisk.php' => ['ct' => '90'], 'tisk-aktualizace.php' => ['ct' => '90'], 'upozorneni.php' => [], 'aktualizace.php' => [], 'metodika.php' => [], 'zmeny.php' => [], 'zapojte-se.php' => [], 'provozovatel.php' => [], 'rss.php' => [], 'revize.php' => ['druh' => 'tisk', 'id' => '221'], 'api.php' => ['tisk' => '221']] as $page => $get) {
     $_GET = $get;
     ob_start();
     try {
@@ -3560,8 +3563,10 @@ ob_start();
 $pxHtml = (string)ob_get_clean();
 check('v praxi: blok na stránce tisku jen u PN s vysvětlením', [substr_count($pxHtml, 'class="pn-praxe has-report"'), str_contains($pxHtml, 'Co by se změnilo v praxi'),
     str_contains($pxHtml, '<span class="pn-praxe-label">Podle projednávaného návrhu</span>Podle návrhu by kauce byla 1 000 000 Kč.'),
-    str_contains($pxHtml, 'Předkladatel uvádí:</span> Kauce má omezit'), str_contains($pxHtml, '(modelový příklad)'), str_contains($pxHtml, 'Vysvětlení připravil jazykový model (claude-sonnet-5-5)')],
-    [1, true, true, true, true, true]);
+    str_contains($pxHtml, 'Předkladatel v odůvodnění uvádí (shrnutí AI):</span> Kauce má omezit'), str_contains($pxHtml, '(ilustrativní příklad, napsala AI)'), str_contains($pxHtml, 'Vysvětlení připravil jazykový model (claude-sonnet-5-5)'),
+    // štítek AI v nadpisu a upozornění hned pod ním (audit #126 C2)
+    str_contains($pxHtml, '<span class="pn-praxe-head"><abbr class="ai-tag" title="Napsala umělá inteligence, může se mýlit.">AI</abbr> Co by se změnilo v praxi · AI vysvětlení</span><span class="muted small">Napsala umělá inteligence z textu návrhu, může se mýlit. Rozhoduje text návrhu na psp.cz.</span><span class="pn-praxe-what">')],
+    [1, true, true, true, true, true, true]);
 // citace z textu PN je uvnitř rámečku nad nadpisem (jednou); bez citace z rozboru se vezme citace vysvětlení
 $pxQuoteHtml = '<div class="pn-praxe has-report"><blockquote class="quote small">V čl. I bodě 3 se částka „1 000 000 Kč“ nahrazuje částkou „5 000 000 Kč“.</blockquote><span class="pn-praxe-head">';
 check('v praxi: citace z PN nad nadpisem uvnitř rámečku', [str_contains($pxHtml, $pxQuoteHtml), substr_count($pxHtml, '<blockquote class="quote small">V čl. I bodě 3'),
@@ -4216,10 +4221,10 @@ $chk->saveCheck(990001, ['po' => 'Lhůta by byla 500 dnů.'] + $chkFixed);
 check('kontrola hlášení: po třech nezdarech zůstane vysvětlení a hlášení počká na člověka', [$chkAfter2['kontrola'], $chkAfter2['kontrola_tries'], $chkRow($chkF)['kontrola'], $chk->checkQueue(10), $chkPraxe()['po']],
     [null, 2, 'neproslo', [], 'Lhůta by byla 60 dnů.']);
 $chkBill = $chk->checksForBill(311);
-check('kontrola hlášení: věta o kontrole u vysvětlení na webu', [$chkBill[990001]['kontrola'] ?? null, Hlidac\View::reportCheckNote($chkBill[990001] ?? null) === ' Po hlášení čtenáře opraveno ' . e(formatDate((string)$chkBill[990001]['at'])) . '.',
+check('kontrola hlášení: věta o kontrole u vysvětlení na webu', [$chkBill[990001]['kontrola'] ?? null, Hlidac\View::reportCheckNote($chkBill[990001] ?? null) === ' Po hlášení čtenáře znovu porovnal s textem silnější jazykový model (AI) ' . e(formatDate((string)$chkBill[990001]['at'])) . ': opraveno.',
     Hlidac\View::reportCheckNote(['kontrola' => 'potvrzeno', 'at' => '2031-03-05 10:00:00']), Hlidac\View::reportCheckNote(['kontrola' => 'neproslo', 'at' => '2031-03-05 10:00:00']), Hlidac\View::reportCheckNote(null),
-    str_contains(Hlidac\View::pnPractice($chkPraxe(), 'claude-sonnet-5-5', null, null, ['id_dokument' => 990001, 'cislo' => 9901, 'ct' => 311, 'check' => $chkBill[990001]]), 'Skóre neovlivňuje. Po hlášení čtenáře opraveno ')],
-    ['opraveno', true, ' Po hlášení čtenáře zkontrolováno ' . e(formatDate('2031-03-05 10:00:00')) . ', beze změny.', '', '', true]);
+    str_contains(Hlidac\View::pnPractice($chkPraxe(), 'claude-sonnet-5-5', null, null, ['id_dokument' => 990001, 'cislo' => 9901, 'ct' => 311, 'check' => $chkBill[990001]]), 'Skóre neovlivňuje. Po hlášení čtenáře znovu porovnal s textem silnější jazykový model (AI) ')],
+    ['opraveno', true, ' Po hlášení čtenáře znovu porovnal s textem silnější jazykový model (AI) ' . e(formatDate('2031-03-05 10:00:00')) . ': beze změny.', '', '', true]);
 $chkOnlyC = (function () use ($chk, $chkA, $chkB, $chkC, $chkD): array {
     // vyřazená všechna hlášení s kontrolou, pak jen část z nich; nakonec zpět na platná
     foreach ([$chkA, $chkB, $chkC, $chkD] as $id) {
@@ -4617,6 +4622,69 @@ check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hl
     str_contains((string)@file_get_contents($tmp . '/index.html'), '>Zapojte se do kontroly</a>'), str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'zapojte-se')],
     [['zapojte-se.php', []], true, true, true, true]);
 check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');
+
+echo "\nAI Act: označení textů od AI a stránka Provozovatel (#126)\n";
+$opHtml = (string)@file_get_contents($tmp . '/provozovatel.html');
+check('provozovatel: bez údajů v config.php jen kontakt přes GitHub', [str_contains($opHtml, '<h1>Provozovatel a kontakt</h1>'),
+    str_contains($opHtml, 'Údaje o provozovateli a odpovědných osobách doplníme'), str_contains($opHtml, 'mailto:'),
+    str_contains($opHtml, 'github.com/FrantisekJanos/cosepece/issues'), str_contains($opHtml, 'og.php?p=provozovatel')], [true, true, false, true, true]);
+// vyplněné údaje: samostatný proces s vlastním config.php (config() si hodnoty pamatuje); neúplná osoba se vynechá
+$opCfg = require $tmp . '/config.php';
+$opCfg['provozovatel'] = ['nazev' => 'Spolek <Test>', 'sidlo' => 'Praha', 'email' => 'redakce@hlidac.test', 'lhuta_dni' => 14,
+    'osoby' => [['jmeno' => 'Jana Testová', 'role' => 'web a rozbory AI'], ['jmeno' => '', 'role' => 'nikoho']]];
+file_put_contents($tmp . '/config-provozovatel.php', '<?php return ' . var_export($opCfg, true) . ';');
+$opEnv = getenv();
+$opEnv['HLIDAC_CONFIG'] = $tmp . '/config-provozovatel.php';
+$opProc = proc_open([PHP_BINARY, '-r', '$_SERVER["REQUEST_METHOD"] = "GET"; $_GET = []; require ' . var_export(APP_ROOT . '/provozovatel.php', true) . ';'],
+    [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $opPipes, APP_ROOT, $opEnv);
+$opFilled = (string)stream_get_contents($opPipes[1]);
+fclose($opPipes[1]);
+fclose($opPipes[2]);
+proc_close($opProc);
+@unlink($tmp . '/config-provozovatel.php');
+check('provozovatel: údaje z config.php, neúplná osoba vynechaná', [str_contains($opFilled, '<strong>Spolek &lt;Test&gt;</strong>, Praha'),
+    str_contains($opFilled, 'Za web a rozbory AI odpovídá <strong>Jana Testová</strong>.'), substr_count($opFilled, 'odpovídá <strong>'),
+    str_contains($opFilled, 'href="mailto:redakce@hlidac.test"'), str_contains($opFilled, 'odpovídáme do 14 dní'), str_contains($opFilled, 'doplníme')],
+    [true, true, 1, true, true, false]);
+$idxHtml = (string)@file_get_contents($tmp . '/index.html');
+$metHtml = (string)@file_get_contents($tmp . '/metodika.html');
+check('provozovatel: hezká adresa, mapa webu, odkaz v patičce a v metodice, obrázek pro sdílení', [Hlidac\Url::route('provozovatel'),
+    in_array(absUrl('provozovatel'), array_column(Hlidac\Sitemap::entries(db()), 'loc'), true), str_contains($idxHtml, '>Provozovatel a kontakt</a>'),
+    str_contains($metHtml, url('provozovatel')), Hlidac\OgCard::forPage('provozovatel', config(), 10)['title']],
+    [['provozovatel.php', []], true, true, true, 'Provozovatel a kontakt']);
+check('patička a metodika: štítek AI, žádné „vždy označené“, účel webu', [str_contains($idxHtml, 'Texty označené <abbr class="ai-tag"'),
+    str_contains($metHtml, 'Pokud někde štítek chybí, napište nám.'), str_contains($metHtml, 'vždy označené'),
+    str_contains($metHtml, 'neovlivňuje volby, nehodnotí osoby ani strany a neradí, koho volit'), str_contains($idxHtml, 'Ověřený nález AI')],
+    [true, true, false, true, false]);
+check('důvody skóre: štítek AI jen u důvodů od modelu, skóre říká, že část bodů je od AI', [
+    substr_count(Hlidac\View::reasons([['key' => 'ai', 'points' => 18, 'label' => 'Rozbor AI u PN č. 1: závažnost 6/10'], ['key' => 'ai_bill', 'points' => 12, 'label' => 'b'],
+        ['key' => 'topic', 'points' => 15, 'label' => 'Citlivá oblast: x']]), 'class="ai-tag"'),
+    str_contains(Hlidac\View::scoreBadge(60), 'část bodů dává rozbor AI'),
+    str_contains((string)@file_get_contents($tmp . '/tisk.html'), 'Skóre počítají pravidla z veřejné metodiky; část bodů dává rozbor AI.')], [2, true, true]);
+// shrnutí PN na stránce tisku a na časové ose vždy s předponou „Shrnutí AI:“ (audit #126 B5, C1)
+$noPrefix = 0;
+foreach (['tisk.html', 'tisk-aktualizace.html'] as $f) {
+    $noPrefix += preg_match_all('~class="small pn-summary">(?!<span class="muted">Shrnutí AI:</span> )~', (string)@file_get_contents($tmp . '/' . $f));
+}
+check('shrnutí PN bez předpony „Shrnutí AI:“ nikde', $noPrefix, 0);
+// API: kořenové upozornění, příznak ai u důvodů skóre a model u shrnutí PN (audit #126 D1)
+$aiApi = new Hlidac\Api(db(), new Hlidac\Repo(db()), config());
+// tisk 221 s důvody od AI i bez ní (skóre jsou v této chvíli vynulovaná), pak zpět; pozměňovací návrhy z tisku 311
+$aiReasons = [['key' => 'ai', 'points' => 18, 'label' => 'Rozbor AI u PN č. 1: závažnost 6/10'], ['key' => 'ai_bill', 'points' => 12, 'label' => 'b'],
+    ['key' => 'topic', 'points' => 15, 'label' => 'Citlivá oblast: x']];
+$aiOldReasons = db()->value('SELECT reasons FROM tisky WHERE ct = 221');
+db()->run('UPDATE tisky SET reasons = ? WHERE ct = 221', [json_encode($aiReasons, JSON_UNESCAPED_UNICODE)]);
+[, $aiBody] = $aiApi->handle(['tisk' => '221']);
+db()->run('UPDATE tisky SET reasons = ? WHERE ct = 221', [$aiOldReasons]);
+[, $aiPn] = $aiApi->handle(['tisk' => '311', 'pn' => '1']);
+[, $aiList] = $aiApi->handle(['upozorneni' => '1']);
+$aiFlags = array_map(fn(array $r) => [$r['klic'], $r['ai']], $aiBody['tisk']['duvody'] ?? []);
+check('API: ai_upozorneni v obálce, ai u důvodů podle klíče, shrnuti_model u PN', [$aiBody['ai_upozorneni'] ?? null, $aiList['ai_upozorneni'] ?? null,
+    is_array($aiList['upozorneni'] ?? null), $aiFlags,
+    ($aiPn['tisk']['pozmenovaci_navrhy'] ?? []) !== [] && array_key_exists('shrnuti_model', $aiPn['tisk']['pozmenovaci_navrhy'][0])],
+    [Hlidac\Api::AI_NOTICE, Hlidac\Api::AI_NOTICE, true, [['ai', true], ['ai_bill', true], ['topic', false]], true]);
+check('náhled pro sdílení: důvody od AI označené', Hlidac\View::reasonShortLabels([['key' => 'ai_bill', 'points' => 12], ['key' => 'ai', 'points' => 18]], 2),
+    ['sporný text návrhu (AI)', 'sporné pozměňovací návrhy (AI)']);
 
 echo "Uříznuté a dlouhé texty: API a stránka tisku to přiznají (#127)\n";
 check('clippedAt: rozbor AI do ai.max_chars celý, nad ním jen začátek', [Hlidac\AiReviewer::clippedAt(150000, ['ai' => []]),

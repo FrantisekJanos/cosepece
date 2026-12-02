@@ -102,16 +102,16 @@ View::header('Přehled', 'prehled');
   <div class="findings">
     <?php foreach ($findings as $i => $t): ?>
       <a class="finding" href="<?= e(url('tisk', ['ct' => (int)$t['ct']])) ?>"<?= $i >= $findingsShown ? ' hidden' : '' ?>>
-        <span class="finding-top"><?= View::scoreBadge((int)$t['score']) ?><?php if ($t['strong_ai'] !== null || ($sort === 'ai' && $t['ai_verified'] !== null)): ?><span class="chip <?= (int)$t['ai_verified'] >= 6 ? 'chip-cut' : 'chip-surge' ?>" title="Nález AI ověřený silnějším modelem a doložený citací z textu">Ověřený nález AI <?= (int)$t['ai_verified'] ?>/10</span><?php endif; ?><span class="muted small">Tisk <?= (int)$t['ct'] ?> · <?= e($t['nazev']) ?> · <?= e($t['faze']) ?></span></span>
+        <span class="finding-top"><?= View::scoreBadge((int)$t['score']) ?><?php if ($t['strong_ai'] !== null || ($sort === 'ai' && $t['ai_verified'] !== null)): ?><span class="chip <?= (int)$t['ai_verified'] >= 6 ? 'chip-cut' : 'chip-surge' ?>" title="Nález AI doložený citací z textu. Potvrdil ho jiný jazykový model, ne člověk.">Nález AI <?= (int)$t['ai_verified'] ?>/10, potvrdil druhý model</span><?php endif; ?><span class="muted small">Tisk <?= (int)$t['ct'] ?> · <?= e($t['nazev']) ?> · <?= e($t['faze']) ?></span></span>
         <?php if ($t['activity'] !== ''): ?><span class="finding-date small"><strong><?= e(View::when($t['activity'])) ?></strong> · <?= $t['activity_kind'] === 'pn' ? 'nový pozměňovací návrh' : e((string)$t['activity_label']) ?></span><?php endif; ?>
         <?php if ($t['headline'] !== null): ?>
           <?php $h = $t['headline']; ?>
-          <strong class="finding-title"><?= e($h['title']) ?></strong>
+          <strong class="finding-title"><?= View::aiTag() ?> <?= e($h['title']) ?></strong>
           <?php if ($h['perex'] !== ''): ?><span class="finding-perex"><?= e($h['perex']) ?></span><?php endif; ?>
           <?php if ($h['quote'] !== ''): ?>
             <span class="finding-quote small"><?= e(mb_strlen($h['quote']) > 200 ? mb_substr($h['quote'], 0, 199) . '…' : $h['quote']) ?></span>
           <?php endif; ?>
-          <span class="muted small">Shrnutí AI z textu (<?= e($h['source']) ?>), doloženo citací<?= $h['verified'] ? ', ověřeno druhým modelem' : '' ?> · body skóre: <?= View::reasonKeysSummary($t['reasons_list'], 3) ?></span>
+          <span class="muted small">Shrnutí AI z textu (<?= e($h['source']) ?>), doloženo citací<?= $h['verified'] ? ', potvrdil druhý jazykový model (AI), ne člověk' : '' ?> · body skóre: <?= View::reasonKeysSummary($t['reasons_list'], 3) ?></span>
         <?php else: ?>
           <strong class="finding-title"><?= e($t['uplny_nazev'] ?: $t['nazev']) ?></strong>
           <?= View::reasons($t['reasons_list'], 3) ?>

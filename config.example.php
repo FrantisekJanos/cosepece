@@ -63,6 +63,17 @@ return [
 
     'issues_url' => 'https://github.com/FrantisekJanos/cosepece/issues',
 
+    // stránka /provozovatel (impressum, AI Act a GDPR): kdo web provozuje a odpovídá za obsah; jména a e-mail patří
+    // jen sem, ne do repozitáře. Dokud nejsou vyplněné nazev, aspoň jedna osoba a email, stránka ukáže kontakt přes GitHub.
+    'provozovatel' => [
+        'nazev' => '',          // jméno a příjmení nebo spolek
+        'sidlo' => '',          // obec nebo sídlo, případně IČO
+        'osoby' => [            // za co kdo odpovídá, např. ['jmeno' => '…', 'role' => 'web a rozbory AI']
+        ],
+        'email' => '',          // kontaktní e-mail pro opravy, stížnosti a žádosti podle GDPR
+        'lhuta_dni' => 0,       // do kolika dní odpovídáme (0 = neuvádět)
+    ],
+
     // stahování textů pozměňovacích návrhů (Word) a pravidlová analýza přílepků a rozsahu
     // které pozměňovací návrhy prošly: stahování souhrnů PN po 2. čtení (párování s hlasováním jen se službou rag/)
     'pn_outcome' => ['enabled' => true, 'per_run' => 10, 'retry_hours' => 24],

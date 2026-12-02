@@ -66,7 +66,8 @@ View::header('Změny tisku ' . $ct . ' – ' . $t['nazev'], 'tisky',
                   return '<li><span><a href="' . e(url('tisk', ['ct' => $ct], 'pn-' . (int)$p['cislo'])) . '">Návrh č. ' . (int)$p['cislo'] . '</a> '
                       . '<span class="muted small">' . View::person($p['osoba'], $p['klub'] ?? null) . ' · ' . e(date('G:i', (int)strtotime((string)$p['cas']))) . '</span>'
                       . ($chips !== '' ? ' <span class="chips">' . $chips . '</span>' : '') . '</span>'
-                      . ($summary !== '' ? '<span class="small pn-summary">' . e($summary) . '</span>' : '') . '</li>';
+                      // shrnutí napsal jazykový model: předpona přímo u textu, ne jen poznámka pod seznamem (audit #126 B5)
+                      . ($summary !== '' ? '<span class="small pn-summary"><span class="muted">Shrnutí AI:</span> ' . e($summary) . '</span>' : '') . '</li>';
               };
               $shown = array_slice($item['pn'], 0, BillUpdates::PN_VISIBLE);
               $folded = array_slice($item['pn'], BillUpdates::PN_VISIBLE);

@@ -95,7 +95,7 @@ $fields = [
         ['zakony', 'pole textů', 'čísla zákonů, které návrh mění (např. 159/2006)'],
         ['skore', 'číslo', 'skóre závažnosti postupu 0–100'],
         ['uroven', 'text', 'major (od ' . (int)$w['level_major'] . '), watch (od ' . (int)$w['level_watch'] . '), normal'],
-        ['duvody', 'pole objektů', 'body skóre: klic (číselník níže), body, popis (čitelný důvod v češtině)'],
+        ['duvody', 'pole objektů', 'body skóre: klic (číselník níže), body, popis (čitelný důvod v češtině), ai (true = popis obsahuje hodnocení a odůvodnění od jazykového modelu)'],
         ['priznaky', 'pole textů', 'štítky jako na webu (Poslanecký návrh, Zkrácená lhůta…)'],
         ['url', 'adresa', 'detail tisku na tomto webu'],
         ['psp_url', 'adresa', 'historie tisku na psp.cz'],
@@ -105,7 +105,7 @@ $fields = [
         ['upozorneni', 'pole objektů', 'upozornění k tisku (pole jako níže)'],
         ['rozbor_textu', 'objekt', 'posouzeno / celkem: kolik textů (návrh a pozměňovací návrhy) už posoudil rozbor AI'],
         ['vysledky_pn', 'pole objektů', 'výsledek písemných pozměňovacích návrhů ve 3. čtení: cislo, pismena (ze souhrnu po 2. čtení), stav (prijat, castecne, zamitnut, nehlasovatelny = podle zpravodaje se o něm nehlasovalo, nezaznel = v souhrnu po 2. čtení není, ceka = 3. čtení ještě neproběhlo, neurceno = nelze určit), stanovisko_vyboru, hlasovani (cislo, vysledek, pismeno, varianta, psp_url); prázdné pole, dokud souhrn a hlasování nejsou'],
-        ['pozmenovaci_navrhy', 'pole objektů', 'jen s parametrem pn=1 (api.php?tisk=311&pn=1): písemné pozměňovací návrhy od nejnovějšího: cislo, predkladatel, klub (ke dni podání), podano, ai_zavaznost (0–10 nebo null), shrnuti (z rozboru AI), v_praxi, psp_url, url. v_praxi je vysvětlení, co by se změnilo, kdyby návrh prošel (null, dokud není): typ, koho_se_tyka, co_se_meni, pred a pred_zdroj (navrh = podle projednávaného návrhu, zakon = podle dnešního zákona), po, v_praxi, priklad (modelový příklad), podle_predkladatele (tvrzení z odůvodnění), nejiste, citace (doslova z textu návrhu), model. Vysvětlení připravuje jazykový model, může se mýlit a do skóre nevstupuje'],
+        ['pozmenovaci_navrhy', 'pole objektů', 'jen s parametrem pn=1 (api.php?tisk=311&pn=1): písemné pozměňovací návrhy od nejnovějšího: cislo, predkladatel, klub (ke dni podání), podano, ai_zavaznost (0–10 nebo null), shrnuti (z rozboru AI), shrnuti_model (který model závažnost a shrnutí napsal), v_praxi, psp_url, url. v_praxi je vysvětlení, co by se změnilo, kdyby návrh prošel (null, dokud není): typ, koho_se_tyka, co_se_meni, pred a pred_zdroj (navrh = podle projednávaného návrhu, zakon = podle dnešního zákona), po, v_praxi, priklad (ilustrativní příklad, napsala AI), podle_predkladatele (tvrzení z odůvodnění), nejiste, citace (doslova z textu návrhu), model. Vysvětlení připravuje jazykový model, může se mýlit a do skóre nevstupuje'],
         ['kroky', 'pole objektů', 'kroky projednávání z otevřených dat Sněmovny: datum, stav, akce, typ_stavu, akce_id (číselníky psp.cz); podklad důvodů skóre jako zkrácená lhůta nebo § 90/2'],
         ['rozbor_navrhu', 'objekt nebo null', 'rozbor textu návrhu zákona: ai_zavaznost (0–10 nebo null), shrnuti, duvod, citace (doslova z textu), model, zpetne_pouziti a zmena_lhut (pasáže nalezené pravidly), docx_url, posouzen_jen_zacatek (true = text je delší, než model najednou zpracuje, a rozbor vychází jen z jeho začátku); null, dokud text není stažený'],
         ['text_navrhu, text_navrhu_zkracen', 'text, ano/ne', 'jen s parametrem text=1: normativní část návrhu zákona (bez důvodové zprávy), převedená z Wordu na psp.cz. Web ukládá nejvýš 400 000 znaků textu; text_navrhu_zkracen = true znamená, že konec normativní části chybí. Celý text je ve Wordu (rozbor_navrhu.docx_url) a v serveru MCP (nástroje osnova_textu a get_cel)'],
@@ -222,6 +222,7 @@ View::header('Data a API', 'data', 'Jak stáhnout data Hlídače zákonů: JSON 
   "verze": <?= Api::VERSION ?>,                            // verze formátu
   "zdroj": "<?= e(siteUrl()) ?>",
   "aktualizovano": "2026-11-19 15:01:06",  // poslední synchronizace dat
+  "ai_upozorneni": "Pole označená ai=true …", // které texty napsala AI a jak je přebírat
   "tisky": [ … ]                           // nebo "tisk", "upozorneni", "pripravovane"
 }</code></pre>
       <p class="muted small"><strong>Stabilita:</strong> v rámci verze <?= Api::VERSION ?> můžeme přidávat nová pole, ale existující neodebereme ani nepřejmenujeme. Nekompatibilní změnu označíme novou verzí a oznámíme ji v <a href="<?= e(url('zmeny')) ?>">přehledu změn</a>. Neznámá pole proto ignorujte.</p>
@@ -359,7 +360,8 @@ for d in tisk['duvody']:
       <h2>Zdroje a podmínky</h2>
       <ul>
         <li>Data o tiscích, krocích, pozměňovacích návrzích a hlasování pocházejí z <a href="https://www.psp.cz/sqw/hp.sqw?k=1300">otevřených dat Poslanecké sněmovny</a>, příprava u vlády z <a href="https://odok.gov.cz/portal/katalog/stranky/opendata/">otevřených dat Úřadu vlády</a>.</li>
-        <li>Skóre, důvody a upozornění počítá tento web automaticky podle <a href="<?= e(url('metodika')) ?>">veřejné metodiky</a>; rozbory textů dělá jazykový model a mohou se mýlit. Hodnotíme postup a formu, ne politický obsah.</li>
+        <li>Skóre, důvody a upozornění počítá tento web automaticky podle <a href="<?= e(url('metodika')) ?>">veřejné metodiky</a>; rozbory, titulky, shrnutí a vysvětlení „v praxi“ píše jazykový model (AI) a mohou se mýlit. V datech je poznáte podle polí <code>ai</code> a <code>model</code>. Hodnotíme postup a formu, ne politický obsah.</li>
+        <li>Při zveřejnění převzatých rozborů a vysvětlení uveďte, že je napsala AI, a odkažte na zdroj.</li>
         <li>Při dalším použití uveďte zdroj (Hlídač zákonů, <?= e(parse_url(siteUrl(), PHP_URL_HOST) ?: siteUrl()) ?>) a u přebíraných údajů i původní zdroj.</li>
         <li>Zdrojový kód je <a href="https://github.com/FrantisekJanos/cosepece">na GitHubu</a> pod licencí AGPL-3.0. Chyby a nápady na nová data: <a href="<?= e((string)config('issues_url', '')) ?>">GitHub issues</a>.</li>
       </ul>

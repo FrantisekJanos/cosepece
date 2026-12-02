@@ -153,6 +153,17 @@ def check_evidence(errors, where, item, ct, api, required):
         errors.append("%s: úryvek není doslova ve zdroji %s: %r" % (where, zdroj, doklad[:120]))
 
 
+def check_ai_version(errors, warnings, where, item, current):
+    """Nepovinná „verze“ rozboru AI (číslo verze z historie na webu): jen celé číslo; jiná než dnešní = varování."""
+    if "verze" not in item:
+        return
+    version = item["verze"]
+    if not isinstance(version, int) or isinstance(version, bool):
+        errors.append("%s: „verze“ musí být číslo verze rozboru (rozbor_ai.verze, u návrhu rozbor_navrhu.verze)" % where)
+    elif current is not None and version != current:
+        warnings.append("%s: rozbor se od kontroly změnil (verze %d, teď %d)" % (where, version, current))
+
+
 def check_problems(errors, where, problems, ct, api):
     if not isinstance(problems, list) or len(problems) > 20:
         errors.append("%s: „problemy“ musí být seznam (nejvýš 20 položek)" % where)
@@ -261,6 +272,8 @@ def validate(path, api):
         serious = check_problems(errors, w, item.get("problemy", []), ct, api)
         if item.get("verdikt") == "chyba" and not serious:
             errors.append("%s: verdikt chyba potřebuje aspoň jeden problém se závažností vysoka nebo stredni" % w)
+        analysis = (api.pn(item["pn"]) or {}).get("rozbor_ai") if item.get("pn") is not None else bill.get("rozbor_navrhu")
+        check_ai_version(errors, warnings, w, item, (analysis or {}).get("verze"))
 
     for i, item in enumerate(sections["jine"], 1):
         w = "%s: jiné %d" % (name, i)
@@ -276,7 +289,7 @@ def self_test():
     """Test bez sítě: falešné API s jedním tiskem a jedním PN."""
     pn = {"cislo": 2569, "ct": 301, "texty": {"text_zmen": "V § 7 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.",
                                              "oduvodneni": "Delší lhůta pomůže.", "prilozene_zneni": "", "dotcena_cast_navrhu": ""},
-          "v_praxi": {"po": "Lhůta by byla 60 dnů a pokuta 500 000 Kč.", "verze": "2026-11-28 21:45:12"}, "rozbor_ai": {"citace": []}}
+          "v_praxi": {"po": "Lhůta by byla 60 dnů a pokuta 500 000 Kč.", "verze": "2026-11-28 21:45:12"}, "rozbor_ai": {"citace": [], "verze": 2}}
     bill = {"ct": 301, "duvody": [{"klic": "deadline_cut"}], "kroky": [{"datum": "2026-11-26", "stav": "Pozměňovací návrhy", "akce": "změna lhůty pozmň. návrhu"}],
             "text_navrhu": "Čl. I", "rozbor_navrhu": None}
     api = Api(fetch=lambda params: {"pn": pn} if params.get("pn") == 2569 else ({"tisk": bill} if params.get("tisk") == 301 else None))
@@ -284,14 +297,16 @@ def self_test():
             "vysvetleni": [{"pn": 2569, "verze": "2026-11-28 21:45:12", "verdikt": "chyba", "problemy": [
                 {"pole": "po", "zavaznost": "vysoka", "popis": "Pokuta v textu změn není.", "doklad": "slova \"do 30 dnů\" nahrazují slovy",
                  "zdroj_dokladu": "pn:2569:text_zmen", "oprava": None}]}],
-            "duvody_skore": [{"klic": "deadline_cut", "verdikt": "sedi", "popis": "Lhůta se měnila.", "doklad": "změna lhůty", "zdroj_dokladu": "tisk:kroky"}]}
+            "duvody_skore": [{"klic": "deadline_cut", "verdikt": "sedi", "popis": "Lhůta se měnila.", "doklad": "změna lhůty", "zdroj_dokladu": "tisk:kroky"}],
+            "rozbor_ai": [{"pn": 2569, "verze": 2, "verdikt": "v_poradku", "problemy": []}]}
     bad = json.loads(json.dumps(good))
+    bad["rozbor_ai"][0]["verze"] = "dva"
     bad["vysvetleni"][0]["problemy"][0]["doklad"] = "pokuta 1 000 000 Kč se ukládá"
     bad["duvody_skore"][0]["klic"] = "neexistuje"
     import tempfile
     failures = 0
     with tempfile.TemporaryDirectory() as tmp:
-        for name, data, expect_errors in (("301-2026-11-29-test.json", good, 0), ("301-2026-11-29-spatne.json", bad, 2)):
+        for name, data, expect_errors in (("301-2026-11-29-test.json", good, 0), ("301-2026-11-29-spatne.json", bad, 3)):
             path = os.path.join(tmp, name)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False)
@@ -299,6 +314,15 @@ def self_test():
             ok = len(errors) == expect_errors
             failures += 0 if ok else 1
             print(("OK   " if ok else "FAIL ") + name + ("" if ok else ": " + "; ".join(errors)))
+        older = json.loads(json.dumps(good))
+        older["rozbor_ai"][0]["verze"] = 1
+        path = os.path.join(tmp, "301-2026-11-29-starsi.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(older, f, ensure_ascii=False)
+        errors, warnings = validate(path, api)
+        ok = not errors and any("rozbor se od kontroly změnil" in w for w in warnings)
+        failures += 0 if ok else 1
+        print(("OK   " if ok else "FAIL ") + "starší verze rozboru AI → varování")
         errors, _ = validate(os.path.join(tmp, "Spatny nazev.json"), api)
         ok = len(errors) == 1
         failures += 0 if ok else 1

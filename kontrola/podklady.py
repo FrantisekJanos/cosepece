@@ -74,7 +74,7 @@ def github_get(path):
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return json.loads(r.read().decode("utf-8"))
-    except (urllib.error.URLError, ValueError) as ex:
+    except (OSError, ValueError) as ex:  # OSError: i vypršení času při čtení odpovědi (URLError je jeho podtřída)
         raise RuntimeError(str(getattr(ex, "reason", ex)))
 
 
@@ -99,7 +99,7 @@ def claimed_or_empty(github):
     """Rozpracované tisky; když GitHub neodpoví, prázdná množina a varování (výběr pak funguje jako dřív)."""
     try:
         return claimed_bills(github)
-    except RuntimeError as ex:
+    except (RuntimeError, OSError) as ex:
         print("VAROVÁNÍ: otevřené pull requesty se nepodařilo zjistit (%s), tisk může už někdo kontrolovat." % ex, file=sys.stderr)
         return set()
 
@@ -111,7 +111,10 @@ def choose(api, github, results_dir):
         raise SystemExit("API nevrátilo žádný tisk s vysvětlením.")
     done = done_bills(results_dir)
     claimed = claimed_or_empty(github)
-    bills = [t for t in bills if t["ct"] not in claimed] or bills
+    free = [t for t in bills if t["ct"] not in claimed]
+    if not free:
+        print("VAROVÁNÍ: všechny tisky s vysvětlením jsou rozpracované v otevřených pull requestech, vybírám i z nich.", file=sys.stderr)
+    bills = free or bills
     fresh = [t for t in bills if t["ct"] not in done]
     # nejdřív tisky bez výsledku (od nejvyššího skóre), jinak ten s nejstarším výsledkem
     pick = fresh[0] if fresh else min(bills, key=lambda t: done.get(t["ct"], ""))
@@ -140,11 +143,14 @@ def fetch_amendments(api, amendments):
 def share_common_context(details, folder):
     """Dotčená část návrhu bývá u všech PN stejná (krátký návrh jde modelu celý): uloží ji jednou
     do SHARED_CONTEXT_FILE a v PN nechá jen odkaz. Vrací True, když ji sdílí."""
+    shared_file = os.path.join(folder, SHARED_CONTEXT_FILE)
+    if os.path.exists(shared_file):
+        os.remove(shared_file)  # z minulého stažení; dnešní PN se k němu už vázat nemusí
     texts = [d["pn"]["texty"] for d in details if d["pn"].get("texty")]  # PN bez staženého textu nemá ani kontext
     contexts = {t.get("dotcena_cast_navrhu") for t in texts}
     if len(texts) < 2 or len(contexts) != 1 or not next(iter(contexts)):
         return False
-    with open(os.path.join(folder, SHARED_CONTEXT_FILE), "w", encoding="utf-8") as f:
+    with open(shared_file, "w", encoding="utf-8") as f:
         f.write(contexts.pop())
     for t in texts:
         del t["dotcena_cast_navrhu"]
@@ -225,10 +231,10 @@ def read_json(path):
         return json.load(f)
 
 
-def fake_github(pulls, files_by_pr, fail=False):
+def fake_github(pulls, files_by_pr, fail=None):
     def github(path):
         if fail:
-            raise RuntimeError("HTTP 403 rate limit")
+            raise fail
         if path.startswith(PULLS_PATH + "?"):
             return pulls
         number = int(path[len(PULLS_PATH) + 1:].split("/")[0])
@@ -258,8 +264,13 @@ def self_test():
         check("--vyber: tisk s nejvyšším skóre bez výsledku", code == 0 and "Vybraný tisk: 301" in out, out + err)
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=claimed_301, results_dir=results)
         check("--vyber: přeskočí tisk s otevřeným pull requestem", code == 0 and "Vybraný tisk: 174" in out, out + err)
-        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=fake_github([], {}, fail=True), results_dir=results)
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=fake_github([], {}, fail=RuntimeError("HTTP 403 rate limit")), results_dir=results)
         check("--vyber: GitHub nedostupný → varování a výběr jako dřív", code == 0 and "Vybraný tisk: 301" in out and "VAROVÁNÍ" in err, out + err)
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=fake_github([], {}, fail=TimeoutError("timed out")), results_dir=results)
+        check("--vyber: vypršení času u GitHubu → varování a výběr jako dřív", code == 0 and "Vybraný tisk: 301" in out and "VAROVÁNÍ" in err, out + err)
+        both_claimed = fake_github([{"number": 7}], {7: ["kontrola/vysledky/301-2026-12-01-a.json", "kontrola/vysledky/174-2026-12-01-b.json"]})
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=both_claimed, results_dir=results)
+        check("--vyber: všechny tisky rozpracované → varování", code == 0 and "VAROVÁNÍ" in err and "rozpracované" in err, out + err)
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=many_prs, results_dir=results)
         check("--vyber: víc otevřených PR než strop → varování", code == 0 and "VAROVÁNÍ" in err and str(MAX_PULLS) in err, out + err)
     with tempfile.TemporaryDirectory() as downloads:
@@ -270,6 +281,8 @@ def self_test():
         pn = read_json(os.path.join(folder, "pn-11.json"))["pn"]["texty"] if code == 0 else {}
         check("stejná dotčená část u všech PN → jednou v souboru, PN na něj odkazují",
               os.path.isfile(shared) and "dotcena_cast_navrhu" not in pn and pn.get("dotcena_cast_soubor") == SHARED_CONTEXT_FILE, out + err)
+        code, out, err = run_main(["podklady.py", "301"], api=fake_api(bills, {11: "Čl. I", 12: "Čl. II"}), downloads_dir=downloads)
+        check("nové stažení bez sdílené části → starý soubor zmizí", code == 0 and not os.path.exists(shared), out + err)
     with tempfile.TemporaryDirectory() as downloads:
         different = fake_api(bills, {11: "Čl. I", 12: "Čl. II"})
         code, out, err = run_main(["podklady.py", "301"], api=different, downloads_dir=downloads)

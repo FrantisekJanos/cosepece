@@ -43,6 +43,16 @@ final class Revisions
         return sha1($text);
     }
 
+    /**
+     * Číslo poslední verze rozboru AI v historii (verze, ke které se vztahuje výtka z kontroly zvenčí), null = rozbor
+     * ještě v historii není. Na rozdíl od ai_at se mění i po zásahu pojistek (--resanitize).
+     */
+    public static function latestAiVersion(Db $db, string $kind, int $id, ?int $obdobi = null): ?int
+    {
+        $last = self::last($db, 'ai_revize', $kind, $obdobi ?? self::period($db), $id);
+        return $last !== null ? (int)$last['verze'] : null;
+    }
+
     private static function last(Db $db, string $table, string $kind, int $obdobi, int $id): ?array
     {
         return $db->one("SELECT verze, hash FROM $table WHERE druh = ? AND obdobi = ? AND ref_id = ? ORDER BY verze DESC LIMIT 1",

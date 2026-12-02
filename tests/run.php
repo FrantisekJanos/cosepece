@@ -4543,6 +4543,20 @@ check('API pn: skryté vysvětlení se nevydá, neznámý nebo neplatný návrh 
     $apiX->handle(['pn' => '999999'])[0], $apiX->handle(['pn' => 'abc'])[0], $apiX->handle(['pn' => ['1']])[0]], [null, 404, 404, 404]);
 [, $apiBill] = $apiX->handle(['tisk' => '9980']);
 [, $apiBillText] = $apiX->handle(['tisk' => '9980', 'text' => '1']);
+// verze rozboru AI = číslo poslední verze v historii (ai_revize); mění se i po zásahu pojistek (--resanitize), ai_at ne
+$apiVersionOf = fn(array $part): mixed => array_key_exists('verze', $part) ? $part['verze'] : 'chybí';
+$apiVersions = fn(): array => [$apiVersionOf($apiX->handle(['pn' => '9981'])[1]['pn']['rozbor_ai'] ?? []),
+    $apiVersionOf($apiX->handle(['tisk' => '9980'])[1]['tisk']['rozbor_navrhu'] ?? [])];
+$apiNoHistory = $apiVersions();
+db()->run("UPDATE pn_text SET ai_at = '2031-05-02 09:00:00' WHERE id_dokument = 99981");
+db()->run("UPDATE tisk_text SET ai_at = '2031-05-02 09:00:00' WHERE ct = 9980");
+Hlidac\Revisions::recordAi(db(), 'pn', 99981);
+Hlidac\Revisions::recordAi(db(), 'tisk', 9980);
+$apiFirst = $apiVersions();
+db()->run('UPDATE pn_text SET ai_json = ? WHERE id_dokument = 99981', [json_encode(['titulek' => 'Vyšší poplatek', 'shrnuti' => 'Zvyšuje poplatek (opraveno pojistkou).', 'citace' => ['x']], JSON_UNESCAPED_UNICODE)]);
+Hlidac\Revisions::recordAi(db(), 'pn', 99981, 'resanitize');
+check('API: verze rozboru AI je číslo z historie, bez historie null, po zásahu pojistek se zvýší', [$apiNoHistory, $apiFirst, $apiVersions()],
+    [[null, null], [1, 1], [2, 1]]);
 check('API tisk: kroky, rozbor návrhu a text jen s text=1', [array_column($apiBill['tisk']['kroky'], 'akce'), $apiBill['tisk']['rozbor_navrhu']['ai_zavaznost'],
     $apiBill['tisk']['rozbor_navrhu']['zpetne_pouziti'], array_key_exists('text_navrhu', $apiBill['tisk']), str_starts_with((string)($apiBillText['tisk']['text_navrhu'] ?? ''), 'Vládní návrh ZÁKON')],
     [['změna lhůty pozmň. návrhu'], 3, ['platí i zpětně'], false, true]);
@@ -4553,6 +4567,7 @@ db()->run('DELETE FROM pn_text WHERE ct = 9980');
 db()->run('DELETE FROM pn WHERE ct = 9980');
 db()->run('DELETE FROM kroky WHERE ct = 9980');
 db()->run('DELETE FROM tisk_text WHERE ct = 9980');
+db()->run('DELETE FROM ai_revize WHERE ct = 9980');
 echo "\nCSP a tokeny\n";
 // Content-Security-Policy: skripty jen ze souborů webu a ze služeb, které konfigurace zapíná
 check('CSP: bez služeb jen vlastní skripty, bez vložených skriptů a obsluh v atributech', Hlidac\View::csp([]),

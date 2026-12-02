@@ -134,7 +134,7 @@ CREATE INDEX IF NOT EXISTS reel_queue_x_status_idx ON reel_queue (x_status) WHER
 -- a řádek pro každý PN videa; zapisuje se při zveřejnění a příkazem /prepocet, co nejde určit = 'neurceno'
 CREATE TABLE IF NOT EXISTS reel_predkladatele (
     id                 bigserial PRIMARY KEY,
-    reel_id            bigint NOT NULL REFERENCES reel_queue(id) ON DELETE CASCADE,
+    reel_id            bigint NOT NULL,  -- reel_queue.id (bez FK: testy dělají TRUNCATE reel_queue)
     ct                 integer,
     pn                 integer,
     predmet            text NOT NULL CHECK (predmet IN ('tisk','pn')),

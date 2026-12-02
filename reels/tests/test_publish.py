@@ -621,3 +621,39 @@ def test_backfill_bere_sirku(conn, media_dir):
                                  public_base=PUBLIC_BASE)
     assert th.create_bytes == [b"naplocho"]
     assert list((media_dir / "public").iterdir()) == []
+
+
+def _snimky(conn, rid):
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM reel_predkladatele WHERE reel_id=%s", (rid,))
+        return cur.fetchone()[0]
+
+
+def test_publish_zapise_snimek(conn, media_dir):
+    """#184: po zveřejnění má video snímek předkladatele (aspoň řádek tisku)."""
+    with conn.cursor() as cur:
+        cur.execute("TRUNCATE reel_predkladatele")
+        # dočasné tabulky webu jen v tomto spojení (testovací DB je nemusí mít)
+        cur.execute("CREATE TEMP TABLE IF NOT EXISTS tisky (ct int, typ_navrhu text, navrhovatel_klub text, "
+                    "navrhovatele text)")
+        cur.execute("CREATE TEMP TABLE IF NOT EXISTS pn (cislo int, ct int, klub text)")
+    conn.commit()
+    rid = _approved(conn, media_dir)
+    assert _run(conn, FakeMeta(media_dir), rid, media_dir).status == "published"
+    assert _snimky(conn, rid) >= 1
+
+
+def test_chyba_snimku_neblokuje(conn, media_dir, monkeypatch):
+    from hlidac_reels import predkladatele
+
+    def boom(*a, **k):
+        raise RuntimeError("x")
+    monkeypatch.setattr(predkladatele, "snapshot", boom)
+    with conn.cursor() as cur:
+        cur.execute("TRUNCATE reel_events")
+    conn.commit()
+    rid = _approved(conn, media_dir)
+    assert _run(conn, FakeMeta(media_dir), rid, media_dir).status == "published"
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM reel_events WHERE reel_id=%s AND kind='predkladatele_chyba'", (rid,))
+        assert cur.fetchone()[0] == 1

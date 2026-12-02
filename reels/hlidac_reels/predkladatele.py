@@ -79,3 +79,65 @@ def classify_pn(ct: int | None, cislo: int, pn: dict | None) -> Radek:
     if not club:
         return Radek(ct, cislo, "pn", NEURCENO, NEURCENO, [])
     return Radek(ct, cislo, "pn", "poslanci", club, [club])
+
+
+def rows_for(conn, reel_id: int) -> list[Radek]:
+    """Řádky snímku videa: celý tisk a každý PN z reel_jobs.focus_pn (vazba reel_queue.set_id)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT q.ct, j.focus_pn FROM reel_queue q LEFT JOIN reel_jobs j ON j.id = q.set_id "
+                    "WHERE q.id = %s", (reel_id,))
+        row = cur.fetchone()
+        if row is None:
+            return []
+        ct, focus_pn = row
+        tisk = None
+        if ct is not None:
+            cur.execute("SELECT typ_navrhu, navrhovatel_klub, navrhovatele FROM tisky WHERE ct = %s LIMIT 1", (ct,))
+            t = cur.fetchone()
+            if t:
+                tisk = {"typ_navrhu": t[0], "navrhovatel_klub": t[1], "navrhovatele": t[2]}
+        out = [classify_tisk(ct, tisk)]
+        for cislo in focus_pn or []:
+            # číslo PN se v období neopakuje, přednost má přesto řádek téhož tisku
+            cur.execute("SELECT klub FROM pn WHERE cislo = %s ORDER BY (ct IS NOT DISTINCT FROM %s) DESC LIMIT 1",
+                        (cislo, ct))
+            p = cur.fetchone()
+            out.append(classify_pn(ct, int(cislo), {"klub": p[0]} if p else None))
+    return out
+
+
+def snapshot(conn, reel_id: int, zdroj: str = "publish") -> int:
+    """Zapíše (upsert) snímek videa, smaže jeho řádky, které už neplatí, commitne; vrací počet řádků."""
+    rows = rows_for(conn, reel_id)
+    try:
+        with conn.cursor() as cur:
+            keep = []
+            for r in rows:
+                cur.execute(
+                    "INSERT INTO reel_predkladatele (reel_id, ct, pn, predmet, typ_predkladatele, klub, "
+                    "kluby_vsechny, zdroj) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) "
+                    "ON CONFLICT (reel_id, COALESCE(ct, 0), COALESCE(pn, 0)) DO UPDATE SET "
+                    "predmet = EXCLUDED.predmet, typ_predkladatele = EXCLUDED.typ_predkladatele, "
+                    "klub = EXCLUDED.klub, kluby_vsechny = EXCLUDED.kluby_vsechny, zdroj = EXCLUDED.zdroj, "
+                    "snapshot_at = now() RETURNING id",
+                    (reel_id, r.ct, r.pn, r.predmet, r.typ_predkladatele, r.klub, r.kluby_vsechny, zdroj))
+                keep.append(cur.fetchone()[0])
+            cur.execute("DELETE FROM reel_predkladatele WHERE reel_id = %s AND NOT (id = ANY(%s))", (reel_id, keep))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    return len(rows)
+
+
+def snapshot_safe(conn, reel_id: int) -> None:
+    """Snímek při zveřejnění: chyba se jen zaloguje do reel_events, zveřejnění tím neselže."""
+    from . import events
+    try:
+        snapshot(conn, reel_id)
+    except Exception as e:  # noqa: BLE001 – text výjimky se neukládá (mohl by obsahovat tajemství)
+        conn.rollback()
+        try:
+            events.add(conn, "predkladatele_chyba", reel_id=reel_id, detail={"chyba": type(e).__name__})
+        except Exception:  # noqa: BLE001 – ani zápis události nesmí zveřejnění shodit
+            conn.rollback()

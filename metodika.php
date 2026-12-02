@@ -140,7 +140,7 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
     <li><b>Namátková kontrola nízkých hodnocení.</b> Každý <?= $rc['sample_every'] ?>. text, kterému rychlý model dal méně než <?= $rc['sample_below'] ?>/10, posoudí i silnější model, aby se ukázalo, kolik problémů rychlý model přehlíží. Když silnější model najde závažný problém, jeho rozbor platí.<?php if ($rel['sample']['n'] > 0): ?>
       Ze <?= $rel['sample']['n'] ?> zkontrolovaných textů zvýšil závažnost tak, že text dostal body, u <?= $rel['sample']['to_points'] ?> (z toho na závažný nález <?= $rel['sample']['to_finding'] ?>).<?php else: ?> Výsledky přibudou po prvním ověřovacím běhu.<?php endif; ?></li>
   </ul>
-  <p class="muted small">Model nedostává jméno předkladatele ani typ návrhu. Citace z textu ověřujeme strojově, nález bez ověřené citace má nejvýš 2/10. Srovnání s hodnocením lidí (ruční kalibrace) zatím neproběhlo, čísla výše porovnávají dva modely mezi sebou.</p>
+  <p class="muted small">Model nedostává klub předkladatele ani typ návrhu jako samostatný údaj. Jméno předkladatele ale může vidět, protože bývá v záhlaví textu pozměňovacího návrhu a v úplném názvu poslaneckého návrhu. Citace z textu ověřujeme strojově, nález bez ověřené citace má nejvýš 2/10. Srovnání s hodnocením lidí (ruční kalibrace) zatím neproběhlo, čísla výše porovnávají dva modely mezi sebou.</p>
   <p class="small" id="hlaseni"><b>Našli jste chybu ve vysvětlení pozměňovacího návrhu?</b> U každého vysvětlení „v praxi“ je vpravo nahoře praporek. Otevře krátký formulář, kde označíte, která část nesedí, a můžete připsat, jak to má být správně. Hlášení nejdřív roztřídí jazykový model, který vyřadí reklamu, nesmysly a pokusy ovlivnit jeho chování; názory na návrh samotný nesbíráme. Po platném hlášení vysvětlení znovu porovná s textem návrhu silnější model. Váš text přitom nedostane, jen označenou část a ustanovení, která jmenujete a která v návrhu opravdu jsou. Vysvětlení buď potvrdí, nebo opraví; oprava musí projít stejnými pojistkami jako každé vysvětlení (citace doslova z textu, čísla jen z podkladů). Výsledek je pod vysvětlením větou „Po hlášení čtenáře znovu porovnal s textem silnější jazykový model (AI)“ s datem a slovy „opraveno“ nebo „beze změny“. Kontroluje model, ne člověk. <?php if ((new Hlidac\Reports(db(), config()))->publishes()): ?>Hlášení, které třídění označí jako platné, zveřejníme i s poznámkou jako podnět na GitHubu projektu, bez údajů o vás; formulář na to upozorňuje.<?php else: ?>Poznámku nezveřejňujeme.<?php endif; ?> Vaši IP adresu neukládáme, jen na hodinu její otisk kvůli omezení počtu hlášení. Vyřazená hlášení po 30 dnech mažeme.</p>
 </section>
 
@@ -152,7 +152,7 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
 ?>
 <section class="card pad" id="vyvazenost" aria-label="Vyváženost">
   <h2>Vyváženost</h2>
-  <p>Kontrolujeme, jestli pravidla skóre nikoho nezvýhodňují. Klub ani jméno předkladatele do výpočtu skóre nevstupují, hlídá to automatický test. Tady slouží jen k tomu, aby bylo vidět, jak se skóre rozkládá. Čísla se počítají z aktuálních dat, stejná jsou v <a href="<?= e(url('data', [], 'api-vyvazenost')) ?>">API</a>.</p>
+  <p>Kontrolujeme, jestli pravidla skóre nikoho nezvýhodňují. Pravidla skóre klub ani jméno předkladatele nepoužívají, hlídá to automatický test. Tabulky nehodnotí kluby ani poslance, ukazují, jak na jejich návrhy dopadají stejná pravidla. Čísla se počítají z aktuálních dat, stejná jsou v <a href="<?= e(url('data', [], 'api-vyvazenost')) ?>">API</a>.</p>
 
   <h3>Podle předkladatele</h3>
   <div class="table-wrap">
@@ -193,7 +193,7 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
       </tbody>
     </table>
   </div>
-  <p class="small muted">Klub předkladatele ke dni podání. Rozbor AI posuzuje text pozměňovacího návrhu bez jména a klubu předkladatele, přílepek (návrh mění jiný zákon) hledají pravidla. Kluby podávají různý počet návrhů, proto porovnávejte podíly v závorce, ne samotné počty.</p>
+  <p class="small muted">Klub předkladatele ke dni podání. Rozbor AI nedostává klub předkladatele. Jméno ale může vidět, protože bývá v záhlaví textu pozměňovacího návrhu. I proto tuto tabulku zveřejňujeme: kdyby model některý klub hodnotil přísněji, mělo by to být vidět. Přílepek (návrh mění jiný zákon) hledají pravidla. Kluby podávají různý počet návrhů, proto porovnávejte podíly v závorce, ne samotné počty.</p>
 </section>
 
 <section class="card pad" id="odpovednost" aria-label="Upozornění a omezení odpovědnosti">

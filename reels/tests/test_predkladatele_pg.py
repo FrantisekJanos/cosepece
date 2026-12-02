@@ -106,3 +106,86 @@ def test_snapshot_safe_chybu_zaloguje(conn, monkeypatch):
         cur.execute("SELECT kind, detail FROM reel_events WHERE reel_id=%s", (rid,))
         kind, detail = cur.fetchone()
     assert kind == "predkladatele_chyba" and "tajne" not in str(detail)
+
+
+class FakeNet:
+    """Falešná Meta i Threads: exists[(síť, id)] = True/False/výjimka."""
+
+    def __init__(self, exists=None):
+        self.exists = exists or {}
+        self.calls = []
+
+    def _check(self, net, oid):
+        self.calls.append((net, oid))
+        v = self.exists.get((net, oid), True)
+        if isinstance(v, Exception):
+            raise v
+        return v
+
+    def object_exists(self, oid, kind=None):
+        return self._check(kind or "threads", oid)
+
+
+def _ids(conn, rid, fb="V1", ig="M1", th=None):
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_queue SET fb_video_id=%s, ig_media_id=%s, threads_media_id=%s WHERE id=%s",
+                    (fb, ig, th, rid))
+    conn.commit()
+
+
+def _exists(conn, rid):
+    with conn.cursor() as cur:
+        cur.execute("SELECT fb_exists, ig_exists, threads_exists, exists_checked_at IS NOT NULL "
+                    "FROM reel_queue WHERE id=%s", (rid,))
+        return cur.fetchone()
+
+
+def test_recheck_smazane_fb(conn):
+    from hlidac_reels import predkladatele
+    rid = _reel(conn)
+    _ids(conn, rid, th="T1")
+    net = FakeNet({("fb", "V1"): False})
+    s = predkladatele.recheck(conn, net, net)
+    assert s.zkontrolovano == 1 and s.smazane == {"fb": [rid], "ig": [], "threads": []}
+    assert _exists(conn, rid) == (False, True, True, True)
+
+
+def test_recheck_chyba_nemeni(conn):
+    from hlidac_reels import predkladatele
+    from hlidac_reels.meta import MetaError
+    rid = _reel(conn)
+    _ids(conn, rid)
+    net = FakeNet({("fb", "V1"): MetaError("výpadek", status=500, code=2)})
+    s = predkladatele.recheck(conn, net, None)
+    assert _exists(conn, rid)[0] is None and s.chyby and not s.zastaveno_limitem
+
+
+def test_recheck_limit_zastavi(conn):
+    from hlidac_reels import predkladatele
+    from hlidac_reels.meta import MetaError
+    a, b = _reel(conn, sha="a"), _reel(conn, sha="b")
+    _ids(conn, a)
+    _ids(conn, b, fb="V2", ig="M2")
+    net = FakeNet({("fb", "V1"): MetaError("limit", status=400, code=4)})
+    s = predkladatele.recheck(conn, net, None)
+    assert s.zastaveno_limitem and s.smazane["fb"] == []
+    assert ("fb", "V2") not in net.calls
+    assert _exists(conn, b) == (None, None, None, False)
+
+
+def test_recheck_nanecisto_nic_nezapise(conn):
+    from hlidac_reels import predkladatele
+    rid = _reel(conn)
+    _ids(conn, rid)
+    s = predkladatele.recheck(conn, FakeNet({("ig", "M1"): False}), None, nanecisto=True)
+    assert s.smazane["ig"] == [rid] and s.doplnene_snimky == 1
+    assert _exists(conn, rid) == (None, None, None, False) and _rows(conn, rid) == []
+
+
+def test_recheck_doplni_snimek(conn):
+    from hlidac_reels import predkladatele
+    done, todo, nepub = _reel(conn, sha="a"), _reel(conn, sha="b"), _reel(conn, sha="c", status="rejected")
+    predkladatele.snapshot(conn, done)
+    s = predkladatele.recheck(conn, FakeNet(), None)
+    assert s.doplnene_snimky == 1 and _rows(conn, todo)[0][5] == "backfill"
+    assert _rows(conn, nepub) == [] and _rows(conn, done)[0][5] == "publish"

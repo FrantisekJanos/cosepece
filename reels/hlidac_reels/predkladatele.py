@@ -141,3 +141,66 @@ def snapshot_safe(conn, reel_id: int) -> None:
             events.add(conn, "predkladatele_chyba", reel_id=reel_id, detail={"chyba": type(e).__name__})
         except Exception:  # noqa: BLE001 – ani zápis události nesmí zveřejnění shodit
             conn.rollback()
+
+
+@dataclass
+class Souhrn:
+    zkontrolovano: int = 0
+    smazane: dict[str, list[int]] = field(default_factory=lambda: {"fb": [], "ig": [], "threads": []})
+    doplnene_snimky: int = 0
+    chyby: list[str] = field(default_factory=list)
+    zastaveno_limitem: bool = False
+
+
+def _limit(e: Exception) -> bool:
+    from .meta import RATE_LIMIT_CODES, RATE_LIMIT_SUBCODES
+    return getattr(e, "code", None) in RATE_LIMIT_CODES or getattr(e, "subcode", None) in RATE_LIMIT_SUBCODES
+
+
+def recheck(conn, meta, threads, *, nanecisto: bool = False) -> Souhrn:
+    """Ověří, zda zveřejněná videa na FB, IG a Threads ještě existují, a doplní chybějící snímky předkladatelů.
+
+    Smazané = jen jednoznačná odpověď API (object_exists vrátí False). Jiná chyba stav sítě nemění; limit Meta
+    procházení zastaví. nanecisto=True nic nezapisuje, jen spočítá, co by se změnilo.
+    """
+    from .meta import MetaError
+    from .threads import ThreadsError
+    s = Souhrn()
+    with conn.cursor() as cur:
+        cur.execute("SELECT q.id, q.fb_video_id, q.ig_media_id, q.threads_media_id, "
+                    "EXISTS (SELECT 1 FROM reel_predkladatele p WHERE p.reel_id = q.id) "
+                    "FROM reel_queue q WHERE q.status = 'published' ORDER BY q.id")
+        reels = cur.fetchall()
+    conn.commit()
+    for reel_id, fb, ig, th, has_snapshot in reels:
+        if not has_snapshot:
+            s.doplnene_snimky += 1
+            if not nanecisto:
+                snapshot(conn, reel_id, zdroj="backfill")
+        found: dict[str, bool] = {}
+        checks = [("fb", fb, lambda i: meta.object_exists(i, "fb")),
+                  ("ig", ig, lambda i: meta.object_exists(i, "ig"))]
+        if threads is not None:
+            checks.append(("threads", th, threads.object_exists))
+        for net, oid, fn in checks:
+            if not oid:
+                continue
+            try:
+                found[net] = bool(fn(oid))
+            except (MetaError, ThreadsError) as e:
+                s.chyby.append(f"#{reel_id} {net}: {e.message}")
+                if _limit(e):
+                    s.zastaveno_limitem = True
+                    break
+            if found.get(net) is False:
+                s.smazane[net].append(reel_id)
+        if s.zastaveno_limitem:
+            break
+        s.zkontrolovano += 1
+        if not nanecisto and found:
+            sets = ", ".join(f"{net}_exists = %s" for net in found)
+            with conn.cursor() as cur:
+                cur.execute(f"UPDATE reel_queue SET {sets}, exists_checked_at = now() WHERE id = %s",
+                            (*found.values(), reel_id))
+            conn.commit()
+    return s

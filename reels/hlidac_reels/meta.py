@@ -229,6 +229,18 @@ class Meta:
 
     # --- Instagram -------------------------------------------------------
 
+    def object_exists(self, object_id: str, kind: str) -> bool:
+        """Existuje příspěvek na FB (kind="fb", token stránky) nebo IG (kind="ig")? False jen při jednoznačné
+        odpovědi „neexistuje“ (HTTP 404, nebo kód 100 se subkódem 33); jiná chyba se propaguje."""
+        token = self.page_token() if kind == "fb" else self._token
+        try:
+            self._graph("GET", object_id, token, params={"fields": "id"})
+        except MetaError as e:
+            if e.status == 404 or (e.code == 100 and e.subcode == 33):
+                return False
+            raise
+        return True
+
     def ig_comments(self, media_id: str) -> list[dict[str, Any]]:
         """Komentáře pod příspěvkem IG (oznaceni_ai: kontrola, že označení AI už nevisí). Jen první stránka."""
         body = self._graph("GET", f"{media_id}/comments", self._token,

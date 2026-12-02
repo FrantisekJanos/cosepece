@@ -24,10 +24,12 @@ _TOKEN_RE = re.compile(r"access_token=[^&\s\"]+")
 class ThreadsError(Exception):
     """Chyba Threads API; message je už očištěná od tokenů."""
 
-    def __init__(self, message: str, status: int | None = None, code: int | None = None):
+    def __init__(self, message: str, status: int | None = None, code: int | None = None,
+                 subcode: int | None = None):
         self.message = message
         self.status = status
         self.code = code
+        self.subcode = subcode
         super().__init__(message)
 
 
@@ -101,9 +103,10 @@ class Threads:
                 if err.get("error_user_msg"):
                     msg += f" ({err['error_user_msg']})"
                 code = err.get("code") if isinstance(err.get("code"), int) else None
+                subcode = err.get("error_subcode") if isinstance(err.get("error_subcode"), int) else None
             else:
-                msg, code = f"HTTP {resp.status_code}: {resp.text[:300]}", None
-            raise ThreadsError(self._clean(msg), status=resp.status_code, code=code)
+                msg, code, subcode = f"HTTP {resp.status_code}: {resp.text[:300]}", None, None
+            raise ThreadsError(self._clean(msg), status=resp.status_code, code=code, subcode=subcode)
         return body
 
     def _graph(self, method: str, path: str, **kw: Any) -> dict[str, Any]:
@@ -115,6 +118,16 @@ class Threads:
         if not value:
             raise ThreadsError(f"odpověď bez pole {name}")
         return str(value)
+
+    def object_exists(self, media_id: str) -> bool:
+        """Existuje příspěvek na Threads? False jen při HTTP 404 nebo kódu 100 se subkódem 33; jiná chyba se propaguje."""
+        try:
+            self._graph("GET", media_id, params={"fields": "id"})
+        except ThreadsError as e:
+            if e.status == 404 or (e.code == 100 and e.subcode == 33):
+                return False
+            raise
+        return True
 
     def _try_link(self, object_id: str) -> str:
         """Odkaz na už zveřejněný příspěvek; selhání dotazu nevadí (příspěvek existuje), vrátí ""."""

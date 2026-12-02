@@ -395,7 +395,7 @@ def test_chat_rw_ma_pravo_jen_ve_schematu_chat(superuser_conn):
     assert bez_prava == []
     for pravo in ("TRUNCATE", "REFERENCES", "TRIGGER"):
         assert _jedna(superuser_conn, "SELECT has_table_privilege('chat_rw', 'chat.zprava', %s)", pravo) is False
-    for schema in ("mcp", "steno", "texty", "rag"):   # USAGE na public má PUBLIC, tabulky v něm ale ne
+    for schema in ("mcp", "steno", "texty", "rag", "programy"):   # USAGE na public má PUBLIC, tabulky v něm ale ne
         assert _jedna(superuser_conn, "SELECT has_schema_privilege('chat_rw', %s, 'USAGE')", schema) is False, schema
     assert _jedna(superuser_conn, "SELECT has_schema_privilege('chat_rw', 'chat', 'CREATE')") is False
 

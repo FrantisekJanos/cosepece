@@ -1,0 +1,145 @@
+"""Ingest programových dokumentů do schématu programy.
+
+Postup `sync_programy` pro každý zdroj ze `zdroje.ZDROJE` (každý krok commituje sám):
+1. zápis údajů zdroje (název, vlastník, datum, adresa) do programy.dokument
+2. je-li na řadě kontrola (viz KONTROLA_PO), stažení stránky a rozdělení na body
+3. při změně bodů (jiný otisk) nové rozdělení: body dokumentu se nahradí v jedné transakci
+
+Dokument se mění zřídka, proto se stránka zdroje stahuje nejvýš jednou za KONTROLA_PO, po chybě za PO_CHYBE.
+Když stažení nebo rozdělení selže (síť, 404, uříznutá stránka, jiná struktura stránky), zapíše se důvod do sloupce
+chyba a body z dřívějšího stažení zůstanou.
+"""
+from __future__ import annotations
+
+import logging
+
+import psycopg
+
+from hlidac_rag.programy.parser import Bod, NeuplnaStranka, dekoduj, otisk, rozdel
+from hlidac_rag.programy.zdroje import ZDROJE, Zdroj
+from hlidac_rag.psp.http import Fetcher
+
+log = logging.getLogger("hlidac_rag")
+
+KONTROLA_PO = "7 days"     # jak často se stahuje stránka dokumentu, který už body má
+PO_CHYBE = "24 hours"      # další pokus po chybě nebo u dokumentu, který se ještě nepodařilo stáhnout
+STRANKA_CHYBI = "stránka zdroje nenalezena"
+NEUPLNA = "stránka je neúplná (článek s programem neskončil)"
+
+# Údaje zdroje se přepíšou jen při změně; nová adresa zruší čas kontroly, ať se stáhne hned.
+ZAPIS_ZDROJE = """
+INSERT INTO programy.dokument AS d (klic, nazev, vlastnik, druh, datum, url)
+VALUES (%(klic)s, %(nazev)s, %(vlastnik)s, %(druh)s, %(datum)s, %(url)s)
+ON CONFLICT (klic) DO UPDATE SET
+  nazev = EXCLUDED.nazev, vlastnik = EXCLUDED.vlastnik, druh = EXCLUDED.druh, datum = EXCLUDED.datum,
+  url = EXCLUDED.url,
+  zkontrolovano_at = CASE WHEN d.url = EXCLUDED.url THEN d.zkontrolovano_at END
+WHERE (d.nazev, d.vlastnik, d.druh, d.datum, d.url)
+      IS DISTINCT FROM (EXCLUDED.nazev, EXCLUDED.vlastnik, EXCLUDED.druh, EXCLUDED.datum, EXCLUDED.url)
+"""
+
+NA_RADE = f"""
+SELECT id, hash,
+       zkontrolovano_at IS NULL
+       OR zkontrolovano_at < now() - CASE WHEN chyba IS NOT NULL OR hash IS NULL THEN interval '{PO_CHYBE}'
+                                          ELSE interval '{KONTROLA_PO}' END
+FROM programy.dokument WHERE klic = %s
+"""
+
+
+def _zapis_zdroj(conn: psycopg.Connection, zdroj: Zdroj) -> tuple[int, str | None, bool]:
+    """Zapíše údaje zdroje a vrátí (id dokumentu, otisk uložených bodů, je na řadě kontrola)."""
+    with conn.cursor() as cur:
+        cur.execute(ZAPIS_ZDROJE, {"klic": zdroj.klic, "nazev": zdroj.nazev, "vlastnik": zdroj.vlastnik,
+                                   "druh": zdroj.druh, "datum": zdroj.datum, "url": zdroj.url})
+        cur.execute(NA_RADE, (zdroj.klic,))
+        radek = cur.fetchone()
+    conn.commit()
+    return radek
+
+
+def _zapis_kontrolu(conn: psycopg.Connection, dokument_id: int, chyba: str | None) -> None:
+    """Čas kontroly a její výsledek; body ani otisk se nemění."""
+    with conn.cursor() as cur:
+        cur.execute("UPDATE programy.dokument SET zkontrolovano_at = now(), chyba = %s WHERE id = %s",
+                    (chyba, dokument_id))
+    conn.commit()
+
+
+def _uloz_body(conn: psycopg.Connection, dokument_id: int, body: list[Bod], hash_: str) -> None:
+    """Nahradí body dokumentu novým rozdělením; čtenář (MCP) vidí buď staré, nebo nové body, nikdy prázdno."""
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM programy.bod WHERE dokument_id = %s", (dokument_id,))
+        cur.executemany(
+            "INSERT INTO programy.bod (dokument_id, poradi, kapitola, text, kotva) VALUES (%s, %s, %s, %s, %s)",
+            [(dokument_id, b.poradi, b.kapitola, b.text, b.kotva) for b in body])
+        cur.execute("""UPDATE programy.dokument SET hash = %s, stazeno_at = now(), zkontrolovano_at = now(),
+                                                    chyba = NULL WHERE id = %s""", (hash_, dokument_id))
+    conn.commit()
+
+
+def _stahni(conn: psycopg.Connection, fetcher: Fetcher, zdroj: Zdroj, dokument_id: int, hash_: str | None,
+            st: dict) -> None:
+    raw = fetcher.get(zdroj.url)
+    if raw is None:
+        _zapis_kontrolu(conn, dokument_id, STRANKA_CHYBI)
+        st["chyby"] += 1
+        return
+    try:
+        body = rozdel(dekoduj(raw), zdroj)
+    except NeuplnaStranka as e:
+        # uříznutá odpověď může mít bodů dost, a přesto část programu chybí
+        log.warning("program %s: %s", zdroj.klic, e)
+        _zapis_kontrolu(conn, dokument_id, NEUPLNA)
+        st["chyby"] += 1
+        return
+    if len(body) < zdroj.min_bodu:
+        # jiná stránka pod stejnou adresou (údržba, nový web): dosavadní body jsou cennější než trosky
+        log.warning("program %s: stránka změnila strukturu (%d bodů, čekám aspoň %d)", zdroj.klic, len(body),
+                    zdroj.min_bodu)
+        _zapis_kontrolu(conn, dokument_id, f"stránka změnila strukturu: {len(body)} bodů, čekám aspoň "
+                                           f"{zdroj.min_bodu}")
+        st["chyby"] += 1
+        return
+    novy = otisk(body)
+    if novy == hash_:
+        _zapis_kontrolu(conn, dokument_id, None)
+        return
+    _uloz_body(conn, dokument_id, body, novy)
+    log.info("program %s: %s, %d bodů", zdroj.klic, "změna textu, nové rozdělení" if hash_ else "první stažení",
+             len(body))
+    st["zmeneno"] += 1
+
+
+def sync_programy(conn: psycopg.Connection, fetcher: Fetcher, zdroje: tuple[Zdroj, ...] = ZDROJE) -> dict:
+    """Stáhne a rozdělí programové dokumenty, které jsou na řadě. Vrací počty {zkontrolovano, zmeneno, chyby}:
+    zkontrolovano = pokusů o stažení, zmeneno = dokumentů s novým rozdělením (i první stažení).
+
+    Chyba jednoho zdroje (síť, 404, uříznutá stránka, jiná struktura stránky, výjimka při dělení) se zapíše do jeho
+    sloupce chyba a běh pokračuje dalším zdrojem; dosavadní body zůstanou.
+    """
+    st = {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+    for zdroj in zdroje:
+        try:
+            dokument_id, hash_, na_rade = _zapis_zdroj(conn, zdroj)
+        except Exception:
+            conn.rollback()
+            log.exception("program %s: údaje zdroje se nepodařilo zapsat", zdroj.klic)
+            st["chyby"] += 1
+            continue
+        if not na_rade:
+            continue
+        st["zkontrolovano"] += 1
+        try:
+            _stahni(conn, fetcher, zdroj, dokument_id, hash_, st)
+        except OSError as e:
+            conn.rollback()
+            log.warning("program %s: síťová chyba %s", zdroj.klic, e)
+            _zapis_kontrolu(conn, dokument_id, f"síť: {type(e).__name__}: {str(e)[:150]}")
+            st["chyby"] += 1
+        except Exception as e:
+            conn.rollback()
+            log.exception("program %s se nepodařilo zpracovat", zdroj.klic)
+            _zapis_kontrolu(conn, dokument_id, f"chyba zpracování: {type(e).__name__}: {str(e)[:150]}")
+            st["chyby"] += 1
+    return st

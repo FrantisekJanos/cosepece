@@ -29,6 +29,25 @@ HTTP 5xx) po 24 h („jen PDF“ se neopakuje), schválené znění po 24 h
 Když dělení selže, celky dokumentu se smažou a nástroje vrací chybu, dokud se text nezmění.
 Výsledek běhu (ok a počty) je v `stav_dat` jako `steno_last_result.texty_ok` a `steno_last_result.texty`.
 
+## Programové dokumenty (schéma `programy`)
+
+Programové prohlášení vlády rozdělené na body, aby šlo dohledat, co vláda slíbila, a porovnat to s tisky, projevy
+a hlasováním. Zdroje jsou vyjmenované v `hlidac_rag/programy/zdroje.py`; zatím jediný: prohlášení vlády Andreje
+Babiše schválené 5. 1. 2026, jedna stránka HTML na vlada.gov.cz
+(`https://vlada.gov.cz/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/`; `robots.txt` webu ji
+nezakazuje). Je to první zdroj mimo psp.cz.
+
+Krok ingestu po textech (`hlidac_rag.programy.ingest.sync_programy`, chyba neshodí běh): stránka se stahuje
+nejvýš jednou za 7 dní (po chybě za 24 h) a dělí se na body (`hlidac_rag.programy.parser`): bod je odstavec nebo
+položka seznamu, nese cestu „kapitola › oddíl“ a kotvu kapitoly na stránce zdroje. Tabulky `programy.dokument`
+(klíč `vlada-2026`, název, vlastník, datum, adresa, otisk, čas stažení, chyba) a `programy.bod` (pořadí od 1,
+kapitola, text, fulltext nad textem i názvem kapitoly). Změna bodů (jiný otisk) = nové rozdělení v jedné
+transakci. Když stažení selže, stránka je uříznutá nebo změní strukturu (méně než `min_bodu` bodů), zapíše se důvod do
+`programy.dokument.chyba` a dosavadní body zůstanou. Embeddingy bodů zatím nejsou, hledá se podle slov.
+
+Bod programu patří vlastníkovi dokumentu jako celku (vládě), ne jednotlivému poslanci: nástroje vrací vlastníka
+a adresu zdroje a nic nehodnotí.
+
 ## Hlídání změn
 
 psp.cz zveřejní část neautorizovanou a za 2–3 týdny ji nahradí autorizovanou verzí. `Last-Modified` nepomůže,
@@ -61,10 +80,12 @@ V Dockeru běží jako služby `rag-ingest` (smyčka po hodině) a `mcp` (viz `d
 spravujte v kontejneru `rag-ingest` (`docker compose exec rag-ingest python -m hlidac_rag.tokens list`).
 
 MCP server běží pod rolí `mcp_ro` (`hlidac_rag/role.py`): čte jen vyjmenované tabulky webu (`TABULKY_CTENI`,
-`MCP_NAVIC`) a celá schémata `steno`, `texty`, `rag`; `meta` a `reel_state` jen přes pohledy s vyjmenovanými klíči.
+`MCP_NAVIC`) a celá schémata `steno`, `texty`, `rag`, `programy`; `meta` a `reel_state` jen přes pohledy
+s vyjmenovanými klíči.
 Tokeny ověřuje a volání zapisuje přes funkce `SECURITY DEFINER` (`mcp.over_token`, `mcp.zapis_volani`,
 `mcp.volani_od`), tabulky `mcp.token` a `mcp.volani` číst nesmí. Nová tabulka webu, kterou má nástroj číst, patří do
 výčtu v `role.py`; pak znovu `python -m hlidac_rag.role` (test `tests/test_role_mcp.py` chybějící GRANT pozná).
+Totéž po přidání schématu do `SCHEMATA_CTENI` (naposledy `programy`): bez nového spuštění role schéma nečte.
 
 ## MCP
 
@@ -102,6 +123,15 @@ v [`docs/hlasovani-data.md`](docs/hlasovani-data.md)):
 - `hlasovani_k_tisku(ct, limit, offset)`: hlasování k tisku chronologicky (schůze, číslo, datum, výsledek, počty,
   kvórum, krok historie, kluby `{klub: [pro, proti, zdrzel, nepritomen]}`), nejvýš 70 na stránku.
 - `get_hlasovani(id_hlasovani)`: detail jednoho hlasování s tiskem, všemi kluby a projevy, které ho zmiňují.
+
+Nad programovými dokumenty (schéma `programy`, zatím programové prohlášení vlády):
+
+- `seznam_programu()`: dokumenty rozdělené na body (klíč `program`, název, vlastník, datum, `url` zdroje, počet bodů,
+  den stažení).
+- `hledej_v_programech(dotaz, program, limit, offset)`: fulltext nad body (slova bez diakritiky, všechna musí být
+  v textu bodu nebo v názvu jeho kapitoly) s úryvkem kolem shody, kapitolou a `url` zdroje s kotvou kapitoly;
+  prázdný dotaz s `program` vypíše body v pořadí. Nejvýš 50 na stránku.
+- `get_bod_programu(program, poradi)`: jeden bod doslova s kapitolou, `url`, údaji o dokumentu a sousedními body.
 
 Sémantické hledání (embeddingy) přijde v další fázi.
 

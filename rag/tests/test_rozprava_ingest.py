@@ -560,6 +560,7 @@ def test_run_prepocitej_rozpravu_bez_site(conn, monkeypatch, capsys):
     monkeypatch.setattr(run.ingest, "discover", zakazano("discover"))
     monkeypatch.setattr(run.ingest, "crawl", zakazano("crawl"))
     monkeypatch.setattr(run, "sync_texty", zakazano("sync_texty"))
+    monkeypatch.setattr(run, "sync_programy", zakazano("sync_programy"))
     # tabulka meta patří PHP webu: test ji vytvoří ve vlastním schématu
     sql(conn, f"CREATE SCHEMA {SCHEMA_META}")
     sql(conn, f"CREATE TABLE {SCHEMA_META}.meta (k text PRIMARY KEY, v text)")
@@ -576,7 +577,7 @@ def test_run_prepocitej_rozpravu_bez_site(conn, monkeypatch, capsys):
     vysledek = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert vysledek["assemble"]["schuze"] == 1 and vysledek["assemble"]["nove"] == 3
     assert vysledek["rozprava"] == {"projevu": 3, "projev_tisk": 6, "projev_pn": 1}
-    assert "texty" not in vysledek and "discover" not in vysledek
+    assert "texty" not in vysledek and "programy" not in vysledek and "discover" not in vysledek
     assert sql(conn, "SELECT vysledek->'rozprava'->>'projevu' FROM steno.beh") == [("3",)]
     # výsledek posledního běhu synchronizace (stav_dat) přepočet nepřepíše
     assert sql(conn, f"SELECT v FROM {SCHEMA_META}.meta WHERE k = 'steno_last_result'") == [(posledni,)]
@@ -599,6 +600,7 @@ def test_run_slozi_vse_pri_prazdne_projev_tisk(conn, monkeypatch, capsys):
     monkeypatch.setattr(run.ingest, "discover", lambda *a, **k: 0)
     monkeypatch.setattr(run.ingest, "crawl", lambda *a, **k: CrawlResult())
     monkeypatch.setattr(run, "sync_texty", lambda *a, **k: {})
+    monkeypatch.setattr(run, "sync_programy", lambda *a, **k: {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0})
     sql(conn, f"CREATE SCHEMA {SCHEMA_META}")
     sql(conn, f"CREATE TABLE {SCHEMA_META}.meta (k text PRIMARY KEY, v text)")
     sql(conn, f"INSERT INTO {SCHEMA_META}.meta VALUES ('steno_obdobi', '10')")
@@ -609,9 +611,18 @@ def test_run_slozi_vse_pri_prazdne_projev_tisk(conn, monkeypatch, capsys):
     assert run.main(["--no-opendata"]) == 0
     vysledek = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert vysledek["assemble"]["schuze"] == 1 and vysledek["assemble"]["nove"] == 3
+    assert vysledek["programy"] == {"ok": True, "zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
     over_slozenou_schuzi(conn)
     assert run.main(["--no-opendata"]) == 0
     vysledek = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert vysledek["assemble"]["schuze"] == 0
     # běžný běh výsledek pro stav_dat zapíše
     assert json.loads(sql(conn, f"SELECT v FROM {SCHEMA_META}.meta WHERE k = 'steno_last_result'")[0][0]) == vysledek
+
+    # chyba kroku programy běh neshodí a další kroky proběhnou
+    def spadne(*a, **k):
+        raise RuntimeError("vlada.gov.cz")
+    monkeypatch.setattr(run, "sync_programy", spadne)
+    assert run.main(["--no-opendata"]) == 0
+    vysledek = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert vysledek["programy"] == {"ok": False} and "embeddingy" in vysledek and "error" not in vysledek

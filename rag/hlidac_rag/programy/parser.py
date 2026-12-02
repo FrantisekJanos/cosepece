@@ -1,0 +1,169 @@
+"""Rozdělení stránky programového dokumentu na body.
+
+Bod je odstavec nebo položka seznamu uvnitř kontejneru zdroje, od první kapitoly dál. Nadpisy body nejsou: nadpis
+odpovídající `Zdroj.vzor_kapitoly` začíná kapitolu, každý jiný nadpis její oddíl (ať má na stránce jakoukoli úroveň).
+Bod nese cestu „kapitola › oddíl“ a kotvu kapitoly, tedy místo na stránce zdroje, kam vede jeho odkaz.
+Text bodu se nemění, jen se sjednotí mezery. Stránka, na které kontejner neskončil (uříznutá odpověď serveru), je
+chyba NeuplnaStranka, ne kratší program. Funkce jsou čisté: bez sítě a bez databáze.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass
+from html.parser import HTMLParser
+
+from .zdroje import Zdroj
+
+NADPISY = {"h1", "h2", "h3", "h4", "h5", "h6"}
+# značky, jejichž text je samostatný blok (bod nebo nadpis)
+TEXTOVE = NADPISY | {"p", "li", "td", "th", "dd", "dt", "blockquote"}
+# značky, které rozdělují text na bloky
+BLOKOVE = TEXTOVE | {"div", "ul", "ol", "table", "tr", "section", "article", "main", "header"}
+# značky vynechané i s obsahem
+VYNECHANE = {"script", "style", "noscript", "svg", "nav", "form", "button", "select", "iframe", "footer"}
+ODDELOVAC = " › "
+RE_ZNAKOVA_SADA = re.compile(rb"charset=[\"']?([\w-]+)", re.I)
+
+
+class NeuplnaStranka(ValueError):
+    """Kontejner s programem na stránce začal, ale neskončil: stránka je uříznutá."""
+
+
+@dataclass(frozen=True)
+class Bod:
+    poradi: int          # od 1, v pořadí na stránce
+    kapitola: str        # „3. Vnitřní bezpečnost a veřejná správa › Více policistů v ulicích, méně byrokracie“
+    text: str
+    kotva: str | None    # id kotvy kapitoly na stránce zdroje
+
+
+@dataclass(frozen=True)
+class _Blok:
+    nadpis: bool
+    text: str
+    kotva: str | None    # jen u nadpisu: jeho id, nebo id či name odkazu uvnitř něj
+
+
+class _Bloky(HTMLParser):
+    """Textové bloky prvního prvku stránky, který odpovídá kontejneru, v pořadí na stránce."""
+
+    def __init__(self, kontejner: tuple[str, str, str]):
+        super().__init__(convert_charrefs=True)
+        self.kontejner = kontejner
+        self.hloubka = 0                  # > 0 uvnitř kontejneru (počítá i vnořené prvky se stejnou značkou)
+        self.hotovo = False               # kontejner skončil, další prvek se stejnou třídou se nečte
+        self.vynechane: list[str] = []    # otevřené značky z VYNECHANE
+        self.otevrene: list[str] = []     # otevřené značky z TEXTOVE
+        self.text: list[str] = []
+        self.kotva: str | None = None
+        self.bloky: list[_Blok] = []
+
+    def handle_starttag(self, tag, attrs):
+        atributy = dict(attrs)
+        znacka, atribut, cast = self.kontejner
+        if not self.hloubka:
+            if not self.hotovo and tag == znacka and cast in (atributy.get(atribut) or ""):
+                self.hloubka = 1
+            return
+        if tag == znacka:
+            self.hloubka += 1
+        if self.vynechane or tag in VYNECHANE:
+            if tag in VYNECHANE:
+                self.vynechane.append(tag)
+            return
+        if tag == "br":
+            self.text.append(" ")
+        elif tag == "a":
+            if self.otevrene and self.otevrene[-1] in NADPISY and not self.kotva:
+                self.kotva = atributy.get("id") or atributy.get("name")
+        elif tag in BLOKOVE:
+            self._uzavri()
+            if tag in TEXTOVE:
+                self.otevrene.append(tag)
+                if tag in NADPISY:
+                    self.kotva = atributy.get("id")
+
+    def handle_endtag(self, tag):
+        if not self.hloubka:
+            return
+        if tag == self.kontejner[0]:
+            self.hloubka -= 1
+            if not self.hloubka:
+                self._uzavri()
+                self.hotovo = True
+                return
+        if self.vynechane:
+            if tag == self.vynechane[-1]:
+                self.vynechane.pop()
+            return
+        if tag in BLOKOVE:
+            self._uzavri()
+            if tag in TEXTOVE and tag in self.otevrene:
+                # zavře i neuzavřené značky uvnitř (stránka má např. <p><h2>…</h2> bez </p>)
+                del self.otevrene[len(self.otevrene) - 1 - self.otevrene[::-1].index(tag):]
+
+    def handle_data(self, data):
+        if self.hloubka and not self.vynechane:
+            self.text.append(data)
+
+    def close(self):
+        super().close()
+        self._uzavri()
+
+    def _uzavri(self) -> None:
+        text = " ".join("".join(self.text).split())
+        self.text = []
+        if not text:
+            return
+        nadpis = bool(self.otevrene) and self.otevrene[-1] in NADPISY
+        self.bloky.append(_Blok(nadpis, text, self.kotva if nadpis else None))
+        if nadpis:
+            self.kotva = None
+
+
+def dekoduj(raw: bytes) -> str:
+    """Bajty stránky na text podle znakové sady z její hlavičky (výchozí UTF-8); vadné znaky běh neshodí."""
+    m = RE_ZNAKOVA_SADA.search(raw[:4000])
+    try:
+        return raw.decode(m.group(1).decode("ascii") if m else "utf-8")
+    except (LookupError, UnicodeDecodeError):
+        return raw.decode("utf-8", errors="replace")
+
+
+def rozdel(html: str, zdroj: Zdroj) -> list[Bod]:
+    """Body programu ze stránky zdroje v pořadí na stránce; uříznutá stránka = NeuplnaStranka."""
+    bloky = _Bloky(zdroj.kontejner)
+    bloky.feed(html)
+    bloky.close()
+    if bloky.hloubka:
+        raise NeuplnaStranka(f"prvek <{zdroj.kontejner[0]}> s programem na stránce neskončil")
+    od, vzor_kapitoly = re.compile(zdroj.od), re.compile(zdroj.vzor_kapitoly)
+    zacalo = False
+    kapitola = oddil = kotva = None
+    body: list[Bod] = []
+    for b in bloky.bloky:
+        if b.nadpis:
+            if not zacalo and not od.search(b.text):
+                continue
+            zacalo = True
+            if vzor_kapitoly.search(b.text):
+                kapitola, oddil, kotva = b.text, None, b.kotva
+            else:
+                oddil = b.text
+            continue
+        if not zacalo:
+            continue
+        cesta = ODDELOVAC.join(c for c in (kapitola, oddil) if c)
+        body.append(Bod(len(body) + 1, cesta, b.text, kotva))
+    return body
+
+
+def otisk(body: list[Bod]) -> str:
+    """Otisk obsahu dokumentu (kapitoly, texty a kotvy bodů v pořadí): změna = nové rozdělení v databázi.
+
+    Počítá se z bodů, ne ze stažené stránky: ta se mění i tím, co k programu nepatří (menu, novinky v patičce)."""
+    h = hashlib.sha256()
+    for b in body:
+        h.update(f"{b.kapitola}\t{b.text}\t{b.kotva or ''}\n".encode("utf-8"))
+    return h.hexdigest()

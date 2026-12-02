@@ -36,7 +36,8 @@ Kontroluješ správnost, ne politiku. Nehodnoť, zda je zákon nebo návrh dobr�
      návrhu (`rozbor_navrhu`), text návrhu (`text_navrhu`) a seznam PN (`pozmenovaci_navrhy`);
    - `pn-<číslo>.json` – každý PN: `texty.text_zmen` (rozhodující text), `texty.oduvodneni` (tvrzení
      předkladatele), `texty.prilozene_zneni` (znění s vyznačením změn; staré a nové znění v něm stojí za sebou),
-     `texty.dotcena_cast_navrhu` (část projednávaného návrhu, kterou PN mění), `priznaky`, `rozbor_ai`, `v_praxi`;
+     `texty.dotcena_cast_navrhu` (část projednávaného návrhu, kterou PN mění; když je u všech PN stejná, je jednou
+     v `dotcena-cast.txt` a PN mají místo ní `texty.dotcena_cast_soubor`), `priznaky`, `rozbor_ai`, `v_praxi`;
    - `prehled.md` – seznam PN a co u kterého je.
 3. **Zkontroluj** části A–C níže. U tisků s mnoha PN začni těmi, které mají vysvětlení (`v_praxi`), a postupuj
    od nejvyšší `rozbor_ai.zavaznost`. Kontrolu nemusíš dokončit celou: zapiš, co jsi zkontroloval.
@@ -48,7 +49,7 @@ Kontroluješ správnost, ne politiku. Nehodnoť, zda je zákon nebo návrh dobr�
 ## A. Vysvětlení „v praxi“ (pole `v_praxi` v `pn-<číslo>.json`)
 
 Vysvětlení říká čtenáři bez právního vzdělání, co by PN změnil, kdyby prošel. Zkontroluj každé pole proti
-`texty.text_zmen` (u pole `pred` i proti `texty.dotcena_cast_navrhu`):
+`texty.text_zmen` (u pole `pred` i proti `texty.dotcena_cast_navrhu`, případně `dotcena-cast.txt`):
 
 1. **Podložené tvrzení.** Je každé tvrzení v polích `co_se_meni`, `pred`, `po`, `v_praxi`, `priklad`,
    `koho_se_tyka` doložené textem změn? Nesmí tam být nic z odůvodnění vydávané za fakt (patří jen do

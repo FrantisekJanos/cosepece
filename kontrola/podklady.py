@@ -21,6 +21,7 @@ import urllib.request
 
 BASE = os.environ.get("HLIDAC_URL", "https://cosepece.cz").rstrip("/")
 PULLS_PATH = "/repos/FrantisekJanos/cosepece/pulls"
+SHARED_CONTEXT_FILE = "dotcena-cast.txt"
 MAX_PULLS = 40  # u kolika otevřených PR se načtou soubory: GitHub bez tokenu dovolí 60 dotazů za hodinu
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAUSE = 1.2  # s mezi dotazy: 50 za minutu, pod limitem 60
@@ -119,37 +120,65 @@ def choose(api, github, results_dir):
     return pick["ct"]
 
 
-def download(ct):
-    data = get({"tisk": ct, "pn": 1, "text": 1})
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+def fetch_amendments(api, amendments):
+    """Detaily PN z API v daném pořadí (neznámé vynechá), s průběhem na obrazovce."""
+    details = []
+    for i, p in enumerate(amendments, 1):
+        detail = api({"pn": p["cislo"]})
+        if detail is not None:
+            details.append(detail)
+        print("\r%d/%d PN" % (i, len(amendments)), end="", flush=True)
+    print()
+    return details
+
+
+def share_common_context(details, folder):
+    """Dotčená část návrhu bývá u všech PN stejná (krátký návrh jde modelu celý): uloží ji jednou
+    do SHARED_CONTEXT_FILE a v PN nechá jen odkaz. Vrací True, když ji sdílí."""
+    texts = [d["pn"]["texty"] for d in details if d["pn"].get("texty")]  # PN bez staženého textu nemá ani kontext
+    contexts = {t.get("dotcena_cast_navrhu") for t in texts}
+    if len(texts) < 2 or len(contexts) != 1 or not next(iter(contexts)):
+        return False
+    with open(os.path.join(folder, SHARED_CONTEXT_FILE), "w", encoding="utf-8") as f:
+        f.write(contexts.pop())
+    for t in texts:
+        del t["dotcena_cast_navrhu"]
+        t["dotcena_cast_soubor"] = SHARED_CONTEXT_FILE
+    return True
+
+
+def download(ct, api, downloads_dir):
+    data = api({"tisk": ct, "pn": 1, "text": 1})
     if data is None or "tisk" not in data:
         raise SystemExit("Tisk %d neexistuje." % ct)
     bill = data["tisk"]
-    folder = os.path.join(HERE, "podklady", str(ct))
+    folder = os.path.join(downloads_dir, str(ct))
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "tisk.json"), "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
+    write_json(os.path.join(folder, "tisk.json"), data)
     amendments = bill.get("pozmenovaci_navrhy") or []
     # nejdřív PN s vysvětlením, pak od nejvyšší závažnosti rozboru AI
     amendments.sort(key=lambda p: (p.get("v_praxi") is None, -(p.get("ai_zavaznost") or 0)))
+    details = fetch_amendments(api, amendments)
+    shared = share_common_context(details, folder)
     lines = ["# Tisk %d: %s" % (ct, bill.get("nazev")), "",
-             "Skóre %s, fáze %s. Důvody skóre: %s" % (bill.get("skore"), bill.get("faze"), ", ".join(d["klic"] for d in bill.get("duvody", [])) or "žádné"),
-             "", "| PN | vysvětlení | závažnost AI | soubor |", "|---|---|---|---|"]
-    total = len(amendments)
-    for i, p in enumerate(amendments, 1):
-        detail = get({"pn": p["cislo"]})
-        if detail is None:
-            continue
-        name = "pn-%d.json" % p["cislo"]
-        with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
-            json.dump(detail, f, ensure_ascii=False, indent=1)
+             "Skóre %s, fáze %s. Důvody skóre: %s" % (bill.get("skore"), bill.get("faze"), ", ".join(d["klic"] for d in bill.get("duvody", [])) or "žádné"), ""]
+    if shared:
+        lines += ["Dotčená část návrhu je u všech PN stejná, je jednou v `%s`." % SHARED_CONTEXT_FILE, ""]
+    lines += ["| PN | vysvětlení | závažnost AI | soubor |", "|---|---|---|---|"]
+    for detail in details:
         pn = detail["pn"]
-        lines.append("| %d | %s | %s | %s |" % (p["cislo"], "ano" if pn.get("v_praxi") else "ne",
+        name = "pn-%d.json" % pn["cislo"]
+        write_json(os.path.join(folder, name), detail)
+        lines.append("| %d | %s | %s | %s |" % (pn["cislo"], "ano" if pn.get("v_praxi") else "ne",
                                                (pn.get("rozbor_ai") or {}).get("zavaznost", "–"), name))
-        print("\r%d/%d PN" % (i, total), end="", flush=True)
-    print()
     with open(os.path.join(folder, "prehled.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print("Podklady jsou v %s (tisk.json, %d× pn-*.json, prehled.md)." % (os.path.relpath(folder), total))
+    print("Podklady jsou v %s (tisk.json, %d× pn-*.json, prehled.md%s)." % (os.path.relpath(folder), len(details), ", " + SHARED_CONTEXT_FILE if shared else ""))
 
 
 def utf8_output_check(script):
@@ -174,8 +203,26 @@ def run_main(argv, **sources):
     return code, out.getvalue(), err.getvalue()
 
 
-def fake_api(bills):
-    return lambda params: {"tisky": bills} if params.get("kontrola") == 1 else None
+def fake_api(bills, amendments=None):
+    """Falešné API: seznam ke kontrole, tisk 301 s PN a detaily PN podle čísla."""
+    amendments = amendments or {}
+    bill = {"tisk": {"nazev": "Novela A", "skore": 80, "faze": "2. čtení", "duvody": [],
+                     "pozmenovaci_navrhy": [{"cislo": n, "v_praxi": {}, "ai_zavaznost": 5} for n in amendments]}}
+
+    def api(params):
+        if params.get("kontrola") == 1:
+            return {"tisky": bills}
+        if params.get("tisk") == 301:
+            return bill
+        if params.get("pn") in amendments:
+            return {"pn": {"cislo": params["pn"], "v_praxi": {}, "texty": {"text_zmen": "Změna.", "dotcena_cast_navrhu": amendments[params["pn"]]}}}
+        return None
+    return api
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def fake_github(pulls, files_by_pr, fail=False):
@@ -215,6 +262,21 @@ def self_test():
         check("--vyber: GitHub nedostupný → varování a výběr jako dřív", code == 0 and "Vybraný tisk: 301" in out and "VAROVÁNÍ" in err, out + err)
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=many_prs, results_dir=results)
         check("--vyber: víc otevřených PR než strop → varování", code == 0 and "VAROVÁNÍ" in err and str(MAX_PULLS) in err, out + err)
+    with tempfile.TemporaryDirectory() as downloads:
+        same = fake_api(bills, {11: "Čl. I celý návrh", 12: "Čl. I celý návrh"})
+        code, out, err = run_main(["podklady.py", "301"], api=same, downloads_dir=downloads)
+        folder = os.path.join(downloads, "301")
+        shared = os.path.join(folder, SHARED_CONTEXT_FILE)
+        pn = read_json(os.path.join(folder, "pn-11.json"))["pn"]["texty"] if code == 0 else {}
+        check("stejná dotčená část u všech PN → jednou v souboru, PN na něj odkazují",
+              os.path.isfile(shared) and "dotcena_cast_navrhu" not in pn and pn.get("dotcena_cast_soubor") == SHARED_CONTEXT_FILE, out + err)
+    with tempfile.TemporaryDirectory() as downloads:
+        different = fake_api(bills, {11: "Čl. I", 12: "Čl. II"})
+        code, out, err = run_main(["podklady.py", "301"], api=different, downloads_dir=downloads)
+        folder = os.path.join(downloads, "301")
+        pn = read_json(os.path.join(folder, "pn-12.json"))["pn"]["texty"] if code == 0 else {}
+        check("různé dotčené části → zůstanou u PN",
+              not os.path.exists(os.path.join(folder, SHARED_CONTEXT_FILE)) and pn.get("dotcena_cast_navrhu") == "Čl. II", out + err)
     print("VŠE OK" if failures == 0 else "CHYB: %d" % failures)
     return 1 if failures else 0
 
@@ -226,13 +288,13 @@ def use_utf8_output():
             stream.reconfigure(encoding="utf-8")
 
 
-def main(argv, api=get, github=github_get, results_dir=os.path.join(HERE, "vysledky")):
+def main(argv, api=get, github=github_get, results_dir=os.path.join(HERE, "vysledky"), downloads_dir=os.path.join(HERE, "podklady")):
     if len(argv) == 2 and argv[1] == "--test":
         return self_test()
     if len(argv) == 2 and argv[1] == "--vyber":
         choose(api, github, results_dir)
     elif len(argv) == 2 and argv[1].isdigit():
-        download(int(argv[1]))
+        download(int(argv[1]), api, downloads_dir)
     else:
         print(__doc__)
         return 2

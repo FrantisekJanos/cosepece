@@ -410,6 +410,7 @@ def test_nastroje_nic_nezapisuji_ani_nestahuji():
 
     povolene = [getattr(tools, n) for n in dir(tools) if callable(getattr(tools, n))]
     povolene += [nastroje._hledej_v_textech]      # obal nad tools.hledej_v_textech a hledej_v_rozborech
+    povolene += [nastroje._get_cel]               # obal nad tools.get_cel (oznaceni i poradi)
     povolene += [rozprava.rozprava, hlasovani._hlasovani_k_tisku, hlasovani._get_hlasovani]
     assert set(nastroje._FUNKCE) == NAZVY
     assert all(f in povolene for f in nastroje._FUNKCE.values())
@@ -418,3 +419,138 @@ def test_nastroje_nic_nezapisuji_ani_nestahuji():
 
 def test_vysledek_je_dataclass_uloh_6():
     assert Vysledek("x").polozky == [] and Vysledek("x").chyba is False
+
+
+# ---------------------------------------------------------------- prázdné hodnoty od modelu (logy 1.–2. 12. 2026)
+
+@pytest.mark.parametrize("prazdna", ["", '""', "''", ' "" ', "0", " 0 "])
+def test_prazdny_meni_zakon_je_bez_filtru(monkeypatch, prazdna):
+    """Haiku posílá meni_zakon jako řetězec ze dvou uvozovek nebo "0"; to je „bez filtru“, ne číslo předpisu."""
+    dostal = {}
+
+    def fake(conn, dotaz, **kw):
+        dostal.update(dotaz=dotaz, **kw)
+        return {"celkem": 0, "vysledky": []}
+
+    monkeypatch.setitem(nastroje._FUNKCE, "hledej_v_textech", fake)
+    v = vykonej(object(), "hledej_v_textech", {"dotaz": "lhůta", "ct": 221, "pn": 0, "meni_zakon": prazdna,
+                                               "rezim": "auto", "offset": 0})
+    assert not v.chyba, v.text
+    assert "meni_zakon" not in dostal and dostal["ct"] == 221
+
+
+def test_skutecny_meni_zakon_se_preda(monkeypatch):
+    dostal = {}
+    monkeypatch.setitem(nastroje._FUNKCE, "hledej_v_textech",
+                        lambda conn, dotaz, **kw: dostal.update(kw) or {"celkem": 0, "vysledky": []})
+    assert not vykonej(object(), "hledej_v_textech", {"dotaz": "x", "meni_zakon": "586/1992"}).chyba
+    assert dostal["meni_zakon"] == "586/1992"
+
+
+@pytest.mark.parametrize("prazdna", ['""', "''", " ", ""])
+def test_prazdna_verze_osnovy_je_vychozi(monkeypatch, prazdna):
+    dostal = {}
+
+    def fake(conn, **kw):
+        dostal.update(kw)
+        return {"dokument": {"druh": "tisk", "ct": 221}, "celky": [], "celkem": 0}
+
+    monkeypatch.setitem(nastroje._FUNKCE, "osnova_textu", fake)
+    v = vykonej(object(), "osnova_textu", {"ct": 221, "pn": 0, "verze": prazdna, "offset": 0})
+    assert not v.chyba, v.text
+    assert "verze" not in dostal and dostal["ct"] == 221
+
+
+def test_prazdny_enum_bez_prazdne_volby_je_nezadano(monkeypatch):
+    """rezim nemá volbu "": prázdná hodnota = výchozí režim funkce, ne chyba argumentu."""
+    dostal = {}
+    monkeypatch.setitem(nastroje._FUNKCE, "hledej_v_textech",
+                        lambda conn, dotaz, **kw: dostal.update(kw) or {"celkem": 0, "vysledky": []})
+    assert not vykonej(object(), "hledej_v_textech", {"dotaz": "x", "rezim": '""'}).chyba
+    assert "rezim" not in dostal
+
+
+@pytest.mark.parametrize("nazev, argumenty, povinne", [
+    ("tisky_menici_zakon", {"sb": '""', "offset": 0}, "sb"),
+    ("tisk_podle_sbirky", {"sb": "''"}, "sb"),
+    ("get_projev", {"klic": '""'}, "klic"),
+    ("najdi_osobu", {"jmeno": '""'}, "jmeno"),
+])
+def test_uvozovky_u_povinneho_identifikatoru_jsou_chyba_argumentu(monkeypatch, nazev, argumenty, povinne):
+    volano = []
+    monkeypatch.setitem(nastroje._FUNKCE, nazev, lambda conn, *a, **kw: volano.append(1))
+    v = vykonej(object(), nazev, argumenty)
+    assert v.chyba and f"{povinne} je povinné" in v.text and not volano
+
+
+def test_nula_u_povinneho_identifikatoru_se_neprevadi(monkeypatch):
+    """"0" se bere jako nezadané jen u volitelného filtru meni_zakon; povinné sb jde do funkce beze změny."""
+    dostal = {}
+    monkeypatch.setitem(nastroje._FUNKCE, "tisk_podle_sbirky", lambda conn, sb: dostal.update(sb=sb) or {"tisky": []})
+    vykonej(object(), "tisk_podle_sbirky", {"sb": "0"})
+    assert dostal == {"sb": "0"}
+
+
+def test_uvozovky_v_dotazu_se_predaji_jako_prazdny_dotaz(monkeypatch):
+    dostal = {}
+    monkeypatch.setitem(nastroje._FUNKCE, "hledej_v_textech",
+                        lambda conn, dotaz, **kw: dostal.update(dotaz=dotaz, **kw) or {"celkem": 0, "vysledky": []})
+    assert not vykonej(object(), "hledej_v_textech", {"dotaz": '""', "ct": 221}).chyba
+    assert dostal["dotaz"] == ""
+
+
+# ---------------------------------------------------------------- get_cel s oznaceni i poradi
+
+def _cel_podle(volani, platne_poradi=(), platna_oznaceni=()):
+    def fake(conn, ct=None, pn=None, oznaceni=None, poradi=None, verze=None, max_znaku=8000, offset_znaku=0):
+        volani.append({"oznaceni": oznaceni, "poradi": poradi})
+        if (oznaceni is None) == (poradi is None):
+            raise ValueError("Zadejte oznaceni nebo poradi, ne obojí.")
+        if poradi is not None and poradi not in platne_poradi:
+            raise ValueError(f"Celek s poradi {poradi} v textu není.")
+        if oznaceni is not None and oznaceni not in platna_oznaceni:
+            raise ValueError(f"Označení „{oznaceni}“ v textu není.")
+        return {**CEL_221, "cel": {**CEL_221["cel"], "poradi": poradi if poradi is not None else 12}}
+    return fake
+
+
+def test_get_cel_s_oznacenim_i_poradim_pouzije_poradi(monkeypatch):
+    volani = []
+    monkeypatch.setattr(tools, "get_cel", _cel_podle(volani, platne_poradi=(11,)))
+    v = vykonej(object(), "get_cel", {"ct": 221, "pn": 0, "oznaceni": "Čl. V", "poradi": 11, "verze": "",
+                                      "offset_znaku": 0})
+    assert not v.chyba, v.text
+    assert volani == [{"oznaceni": None, "poradi": 11}]
+    assert "poradi 11" in v.text and "Čl. V" in v.text      # model se dozví, co se použilo
+
+
+def test_get_cel_poradi_neexistuje_zkusi_oznaceni(monkeypatch):
+    volani = []
+    monkeypatch.setattr(tools, "get_cel", _cel_podle(volani, platna_oznaceni=("§ 100",)))
+    v = vykonej(object(), "get_cel", {"ct": 221, "oznaceni": "§ 100", "poradi": 999})
+    assert not v.chyba, v.text
+    assert volani == [{"oznaceni": None, "poradi": 999}, {"oznaceni": "§ 100", "poradi": None}]
+
+
+def test_get_cel_poradi_nula_s_oznacenim_zkusi_nejdriv_oznaceni(monkeypatch):
+    """poradi 0 je platné (první celek), ale model ho posílá i jako „nezadáno“ vedle oznaceni."""
+    volani = []
+    monkeypatch.setattr(tools, "get_cel", _cel_podle(volani, platne_poradi=(0,)))
+    v = vykonej(object(), "get_cel", {"ct": 221, "oznaceni": "odst. 1", "poradi": 0})
+    assert not v.chyba, v.text
+    assert volani == [{"oznaceni": "odst. 1", "poradi": None}, {"oznaceni": None, "poradi": 0}]
+
+
+def test_get_cel_oba_neplatne_vrati_chybu_preferovaneho(monkeypatch):
+    volani = []
+    monkeypatch.setattr(tools, "get_cel", _cel_podle(volani))
+    v = vykonej(object(), "get_cel", {"ct": 221, "oznaceni": "Čl. V", "poradi": 11})
+    assert v.chyba and "poradi 11" in v.text and "ne obojí" not in v.text
+
+
+def test_get_cel_jen_oznaceni_beze_zmeny(monkeypatch):
+    volani = []
+    monkeypatch.setattr(tools, "get_cel", _cel_podle(volani, platna_oznaceni=("§ 17c",)))
+    v = vykonej(object(), "get_cel", {"ct": 221, "oznaceni": "§ 17c", "poradi": -1})
+    assert not v.chyba and volani == [{"oznaceni": "§ 17c", "poradi": None}]
+    assert "poznamka_argumenty" not in v.text

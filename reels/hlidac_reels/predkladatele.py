@@ -204,3 +204,51 @@ def recheck(conn, meta, threads, *, nanecisto: bool = False) -> Souhrn:
                             (*found.values(), reel_id))
             conn.commit()
     return s
+
+
+def souhrn_text(s: Souhrn, nanecisto: bool) -> str:
+    """Souhrn kontroly /prepocet česky pro Telegram a příkazovou řádku."""
+    def net(label: str, ids: list[int]) -> str:
+        return f"{label} {len(ids)}" + (" (" + ", ".join(f"#{i}" for i in ids) + ")" if ids else "")
+    chyby = f"Chyby: {len(s.chyby)}" + (" (" + "; ".join(s.chyby[:5]) + ")" if s.chyby else "") + "."
+    text = (f"Zkontrolováno {s.zkontrolovano} videí. Smazané: {net('FB', s.smazane['fb'])}, "
+            f"{net('IG', s.smazane['ig'])}, {net('Threads', s.smazane['threads'])}. "
+            f"Doplněné snímky: {s.doplnene_snimky}. {chyby}")
+    if nanecisto:
+        text = "Nanečisto, nic se nezapsalo. " + text
+    if s.zastaveno_limitem:
+        text += " Zastaveno limitem Meta, pusťte později."
+    return text
+
+
+def main(argv=None) -> int:
+    """reels-prepocet [--nanecisto]: ověří existenci zveřejněných Reels a doplní snímky předkladatelů."""
+    import argparse
+    import os
+    import sys
+
+    from . import db
+    from .bot import threads_token
+    from .meta import Meta
+    from .threads import Threads
+    ap = argparse.ArgumentParser(prog="reels-prepocet", description=main.__doc__)
+    ap.add_argument("--nanecisto", action="store_true", help="nic nezapisovat, jen vypsat, co by se změnilo")
+    args = ap.parse_args(argv)
+    env = os.environ
+    missing = [k for k in ("META_SYSTEM_TOKEN", "META_PAGE_ID", "META_IG_USER_ID") if not env.get(k)]
+    if missing:
+        print("Chybí proměnné prostředí: " + ", ".join(missing), file=sys.stderr)
+        return 1
+    meta = Meta(env["META_SYSTEM_TOKEN"], env["META_PAGE_ID"], env["META_IG_USER_ID"],
+                version=env.get("META_GRAPH_VERSION") or "v23.0")
+    conn = db.connect()
+    try:
+        db.migrate(conn)
+        threads = None
+        if env.get("THREADS_USER_ID"):
+            threads = Threads(env["THREADS_USER_ID"], lambda: threads_token(conn),
+                              version=env.get("THREADS_GRAPH_VERSION") or "v1.0")
+        print(souhrn_text(recheck(conn, meta, threads, nanecisto=args.nanecisto), args.nanecisto))
+    finally:
+        conn.close()
+    return 0

@@ -55,7 +55,8 @@ from typing import Callable
 
 import psycopg
 
-from . import attribution, db, events, fresh, hlidani, inbox, jobs, messages, publish, queue, uklid, xpost
+from . import (attribution, db, events, fresh, hlidani, inbox, jobs, messages, predkladatele, publish, queue,
+               uklid, xpost)
 from .enqueue import CAPTION_LIMIT
 from .generator.formats import FORMATS
 from .messages import (AUTOPILOT_PN_LIST_HEADER, AUTOPILOT_QUEUED, approval_buttons, autopilot_done,
@@ -128,7 +129,8 @@ HELP = ("Příkazy: /fronta (přehled: na co která položka čeká), /dalsi (po
         "/zrus <číslo zadání> (zrušit zadání ve frontě nebo rozpracované),\n"
         "/stav (čerstvost dat a Reels: synchronizace, stenoprotokoly, AI rozbor, PC s generátorem,\n"
         "videa ke schválení, zprávy, které neodešly),\n"
-        "/autopilot on|off (PN z /pn zveřejnit bez schválení; bez argumentu stav).\n"
+        "/autopilot on|off (PN z /pn zveřejnit bez schválení; bez argumentu stav),\n"
+        "/prepocet [nanecisto] (ověřit, zda Reels na sítích ještě jsou, a doplnit snímky předkladatelů).\n"
         "Popisek upravíš tlačítkem Upravit popisek nebo odpovědí na video či náhled.\n"
         "Ze sady variant vyber jednu nebo víc tlačítky Vybrat, Hotovo zamítne zbylé.")
 PICK_FIRST = "Nejdřív vyber variantu tlačítkem Vybrat, pak jde popisek upravit."
@@ -700,10 +702,19 @@ class Bot:
         elif command == "/stav":
             # nález o pauze PC nese text chyby prostředí z workeru: bez tokenů jako zpráva o pauze
             self._say(self._clip(self._scrub(hlidani.summary_text(self.conn, self.now()))))
+        elif command == "/prepocet":
+            self._cmd_prepocet((text or "").strip().partition(" ")[2])
         elif command == "/autopilot":
             self._cmd_autopilot((text or "").strip().partition(" ")[2])
         else:
             self._say(HELP)
+
+    def _cmd_prepocet(self, arg: str) -> None:
+        """/prepocet [nanecisto]: ověří, zda zveřejněná videa na sítích ještě jsou, a doplní snímky předkladatelů."""
+        dry = arg.strip().lower() in ("nanecisto", "nanečisto")
+        self._say("Kontroluji zveřejněná videa na sítích…")
+        souhrn = predkladatele.recheck(self.conn, self.meta, self.threads, nanecisto=dry)
+        self._say(self._clip(self._scrub(predkladatele.souhrn_text(souhrn, dry))))
 
     def _autopilot_on(self) -> bool:
         return queue.get_state(self.conn, AUTOPILOT_KEY) == "1"

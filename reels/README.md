@@ -479,3 +479,16 @@ pip install -e ".[dev]"
 pytest -q -m "not render"                       # bez Chromia
 DATABASE_URL=postgresql://… REELS_TEST_DB=1 pytest -q   # i testy nad PostgreSQL
 ```
+
+## Předkladatelé a kluby (#184)
+
+Ke každému zveřejněnému videu se ukládá snímek do tabulky `reel_predkladatele`: řádek pro tisk a řádek pro každý PN
+videa (`reel_jobs.focus_pn`), typ předkladatele (`vlada`, `poslanci`, `senat`, `kraj`, `neurceno`) a klub ke dni
+předložení (`napric_kluby` u skupiny z více klubů). Zapisuje ho `publish.py` při přechodu do `published`
+(`predkladatele.snapshot_safe`; chyba se jen zaloguje do `reel_events` jako `predkladatele_chyba`). Co nejde určit,
+je `neurceno`.
+
+Kontrola na vyžádání: příkaz bota `/prepocet [nanecisto]` nebo `reels-prepocet [--nanecisto]`. Ověří přes API, zda
+příspěvky na FB, IG a Threads ještě existují (`reel_queue.fb_exists`, `ig_exists`, `threads_exists`,
+`exists_checked_at`; `false` jen při odpovědi „neexistuje“), a doplní chybějící snímky (`zdroj = backfill`).
+Limit Meta kontrolu zastaví. X se nekontroluje (příspěvky jdou ručně).

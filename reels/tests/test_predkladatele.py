@@ -66,3 +66,18 @@ def test_pn():
 def test_pn_chybi():
     r = classify_pn(5, 2376, None)
     assert (r.typ_predkladatele, r.klub) == ("neurceno", "neurceno")
+
+
+def test_souhrn_text():
+    from hlidac_reels.predkladatele import Souhrn, souhrn_text
+    s = Souhrn(zkontrolovano=42, smazane={"fb": [12, 15], "ig": [], "threads": [15]}, doplnene_snimky=3)
+    assert souhrn_text(s, False) == ("Zkontrolováno 42 videí. Smazané: FB 2 (#12, #15), IG 0, Threads 1 (#15). "
+                                     "Doplněné snímky: 3. Chyby: 0.")
+
+
+def test_souhrn_text_nanecisto_a_limit():
+    from hlidac_reels.predkladatele import Souhrn, souhrn_text
+    s = Souhrn(zkontrolovano=1, chyby=["#3 fb: limit"], zastaveno_limitem=True)
+    t = souhrn_text(s, True)
+    assert t.startswith("Nanečisto, nic se nezapsalo. ")
+    assert "Chyby: 1 (#3 fb: limit)." in t and t.endswith("Zastaveno limitem Meta, pusťte později.")

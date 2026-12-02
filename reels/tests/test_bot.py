@@ -5721,7 +5721,7 @@ def test_bot_prepocet(bot, api, monkeypatch):
     from hlidac_reels import predkladatele
     seen = []
 
-    def fake(conn, meta, threads, *, nanecisto=False):
+    def fake(conn, meta, threads, *, nanecisto=False, limit=None):
         seen.append(nanecisto)
         return predkladatele.Souhrn(zkontrolovano=2)
     monkeypatch.setattr(predkladatele, "recheck", fake)

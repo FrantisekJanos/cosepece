@@ -97,6 +97,7 @@ THREADS_REFRESH_RETRY = timedelta(days=1)
 PREVIEW_THREADS_KEY = "preview_has_threads"
 MAX_CT = 999_999  # nejvyšší číslo tisku, které /video přijme
 VIDEO_USAGE = "Použití: /video <číslo tisku> [cesta|pn|zmena|rozprava]"
+PREPOCET_BATCH = 40  # /prepocet: nejvýš videí za jeden příkaz (2–3 volání API na video, bot mezitím stojí)
 MAX_PN = 999_999  # nejvyšší číslo PN, které /pn přijme (větší by v PostgreSQL přeteklo integer)
 PN_PER_VIDEO = 5  # nejvýš PN v jednom videu (/pn 1+2+…)
 PN_ARGS = 10  # nejvýš samostatných zadání v jednom /pn
@@ -713,7 +714,8 @@ class Bot:
         """/prepocet [nanecisto]: ověří, zda zveřejněná videa na sítích ještě jsou, a doplní snímky předkladatelů."""
         dry = arg.strip().lower() in ("nanecisto", "nanečisto")
         self._say("Kontroluji zveřejněná videa na sítích…")
-        souhrn = predkladatele.recheck(self.conn, self.meta, self.threads, nanecisto=dry)
+        # dávka: bot mezitím neodpovídá, proto nejvýš PREPOCET_BATCH videí za příkaz
+        souhrn = predkladatele.recheck(self.conn, self.meta, self.threads, nanecisto=dry, limit=PREPOCET_BATCH)
         self._say(self._clip(self._scrub(predkladatele.souhrn_text(souhrn, dry))))
 
     def _autopilot_on(self) -> bool:

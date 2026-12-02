@@ -189,3 +189,29 @@ def test_recheck_doplni_snimek(conn):
     s = predkladatele.recheck(conn, FakeNet(), None)
     assert s.doplnene_snimky == 1 and _rows(conn, todo)[0][5] == "backfill"
     assert _rows(conn, nepub) == [] and _rows(conn, done)[0][5] == "publish"
+
+
+def test_recheck_chyba_snimku_nepreskoci_ostatni(conn, monkeypatch):
+    from hlidac_reels import predkladatele
+    a, b = _reel(conn, sha="a"), _reel(conn, sha="b")
+    real = predkladatele.snapshot
+
+    def flaky(c, rid, zdroj="publish"):
+        if rid == a:
+            raise RuntimeError("tajne")
+        return real(c, rid, zdroj)
+    monkeypatch.setattr(predkladatele, "snapshot", flaky)
+    s = predkladatele.recheck(conn, FakeNet(), None)
+    assert s.zkontrolovano == 2 and _rows(conn, b) and any(f"#{a}" in c for c in s.chyby)
+    assert not any("tajne" in c for c in s.chyby)
+
+
+def test_recheck_limit_davky(conn):
+    from hlidac_reels import predkladatele
+    ids = [_reel(conn, sha=str(i)) for i in range(3)]
+    for i in ids:
+        _ids(conn, i, fb=f"V{i}", ig=f"M{i}")
+    s = predkladatele.recheck(conn, FakeNet(), None, limit=2)
+    assert s.zkontrolovano == 2 and s.zbyva == 1
+    s = predkladatele.recheck(conn, FakeNet(), None, limit=2)
+    assert _exists(conn, ids[2])[3] is True  # další běh vezme nejdřív neověřená

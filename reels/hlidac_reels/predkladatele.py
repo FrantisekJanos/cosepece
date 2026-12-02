@@ -150,6 +150,7 @@ class Souhrn:
     doplnene_snimky: int = 0
     chyby: list[str] = field(default_factory=list)
     zastaveno_limitem: bool = False
+    zbyva: int = 0  # zveřejněná videa nad limit dávky, na která se nedostalo
 
 
 def _limit(e: Exception) -> bool:
@@ -157,11 +158,12 @@ def _limit(e: Exception) -> bool:
     return getattr(e, "code", None) in RATE_LIMIT_CODES or getattr(e, "subcode", None) in RATE_LIMIT_SUBCODES
 
 
-def recheck(conn, meta, threads, *, nanecisto: bool = False) -> Souhrn:
+def recheck(conn, meta, threads, *, nanecisto: bool = False, limit: int | None = None) -> Souhrn:
     """Ověří, zda zveřejněná videa na FB, IG a Threads ještě existují, a doplní chybějící snímky předkladatelů.
 
     Smazané = jen jednoznačná odpověď API (object_exists vrátí False). Jiná chyba stav sítě nemění; limit Meta
-    procházení zastaví. nanecisto=True nic nezapisuje, jen spočítá, co by se změnilo.
+    procházení zastaví. nanecisto=True nic nezapisuje, jen spočítá, co by se změnilo. limit = nejvýš tolik videí
+    za běh (bot nesmí stát dlouho); nejdřív jdou dosud neověřená, pak nejdéle neověřovaná.
     """
     from .meta import MetaError
     from .threads import ThreadsError
@@ -169,14 +171,23 @@ def recheck(conn, meta, threads, *, nanecisto: bool = False) -> Souhrn:
     with conn.cursor() as cur:
         cur.execute("SELECT q.id, q.fb_video_id, q.ig_media_id, q.threads_media_id, "
                     "EXISTS (SELECT 1 FROM reel_predkladatele p WHERE p.reel_id = q.id) "
-                    "FROM reel_queue q WHERE q.status = 'published' ORDER BY q.id")
+                    "FROM reel_queue q WHERE q.status = 'published' "
+                    "ORDER BY q.exists_checked_at NULLS FIRST, q.id")
         reels = cur.fetchall()
     conn.commit()
+    if limit is not None and len(reels) > limit:
+        s.zbyva = len(reels) - limit
+        reels = reels[:limit]
     for reel_id, fb, ig, th, has_snapshot in reels:
         if not has_snapshot:
             s.doplnene_snimky += 1
             if not nanecisto:
-                snapshot(conn, reel_id, zdroj="backfill")
+                try:
+                    snapshot(conn, reel_id, zdroj="backfill")
+                except Exception as e:  # noqa: BLE001 – jedno video nesmí zastavit kontrolu ostatních
+                    conn.rollback()
+                    s.doplnene_snimky -= 1
+                    s.chyby.append(f"#{reel_id} snímek: {type(e).__name__}")
         found: dict[str, bool] = {}
         checks = [("fb", fb, lambda i: meta.object_exists(i, "fb")),
                   ("ig", ig, lambda i: meta.object_exists(i, "ig"))]
@@ -197,10 +208,11 @@ def recheck(conn, meta, threads, *, nanecisto: bool = False) -> Souhrn:
         if s.zastaveno_limitem:
             break
         s.zkontrolovano += 1
-        if not nanecisto and found:
-            sets = ", ".join(f"{net}_exists = %s" for net in found)
+        if not nanecisto:
+            # čas kontroly i bez ID sítí, ať se dávky střídají; sloupce jen z pevné množiny fb/ig/threads
+            sets = "".join(f"{net}_exists = %s, " for net in found)
             with conn.cursor() as cur:
-                cur.execute(f"UPDATE reel_queue SET {sets}, exists_checked_at = now() WHERE id = %s",
+                cur.execute(f"UPDATE reel_queue SET {sets}exists_checked_at = now() WHERE id = %s",
                             (*found.values(), reel_id))
             conn.commit()
     return s
@@ -216,6 +228,8 @@ def souhrn_text(s: Souhrn, nanecisto: bool) -> str:
             f"Doplněné snímky: {s.doplnene_snimky}. {chyby}")
     if nanecisto:
         text = "Nanečisto, nic se nezapsalo. " + text
+    if s.zbyva:
+        text += f" Zbývá {s.zbyva} videí, pusťte /prepocet znovu."
     if s.zastaveno_limitem:
         text += " Zastaveno limitem Meta, pusťte později."
     return text

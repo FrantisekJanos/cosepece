@@ -15,7 +15,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import queue
+from . import predkladatele, queue
 from .caption import for_network
 from .meta import MetaError, MetaTimeout, is_rate_limit
 from .queue import Reel
@@ -200,6 +200,7 @@ def run(conn, meta, reel_id: int, *, media_dir: str, public_base: str, threads=N
         errors.sort(key=lambda e: e[1].startswith("Threads: "))
         return _finish(conn, reel_id, status, reel.attempts, "; ".join(m for _, m in errors))
     queue.transition(conn, reel_id, "publishing", "published", published_at=_now(), error=None)
+    predkladatele.snapshot_safe(conn, reel_id)  # #184: snímek předkladatele, chyba zveřejnění neruší
     return queue.get(conn, reel_id)
 
 
@@ -253,6 +254,7 @@ def _reconcile(conn, meta, reel_id: int, threads=None) -> tuple[Reel, bool]:
     reel = queue.get(conn, reel_id)
     if _done(reel, threads):
         queue.transition(conn, reel_id, ("unknown", "failed"), "published", published_at=_now(), error=None)
+        predkladatele.snapshot_safe(conn, reel_id)
     else:
         queue.transition(conn, reel_id, "unknown", "failed")
     return queue.get(conn, reel_id), True

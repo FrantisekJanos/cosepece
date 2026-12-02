@@ -24,6 +24,7 @@ reels-generate = "hlidac_reels.generator.generate:main"
 reels-worker = "hlidac_reels.generator.worker:main"
 reels-audit-atribuce = "hlidac_reels.audit_atribuce:main"
 reels-oznaceni-ai = "hlidac_reels.oznaceni_ai:main"
+reels-prepocet = "hlidac_reels.predkladatele:main"
 reels-provenance = "hlidac_reels.provenance:main"
 
 [tool.setuptools.packages.find]

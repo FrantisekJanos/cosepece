@@ -226,3 +226,13 @@ def test_threads_prazdny_token_bez_pozadavku():
     with pytest.raises(ThreadsNoToken):
         th.find_recent("x", datetime(2026, 11, 20, tzinfo=timezone.utc))
     assert calls == []
+
+
+def test_threads_object_exists():
+    from hlidac_reels.threads import ThreadsError
+    assert _threads(lambda r: httpx.Response(200, json={"id": "T1"})).object_exists("T1") is True
+    assert _threads(lambda r: httpx.Response(404, json={"error": {"message": "x"}})).object_exists("T1") is False
+    gone = {"error": {"message": "Object with ID 'T1' does not exist", "code": 100, "error_subcode": 33}}
+    assert _threads(lambda r: httpx.Response(400, json=gone)).object_exists("T1") is False
+    with pytest.raises(ThreadsError):
+        _threads(lambda r: httpx.Response(500, json={"error": {"message": "x", "code": 2}})).object_exists("T1")

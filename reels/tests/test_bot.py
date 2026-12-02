@@ -5715,3 +5715,18 @@ def test_rucne_schvaleny_kontroluje_dalsi_navrhovatele(bot, conn, api, meta, med
     bot.handle(_cb(f"ok:{rid}"))
     assert _get(conn, rid).status == "pending" and meta.calls["ig_create"] == 0
     assert "a 2 další poslanci" in api.sent()[-1]["text"]
+
+
+def test_bot_prepocet(bot, api, monkeypatch):
+    from hlidac_reels import predkladatele
+    seen = []
+
+    def fake(conn, meta, threads, *, nanecisto=False, limit=None):
+        seen.append(nanecisto)
+        return predkladatele.Souhrn(zkontrolovano=2)
+    monkeypatch.setattr(predkladatele, "recheck", fake)
+    bot.handle(_msg("/prepocet"))
+    bot.handle(_msg("/prepocet nanecisto"))
+    assert seen == [False, True]
+    assert api.texts()[-3].startswith("Zkontrolováno 2 videí.")
+    assert api.texts()[-1].startswith("Nanečisto")

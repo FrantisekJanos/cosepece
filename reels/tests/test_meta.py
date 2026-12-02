@@ -319,3 +319,33 @@ def test_ig_create_bez_stitku_ai_jde_vypnout():
     client = httpx.Client(transport=httpx.MockTransport(handler))
     Meta(TOKEN, "PAGE1", "IG1", client=client, sleep=lambda s: None, ig_ai_label=False).ig_create("u", "x")
     assert "is_ai_generated" not in seen
+
+
+def _exists_handler(resp):
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/PAGE1"):
+            return httpx.Response(200, json={"access_token": PAGE_TOKEN})
+        return resp
+    return handler
+
+
+GONE = {"error": {"message": "Unsupported get request. Object with ID 'X' does not exist", "code": 100,
+                  "error_subcode": 33}}
+
+
+def test_object_exists_ano():
+    assert _meta(_exists_handler(httpx.Response(200, json={"id": "V1"}))).object_exists("V1", "fb") is True
+
+
+def test_object_exists_404():
+    assert _meta(_exists_handler(httpx.Response(404, json={"error": {"message": "x"}}))).object_exists("V1", "fb") is False
+
+
+def test_object_exists_subcode_33():
+    assert _meta(_exists_handler(httpx.Response(400, json=GONE))).object_exists("M1", "ig") is False
+
+
+def test_object_exists_jina_chyba_propaguje():
+    meta = _meta(_exists_handler(httpx.Response(400, json={"error": {"message": "limit", "code": 4}})))
+    with pytest.raises(MetaError):
+        meta.object_exists("M1", "ig")

@@ -129,3 +129,26 @@ ALTER TABLE reel_queue DROP CONSTRAINT IF EXISTS reel_queue_x_status_check;
 ALTER TABLE reel_queue ADD CONSTRAINT reel_queue_x_status_check
     CHECK (x_status IS NULL OR x_status IN ('wanted','ready','missing','done','skipped'));
 CREATE INDEX IF NOT EXISTS reel_queue_x_status_idx ON reel_queue (x_status) WHERE x_status IS NOT NULL;
+
+-- snímek předkladatele a klubu u zveřejněného videa (#184, hlidac_reels/predkladatele.py): řádek pro tisk
+-- a řádek pro každý PN videa; zapisuje se při zveřejnění a příkazem /prepocet, co nejde určit = 'neurceno'
+CREATE TABLE IF NOT EXISTS reel_predkladatele (
+    id                 bigserial PRIMARY KEY,
+    reel_id            bigint NOT NULL REFERENCES reel_queue(id) ON DELETE CASCADE,
+    ct                 integer,
+    pn                 integer,
+    predmet            text NOT NULL CHECK (predmet IN ('tisk','pn')),
+    typ_predkladatele  text NOT NULL CHECK (typ_predkladatele IN ('vlada','poslanci','senat','kraj','neurceno')),
+    klub               text,
+    kluby_vsechny      text[] NOT NULL DEFAULT '{}',
+    zdroj              text NOT NULL CHECK (zdroj IN ('publish','backfill')),
+    snapshot_at        timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS reel_predkladatele_uniq
+    ON reel_predkladatele (reel_id, COALESCE(ct, 0), COALESCE(pn, 0));
+
+-- existence příspěvku na sítích podle poslední kontroly /prepocet (NULL = neověřeno, false = smazaný)
+ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS fb_exists         boolean;
+ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS ig_exists         boolean;
+ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS threads_exists    boolean;
+ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS exists_checked_at timestamptz;

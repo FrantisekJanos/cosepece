@@ -21,12 +21,16 @@ Díky, že chcete pomoct. Přispět se dá třemi způsoby a ke dvěma z nich ne
 ## Spuštění u sebe
 
 Potřebujete PHP 8.1+ s rozšířeními `pdo_sqlite`, `zip`, `curl`, `iconv`, `mbstring`. Framework ani Composer
-nejsou potřeba.
+nejsou potřeba. Na macOS PHP v systému není (`brew install php`), na Debianu a Ubuntu
+`sudo apt install php-cli php-sqlite3 php-zip php-curl php-mbstring`.
+
+Do tohoto repozitáře nemůžete zapisovat přímo: na GitHubu si udělejte fork (tlačítko Fork), naklonujte
+svou kopii a pull request pošlete z ní do `FrantisekJanos/cosepece`.
 
 ```bash
 git clone https://github.com/VAS-UCET/cosepece.git && cd cosepece
 cp config.example.php config.php        # výchozí: SQLite v data/, AI vypnutá, sítě jen na zkoušku
-php bin/sync.php                        # stáhne otevřená data Sněmovny a naplní databázi (pár minut)
+php bin/sync.php                        # stáhne otevřená data Sněmovny a naplní databázi (asi 10 minut)
 php -S 127.0.0.1:8099 bin/router.php    # web na http://127.0.0.1:8099
 ```
 

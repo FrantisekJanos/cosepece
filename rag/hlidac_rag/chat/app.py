@@ -142,6 +142,21 @@ def _json(data: dict, status: int = 200, hlavicky: dict | None = None) -> JSONRe
     return JSONResponse(data, status_code=status, headers={"Cache-Control": "no-store", **(hlavicky or {})})
 
 
+MAX_TEXT_CHYBY = 500
+
+
+def _text_chyby(data: dict) -> str | None:
+    """Text chyby nástroje do chat.volani_nastroje.chyba (oříznutý), NULL při úspěchu. Je to totéž, co dostal
+    model jako tool_result: hláška adaptéru nebo ValueError čtecí funkce, žádná výjimka ani tajemství
+    (chyby serveru a databáze adaptér nahrazuje obecnou větou)."""
+    if not data.get("chyba"):
+        return None
+    text = " ".join(str(data.get("chyba_text") or "").split())
+    if not text:
+        return "chyba"
+    return text if len(text) <= MAX_TEXT_CHYBY else text[:MAX_TEXT_CHYBY - 1] + "…"
+
+
 def _chyba(status: int, kod: str, znovu_v: datetime | None = None, hlavicky: dict | None = None,
            **navic) -> JSONResponse:
     data: dict = {"kod": kod, **navic}
@@ -722,7 +737,7 @@ class Sluzba:
                                 await self._u("zapis_volani_nastroje", zprava_id=p.zprava_id,
                                               nastroj=u.data["nazev"] or "", argumenty=u.data["argumenty"],
                                               ms=u.data["ms"], znaku=round(u.data["tokenu"] * ZNAKU_NA_TOKEN),
-                                              chyba="chyba" if u.data["chyba"] else None)
+                                              chyba=_text_chyby(u.data))
                             elif u.typ == "konec":
                                 konec = u.data
                     finally:

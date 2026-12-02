@@ -346,6 +346,7 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
             vysledky.append(vysledek)
             yield Udalost("volani_nastroje", {"nazev": blok.get("name"), "argumenty": blok.get("input") or {},
                                               "nastroj": nastroj, "argumenty_nastroje": argumenty, "chyba": chyba,
+                                              "chyba_text": obsah if chyba else None,
                                               "ms": ms, "tokenu": odhad_tokenu(obsah), "orezano": orezano,
                                               "polozky": cisla})
         kol += 1

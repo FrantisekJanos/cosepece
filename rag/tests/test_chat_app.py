@@ -1473,3 +1473,17 @@ async def test_seznam_konverzaci_ve_skrytem_rezimu_bez_beta_404():
     beta = {**hl, "cookie": f"chat_beta={podepis_beta(BETA_KLIC)}"}
     r = await asgi(s.app, "GET", "/chat-api/konverzace", hlavicky=beta)
     assert (r.status_code, r.json()) == (200, {"konverzace": []})
+
+
+async def test_volani_nastroje_ulozi_text_chyby():
+    """chat.volani_nastroje.chyba nese text chyby (oříznutý), ne jen slovo „chyba“; úspěch zůstane NULL."""
+    dlouha = "Neplatné argumenty nástroje osnova_textu: verze má jednu z hodnot. " + "x" * 2000
+    s = Svet([ODP_TOOL("osnova_textu", {"ct": 221, "verze": "zle"}), ODP_TOOL("get_pn", {"cislo": 2329}),
+              ODP_TEXT("Byl zamítnut [1].")],
+             data=FalesnaData({"osnova_textu": Vysledek(dlouha, [], True)}))
+    await post(s)
+    await s.dobehni()
+    chyba, ok = s.ulozit.volani_nastroje
+    assert chyba["nastroj"] == "osnova_textu" and chyba["chyba"].startswith("Neplatné argumenty nástroje osnova_textu")
+    assert len(chyba["chyba"]) <= 500
+    assert ok["nastroj"] == "get_pn" and ok["chyba"] is None

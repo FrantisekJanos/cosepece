@@ -4664,7 +4664,7 @@ check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hl
     str_contains((string)@file_get_contents($tmp . '/index.html'), '>Zapojte se do kontroly</a>'), str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'zapojte-se')],
     [['zapojte-se.php', []], true, true, true, true]);
 check('vyváženost: oddíl v metodice a adresa v API', [str_contains((string)@file_get_contents($tmp . '/metodika.html'), '<section class="card pad" id="vyvazenost"'),
-    str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'z klubů, které mají ve Sněmovně většinu'), str_contains((string)@file_get_contents($tmp . '/data.html'), 'id="api-vyvazenost"'),
+    str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'jejichž návrhy častěji postupují projednáváním (sloupec Postoupilo do 2. čtení)'), str_contains((string)@file_get_contents($tmp . '/data.html'), 'id="api-vyvazenost"'),
     array_keys(((new Hlidac\Api(db(), new Hlidac\Repo(db()), config()))->handle(['vyvazenost' => '1'])[1]['vyvazenost'] ?? []))],
     [true, true, true, ['predkladatele', 'kluby_navrhy', 'kluby_pn', 'pravidla']]);
 check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');

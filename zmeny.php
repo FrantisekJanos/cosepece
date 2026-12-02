@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-02', 'Vyváženost: jak se skóre rozkládá podle předkladatele a klubu',
+        'Na stránce Jak hodnotíme je nový oddíl Vyváženost. Ukazuje počet návrhů a medián skóre podle toho, kdo návrh předložil (vláda, poslanci, Senát, kraje), u poslaneckých návrhů rozpad podle klubu prvního předkladatele s průměrnými body po skupinách signálů a u pozměňovacích návrhů podíl nálezů rozboru AI a přílepků podle klubu předkladatele. Kluby jsou abecedně, malé skupiny dohromady jako „ostatní“, návrhy poslanců z více klubů jako „napříč kluby“. Klub ani jméno předkladatele do skóre nevstupují a nově to hlídá i automatický test. Rozdíly mezi kluby vznikají z postupu: projednáváním častěji postupují návrhy poslanců z klubů, které mají ve Sněmovně většinu. Čísla se počítají živě a jsou i v API (api.php?vyvazenost=1). Skóre se nemění.',
+        [196], false],
     ['2026-12-02', 'Texty od AI mají štítek přímo u sebe, nová stránka Provozovatel',
         'Podle evropského nařízení o umělé inteligenci (AI Act) jsme prošli, kde na webu stojí text, který napsala AI, a jestli to čtenář vidí hned. Takové texty teď mají štítek AI přímo u sebe: titulky v hlavních nálezech, vysvětlení „co by se změnilo v praxi“ (štítek v nadpisu a hned pod ním upozornění, že rozhoduje text návrhu na psp.cz), shrnutí pozměňovacích návrhů a důvody skóre od AI. Ty začínají „Rozbor AI“, odůvodnění modelu uvozuje „podle AI“ a už v nich není jméno a klub předkladatele, které model při hodnocení nevidí. U skóre píšeme, že část bodů dává rozbor AI, a kde kontroloval druhý model, výslovně uvádíme, že to nebyl člověk. Veřejné API označuje texty od AI příznakem ai a nová stránka Provozovatel a kontakt (odkaz v patičce) říká, kam psát opravy a stížnosti. Skóre se nemění.',
         [194], false],

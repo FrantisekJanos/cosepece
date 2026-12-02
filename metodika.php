@@ -144,6 +144,58 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
   <p class="small" id="hlaseni"><b>Našli jste chybu ve vysvětlení pozměňovacího návrhu?</b> U každého vysvětlení „v praxi“ je vpravo nahoře praporek. Otevře krátký formulář, kde označíte, která část nesedí, a můžete připsat, jak to má být správně. Hlášení nejdřív roztřídí jazykový model, který vyřadí reklamu, nesmysly a pokusy ovlivnit jeho chování; názory na návrh samotný nesbíráme. Po platném hlášení vysvětlení znovu porovná s textem návrhu silnější model. Váš text přitom nedostane, jen označenou část a ustanovení, která jmenujete a která v návrhu opravdu jsou. Vysvětlení buď potvrdí, nebo opraví; oprava musí projít stejnými pojistkami jako každé vysvětlení (citace doslova z textu, čísla jen z podkladů). Výsledek je pod vysvětlením větou „Po hlášení čtenáře znovu porovnal s textem silnější jazykový model (AI)“ s datem a slovy „opraveno“ nebo „beze změny“. Kontroluje model, ne člověk. <?php if ((new Hlidac\Reports(db(), config()))->publishes()): ?>Hlášení, které třídění označí jako platné, zveřejníme i s poznámkou jako podnět na GitHubu projektu, bez údajů o vás; formulář na to upozorňuje.<?php else: ?>Poznámku nezveřejňujeme.<?php endif; ?> Vaši IP adresu neukládáme, jen na hodinu její otisk kvůli omezení počtu hlášení. Vyřazená hlášení po 30 dnech mažeme.</p>
 </section>
 
+<?php
+  // vyváženost (#128): rozložení skóre podle typu a klubu předkladatele, živě z databáze (app/Balance.php)
+  $bal = Hlidac\Balance::compute(db(), config());
+  $num = fn(?float $v): string => $v === null ? '–' : preg_replace('~,0$~', '', number_format($v, 1, ',', ''));
+  $share = fn(int $a, int $n): string => $n > 0 ? ' <span class="muted">(' . (int)round(100 * $a / $n) . ' %)</span>' : '';
+?>
+<section class="card pad" id="vyvazenost" aria-label="Vyváženost">
+  <h2>Vyváženost</h2>
+  <p>Kontrolujeme, jestli pravidla skóre nikoho nezvýhodňují. Klub ani jméno předkladatele do výpočtu skóre nevstupují, hlídá to automatický test. Tady slouží jen k tomu, aby bylo vidět, jak se skóre rozkládá. Čísla se počítají z aktuálních dat, stejná jsou v <a href="<?= e(url('data', [], 'api-vyvazenost')) ?>">API</a>.</p>
+
+  <h3>Podle předkladatele</h3>
+  <div class="table-wrap">
+    <table class="table-compact balance-table">
+      <thead><tr><th>Předkladatel</th><th class="num">Návrhů</th><th class="num">Medián skóre</th><th class="num">Závažné</th><th class="num">Pozor</th></tr></thead>
+      <tbody>
+        <?php foreach ($bal['predkladatele'] as $r): ?>
+          <tr><td><?= e($r['nazev']) ?></td><td class="num"><?= (int)$r['navrhu'] ?></td><td class="num"><?= $num($r['median_skore']) ?></td><td class="num"><?= (int)$r['zavazne'] ?></td><td class="num"><?= (int)$r['pozor'] ?></td></tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Vládní návrhy prošly připomínkovým řízením na ministerstvech, proto za něj body nedostávají. Poslanecké, senátní a krajské ano. Poslanecký návrh dostane <?= (int)$bal['pravidla']['body_pripominky_postupuje'] ?> bodů, když postupuje projednáváním, jinak <?= (int)$bal['pravidla']['body_pripominky_nepostupuje'] ?>.</p>
+
+  <h3>Poslanecké návrhy podle klubu</h3>
+  <div class="table-wrap">
+    <table class="table-compact balance-table">
+      <thead><tr><th>Klub</th><th class="num">Návrhů</th><th class="num">Postoupilo do 2. čtení</th><th class="num">Medián skóre</th>
+        <?php foreach (Hlidac\Balance::SIGNALS as [$label]): ?><th class="num"><?= e($label) ?></th><?php endforeach; ?></tr></thead>
+      <tbody>
+        <?php foreach ($bal['kluby_navrhy'] as $r): ?>
+          <tr><td><?= e($r['nazev']) ?></td><td class="num"><?= (int)$r['navrhu'] ?></td><td class="num"><?= (int)$r['do_2_cteni'] ?><?= $share((int)$r['do_2_cteni'], (int)$r['navrhu']) ?></td><td class="num"><?= $num($r['median_skore']) ?></td>
+            <?php foreach (array_keys(Hlidac\Balance::SIGNALS) as $key): ?><td class="num"><?= $num((float)$r['prumer_bodu'][$key]) ?></td><?php endforeach; ?></tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Klub prvního předkladatele ke dni předložení. Návrhy poslanců z více klubů jsou „napříč kluby“, kluby s méně než <?= Hlidac\Balance::MIN_GROUP ?> návrhy a návrhy s neurčeným klubem jsou mezi „ostatními“. Kluby jsou abecedně. Ve sloupcích za mediánem jsou průměrné body na návrh ve skupinách signálů (PN = pozměňovací návrhy, téma = citlivá oblast, souhrnná novela a sledovaný zákon). Rozdíly vznikají z postupu: projednáváním častěji postupují návrhy poslanců z klubů, které mají ve Sněmovně většinu, a postupující návrh dostane za připomínkové řízení <?= (int)$bal['pravidla']['body_pripominky_postupuje'] ?> bodů místo <?= (int)$bal['pravidla']['body_pripominky_nepostupuje'] ?>. Další body přidává zrychlený postup (schválení už v 1. čtení, zkrácená lhůta).</p>
+
+  <h3>Pozměňovací návrhy podle klubu</h3>
+  <div class="table-wrap">
+    <table class="table-compact balance-table">
+      <thead><tr><th>Klub</th><th class="num">Pozměňovacích návrhů</th><th class="num">Posoudil rozbor AI</th><th class="num">Rozbor AI od <?= (int)$bal['pravidla']['ai_nalez_od'] ?>/10</th><th class="num">Přílepek podle pravidel</th></tr></thead>
+      <tbody>
+        <?php foreach ($bal['kluby_pn'] as $r): ?>
+          <tr><td><?= e($r['nazev']) ?></td><td class="num"><?= (int)$r['pn'] ?></td><td class="num"><?= (int)$r['posouzeno_ai'] ?></td><td class="num"><?= (int)$r['ai_nalez'] ?><?= $share((int)$r['ai_nalez'], (int)$r['posouzeno_ai']) ?></td><td class="num"><?= (int)$r['prilepek'] ?><?= $share((int)$r['prilepek'], (int)$r['pn']) ?></td></tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Klub předkladatele ke dni podání. Rozbor AI posuzuje text pozměňovacího návrhu bez jména a klubu předkladatele, přílepek (návrh mění jiný zákon) hledají pravidla. Kluby podávají různý počet návrhů, proto porovnávejte podíly v závorce, ne samotné počty.</p>
+</section>
+
 <section class="card pad" id="odpovednost" aria-label="Upozornění a omezení odpovědnosti">
   <h2>Upozornění a omezení odpovědnosti</h2>
   <ul>

@@ -68,6 +68,8 @@ $endpoints = [
         [], ['kontrola' => '1']],
     'upozorneni' => ['Upozornění', 'api.php?upozorneni=1', 'Upozornění na kroky v projednávání (nové pozměňovací návrhy, § 90/2, zkrácené lhůty, schválení, vyhlášení) a na připravované zákony u vlády (krátké připomínky, mimo plán), od nejnovějších. Bez min_score jen od úrovně „Pozor“ (' . (int)$w['level_watch'] . ' bodů).',
         ['since', 'min_score', 'zakon', 'ct', 'limit'], ['upozorneni' => '1', 'limit' => '3']],
+    'vyvazenost' => ['Vyváženost', 'api.php?vyvazenost=1', 'Jak se skóre rozkládá podle předkladatele, stejná čísla jako na stránce Jak hodnotíme (oddíl Vyváženost). predkladatele: typ, navrhu, median_skore, zavazne, pozor. kluby_navrhy (poslanecké návrhy podle klubu prvního předkladatele ke dni předložení; „napric“ = poslanci z více klubů, „ostatni“ = kluby s méně než 5 návrhy a neurčené): navrhu, do_2_cteni, median_skore, prumer_bodu po skupinách signálů (jejich klíče důvodů jsou v pravidla.skupiny_signalu). kluby_pn (pozměňovací návrhy podle klubu předkladatele): pn, posouzeno_ai, ai_nalez, prilepek. Klub do skóre nevstupuje. Jiné filtry nemá.',
+        [], ['vyvazenost' => '1']],
     'pripravovane' => ['Připravované zákony', 'api.php?pripravovane=1', 'Návrhy zákonů, které připravuje vláda a Sněmovna je ještě nedostala, od nejpokročilejší fáze. S parametrem druh=narizeni připravovaná nařízení vlády (ta do Sněmovny nejdou). Jiné filtry nemá.',
         [], ['pripravovane' => '1']],
 ];

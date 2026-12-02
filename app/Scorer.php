@@ -187,14 +187,7 @@ final class Scorer
 
         // 1. obcházení připomínkového řízení
         // plné body až když návrh skutečně postupuje (2. čtení a dál, nebo schválení v 1. čtení) (#7 bod 5)
-        $progressed = (int)$t['p90ok'] === 1;
-        foreach ($kroky as $k) {
-            $typ = (int)$k['typ_stavu'];
-            if (in_array($typ, Analyzer::STAV_2_3_CTENI, true) || in_array($typ, Analyzer::STAV_PO_SNEMOVNE, true) || $typ === 21) {
-                $progressed = true;
-                break;
-            }
-        }
+        $progressed = self::progressed($t, $kroky);
         $closed = in_array((string)$t['faze'], ['Vzat zpět', 'Zamítnuto', 'Vráceno předkladateli'], true);
         if ($t['typ_navrhu'] === 'poslanecký') {
             // text připravil poslanec, ne ministerstvo v připomínkovém řízení; vláda si ke svému stanovisku
@@ -409,6 +402,25 @@ final class Scorer
         }
 
         return self::applyCaps($r, $w);
+    }
+
+    /**
+     * Návrh postupuje projednáváním: je ve 2. čtení nebo dál (i pozměňovací návrhy, typ stavu 21), nebo byl
+     * schválen už v 1. čtení (p90ok). Podle toho dostane poslanecký návrh plné body za připomínkové řízení;
+     * stejné pravidlo používá přehled vyváženosti (Balance).
+     */
+    public static function progressed(array $t, array $kroky): bool
+    {
+        if ((int)($t['p90ok'] ?? 0) === 1) {
+            return true;
+        }
+        foreach ($kroky as $k) {
+            $typ = (int)$k['typ_stavu'];
+            if (in_array($typ, Analyzer::STAV_2_3_CTENI, true) || in_array($typ, Analyzer::STAV_PO_SNEMOVNE, true) || $typ === 21) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static function applyCaps(array $reasons, array $w): array

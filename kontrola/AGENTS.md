@@ -30,7 +30,7 @@ Kontroluješ správnost, ne politiku. Nehodnoť, zda je zákon nebo návrh dobr�
 ## Postup
 
 1. **Vyber tisk.** Když ti dobrovolník číslo tisku nedal, spusť `python3 podklady.py --vyber`. Vybere tisk
-   s vysvětleními, ke kterému ve `vysledky/` ještě není výsledek.
+   s vysvětleními, ke kterému ve `vysledky/` ještě není výsledek a který nikdo nemá v otevřeném pull requestu.
 2. **Stáhni podklady:** `python3 podklady.py <číslo tisku>`. Uloží do `podklady/<tisk>/`:
    - `tisk.json` – detail tisku: skóre a jeho důvody (`duvody`), kroky projednávání (`kroky`), rozbor textu
      návrhu (`rozbor_navrhu`), text návrhu (`text_navrhu`) a seznam PN (`pozmenovaci_navrhy`);

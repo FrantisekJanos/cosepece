@@ -145,47 +145,80 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
 </section>
 
 <?php
-  // vyváženost (#128): rozložení skóre podle typu a klubu předkladatele, živě z databáze (app/Balance.php)
+  // vyváženost (#128, posudek v PR #196): rozložení skóre podle typu a klubu předkladatele, živě z databáze
+  // (app/Balance.php); poslanecké návrhy i podle fáze, aby šlo kluby srovnat ve stejné fázi projednávání
   $bal = Hlidac\Balance::compute(db(), config());
   $num = fn(?float $v): string => $v === null ? '–' : preg_replace('~,0$~', '', number_format($v, 1, ',', ''));
   $share = fn(int $a, int $n): string => $n > 0 ? ' <span class="muted">(' . (int)round(100 * $a / $n) . ' %)</span>' : '';
+  $asOf = $bal['stav_k'] !== null && strtotime($bal['stav_k']) !== false ? 'stav k ' . date('j. n. Y G:i', strtotime($bal['stav_k'])) : 'aktuální stav';
+  $rules = $bal['pravidla'];
+  // řádky jedné skupiny poslaneckých návrhů: fáze postoupil / nepostoupil
+  $billRows = function (string $label, array $g) use ($num, $share): string {
+      $html = '';
+      $first = true;
+      foreach (Hlidac\Balance::PHASES as $phase => $phaseLabel) {
+          $s = $g[$phase];
+          $html .= '<tr' . ($first ? ' class="balance-group"' : '') . '>';
+          if ($first) {
+              $html .= '<th scope="row" rowspan="2">' . e($label) . '<br><span class="muted">' . (int)$g['navrhu'] . ' ' . ((int)$g['navrhu'] === 1 ? 'návrh' : ((int)$g['navrhu'] >= 2 && (int)$g['navrhu'] <= 4 ? 'návrhy' : 'návrhů')) . '</span></th>';
+          }
+          $html .= '<td>' . e($phaseLabel) . '</td><td class="num">' . (int)$s['navrhu'] . $share((int)$s['navrhu'], (int)$g['navrhu']) . '</td>'
+              . '<td class="num">' . $num($s['median_skore']) . '</td><td class="num">' . $num($s['prumer_skore']) . '</td>'
+              . '<td class="num">' . (int)$s['zavazne'] . '</td><td class="num">' . (int)$s['pozor'] . '</td>';
+          foreach (array_keys(Hlidac\Balance::SIGNALS) as $key) {
+              $html .= '<td class="num">' . $num(isset($s['prumer_bodu'][$key]) ? (float)$s['prumer_bodu'][$key] : null) . '</td>';
+          }
+          $html .= '</tr>';
+          $first = false;
+      }
+      return $html;
+  };
 ?>
 <section class="card pad" id="vyvazenost" aria-label="Vyváženost">
   <h2>Vyváženost</h2>
-  <p>Kontrolujeme, jestli pravidla skóre nikoho nezvýhodňují. Pravidla skóre klub ani jméno předkladatele nepoužívají, hlídá to automatický test. Tabulky nehodnotí kluby ani poslance, ukazují, jak na jejich návrhy dopadají stejná pravidla. Čísla se počítají z aktuálních dat, stejná jsou v <a href="<?= e(url('data', [], 'api-vyvazenost')) ?>">API</a>.</p>
+  <p class="balance-lead"><b>Skóre měří postup projednávání. Návrh postoupí, jen když pro něj hlasuje většina Sněmovny, a většina signálů skóre vzniká až u návrhu, který postupuje. Proto víc bodů sbírají návrhy toho, kdo má ve Sněmovně většinu, ať je to kdokoli.</b> Stejná pravidla platí pro každou vládu a každou většinu.</p>
+  <ul>
+    <li><b>Doloženo:</b> pravidla skóre nepoužívají klub ani jméno předkladatele. Hlídá to automatický test: přepíše jména a kluby všech předkladatelů, přepočítá skóre a ověří, že se nezměnilo.</li>
+    <li><b>Plyne z konstrukce skóre:</b> návrh, který postupuje, může nasbírat víc bodů než návrh, který skončí v 1. čtení. Kluby proto srovnáváme i ve stejné fázi projednávání.</li>
+    <li><b>Doloženo není:</b> že rozbor AI hodnotí návrhy všech klubů stejně. Model může vidět jméno předkladatele (viz <a href="#spolehlivost-ai">Spolehlivost rozboru AI</a>) a test, ve kterém by posoudil stejný text s jiným jménem předkladatele, zatím neproběhl.</li>
+  </ul>
+  <p>Tabulky nehodnotí kluby ani poslance, ukazují, jak na jejich návrhy dopadají stejná pravidla. Čísla se počítají z aktuálních dat (<?= e($asOf) ?>), stejná jsou v <a href="<?= e(url('data', [], 'api-vyvazenost')) ?>">API</a>.</p>
 
   <h3>Podle předkladatele</h3>
   <div class="table-wrap">
     <table class="table-compact balance-table">
-      <thead><tr><th>Předkladatel</th><th class="num">Návrhů</th><th class="num">Medián skóre</th><th class="num">Závažné</th><th class="num">Pozor</th></tr></thead>
+      <caption>Popis, ne srovnání: vládní návrhy skoro všechny postupují, poslanecké většinou ne. <?= e(ucfirst($asOf)) ?>.</caption>
+      <thead><tr><th>Předkladatel</th><th class="num">Návrhů</th><th class="num">Medián skóre</th><th class="num">Průměr skóre</th><th class="num">Závažné</th><th class="num">Pozor</th></tr></thead>
       <tbody>
         <?php foreach ($bal['predkladatele'] as $r): ?>
-          <tr><td><?= e($r['nazev']) ?></td><td class="num"><?= (int)$r['navrhu'] ?></td><td class="num"><?= $num($r['median_skore']) ?></td><td class="num"><?= (int)$r['zavazne'] ?></td><td class="num"><?= (int)$r['pozor'] ?></td></tr>
+          <tr><td><?= e($r['nazev']) ?></td><td class="num"><?= (int)$r['navrhu'] ?></td><td class="num"><?= $num($r['median_skore']) ?></td><td class="num"><?= $num($r['prumer_skore']) ?></td><td class="num"><?= (int)$r['zavazne'] ?></td><td class="num"><?= (int)$r['pozor'] ?></td></tr>
         <?php endforeach; ?>
       </tbody>
     </table>
   </div>
-  <p class="small muted">Vládní návrhy prošly připomínkovým řízením na ministerstvech, proto za něj body nedostávají. Poslanecké, senátní a krajské ano. Poslanecký návrh dostane <?= (int)$bal['pravidla']['body_pripominky_postupuje'] ?> bodů, když postupuje projednáváním, jinak <?= (int)$bal['pravidla']['body_pripominky_nepostupuje'] ?>.</p>
+  <p class="small muted">Vládní návrhy zpravidla prošly připomínkovým řízením na ministerstvech, proto za něj body nedostávají, ani když bylo krátké (viz <a href="#omezeni">Co skóre nevidí</a>). Poslanecké, senátní a krajské body dostávají. Poslanecký návrh dostane <?= (int)$rules['body_pripominky_postupuje'] ?> bodů, když postupuje projednáváním, jinak <?= (int)$rules['body_pripominky_nepostupuje'] ?>. Vládní a poslanecké návrhy jsou v různé fázi a mají jiné signály, podobný medián proto neznamená vyváženost a rozdílný nerovnováhu.</p>
 
-  <h3>Poslanecké návrhy podle klubu</h3>
+  <h3>Poslanecké návrhy podle klubu a fáze</h3>
   <div class="table-wrap">
-    <table class="table-compact balance-table">
-      <thead><tr><th>Klub</th><th class="num">Návrhů</th><th class="num">Postoupilo do 2. čtení</th><th class="num">Medián skóre</th>
+    <table class="table-compact balance-table balance-phase">
+      <caption>Návrh postoupí, jen když pro něj hlasuje většina Sněmovny. Srovnávejte řádky stejné fáze. <?= e(ucfirst($asOf)) ?>.</caption>
+      <thead><tr><th>Klub</th><th>Fáze</th><th class="num">Návrhů</th><th class="num">Medián skóre</th><th class="num">Průměr skóre</th><th class="num">Závažné</th><th class="num">Pozor</th>
         <?php foreach (Hlidac\Balance::SIGNALS as [$label]): ?><th class="num"><?= e($label) ?></th><?php endforeach; ?></tr></thead>
       <tbody>
+        <?= $billRows('Všechny poslanecké návrhy', $bal['poslanecke_celkem']) ?>
         <?php foreach ($bal['kluby_navrhy'] as $r): ?>
-          <tr><td><?= e($r['nazev']) ?></td><td class="num"><?= (int)$r['navrhu'] ?></td><td class="num"><?= (int)$r['do_2_cteni'] ?><?= $share((int)$r['do_2_cteni'], (int)$r['navrhu']) ?></td><td class="num"><?= $num($r['median_skore']) ?></td>
-            <?php foreach (array_keys(Hlidac\Balance::SIGNALS) as $key): ?><td class="num"><?= $num((float)$r['prumer_bodu'][$key]) ?></td><?php endforeach; ?></tr>
+          <?= $billRows($r['nazev'], $r) ?>
         <?php endforeach; ?>
       </tbody>
     </table>
   </div>
-  <p class="small muted">Klub prvního předkladatele ke dni předložení. Návrhy poslanců z více klubů jsou „napříč kluby“, kluby s méně než <?= Hlidac\Balance::MIN_GROUP ?> návrhy a návrhy s neurčeným klubem jsou mezi „ostatními“. Kluby jsou abecedně. Ve sloupcích za mediánem jsou průměrné body na návrh ve skupinách signálů (PN = pozměňovací návrhy, téma = citlivá oblast, souhrnná novela a sledovaný zákon). Rozdíly vznikají z postupu: víc bodů mívají kluby, jejichž návrhy častěji postupují projednáváním (sloupec Postoupilo do 2. čtení), protože postupující návrh dostane za připomínkové řízení <?= (int)$bal['pravidla']['body_pripominky_postupuje'] ?> bodů místo <?= (int)$bal['pravidla']['body_pripominky_nepostupuje'] ?>. Další body přidává zrychlený postup (schválení už v 1. čtení, zkrácená lhůta).</p>
+  <p class="small muted">Klub prvního předkladatele ke dni předložení. Kluby jsou abecedně. Kluby s méně než <?= (int)$rules['min_skupina_navrhy'] ?> návrhy jsou „ostatní kluby“, návrhy bez určeného klubu „neurčeno“. Návrh, který podepsal i jediný poslanec jiného klubu, je „napříč kluby“. „Postoupil“ znamená, že návrh postoupil do 2. čtení nebo byl schválen už v 1. čtení. Medián, průměr a body po signálech ukazujeme až od <?= (int)$rules['min_pro_median'] ?> návrhů. Ve sloupcích za počty Pozor jsou průměrné body na návrh ve skupinách signálů (PN = pozměňovací návrhy, téma = citlivá oblast, souhrnná novela a sledovaný zákon). Rozdíly mezi kluby vznikají hlavně z fáze: postupující návrh dostane za připomínkové řízení <?= (int)$rules['body_pripominky_postupuje'] ?> bodů místo <?= (int)$rules['body_pripominky_nepostupuje'] ?> a jen u něj mohou přibýt body za pozměňovací návrhy a zrychlený postup (schválení už v 1. čtení, zkrácená lhůta).</p>
 
   <h3>Pozměňovací návrhy podle klubu</h3>
   <div class="table-wrap">
     <table class="table-compact balance-table">
-      <thead><tr><th>Klub</th><th class="num">Pozměňovacích návrhů</th><th class="num">Posoudil rozbor AI</th><th class="num">Rozbor AI od <?= (int)$bal['pravidla']['ai_nalez_od'] ?>/10</th><th class="num">Přílepek podle pravidel</th></tr></thead>
+      <caption>Popis, ne důkaz: pozměňovací návrhy klubů se liší obsahem. <?= e(ucfirst($asOf)) ?>.</caption>
+      <thead><tr><th>Klub</th><th class="num">Pozměňovacích návrhů</th><th class="num">Posoudil rozbor AI</th><th class="num">Nález AI od <?= (int)$rules['ai_nalez_od'] ?>/10</th><th class="num">Přílepek</th></tr></thead>
       <tbody>
         <?php foreach ($bal['kluby_pn'] as $r): ?>
           <tr><td><?= e($r['nazev']) ?></td><td class="num"><?= (int)$r['pn'] ?></td><td class="num"><?= (int)$r['posouzeno_ai'] ?></td><td class="num"><?= (int)$r['ai_nalez'] ?><?= $share((int)$r['ai_nalez'], (int)$r['posouzeno_ai']) ?></td><td class="num"><?= (int)$r['prilepek'] ?><?= $share((int)$r['prilepek'], (int)$r['pn']) ?></td></tr>
@@ -193,7 +226,7 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
       </tbody>
     </table>
   </div>
-  <p class="small muted">Klub předkladatele ke dni podání. Rozbor AI nedostává klub předkladatele. Jméno ale může vidět, protože bývá v záhlaví textu pozměňovacího návrhu. I proto tuto tabulku zveřejňujeme: kdyby model některý klub hodnotil přísněji, mělo by to být vidět. Přílepek (návrh mění jiný zákon) hledají pravidla. Kluby podávají různý počet návrhů, proto porovnávejte podíly v závorce, ne samotné počty.</p>
+  <p class="small muted">Klub předkladatele ke dni podání. Kluby s méně než <?= (int)$rules['min_skupina_pn'] ?> návrhy jsou „ostatní kluby“, návrhy bez určeného klubu „neurčeno“. Nálezy AI a přílepky počítáme stejně jako skóre: nález od <?= (int)$rules['ai_nalez_od'] ?>/10 až po ověření silnějším modelem, přílepek bez zákonů, které mění sám projednávaný návrh, a bez změn, u kterých rozbor AI potvrdil souvislost s předmětem návrhu. Tabulka je jen popis. Pozměňovací návrhy různých klubů se liší obsahem, takže rozdílný podíl nálezů zaujatost modelu nedokazuje a stejný podíl ji nevylučuje. Kluby podávají různý počet návrhů, proto porovnávejte podíly v závorce, ne samotné počty.</p>
 </section>
 
 <section class="card pad" id="odpovednost" aria-label="Upozornění a omezení odpovědnosti">
@@ -223,9 +256,10 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
   </ul>
 </section>
 
-<section class="card pad" aria-label="Omezení">
+<section class="card pad" id="omezeni" aria-label="Omezení">
   <h2>Co skóre nevidí</h2>
   <ul>
+    <li><b>Krátké nebo vynechané připomínkové řízení u vládních návrhů.</b> Údaje Úřadu vlády o připomínkovém řízení ukazujeme u připravovaných návrhů, body za krátké nebo vynechané řízení ale vládní návrh nedostává. Poslanecký návrh dostane body vždy, protože připomínkovým řízením neprochází.</li>
     <li><b>Které pozměňovací návrhy prošly.</b> U tisků po 3. čtení ukazujeme u každého písemného pozměňovacího návrhu, zda byl přijat, zamítnut, nehlasovalo se o něm (stal se nehlasovatelným), nebo ve 2. čtení vůbec nezazněl. Bereme to ze souhrnu pozměňovacích návrhů, stenozáznamu (zpravodaj před hlasováním řekne písmeno návrhu) a výsledku hlasování, bez AI. Kde to nejde přiřadit jednoznačně, uvádíme „nelze určit“. Do skóre to zatím nevstupuje: návrh se stejným skóre tedy může obsahovat přílepek, který neprošel.</li>
     <li><b>Senát a veto.</b> U tisku ukazujeme, jak návrh dopadl v Senátu (schválen, vrácen s pozměňovacími návrhy, zamítnut, Senát se jím odmítl zabývat nebo se ve lhůtě nevyjádřil), zda Sněmovna Senát nebo veto prezidenta přehlasovala, a posíláme na to upozornění. Do skóre to zatím nevstupuje: zamítnutí i přehlasování jsou běžné ústavní postupy a jejich váhu chceme nejdřív ověřit na datech.</li>
     <li>Politický obsah a dopady zákona. Velká, ale řádně připravená vládní změna může mít nízké skóre.</li>

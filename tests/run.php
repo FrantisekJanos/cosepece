@@ -270,6 +270,20 @@ $pnTextSample = "Pozměňovací návrh\nk vládnímu návrhu zákona, kterým se
 $a = Hlidac\PnText::analyze($pnTextSample, ['586/1992'], config());
 check('přílepek rozpoznán', $a['signals']['other_laws'] ?? [], ['252/1997']);
 check('odůvodnění se nepočítá', in_array('999/2020', $a['laws'], true), false);
+// číslovaný nadpis odůvodnění („I. Text PN“ / „II. Odůvodnění:“) jako u PN 2230 k tisku 270: krátký text změn,
+// dlouhé odůvodnění se zmínkou jiného zákona → ani rozsáhlý PN, ani přílepek z odůvodnění
+$numberedPn = "I. Pozměňovací návrh\nV čl. I se bod 3 zrušuje.\n\nII. Odůvodnění:\nNavrhovaná úprava navazuje na zákon č. 999/2020 Sb. "
+    . str_repeat('Vysvětlení. ', 1300);
+$numbered = Hlidac\PnText::analyze($numberedPn, ['586/1992'], config());
+check('číslovaný nadpis „II. Odůvodnění:“ odděluje odůvodnění', [$numbered['chars'] < 100, isset($numbered['signals']['large']),
+    in_array('999/2020', $numbered['laws'], true)], [true, false, false]);
+check('další číslované nadpisy a co nadpis není', array_map(fn(string $t): string => trim(Hlidac\PnText::normativePart($t)), [
+    "Text změn.\n2. Odůvodnění\nDůvody.",
+    "Text návrhu.\nB. Zdůvodnění\nDůvody.",
+    "Text návrhu.\nII. Důvodová zpráva\nObecná část.",
+    "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.",       // věta, ne nadpis
+    "ČÁST PRVNÍ\nII. Hlava\nText.",
+]), ['Text změn.', 'Text návrhu.', 'Text návrhu.', "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.", "ČÁST PRVNÍ\nII. Hlava\nText."]);
 check('rozsáhlý PN', isset($a['signals']['large']), true);
 check('skóre pravidel PN', $a['score'], 30);
 db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, laws, signals, rule_score, fetched_at) VALUES (31312, 311, 2312, 'x', 15000, '252/1997', ?, 30, ?)",

@@ -598,6 +598,8 @@ TXT;
      */
     public static function checkPrompt(string $billTitle, int $cislo, string $pnText, string $billText, string $praxeJson, array $s): string
     {
+        // jména předkladatelů model nedostává (#7, PersonNames), stejně jako autor vysvětlení
+        [$billTitle, $pnText, $billText] = array_map([PersonNames::class, 'redact'], [$billTitle, $pnText, $billText]);
         [$normative, $justification, $attachment] = self::parts($pnText);
         $clip = fn(string $text, int $max): string => mb_strlen($text) > $max ? mb_substr($text, 0, $max) . "\n[… zkráceno]" : $text;
         $extra = '';
@@ -679,6 +681,8 @@ TXT;
      */
     public static function prompt(string $billTitle, string $pnText, string $billText, array $s, bool $withExample, string $rejected = '', string $feedback = ''): string
     {
+        // jména předkladatelů (hlavička PN, název poslaneckého návrhu, odůvodnění) model nedostává (#7, PersonNames)
+        [$billTitle, $pnText, $billText] = array_map([PersonNames::class, 'redact'], [$billTitle, $pnText, $billText]);
         [$normative, $justification, $attachment] = self::parts($pnText);
         $clip = fn(string $text, int $max): array => mb_strlen($text) > $max ? [mb_substr($text, 0, $max), ' (zkráceno)'] : [$text, ''];
         [$body, $truncated] = $clip($normative, $s['text_max']);

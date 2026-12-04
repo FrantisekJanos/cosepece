@@ -24,7 +24,8 @@
 // Vysvětlení se na webu, v API a v MCP ukáže, jen když ho kontrola pustila (pn_text.praxe_zobrazit). Vysvětlení
 // s chybou přepíše silnější model ve druhém kole: dostane předchozí verzi a výtky (nejvýš praxe_rewrites přepisů
 // po sobě), nová verze jde znovu do kontroly. Výsledek kontroly patří k verzi, kterou posuzoval (praxe_kontrola_for
-// = praxe_at); opožděný výsledek ke starší verzi se zahodí.
+// = praxe_at); opožděný výsledek ke starší verzi se zahodí. Výtka střední nebo vysoké závažnosti k poli, které čtenář
+// bere jako fakt (co se mění, před, po, v praxi), je chyba i tehdy, když model dal celkově jen „drobnost“ (verdict()).
 
 declare(strict_types=1);
 
@@ -102,6 +103,13 @@ TXT;
     private const FAULTY = "x.praxe_kontrola = 'chyba' AND x.praxe_kontrola_for = x.praxe_at";
 
     public const CHECK_VERDICTS = ['v_poradku', 'drobnost', 'chyba'];
+
+    // pole, která čtenář bere jako fakt: výtka střední nebo vysoké závažnosti v některém z nich znamená chybu, i když
+    // model dal celkově „drobnost“ (kontrola tisku 213 ukázala, že takové výtky model často jako drobnost propustí)
+    public const FACT_FIELDS = ['co_se_meni', 'pred', 'po', 'v_praxi'];
+
+    // verze pravidla, které z výtek odvozuje verdikt: po zvýšení se uložené výsledky kontroly jednou přepočítají
+    public const CHECK_RULE = 1;
 
     private const CHECK_PROMPT = <<<'TXT'
 Jsi přísný kontrolor faktické správnosti. Web pro českou veřejnost u pozměňovacích návrhů (PN) k návrhům zákonů ukazuje vysvětlení „Co by se změnilo v praxi“. Vysvětlení napsal jazykový model z textů níže. Tvým úkolem je ověřit, jestli čtenáře neuvádí v omyl.
@@ -512,6 +520,8 @@ TXT;
                 'oprava' => is_string($p['oprava'] ?? null) && trim($p['oprava']) !== '' ? self::shorten($p['oprava'], 700) : null,
             ];
         }
+        // výtka střední nebo vysoké závažnosti k faktickému poli je chyba bez ohledu na celkový verdikt modelu
+        $verdict = self::verdict($verdict, $problems);
         $model = mb_substr($model ?? self::settings($this->config)['check_model'], 0, 60);
         // po verdiktu bez chyby začíná počítání přepisů znovu od nuly
         $this->db->run('UPDATE pn_text SET praxe_kontrola = ?, praxe_vytky = ?, praxe_kontrola_at = ?, praxe_kontrola_model = ?, praxe_kontrola_for = ?,
@@ -523,6 +533,58 @@ TXT;
     }
 
     /** Zapíše neúspěšnou kontrolu (výpadek modelu, neplatný výstup); po praxe_fails pokusech se PN z fronty kontroly vyřadí. */
+    /**
+     * Verdikt kontroly po započtení výtek: výtka střední nebo vysoké závažnosti k některému z FACT_FIELDS znamená
+     * chybu (vysvětlení se skryje a silnější model ho přepíše), i když model napsal „drobnost“ nebo „v_poradku“.
+     * Pole výtky může jmenovat víc polí najednou („po, v_praxi“).
+     *
+     * @param list<array{pole?: string, zavaznost?: string}> $problems
+     */
+    public static function verdict(string $verdict, array $problems): string
+    {
+        if ($verdict === 'chyba') {
+            return 'chyba';
+        }
+        foreach ($problems as $p) {
+            if (!is_array($p) || !in_array($p['zavaznost'] ?? null, ['stredni', 'vysoka'], true)) {
+                continue;
+            }
+            $fields = preg_split('~[\s,;/]+~', mb_strtolower(trim((string)($p['pole'] ?? ''))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            if (array_intersect($fields, self::FACT_FIELDS) !== []) {
+                return 'chyba';
+            }
+        }
+        return $verdict;
+    }
+
+    /**
+     * Jednorázově (podle CHECK_RULE v meta praxe_check_rule) použije pravidlo verdict() na uložené výsledky kontroly
+     * aktuálních verzí vysvětlení, bez volání modelu. Co je nově chyba, se skryje; počet přepisů je u verdiktu bez
+     * chyby nulový, takže je silnější model ve druhém kole přepíše s uloženými výtkami a nová verze půjde do kontroly.
+     *
+     * @return int počet vysvětlení, která se nově skryla
+     */
+    public function reapplyCheckRule(): int
+    {
+        if ((int)$this->db->getMeta('praxe_check_rule', '0') >= self::CHECK_RULE) {
+            return 0;
+        }
+        $rows = $this->db->all("SELECT id_dokument, praxe_at, praxe_kontrola, praxe_vytky FROM pn_text
+            WHERE praxe_kontrola IN ('v_poradku', 'drobnost') AND praxe_kontrola_for = praxe_at");
+        $hidden = 0;
+        foreach ($rows as $row) {
+            $problems = json_decode((string)$row['praxe_vytky'], true);
+            if (!is_array($problems) || self::verdict((string)$row['praxe_kontrola'], $problems) !== 'chyba') {
+                continue;
+            }
+            $this->db->run("UPDATE pn_text SET praxe_kontrola = 'chyba', praxe_zobrazit = 0 WHERE id_dokument = ? AND praxe_at = ?",
+                [(int)$row['id_dokument'], (string)$row['praxe_at']]);
+            $hidden++;
+        }
+        $this->db->setMeta('praxe_check_rule', (string)self::CHECK_RULE);
+        return $hidden;
+    }
+
     public function saveCheckError(int $id, string $message): void
     {
         $this->db->run('UPDATE pn_text SET praxe_kontrola_fails = COALESCE(praxe_kontrola_fails, 0) + 1, praxe_kontrola_error = ? WHERE id_dokument = ?',

@@ -442,14 +442,15 @@ TXT;
     private function billPrompt(array $row, string $text, array $cfg): string
     {
         // typ a předkladatel se modelu záměrně neposílají: chybějící připomínkové řízení boduje Scorer
-        // (nesčítat dvakrát) a jméno ani strana nemají vliv na posouzení postupu (#7)
+        // (nesčítat dvakrát) a jméno ani strana nemají vliv na posouzení postupu (#7). Jména jsou ale i v názvu
+        // a textu poslaneckého nebo senátního návrhu („Návrh poslanců …“), proto je nahrazuje PersonNames.
         [$body, $truncated] = self::clip($text, (int)($cfg['max_chars'] ?? 150000));
         return strtr(self::PROMPT_BILL, [
             '{CRITERIA}' => self::CRITERIA,
-            '{BILL}' => (string)($row['uplny_nazev'] ?: $row['nazev']),
-            '{HINTS}' => self::hints((string)$row['signals']),
+            '{BILL}' => PersonNames::redact((string)($row['uplny_nazev'] ?: $row['nazev'])),
+            '{HINTS}' => PersonNames::redact(self::hints((string)$row['signals'])),
             '{TRUNCATED}' => $truncated ? ' (zkráceno)' : '',
-            '{TEXT}' => self::fence($body),
+            '{TEXT}' => self::fence(PersonNames::redact($body)),
             '{GUARD}' => self::GUARD,
             '{FORMAT}' => self::FORMAT,
         ]);
@@ -457,13 +458,14 @@ TXT;
 
     private function pnPrompt(array $row, string $text, array $cfg): string
     {
+        // jména předkladatelů PN i projednávaného návrhu model nedostává (#7, PersonNames)
         [$body, $truncated] = self::clip($text, (int)($cfg['max_chars'] ?? 150000));
         return strtr(self::PROMPT_PN, [
             '{CRITERIA}' => self::CRITERIA,
-            '{BILL}' => (string)$row['uplny_nazev'],
-            '{HINTS}' => self::hints((string)$row['signals']),
+            '{BILL}' => PersonNames::redact((string)$row['uplny_nazev']),
+            '{HINTS}' => PersonNames::redact(self::hints((string)$row['signals'])),
             '{TRUNCATED}' => $truncated ? ' (zkráceno)' : '',
-            '{TEXT}' => self::fence($body),
+            '{TEXT}' => self::fence(PersonNames::redact($body)),
             '{GUARD}' => self::GUARD,
             '{FORMAT}' => self::FORMAT,
         ]);

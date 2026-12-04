@@ -92,6 +92,13 @@ final class Sync
         }
         $tiskText = (new TiskText(db(), $config))->run();
         $ai = (new AiReviewer(db(), $config))->run();
+        try {
+            // nové pravidlo pro verdikt kontroly vysvětlení „v praxi“ jednou na uložené výsledky (bez modelu)
+            $practiceRule = (new PnPractice(db(), $config))->reapplyCheckRule();
+        } catch (\Throwable $ex) {
+            Sentry::capture($ex, ['kde' => 'Sync/PnPractice']);
+            $practiceRule = ['error' => Http::redact($ex->getMessage())];
+        }
         $scorer->scoreBills();
         $scorer->scoreAlerts();
         $reels = self::reelsSnapshot($config);
@@ -128,6 +135,7 @@ final class Sync
             'pn_vysledek' => $pnOutcome,
             'tisk_text' => $tiskText,
             'ai' => $ai,
+            'praxe_pravidlo' => $practiceRule,
             'revize_backfill' => $backfill,
             'search_index' => $searchItems,
             'mcp_tokens_revoked' => $revoked,

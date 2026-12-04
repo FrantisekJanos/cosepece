@@ -6,7 +6,8 @@ nestahuje z webu (funkce z tools.py a modulů hlidac_rag.nastroje pracují jen s
 
 Nástroje nejsou ve strict režimu: s 20 nástroji API vrací 400 „compiled grammar is too large“. Všechny parametry
 jsou dál v required a „nezadáno“ je prázdná hodnota parametru (0, "", [], u poradi -1); adaptér ji funkci nepředá
-a platí výchozí hodnota funkce. Typy a povinné hodnoty kontroluje adaptér (_argumenty) a chybu vrací modelu.
+a platí výchozí hodnota funkce; text „\"\"“ nebo „''“ od modelu je také prázdný. Typy a povinné hodnoty kontroluje adaptér
+(_argumenty) a chybu vrací modelu. get_cel s oznaceni i poradi zkusí obojí (_get_cel).
 """
 from __future__ import annotations
 
@@ -159,11 +160,39 @@ def _hledej_v_textech(conn, dotaz: str, ct: int | None = None, pn: int | None = 
     return d
 
 
+def _get_cel(conn, ct: int | None = None, pn: int | None = None, oznaceni: str | None = None,
+             poradi: int | None = None, verze: str | None = None, max_znaku: int = 8000,
+             offset_znaku: int = 0) -> dict:
+    """get_cel pro chat: model občas pošle oznaceni i poradi (tools.get_cel pak odmítne „ne obojí“).
+    Přednost má poradi, protože pochází z osnova_textu nebo hledej_v_textech a je jednoznačné; když v textu
+    není, zkusí se oznaceni. Výjimka je poradi 0: je to platný první celek, ale model ho posílá i jako „nezadáno“
+    (výchozí hodnota celých čísel), proto se u něj nejdřív zkusí oznaceni. Selžou-li oba, vrátí se chyba
+    preferovaného pokusu. Výsledek nese poznamka_argumenty, ať model ví, co se použilo."""
+    kw = {"ct": ct, "pn": pn, "verze": verze, "max_znaku": max_znaku, "offset_znaku": offset_znaku}
+    if oznaceni is None or poradi is None:
+        return tools.get_cel(conn, oznaceni=oznaceni, poradi=poradi, **kw)
+    pokusy = [("poradi", poradi), ("oznaceni", oznaceni)]
+    if poradi == 0:
+        pokusy.reverse()
+    prvni_chyba = None
+    for param, hodnota in pokusy:
+        try:
+            d = tools.get_cel(conn, **{param: hodnota}, **kw)
+        except ValueError as e:
+            prvni_chyba = prvni_chyba or e
+            continue
+        jine = f"oznaceni „{oznaceni}“" if param == "poradi" else f"poradi {poradi}"
+        pouzite = f"poradi {poradi}" if param == "poradi" else f"oznaceni „{oznaceni}“"
+        return {"poznamka_argumenty": f"Zadáno oznaceni i poradi; použito {pouzite}, {jine} ignorováno. "
+                                      "Příště zadejte jen jedno.", **d}
+    raise prvni_chyba
+
+
 # čtecí funkce (conn první argument); test je podstrkává přes monkeypatch.setitem
 _FUNKCE = {
     "get_tisk": tools.get_tisk, "seznam_tisku": tools.seznam_tisku, "tisky_menici_zakon": tools.tisky_menici_zakon,
     "tisk_podle_sbirky": tools.tisk_podle_sbirky, "pn_k_tisku": tools.pn_k_tisku, "get_pn": tools.get_pn,
-    "osnova_textu": tools.osnova_textu, "get_cel": tools.get_cel, "hledej_v_textech": _hledej_v_textech,
+    "osnova_textu": tools.osnova_textu, "get_cel": _get_cel, "hledej_v_textech": _hledej_v_textech,
     "rozprava": rozprava, "projevy_k_tisku": tools.projevy_k_tisku, "projevy_recnika": tools.projevy_recnika,
     "get_projev": tools.get_projev, "hledej_v_projevech": tools.hledej_v_projevech,
     "najdi_osobu": tools.najdi_osobu, "hlasovani_k_tisku": _hlasovani_k_tisku, "get_hlasovani": _get_hlasovani,
@@ -184,6 +213,12 @@ _JEN_ADAPTER = {("get_hlasovani", "jmenovite")}
 _BEZ_VYCHOZI = {(n, p.name) for n, f in _FUNKCE.items() for p in list(inspect.signature(f).parameters.values())[1:]
                 if p.default is inspect.Parameter.empty}
 _PRAZDNE_SMI = {("hledej_v_textech", "dotaz"), ("hledej_v_projevech", "dotaz")}
+# Textové hodnoty, které model (Haiku) posílá místo prázdného řetězce: doslova dvě uvozovky nebo dva apostrofy.
+# Berou se jako "" u všech textových parametrů; u povinných identifikátorů pak vznikne čitelná chyba „je povinné“.
+_PRAZDNY_TEXT = {"", '""', "''"}
+# "0" = nezadáno jen u volitelných filtrů s číslem předpisu (model ho posílá jako „bez filtru“). U povinných
+# identifikátorů (sb) se nepřevádí, ať chyba z funkce řekne, jaký tvar čeká.
+_NULA_PRAZDNA = {("hledej_v_textech", "meni_zakon")}
 
 NAZVY: frozenset[str] = frozenset(_DEFINICE)
 
@@ -243,6 +278,12 @@ def _argumenty(nazev: str, argumenty: dict) -> tuple[dict, dict]:
         hodnota = (argumenty or {}).get(klic)
         if hodnota is None:
             continue
+        if isinstance(hodnota, str) and schema["type"] == "string":
+            h = hodnota.strip()
+            if h in _PRAZDNY_TEXT or (h == "0" and (nazev, klic) in _NULA_PRAZDNA):
+                if (nazev, klic) in _PRAZDNE_SMI:
+                    pro_funkci[klic] = ""
+                continue       # nezadáno (i u enumu bez volby "", např. rezim): platí výchozí hodnota funkce
         hodnota = _over(klic, schema, hodnota)
         if (nazev, klic) in _JEN_ADAPTER:
             pro_adapter[klic] = hodnota

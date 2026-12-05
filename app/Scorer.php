@@ -187,14 +187,7 @@ final class Scorer
 
         // 1. obcházení připomínkového řízení
         // plné body až když návrh skutečně postupuje (2. čtení a dál, nebo schválení v 1. čtení) (#7 bod 5)
-        $progressed = (int)$t['p90ok'] === 1;
-        foreach ($kroky as $k) {
-            $typ = (int)$k['typ_stavu'];
-            if (in_array($typ, Analyzer::STAV_2_3_CTENI, true) || in_array($typ, Analyzer::STAV_PO_SNEMOVNE, true) || $typ === 21) {
-                $progressed = true;
-                break;
-            }
-        }
+        $progressed = self::progressed($t, $kroky);
         $closed = in_array((string)$t['faze'], ['Vzat zpět', 'Zamítnuto', 'Vráceno předkladateli'], true);
         if ($t['typ_navrhu'] === 'poslanecký') {
             // text připravil poslanec, ne ministerstvo v připomínkovém řízení; vláda si ke svému stanovisku
@@ -290,8 +283,6 @@ final class Scorer
         $pnAiScores = [];
         // počet PN k tisku: podané PN, a kdyby jejich seznam chyběl, aspoň stažené texty
         $pnTotal = max(count($pnDates), count($pnText));
-        $verifier = AiReviewer::verifyModel($this->config);
-        $verifyMin = (int)($this->config['ai']['verify_min'] ?? 6);
         // zákony, které mění samotný text návrhu: PN k nim není přílepek (#7 bod 8)
         $billLawsInText = $billText !== null ? (array)((json_decode((string)$billText['signals'], true) ?: [])['laws'] ?? []) : [];
         $billSignals = $billText !== null ? (json_decode((string)$billText['signals'], true) ?: []) : [];
@@ -310,34 +301,25 @@ final class Scorer
             // přílepek podle čísla zákona v textu PN; když rozbor AI výslovně potvrdil, že změna s předmětem
             // návrhu souvisí (např. navazující změny jiných zákonů), za přílepek ji nepočítáme
             $aiJson = json_decode((string)($x['ai_json'] ?? ''), true) ?: [];
-            $related = ($aiJson['souvisi_s_predmetem'] ?? null) === true;
             // pravidlové body PN rozlišujeme podle zdroje (rule_score je součet přílepku a rozsahu):
             // přílepek, který AI označila za související, PN nečiní problematickým (issue #7, bod 1)
             $large = !empty($signals['large']);
             $anyLarge = $anyLarge || $large;
-            $ruleFlag = $large || (!empty($signals['other_laws']) && !$related);
-            $signals['other_laws'] = array_values(array_diff((array)($signals['other_laws'] ?? []), $billLawsInText));
-            if ($signals['other_laws'] === []) {
-                unset($signals['other_laws']);
+            $pnOtherLaws = self::pnOtherLaws($signals, $aiJson, $billLawsInText);
+            $ruleFlag = $large || $pnOtherLaws !== [];
+            foreach ($pnOtherLaws as $law) {
+                $otherLaws[$law] = true;
             }
-            $ruleFlag = $large || (!empty($signals['other_laws']) && !$related);
-            if (!$related) {
-                foreach ($signals['other_laws'] ?? [] as $law) {
-                    $otherLaws[$law] = true;
-                }
-                if (!empty($signals['other_laws']) && ($aiJson['souvisi_s_predmetem'] ?? null) === false) {
-                    $otherLawsConfirmed = true;
-                }
+            if ($pnOtherLaws !== [] && ($aiJson['souvisi_s_predmetem'] ?? null) === false) {
+                $otherLawsConfirmed = true;
             }
             if ($retroWhere === null && !empty($signals['retro_deadline']) && !empty($signals['deadline'])
                 && !$aiConfirms($x['ai_json'] ?? null, $x['ai_score'])) {
                 $retroWhere = 'Pozměňovací návrh č. ' . $x['cislo'];
             }
-            $ai = $x['ai_score'] !== null ? (int)$x['ai_score'] : 0;
-            // nález od verify_min výš se naplno počítá až po ověření silnějším modelem; do té doby
-            // nejvýš verify_min − 1, aby jeden neověřený PN mezi desítkami nevytáhl skóre (#7 bod 6)
-            if ($ai >= $verifyMin && (string)($x['ai_model'] ?? '') !== $verifier) {
-                $ai = $verifyMin - 1;
+            // neověřený nález se krátí (pnAiScore); do $aiWorst jde už zkrácená hodnota
+            $ai = self::pnAiScore($x['ai_score'], $x['ai_model'] ?? null, $this->config) ?? 0;
+            if ($x['ai_score'] !== null) {
                 $x['ai_score'] = $ai;
             }
             if ($ruleFlag || $ai >= (int)$w['pn_flag_ai_min']) {
@@ -409,6 +391,55 @@ final class Scorer
         }
 
         return self::applyCaps($r, $w);
+    }
+
+    /**
+     * Zákony, které PN mění mimo předmět návrhu, tak jak je počítá skóre (přílepek): bez zákonů, které mění sám
+     * text návrhu (#7 bod 8), a žádné, když rozbor AI výslovně potvrdil souvislost s předmětem návrhu (#7 bod 1).
+     * $signals a $aiJson jsou dekódované pn_text.signals a pn_text.ai_json.
+     *
+     * @return list<string>
+     */
+    public static function pnOtherLaws(array $signals, array $aiJson, array $billLawsInText): array
+    {
+        if (($aiJson['souvisi_s_predmetem'] ?? null) === true) {
+            return [];
+        }
+        return array_values(array_diff((array)($signals['other_laws'] ?? []), $billLawsInText));
+    }
+
+    /**
+     * Závažnost rozboru AI u PN, tak jak ji počítá skóre: nález od ai.verify_min výš se naplno počítá až po ověření
+     * silnějším modelem, do té doby nejvýš verify_min − 1, aby jeden neověřený PN mezi desítkami nevytáhl skóre
+     * (#7 bod 6). null = PN rozbor AI nemá.
+     */
+    public static function pnAiScore(mixed $score, ?string $model, array $config): ?int
+    {
+        if ($score === null) {
+            return null;
+        }
+        $verifyMin = (int)($config['ai']['verify_min'] ?? 6);
+        $ai = (int)$score;
+        return $ai >= $verifyMin && (string)$model !== AiReviewer::verifyModel($config) ? $verifyMin - 1 : $ai;
+    }
+
+    /**
+     * Návrh postupuje projednáváním: je ve 2. čtení nebo dál (i pozměňovací návrhy, typ stavu 21), nebo byl
+     * schválen už v 1. čtení (p90ok). Podle toho dostane poslanecký návrh plné body za připomínkové řízení;
+     * stejné pravidlo používá přehled vyváženosti (Balance).
+     */
+    public static function progressed(array $t, array $kroky): bool
+    {
+        if ((int)($t['p90ok'] ?? 0) === 1) {
+            return true;
+        }
+        foreach ($kroky as $k) {
+            $typ = (int)$k['typ_stavu'];
+            if (in_array($typ, Analyzer::STAV_2_3_CTENI, true) || in_array($typ, Analyzer::STAV_PO_SNEMOVNE, true) || $typ === 21) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static function applyCaps(array $reasons, array $w): array

@@ -37,6 +37,10 @@ final class Api
             if (!empty($q['kontrola'])) {
                 return [200, $this->wrap(['tisky' => $this->forReview()])];
             }
+            if (!empty($q['vyvazenost'])) {
+                // rozložení skóre podle typu a klubu předkladatele (#128), stejná čísla jako metodika#vyvazenost
+                return [200, $this->wrap(['vyvazenost' => Balance::compute($this->db, $this->config)])];
+            }
             if (!empty($q['pripravovane'])) {
                 // ?druh=narizeni: připravovaná nařízení vlády (výchozí jsou návrhy zákonů)
                 return [200, $this->wrap(['pripravovane' => $this->upcoming(($q['druh'] ?? '') === 'narizeni' ? 'narizeni' : 'zakon')])];

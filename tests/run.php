@@ -922,6 +922,61 @@ check('dva PN 5/10 mezi 20: plné body', $reasonsOf(9808)['ai']['points'] ?? nul
 check('zkratka důvodů vynechá důvod s 0 body',
     Hlidac\View::reasonShortLabels([['key' => 'retro_deadline', 'points' => 0, 'label' => 'x'], ['key' => 'ai', 'points' => 18, 'label' => 'y'], ['key' => 'topic', 'points' => 5, 'label' => 'z']], 2),
     ['sporné pozměňovací návrhy (AI)', 'citlivá oblast']);
+// pojistka vyváženosti (#128): klub ani jméno předkladatele (u tisku ani u PN) skóre ani body důvodů nemění
+$scoreSnap = fn(): array => array_map(fn(array $t): array => [(int)$t['ct'], (int)$t['score'],
+    array_map(fn(array $r): array => [$r['key'], (int)$r['points']], json_decode((string)$t['reasons'], true) ?: [])],
+    db()->all('SELECT ct, score, reasons FROM tisky ORDER BY ct'));
+$snapBefore = $scoreSnap();
+$savedBills = db()->all('SELECT ct, navrhovatel, navrhovatel_klub, navrhovatele FROM tisky');
+$savedPn = db()->all('SELECT id_dokument, osoba, klub FROM pn');
+db()->run("UPDATE tisky SET navrhovatel = 'Novák J.', navrhovatel_klub = 'SPD', navrhovatele = NULL");
+db()->run("UPDATE pn SET osoba = 'Jan Novák', klub = 'SPD'");
+$rescore();
+$snapChanged = $scoreSnap();
+foreach ($savedBills as $b) {
+    db()->run('UPDATE tisky SET navrhovatel = ?, navrhovatel_klub = ?, navrhovatele = ? WHERE ct = ?', [$b['navrhovatel'], $b['navrhovatel_klub'], $b['navrhovatele'], (int)$b['ct']]);
+}
+foreach ($savedPn as $p) {
+    db()->run('UPDATE pn SET osoba = ?, klub = ? WHERE id_dokument = ?', [$p['osoba'], $p['klub'], (int)$p['id_dokument']]);
+}
+$rescore();
+$snapKeys = array_merge(...array_map(fn(array $t): array => array_column($t[2], 0), $snapBefore));
+check('vyváženost: klub ani jméno předkladatele nemění skóre ani body důvodů', [$snapChanged === $snapBefore, $scoreSnap() === $snapBefore,
+    in_array('ai', $snapKeys, true), in_array('mp_bill', $snapKeys, true)], [true, true, true, true]);
+// rozdělení podle klubu: první předkladatel, více klubů = napříč kluby, malé skupiny = ostatní, neurčené zvlášť, abecedně
+check('vyváženost: klub poslaneckého návrhu', [Hlidac\Balance::billClub('ANO2011,ANO2011', null), Hlidac\Balance::billClub('STAN,Piráti', null),
+    Hlidac\Balance::billClub('ODS', '{"pocet":3,"kluby":{"ODS":2,"TOP09":1}}'), Hlidac\Balance::billClub(',ODS', null), Hlidac\Balance::billClub(null, null),
+    Hlidac\Balance::billClub('Piráti,', '{"pocet":2,"kluby":null}')], ['ANO2011', 'napric', 'napric', 'neurceno', 'neurceno', 'Piráti']);
+$balRows = fn(int $n): array => array_fill(0, $n, ['x' => 1]);
+$balGroups = Hlidac\Balance::group(['TOP09' => $balRows(5), 'ANO2011' => $balRows(9), 'SPD' => $balRows(1), 'napric' => $balRows(2), 'KDU-ČSL' => $balRows(6),
+    'neurceno' => $balRows(1), 'MS' => $balRows(7)], 5);
+check('vyváženost: kluby abecedně, malé do ostatních, napříč kluby a neurčeno zvlášť', [array_map(fn(string $k): string => Hlidac\Balance::clubLabel($k), array_keys($balGroups)),
+    count($balGroups['ostatni']), count($balGroups['napric']), count($balGroups['neurceno']), array_keys(Hlidac\Balance::group(['ANO2011' => $balRows(9)], 10))],
+    [['ANO', 'KDU-ČSL', 'Motoristé', 'TOP 09', 'napříč kluby', 'ostatní kluby', 'neurčeno'], 1, 2, 1, ['ostatni']]);
+check('vyváženost: medián', [Hlidac\Balance::median([]), Hlidac\Balance::median([5, 1, 3]), Hlidac\Balance::median([1, 2, 3, 10])], [null, 3.0, 2.5]);
+// tabulka PN počítá nález AI a přílepek stejně jako skóre (posudek v PR #196, bod 1.9)
+$balCfg = config();
+check('vyváženost: nález AI a přílepek jako ve skóre', [Hlidac\Scorer::pnAiScore(8, 'claude-haiku-5-5', $balCfg), Hlidac\Scorer::pnAiScore('8', Hlidac\AiReviewer::verifyModel($balCfg), $balCfg),
+    Hlidac\Scorer::pnAiScore(5, null, $balCfg), Hlidac\Scorer::pnAiScore(null, null, $balCfg),
+    Hlidac\Scorer::pnOtherLaws(['other_laws' => ['586/1992', '235/2004']], [], ['235/2004']), Hlidac\Scorer::pnOtherLaws(['other_laws' => ['586/1992']], ['souvisi_s_predmetem' => true], []),
+    Hlidac\Scorer::pnOtherLaws(['other_laws' => ['586/1992']], ['souvisi_s_predmetem' => false], []), Hlidac\Scorer::pnOtherLaws([], [], [])],
+    [(int)($balCfg['ai']['verify_min'] ?? 6) - 1, 8, 5, null, ['586/1992'], [], ['586/1992'], []]);
+$bal = Hlidac\Balance::compute(db(), config());
+$balTypes = array_column($bal['predkladatele'], 'navrhu', 'typ');
+$balPhaseOk = array_reduce(array_merge([$bal['poslanecke_celkem']], $bal['kluby_navrhy']), fn(bool $ok, array $g): bool => $ok
+    && $g['postoupilo']['navrhu'] + $g['nepostoupilo']['navrhu'] === $g['navrhu'] && $g['postoupilo']['navrhu'] === $g['do_2_cteni']
+    && $g['vse']['zavazne'] === $g['postoupilo']['zavazne'] + $g['nepostoupilo']['zavazne']
+    && ($g['vse']['navrhu'] >= Hlidac\Balance::MIN_STATS) === ($g['vse']['median_skore'] !== null && $g['vse']['prumer_bodu'] !== null), true);
+check('vyváženost: součty sedí s databází, fáze dávají dohromady celek', [array_sum($balTypes), (int)db()->value("SELECT COUNT(*) FROM tisky WHERE typ_navrhu IN ('vládní', 'poslanecký', 'senátní', 'krajský')"),
+    array_sum(array_column($bal['kluby_navrhy'], 'navrhu')), $bal['poslanecke_celkem']['navrhu'], array_sum(array_column($bal['kluby_pn'], 'pn')), $balPhaseOk,
+    $bal['poslanecke_celkem']['navrhu'] >= Hlidac\Balance::MIN_STATS ? array_keys($bal['poslanecke_celkem']['vse']['prumer_bodu'] ?? []) === array_keys(Hlidac\Balance::SIGNALS)
+        : $bal['poslanecke_celkem']['vse']['prumer_bodu'] === null && $bal['poslanecke_celkem']['vse']['median_skore'] === null, $bal['stav_k'] === db()->getMeta('last_sync')],
+    [(int)db()->value("SELECT COUNT(*) FROM tisky WHERE typ_navrhu IN ('vládní', 'poslanecký', 'senátní', 'krajský')"), array_sum($balTypes),
+    $balTypes['poslanecký'], $balTypes['poslanecký'], (int)db()->value('SELECT COUNT(*) FROM pn'), true, true, true]);
+// skupiny signálů pokrývají všechny body poslaneckého návrhu
+$balKeys = array_merge(...array_map(fn(array $s): array => $s[1], array_values(Hlidac\Balance::SIGNALS)));
+check('vyváženost: skupiny signálů pokrývají všechny důvody kromě senátních a krajských', array_values(array_diff(array_keys(Hlidac\View::REASON_SHORT), $balKeys)),
+    ['senate_bill', 'region_bill']);
 foreach (range(9801, 9808) as $fixtureCt) {
     $dropBill($fixtureCt);
 }
@@ -4646,6 +4701,10 @@ check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hl
     in_array(absUrl('zapojte-se'), array_column(Hlidac\Sitemap::entries(db()), 'loc'), true),
     str_contains((string)@file_get_contents($tmp . '/index.html'), '>Zapojte se do kontroly</a>'), str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'zapojte-se')],
     [['zapojte-se.php', []], true, true, true, true]);
+check('vyváženost: oddíl v metodice a adresa v API', [str_contains((string)@file_get_contents($tmp . '/metodika.html'), '<section class="card pad" id="vyvazenost"'),
+    str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'Návrh postoupí, jen když ho většina Sněmovny pustí dál'), str_contains((string)@file_get_contents($tmp . '/data.html'), 'id="api-vyvazenost"'),
+    array_keys(((new Hlidac\Api(db(), new Hlidac\Repo(db()), config()))->handle(['vyvazenost' => '1'])[1]['vyvazenost'] ?? []))],
+    [true, true, true, ['stav_k', 'predkladatele', 'poslanecke_celkem', 'kluby_navrhy', 'kluby_pn', 'pravidla']]);
 check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');
 
 echo "\nAI Act: označení textů od AI a stránka Provozovatel (#126)\n";

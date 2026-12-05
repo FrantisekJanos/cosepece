@@ -282,6 +282,15 @@ async def test_chyba_nastroje_je_is_error_a_vyjimka_nastroje_neshodi_tah():
     vys = vysledky_v(f.prijate[1][-1])
     assert [v.get("is_error") for v in vys] == [True, True] and "selhal" in vys[1]["content"]
     assert u[-1].data["stav"] == "ok"
+    texty = [x.data["chyba_text"] for x in u if x.typ == "volani_nastroje"]
+    assert texty[0] == "Tisk 1 neexistuje." and "selhal" in texty[1]     # text chyby jde do logu volání
+
+
+async def test_uspesne_volani_nema_text_chyby():
+    u = await sber(tah(FalesnyLLM([ODP_TOOL("get_tisk", {"ct": 1}), ODP_TEXT("x")]), nastroj_ok, M, Registr(), N,
+                       MODEL, EV()))
+    d = next(x for x in u if x.typ == "volani_nastroje").data
+    assert d["chyba"] is False and d["chyba_text"] is None
 
 
 async def test_refusal_a_max_tokens_jsou_stav():   # Review Focus 5

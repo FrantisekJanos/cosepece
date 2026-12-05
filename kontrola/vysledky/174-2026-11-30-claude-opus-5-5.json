@@ -1,0 +1,699 @@
+{
+ "verze_schematu": 1,
+ "tisk": 174,
+ "datum": "2026-11-30",
+ "model": "claude-opus-5-5 (Claude Code)",
+ "souhrn": "Zkontrolováno všech 36 vysvětlení PN, rozbor návrhu, 36 rozborů PN a 8 důvodů skóre. Vysvětlení bez chyby, 18 drobností (vesměs nepřesnosti v polích pred/co_se_meni nebo převzetí z odůvodnění). V rozborech AI 3 chyby: PN 2084 popisuje zákaz lovu lišky v norách jako povolení, PN 2083 umisťuje § 6a do špatného zákona, PN 2045 vydává už platnou povinnost čipování za novou. Důvody skóre sedí. Pozor: kontrolu dělal Claude, tedy stejná rodina modelů jako web.",
+ "vysvetleni": [
+  {
+   "pn": 2069,
+   "verze": "2026-11-27 10:42:22",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "co_se_meni",
+     "zavaznost": "nizka",
+     "popis": "Vysvětlení říká, že do registru by mohly nahlížet spolky. Text dává právo nahlédnout na záznam z kamer (ne výslovně do registru) a jen právnické osobě, jejímž předmětem činnosti je ochrana zvířat.",
+     "doklad": "(7) Na záznam pořízený kamerovým systémem na jatkách může nahlédnout právnická osoba, jejímž předmětem činnosti je podle zakladatelského právního jednání ochrana zvířat.",
+     "zdroj_dokladu": "pn:2069:text_zmen",
+     "oprava": "…a na záznamy by mohla nahlížet právnická osoba, jejímž předmětem činnosti je ochrana zvířat."
+    }
+   ]
+  },
+  {
+   "pn": 2063,
+   "verze": "2026-11-27 11:50:58",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "v_praxi",
+     "zavaznost": "nizka",
+     "popis": "V_praxi uvádí poplatek z koček a povinné čipování bez data účinnosti; podle PN platí část o poplatcích až od 1. 1. 2030 a čipování koček od 1. 1. 2029. Čtenář může nabýt dojmu, že platí hned.",
+     "doklad": "c) části třetí čl. IV bodů 1 až 11 a čl. V bodu 1, která nabývají účinnosti dnem 1. ledna 2029, a d) části páté, která nabývá účinnosti dnem 1. ledna 2030.",
+     "zdroj_dokladu": "pn:2063:text_zmen",
+     "oprava": "Doplnit: čipování a evidence koček od 1. ledna 2029, poplatek ze psů a koček od 1. ledna 2030."
+    }
+   ]
+  },
+  {
+   "pn": 2052,
+   "verze": "2026-11-27 11:51:17",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "co_se_meni",
+     "zavaznost": "nizka",
+     "popis": "Pole uvádí plošný zákaz chovu lišek v zajetí, text změn ale zákaz omezuje výjimkou (případy bez souhlasu orgánu myslivosti). Pole po výjimku uvádí správně.",
+     "doklad": "Chov lišek obecných v zajetí je zakázán s výjimkou případů, kdy není vyžadován souhlas orgánu státní správy myslivosti pro chov zvěře v zajetí.",
+     "zdroj_dokladu": "pn:2052:text_zmen",
+     "oprava": "… zakázal by se chov lišek v zajetí (s výjimkou případů, kdy k chovu není potřeba souhlas orgánu myslivosti) …"
+    }
+   ]
+  },
+  {
+   "pn": 2050,
+   "verze": "2026-11-27 11:51:24",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2044,
+   "verze": "2026-11-27 11:51:42",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "v_praxi",
+     "zavaznost": "nizka",
+     "popis": "Text říká, že výkon trestu ani vazba nebrání zahájení řízení; vysvětlení to převádí na „nebyly by omluvou pro neplacení nákladů“. Posun smyslu, praktický dopad podobný. Také „musel by si vyzvednout“ dělá z podmínky povinnost.",
+     "doklad": "výkon trestu odnětí svobody ani vazba samy o sobě nejsou okolnostmi, které by bránily zahájení tohoto řízení.",
+     "zdroj_dokladu": "pn:2044:text_zmen",
+     "oprava": "Výkon trestu odnětí svobody ani vazba by samy o sobě nebránily zahájení řízení o přechodu zvířete na stát."
+    }
+   ]
+  },
+  {
+   "pn": 2092,
+   "verze": "2026-11-27 10:42:14",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2056,
+   "verze": "2026-11-27 11:51:08",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "v_praxi",
+     "zavaznost": "nizka",
+     "popis": "Pole v_praxi popisuje hlavně zálohy, 30denní lhůtu, 2 měsíce a přechod na stát, které obsahuje už projednávaný návrh; PN je jen rozšiřuje na trestní řízení. Nezmiňuje vlastní změny PN (věta o nezpětné účinnosti, § 28c odst. 10, trestní řád § 7).",
+     "doklad": "Osoba, které byla nařízena předběžná náhradní péče, je povinna uhradit obecnímu úřadu obce s rozšířenou působností zálohu na úhradu nákladů uvedených v odstavci 5",
+     "zdroj_dokladu": "pn:2056:dotcena_cast_navrhu",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2049,
+   "verze": "2026-11-28 21:54:01",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "po",
+     "zavaznost": "nizka",
+     "popis": "Výčet druhů (velké kočky, puma, rys, gepard) text změn neobsahuje, odkazuje jen na bod 1 přílohy zákona; výčet je převzatý z odůvodnění. Navíc KVS podle textu odklad „odloží“/„upustí“ (při splnění podmínek), vysvětlení píše „mohla by“.",
+     "doklad": "Povinnost se vztahuje pouze na taxony uvedené v bodě 1 přílohy zákona, tedy na všechny druhy podčeledi velkých koček (Pantherinae), pumu americkou (Puma concolor)",
+     "zdroj_dokladu": "pn:2049:oduvodneni",
+     "oprava": "Chovatel samce šelmy z bodu 1 přílohy zákona (podle odůvodnění velké kočky, puma, rys, gepard) nebo jejího křížence…"
+    }
+   ]
+  },
+  {
+   "pn": 2004,
+   "verze": "2026-11-27 11:51:49",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2084,
+   "verze": "2026-11-28 14:44:39",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2070,
+   "verze": "2026-11-28 14:45:11",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "pred",
+     "zavaznost": "nizka",
+     "popis": "Tvrzení, že podle návrhu by zvíře přešlo na stát „jen tehdy“, když osoba neuhradí zálohu, je příliš silné: návrh v § 28c odst. 8 počítá i se zabráním zvířete.",
+     "doklad": "může obecní úřad obce s rozšířenou působností rozhodnout o zabrání týraného zvířete postupem podle § 27c odst. 3 až 5",
+     "zdroj_dokladu": "pn:2070:dotcena_cast_navrhu",
+     "oprava": "Vypustit „jen“, případně zmínit i zabrání podle § 28c odst. 8 návrhu."
+    }
+   ]
+  },
+  {
+   "pn": 2062,
+   "verze": "2026-11-28 15:03:15",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "v_praxi",
+     "zavaznost": "nizka",
+     "popis": "Text změn říká, že náklady „hradí obci stát“, tj. úhrada obci; tvrzení, že obce by na kastrace vůbec nevydávaly peníze ze svých rozpočtů, je silnější než text (obec může platit a dostat úhradu).",
+     "doklad": "Obce by na kastrace nevydávaly peníze ze svých rozpočtů, ale žádaly by jejich úhradu od státu.",
+     "zdroj_dokladu": "pn:2062:v_praxi",
+     "oprava": "Obce by náklady na kastrace nenesly ze svých rozpočtů, účelně vynaložené náklady by jim uhradil stát."
+    }
+   ]
+  },
+  {
+   "pn": 2051,
+   "verze": "2026-11-28 15:03:47",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "po",
+     "zavaznost": "nizka",
+     "popis": "Věta „některé body návrhu by nabyly účinnosti dříve, jiné později“ nevystihuje podstatné: nový zákaz poškozování křídel (nový bod 1) by nabyl účinnosti až rok po vyhlášení; zbytek je hlavně přečíslování. Totéž v poli v_praxi.",
+     "doklad": "bodů 1 a 5, která nabývají účinnosti jeden rok po jeho vyhlášení",
+     "zdroj_dokladu": "pn:2051:text_zmen",
+     "oprava": "Nový zákaz (bod 1) by nabyl účinnosti jeden rok po vyhlášení zákona; ostatní lhůty účinnosti PN jen přečísluje."
+    }
+   ]
+  },
+  {
+   "pn": 1740,
+   "verze": "2026-11-27 11:51:58",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2097,
+   "verze": "2026-11-28 14:44:24",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "co_se_meni",
+     "zavaznost": "nizka",
+     "popis": "Pole zkracuje podmínky přednostního práva (jen po pravomocném připadnutí státu, při řádném plnění povinností, ne v rozporu se zájmem zvířete) a slovo „individuální“ přebírá z odůvodnění. Pole v_praxi podmínky uvádí správně.",
+     "doklad": "má předadoptivní pečovatel, který řádně plnil své povinnosti podle odstavce 3, přednostní právo na jeho bezúplatný převod, není-li takový převod v rozporu se zájmem zvířete",
+     "zdroj_dokladu": "pn:2097:text_zmen",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2085,
+   "verze": "2026-11-28 14:44:32",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "v_praxi",
+     "zavaznost": "nizka",
+     "popis": "Text změn říká, že popis porážky „stanoví ministerstvo“ (povinnost), vysvětlení uvádí „mohlo stanovit“. Navíc překlep „sháněť“.",
+     "doklad": "stanoví podrobný popis způsobu provedení porážky zvířete ministerstvo na základě skutečností, které jsou mu známy z jeho úřední činnosti",
+     "zdroj_dokladu": "pn:2085:text_zmen",
+     "oprava": "Nemusel by ani shánět potvrzení církve o postupu porážky, popis by v takovém případě stanovilo ministerstvo."
+    }
+   ]
+  },
+  {
+   "pn": 2083,
+   "verze": "2026-11-28 14:44:45",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2080,
+   "verze": "2026-11-28 14:45:02",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2065,
+   "verze": "2026-11-28 15:03:06",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2057,
+   "verze": "2026-11-28 15:03:24",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2053,
+   "verze": "2026-11-28 15:03:59",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "v_praxi",
+     "zavaznost": "nizka",
+     "popis": "Tvrzení, že body 1 a 5 s dřívější účinností se těchto změn netýkají, nejde z podkladů ověřit: PN vkládá nové body 5 a 6 a ostatní přečísluje, článek o účinnosti neupravuje. Také „dříve“ než 1. 1. 2027 záleží na dni vyhlášení.",
+     "doklad": "bodů 1 a 5, která nabývají účinnosti prvním dnem sedmého kalendářního měsíce následujícího po jeho vyhlášení",
+     "zdroj_dokladu": "pn:2053:dotcena_cast_navrhu",
+     "oprava": "Vypustit závorku o bodech 1 a 5, nebo uvést, že účinnost určuje článek o účinnosti návrhu."
+    }
+   ]
+  },
+  {
+   "pn": 2047,
+   "verze": "2026-11-28 21:54:16",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "co_se_meni",
+     "zavaznost": "nizka",
+     "popis": "„Všechny prostory jatek se živými zvířaty“ je mírně nadsazené: výjimka pro čekací prostory s dopravními prostředky do začátku vykládky (odst. 2 písm. a) zůstává.",
+     "doklad": "čekací prostory, ve kterých se dopravní prostředky se živými zvířaty nacházejí do začátku vykládky",
+     "zdroj_dokladu": "pn:2047:prilozene_zneni",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2046,
+   "verze": "2026-11-28 15:04:30",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2043,
+   "verze": "2026-11-28 15:04:49",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2035,
+   "verze": "2026-11-28 15:05:12",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "po",
+     "zavaznost": "nizka",
+     "popis": "Text výslovně omezuje na odborně způsobilou osobu jen kastraci; u odchytu jen říká, že kastrační program zahrnuje odchyt touto osobou. „Odchyt i kastraci by směla provádět jen“ je mírné zpřísnění.",
+     "doklad": "včetně odchytu zvířat osobou odborně způsobilou k výkonu této odborné veterinární činnosti podle veterinárního zákona1f)",
+     "zdroj_dokladu": "pn:2035:text_zmen",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2002,
+   "verze": "2026-11-28 15:05:33",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2094,
+   "verze": "2026-11-27 10:38:04",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2078,
+   "verze": "2026-11-28 14:44:54",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "pred",
+     "zavaznost": "nizka",
+     "popis": "Stav před (obecné údaje žádosti, chybí zvláštní požadavky na psy a kočky) je převzat z odůvodnění, text změn ani příloha dnešní znění § 16a neuvádějí; nelze ověřit.",
+     "doklad": "Již nyní musí žadatel o schválení projektu pokusů v žádosti uvádět například význam a zdůvodnění používání pokusných zvířat",
+     "zdroj_dokladu": "pn:2078:oduvodneni",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2068,
+   "verze": "2026-11-28 14:45:19",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2067,
+   "verze": "2026-11-28 20:08:45",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "co_se_meni",
+     "zavaznost": "nizka",
+     "popis": "Slovo „zdivočelých“ v textu změn ani v dotčeném ustanovení není (to mluví o opuštěných kočkách a kočkách bez pána); pochází z odůvodnění.",
+     "doklad": "Kastraci opuštěných a zdivočelých koček by platila obec",
+     "zdroj_dokladu": "pn:2067:v_praxi",
+     "oprava": "Kastraci opuštěných koček a koček bez pána by platila obec, na jejímž katastrálním území se kočka nachází."
+    }
+   ]
+  },
+  {
+   "pn": 2059,
+   "verze": "2026-11-27 11:00:58",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "po",
+     "zavaznost": "nizka",
+     "popis": "Bez čl. IV by se dosavadní text § 1048 neoznačil jako odstavec 1 (označení zavádí právě vypouštěný čl. IV); „zůstal by jen text odstavce 1“ je nepřesné.",
+     "doklad": "se dosavadní text označuje jako odstavec 1 a doplňuje se odstavec 2",
+     "zdroj_dokladu": "pn:2059:dotcena_cast_navrhu",
+     "oprava": "Do občanského zákoníku by se nedoplnil nový odstavec 2 a obec by ke zvířeti vlastnické právo nenabývala; § 1048 by zůstal v dosavadním znění."
+    }
+   ]
+  },
+  {
+   "pn": 2058,
+   "verze": "2026-11-27 10:45:16",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2055,
+   "verze": "2026-11-28 15:03:35",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2048,
+   "verze": "2026-11-28 15:04:09",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2045,
+   "verze": "2026-11-28 21:54:33",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "pred",
+     "zavaznost": "nizka",
+     "popis": "Pole pred je null a nejiste tvrdí, že dosavadní znění není k dispozici, přitom přiložené znění ho obsahuje (čip do 3 měsíců a zápis do dokladu o očkování už platí). Hlavní změnou je jen to, že u nově narozeného psa se dokladem rozumí pas.",
+     "doklad": "Chovatel nově narozeného psa je povinen zajistit označení psa elektronickým čipem před nabídkou psa k prodeji nebo předáním psa novému chovateli, nejpozději však do 3 měsíců věku psa.",
+     "zdroj_dokladu": "pn:2045:prilozene_zneni",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 1541,
+   "verze": "2026-11-28 21:54:50",
+   "verdikt": "v_poradku",
+   "problemy": []
+  }
+ ],
+ "duvody_skore": [
+  {
+   "klic": "pn_other_law",
+   "verdikt": "sedi",
+   "popis": "PN 1740 (P. Bendl) vkládá novou část měnící zákon č. 242/2000 Sb., o ekologickém zemědělství; priznaky.jine_zakony = 242/2000. Že s předmětem nesouvisí, je úsudek rozboru; nový § 2a ale zmiňuje i životní podmínky zvířat, takže je to hraniční.",
+   "doklad": "Zákon č. 242/2000 Sb., o ekologickém zemědělství a o změně zákona č. 368/1992 Sb., o správních poplatcích",
+   "zdroj_dokladu": "pn:1740:text_zmen"
+  },
+  {
+   "klic": "mp_bill",
+   "verdikt": "sedi",
+   "popis": "Typ návrhu poslanecký, navrhovatelé poslanci.",
+   "doklad": "Návrh poslanců Lucie Šafránkové, Andreje Babiše",
+   "zdroj_dokladu": "tisk:text_navrhu"
+  },
+  {
+   "klic": "short_gap",
+   "verdikt": "sedi",
+   "popis": "Souhrn PN rozeslán garančním výborem 21. 10. 2026, 3. čtení 27. 10. 2026 = 6 dní.",
+   "doklad": "2026-10-21 16:18:00 Garanční výbor rozeslán",
+   "zdroj_dokladu": "tisk:kroky"
+  },
+  {
+   "klic": "ai_bill",
+   "verdikt": "sedi",
+   "popis": "Odpovídá rozboru návrhu (závažnost 5); obě citované změny jiných zákonů (Policie, občanský zákoník) v textu návrhu jsou."
+  },
+  {
+   "klic": "ai",
+   "verdikt": "sedi",
+   "popis": "PN 2044 má závažnost 5; PN se závažností >= 5 je 5 (2044, 2050, 2052, 2063, 2069)."
+  },
+  {
+   "klic": "p90_requested",
+   "verdikt": "sedi",
+   "popis": "Krok 14. 5. 2026: 1. čtení podle § 90 odst. 2.",
+   "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava doporučen",
+   "zdroj_dokladu": "tisk:kroky"
+  },
+  {
+   "klic": "late_pn",
+   "verdikt": "sedi",
+   "popis": "Podrobná rozprava ukončena 20. 10. 2026; s datem podání 20. 10. 2026 je 24 z 36 PN.",
+   "doklad": "2026-10-20 00:00:00 2. čtení - podrobná rozprava ukončena",
+   "zdroj_dokladu": "tisk:kroky"
+  },
+  {
+   "klic": "surge",
+   "verdikt": "sedi",
+   "popis": "24 PN podaných v jeden den (20. 10. 2026)."
+  }
+ ],
+ "rozbor_ai": [
+  {
+   "pn": null,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2069,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2063,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2052,
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "zavaznost",
+     "zavaznost": "nizka",
+     "popis": "Závažnost 5 je vysoká na PN bez zpětného zásahu, zkrácení lhůt či zjevného přílepku (téměř shodný PN 2053 má 2). Důvod „vnitřně rozporný“ je výklad, přechodné ustanovení jen ponechává souhlasy bez oprávnění k výcviku.",
+     "doklad": "současně je jeho text vnitřně rozporný, protože souhlasy zůstávají v platnosti, ale neopravňují k využití",
+     "zdroj_dokladu": "pn:2052:rozbor_ai",
+     "oprava": "Závažnost kolem 2–3."
+    }
+   ]
+  },
+  {
+   "pn": 2050,
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "titulek",
+     "zavaznost": "nizka",
+     "popis": "Titulek tvrdí „zpětně“, ale přechodné ustanovení jen zakazuje využití lišek chovaných podle dosavadních souhlasů od účinnosti; zpětné použití na minulé jednání v textu není. Závažnost 5 je kvůli tomu nadsazená. Hraniční případ, proto jen drobnost.",
+     "doklad": "Zákaz chovu lišek pro výcvik psů se vztahuje i na dosavadní souhlasy – zpětně",
+     "zdroj_dokladu": "pn:2050:rozbor_ai",
+     "oprava": "Zákaz výcviku psů na liškách by platil i pro dosavadní souhlasy (bez přechodného období)"
+    }
+   ]
+  },
+  {
+   "pn": 2044,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2092,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2056,
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "shrnuti",
+     "zavaznost": "nizka",
+     "popis": "Zálohy na náklady a přechod zvířete na stát při neuhrazení zálohy obsahuje už projednávaný návrh; PN je jen upravuje a rozšiřuje na trestní řízení. Shrnutí i důvod je přisuzují PN a hlavní změnu (péče při trestním řízení, trestní řád) odsouvají. Hraniční případ, proto jen drobnost.",
+     "doklad": "Obecní úřad obce s rozšířenou působností může samostatným výrokem v rozhodnutí o úhradě zálohy stanovit, že se zvíře stává vlastnictvím státu",
+     "zdroj_dokladu": "pn:2056:dotcena_cast_navrhu",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2049,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2004,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2084,
+   "verdikt": "chyba",
+   "problemy": [
+    {
+     "pole": "shrnuti",
+     "zavaznost": "vysoka",
+     "popis": "Rozbor tvrdí, že PN doplňuje „oprávnění lovit lišku“ v norách (titulek „Povolení lovu lišky“). Ve skutečnosti písm. w) přibývá do výčtu zakázaných způsobů lovu v § 45 odst. 1; jde o zákaz norování. Výjimka v odst. 2 se týká lovu lišky pod zemí, ne lovu v noci.",
+     "doklad": "Lov zvěře smí být prováděn jen způsobem odpovídajícím zásadám mysliveckým, zásadám ochrany přírody a zásadám ochrany zvířat proti týrání. Zakazuje se",
+     "zdroj_dokladu": "pn:2084:prilozene_zneni",
+     "oprava": "Do zákona o myslivosti se doplňuje zákaz lovit lišku obecnou pod zemí v přírodních norách s loveckým psem; orgán státní správy myslivosti může v rozhodnutí o úpravě stavu zvěře z tohoto zákazu udělit výjimku."
+    }
+   ]
+  },
+  {
+   "pn": 2070,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2062,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2051,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1740,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2097,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2085,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2083,
+   "verdikt": "chyba",
+   "problemy": [
+    {
+     "pole": "shrnuti",
+     "zavaznost": "stredni",
+     "popis": "Rozbor uvádí, že § 6a se vkládá do zákona na ochranu zvířat proti týrání. PN ho vkládá do části druhé čl. III, tj. do zákona o Policii České republiky.",
+     "doklad": "ČÁST DRUHÁ Změna zákona o Policii České republiky Čl. III",
+     "zdroj_dokladu": "pn:2083:dotcena_cast_navrhu",
+     "oprava": "PN vkládá do zákona o Policii ČR (část druhá návrhu) nový § 6a o odborné specializaci policistů pro trestnou činnost páchanou na zvířatech."
+    }
+   ]
+  },
+  {
+   "pn": 2080,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2065,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2057,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2053,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2047,
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "titulek",
+     "zavaznost": "nizka",
+     "popis": "Titulek „Ruší části § 5e o vykládce a přehánění zvířat“ může vyznít jako zrušení kamer při vykládce; PN ruší omezení na tyto prostory, tedy povinnost rozšiřuje.",
+     "doklad": "V § 5e odst. 1 se slova „pro vykládku zvířat a přehánění zvířat“ zrušují.",
+     "zdroj_dokladu": "pn:2047:text_zmen",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2046,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2043,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2035,
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "titulek",
+     "zavaznost": "nizka",
+     "popis": "Titulek i shrnutí prezentují povinnost kastrace a úhrady obcí jako novou, ale PN nahrazuje přísnější znění projednávaného návrhu (ten už úhradu obcí obsahuje); PN povinnost zmírňuje.",
+     "doklad": "Kastraci těchto koček hradí obec.",
+     "zdroj_dokladu": "pn:2035:dotcena_cast_navrhu",
+     "oprava": null
+    }
+   ]
+  },
+  {
+   "pn": 2002,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2094,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2078,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2068,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2067,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2059,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2058,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2055,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2048,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2045,
+   "verdikt": "chyba",
+   "problemy": [
+    {
+     "pole": "titulek",
+     "zavaznost": "stredni",
+     "popis": "Titulek „Noví psi musí mít čip nejpozději do 3 měsíců“ prezentuje jako novou povinnost, která už platí podle přiloženého znění; skutečná změna (zápis do pasu podle § 4a odst. 3) ve shrnutí chybí.",
+     "doklad": "Chovatel nově narozeného psa je povinen zajistit označení psa elektronickým čipem před nabídkou psa k prodeji nebo předáním psa novému chovateli, nejpozději však do 3 měsíců věku psa.",
+     "zdroj_dokladu": "pn:2045:prilozene_zneni",
+     "oprava": "Číslo čipu nově narozeného psa se má zapisovat do pasu zvířete"
+    }
+   ]
+  },
+  {
+   "pn": 1541,
+   "verdikt": "v_poradku",
+   "problemy": []
+  }
+ ],
+ "jine": []
+}

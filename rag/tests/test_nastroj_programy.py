@@ -310,3 +310,13 @@ def test_instrukce_serveru_zminuji_programy():
     i = mcp_server.INSTRUCTIONS
     assert "hledej_v_programech" in i and "get_bod_programu" in i and "seznam_programu" in i
     assert "vlastnik" in i     # bod patří vlastníkovi programu, ne jednotlivci
+
+
+def test_url_bodu_pusti_jen_bezpecnou_kotvu():
+    """Kotva pochází z cizí stránky: do adresy jde jen z písmen, číslic, _ a -."""
+    from hlidac_rag.nastroje.programy import _url_bodu
+
+    assert _url_bodu("https://x.cz/p/", "preambule_a_priority") == "https://x.cz/p/#preambule_a_priority"
+    assert _url_bodu("https://x.cz/p/", None) == "https://x.cz/p/"
+    for zla in ('a"><script>', "a b", "x#y", "javascript:alert(1)", "a" * 101):
+        assert _url_bodu("https://x.cz/p/", zla) == "https://x.cz/p/"

@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-05', 'Server MCP umí programové prohlášení vlády',
+        'Server MCP nově obsahuje programové prohlášení vlády Andreje Babiše z vlada.gov.cz rozdělené po bodech. Nástroje seznam_programu, hledej_v_programech a get_bod_programu vracejí doslovný text bodu, kapitolu a odkaz na zdroj. Nic nehodnotí ani neporovnávají s hlasováním: program říká, co vláda slíbila, ne co se stalo. Když vláda text na svém webu změní, uložené znění zůstane a nové přidáme jako samostatný dokument. Příspěvek MPFest, první krok k porovnání slibů s hlasováním. Skóre se nemění.',
+        [195], false],
     ['2026-12-04', 'Přísnější kontrola vysvětlení „v praxi“',
         'Každé vysvětlení, co by pozměňovací návrh změnil v praxi, kontroluje nezávislý model. Kontrola přispěvatele u tisku 213 ukázala, že náš kontrolní model chybu ve vysvětlení našel, ale označil ji jen za drobnost, takže vysvětlení zůstalo na webu. Šlo o datum účinnosti. Za chybu teď bereme i středně závažnou výtku k tomu, co se mění, ke stavu před a po a k dopadu v praxi. Takových vysvětlení bylo 161. Skryli jsme je a silnější model je během několika hodin přepíše podle výtek. Nové znění se ukáže, až projde kontrolou.',
         [206], false],

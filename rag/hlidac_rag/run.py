@@ -200,7 +200,9 @@ def main(argv: list[str] | None = None) -> int:
             result["texty"] = {"ok": False}
         # programové dokumenty (vlada.gov.cz): vlastní try, chyba neshodí běh
         try:
-            result["programy"] = {"ok": True, **sync_programy(conn, fetcher)}
+            prog = sync_programy(conn, fetcher)
+            # ok jen bez chyb: výpadek zdroje nebo změna textu má být vidět ve stav_dat, ne jen ve sloupci chyba
+            result["programy"] = {"ok": not prog["chyby"], **prog}
         except Exception:
             log.exception("programy selhaly")
             conn.rollback()

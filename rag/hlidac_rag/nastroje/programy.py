@@ -7,6 +7,8 @@ proto vždy vrací vlastníka a adresu zdroje a nic nehodnotí. Text chyby posle
 """
 from __future__ import annotations
 
+import re
+
 from ..tools import _excerpt, _limit, _next_offset, _offset, _one, _rows, _snippet, _tsquery
 
 # strop na stránku: nejdelší stránka nad prohlášením vlády (50 bodů s úryvkem, kapitolou a odkazem) má 23 000 znaků,
@@ -25,6 +27,9 @@ SELECT_DOKUMENT = """
            (SELECT count(*) FROM programy.bod b WHERE b.dokument_id = d.id) AS bodu,
            (d.stazeno_at AT TIME ZONE 'Europe/Prague')::date AS stazeno
     FROM programy.dokument d"""
+
+
+KOTVA_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
 
 
 def _over_schema(conn) -> None:
@@ -54,8 +59,9 @@ def _verejny(d: dict) -> dict:
 
 
 def _url_bodu(url: str, kotva: str | None) -> str:
-    """Adresa zdroje s kotvou kapitoly, ve které bod je."""
-    return f"{url}#{kotva}" if kotva else url
+    """Adresa zdroje s kotvou kapitoly, ve které bod je. Kotva pochází z cizí stránky: jiné znaky než písmena,
+    číslice, _ a - znamenají adresu bez kotvy."""
+    return f"{url}#{kotva}" if kotva and KOTVA_RE.fullmatch(kotva) else url
 
 
 def _seznam_programu(conn) -> dict:

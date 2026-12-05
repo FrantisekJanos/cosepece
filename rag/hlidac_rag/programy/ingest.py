@@ -3,7 +3,9 @@
 Postup `sync_programy` pro každý zdroj ze `zdroje.ZDROJE` (každý krok commituje sám):
 1. zápis údajů zdroje (název, vlastník, datum, adresa) do programy.dokument
 2. je-li na řadě kontrola (viz KONTROLA_PO), stažení stránky a rozdělení na body
-3. při změně bodů (jiný otisk) nové rozdělení: body dokumentu se nahradí v jedné transakci
+3. první stažení body uloží; při pozdější změně bodů (jiný otisk) se body nepřepisují, zapíše se chyba ZMENA_TEXTU.
+   Schválený dokument se nemá měnit, a když se změní, je původní znění cenné: nové znění se přidá ručně jako nový
+   dokument (nová položka ZDROJE s vlastním klíčem a datem).
 
 Dokument se mění zřídka, proto se stránka zdroje stahuje nejvýš jednou za KONTROLA_PO, po chybě za PO_CHYBE.
 Když stažení nebo rozdělení selže (síť, 404, uříznutá stránka, jiná struktura stránky), zapíše se důvod do sloupce
@@ -25,6 +27,9 @@ KONTROLA_PO = "7 days"     # jak často se stahuje stránka dokumentu, který u�
 PO_CHYBE = "24 hours"      # další pokus po chybě nebo u dokumentu, který se ještě nepodařilo stáhnout
 STRANKA_CHYBI = "stránka zdroje nenalezena"
 NEUPLNA = "stránka je neúplná (článek s programem neskončil)"
+ZMENA_TEXTU = ("text na stránce se změnil (jiný otisk bodů); uložené znění zůstává, nové znění přidat ručně "
+               "jako nový dokument")
+MAX_STRANKA = 5_000_000    # strop velikosti stažené stránky v bajtech (dnešní stránka má asi 190 kB)
 
 # Údaje zdroje se přepíšou jen při změně; nová adresa zruší čas kontroly, ať se stáhne hned.
 ZAPIS_ZDROJE = """
@@ -81,6 +86,11 @@ def _uloz_body(conn: psycopg.Connection, dokument_id: int, body: list[Bod], hash
 def _stahni(conn: psycopg.Connection, fetcher: Fetcher, zdroj: Zdroj, dokument_id: int, hash_: str | None,
             st: dict) -> None:
     raw = fetcher.get(zdroj.url)
+    if raw is not None and len(raw) > MAX_STRANKA:
+        log.warning("program %s: stránka má %d bajtů, strop je %d", zdroj.klic, len(raw), MAX_STRANKA)
+        _zapis_kontrolu(conn, dokument_id, f"stránka je větší než {MAX_STRANKA} bajtů")
+        st["chyby"] += 1
+        return
     if raw is None:
         _zapis_kontrolu(conn, dokument_id, STRANKA_CHYBI)
         st["chyby"] += 1
@@ -105,15 +115,21 @@ def _stahni(conn: psycopg.Connection, fetcher: Fetcher, zdroj: Zdroj, dokument_i
     if novy == hash_:
         _zapis_kontrolu(conn, dokument_id, None)
         return
+    if hash_ is not None:
+        # schválený dokument se změnil: původní znění nepřepisovat, nové přidá člověk jako další dokument
+        log.warning("program %s: %s", zdroj.klic, ZMENA_TEXTU)
+        _zapis_kontrolu(conn, dokument_id, ZMENA_TEXTU)
+        st["chyby"] += 1
+        return
     _uloz_body(conn, dokument_id, body, novy)
-    log.info("program %s: %s, %d bodů", zdroj.klic, "změna textu, nové rozdělení" if hash_ else "první stažení",
-             len(body))
+    log.info("program %s: první stažení, %d bodů", zdroj.klic, len(body))
     st["zmeneno"] += 1
 
 
 def sync_programy(conn: psycopg.Connection, fetcher: Fetcher, zdroje: tuple[Zdroj, ...] = ZDROJE) -> dict:
     """Stáhne a rozdělí programové dokumenty, které jsou na řadě. Vrací počty {zkontrolovano, zmeneno, chyby}:
-    zkontrolovano = pokusů o stažení, zmeneno = dokumentů s novým rozdělením (i první stažení).
+    zkontrolovano = pokusů o stažení, zmeneno = dokumentů stažených poprvé, chyby = zdrojů s chybou (včetně změny
+    textu už uloženého dokumentu, viz ZMENA_TEXTU).
 
     Chyba jednoho zdroje (síť, 404, uříznutá stránka, jiná struktura stránky, výjimka při dělení) se zapíše do jeho
     sloupce chyba a běh pokračuje dalším zdrojem; dosavadní body zůstanou.

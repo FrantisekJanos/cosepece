@@ -44,6 +44,11 @@ $tools = [
         ['get_cel', 'jeden celek textu, např. „§ 17c“ nebo „Čl. I“'],
         ['hledej_v_textech', 'hledání v textech návrhů a PN podle slov i podle významu, i podle měněného zákona'],
     ],
+    'Programové prohlášení vlády' => [
+        ['seznam_programu', 'programové dokumenty po bodech (zatím programové prohlášení vlády z vlada.gov.cz)'],
+        ['hledej_v_programech', 'hledání v bodech programu podle slov, vrací doslovný text a odkaz na zdroj'],
+        ['get_bod_programu', 'celý bod programu s kapitolou a odkazem na vlada.gov.cz'],
+    ],
     'Pozměňovací návrhy' => [
         ['pn_k_tisku', 'pozměňovací návrhy k tisku s autory, hodnocením AI a větou, co by návrh změnil v praxi'],
         ['get_pn', 'detail pozměňovacího návrhu včetně vysvětlení, co by změnil v praxi, a projevů, které ho zmiňují'],

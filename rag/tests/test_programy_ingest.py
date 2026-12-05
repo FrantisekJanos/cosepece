@@ -140,8 +140,9 @@ def test_kontrola_po_sesti_dnech_jeste_nestahuje(conn):
     assert f.requests == 1
 
 
-def test_zmena_textu_da_nove_rozdeleni(conn):
-    from hlidac_rag.programy.ingest import sync_programy
+def test_zmena_textu_body_neprepise_a_zapise_chybu(conn):
+    """Schválený dokument se nemá měnit: při jiném otisku zůstane uložené znění a změnu ohlásí sloupec chyba."""
+    from hlidac_rag.programy.ingest import ZMENA_TEXTU, sync_programy
 
     f = FakeFetcher()
     sync_programy(conn, f)
@@ -149,11 +150,20 @@ def test_zmena_textu_da_nove_rozdeleni(conn):
     sql(conn, "UPDATE programy.dokument SET stazeno_at = stazeno_at - interval '8 days'")
     _, hash_, stazeno, _, _ = stav(conn)
     f.odpovedi[URL] = ZMENENA
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 0}
+    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
     bodu, novy_hash, nove_stazeno, _, chyba = stav(conn)
-    assert bodu == 410 and novy_hash != hash_ and nove_stazeno > stazeno and chyba is None
-    assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE '%%zastropován na 67 letech%%'") == [(1,)]
-    assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE '%%zastropován na 65 letech%%'") == [(0,)]
+    assert bodu == 410 and novy_hash == hash_ and nove_stazeno == stazeno and chyba == ZMENA_TEXTU
+    assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE '%%zastropován na 67 letech%%'") == [(0,)]
+    assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE '%%zastropován na 65 letech%%'") == [(1,)]
+
+
+def test_prilis_velka_stranka_je_chyba(conn):
+    from hlidac_rag.programy import ingest
+
+    f = FakeFetcher({URL: STRANKA + b" " * ingest.MAX_STRANKA})
+    assert ingest.sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
+    bodu, hash_, _, _, chyba = stav(conn)
+    assert bodu == 0 and hash_ is None and "větší" in chyba
 
 
 def test_zmena_jen_mimo_program_neni_zmena(conn):

@@ -4442,6 +4442,31 @@ check('kontrola: vypnutá kontrola nechá vysvětlení vidět hned a frontu kont
 check('kontrola: výtky bez střední a vysoké závažnosti jdou do zadání všechny, bez výtek nic', [
     str_contains(Hlidac\PnPractice::feedback('{"v_praxi":"a"}', '[{"pole":"po","zavaznost":"nizka","popis":"Drobnost.","oprava":null}]'), '- po (nizka): Drobnost.'),
     Hlidac\PnPractice::feedback('{"v_praxi":"a"}', '[]')], [true, '']);
+$kxProblem = fn(string $field, string $severity): array => ['pole' => $field, 'zavaznost' => $severity, 'popis' => 'Text to nepodkládá.', 'oprava' => null];
+check('kontrola: výtka střední nebo vysoké závažnosti k faktickému poli je chyba i při verdiktu drobnost', [
+    Hlidac\PnPractice::verdict('drobnost', [$kxProblem('v_praxi', 'stredni')]),
+    Hlidac\PnPractice::verdict('v_poradku', [$kxProblem('pred', 'vysoka')]),
+    Hlidac\PnPractice::verdict('drobnost', [$kxProblem('po, v_praxi', 'stredni')]),
+    Hlidac\PnPractice::verdict('drobnost', [$kxProblem('koho_se_tyka', 'stredni'), $kxProblem('priklad', 'vysoka')]),
+    Hlidac\PnPractice::verdict('drobnost', [$kxProblem('co_se_meni', 'nizka')]),
+    Hlidac\PnPractice::verdict('v_poradku', []),
+    Hlidac\PnPractice::verdict('chyba', [])],
+    ['chyba', 'chyba', 'chyba', 'drobnost', 'drobnost', 'v_poradku', 'chyba']);
+db()->run("UPDATE pn_text SET praxe_kontrola = NULL, praxe_kontrola_for = NULL, praxe_zobrazit = 0, praxe_prepis = 0 WHERE id_dokument = 99972");
+check('kontrola: drobnost se střední výtkou k v_praxi se uloží jako chyba, vysvětlení se skryje a jde k přepisu', [
+    $kx->saveCheck(99972, ['verdikt' => 'drobnost', 'problemy' => [$kxProblem('v_praxi', 'stredni')]], 'claude-opus-5-5'),
+    $kxRow(99972)['praxe_kontrola'], (int)$kxRow(99972)['praxe_zobrazit'], $kxVisible(99972), in_array(99972, array_column($kx->queue(10, 9970, true), 'id'), true)],
+    [true, 'chyba', 0, false, true]);
+// uložené výsledky podle starého pravidla: přepočet jednou, bez modelu, nízké výtky ani starší verze se nemění
+db()->run("UPDATE pn_text SET praxe_kontrola = 'drobnost', praxe_kontrola_for = praxe_at, praxe_zobrazit = 1, praxe_prepis = 0, praxe_vytky = ? WHERE id_dokument = 99972",
+    [json_encode([$kxProblem('po', 'stredni')], JSON_UNESCAPED_UNICODE)]);
+db()->run("UPDATE pn_text SET praxe_kontrola = 'drobnost', praxe_kontrola_for = praxe_at, praxe_zobrazit = 1, praxe_vytky = ? WHERE id_dokument = 99971",
+    [json_encode([$kxProblem('po', 'nizka'), $kxProblem('koho_se_tyka', 'stredni')], JSON_UNESCAPED_UNICODE)]);
+db()->run("DELETE FROM meta WHERE k = 'praxe_check_rule'");
+check('kontrola: nové pravidlo se na uložené výsledky použije jednou a skryje jen vysvětlení se střední výtkou k faktickému poli', [
+    $kx->reapplyCheckRule(), $kxRow(99972)['praxe_kontrola'], (int)$kxRow(99972)['praxe_zobrazit'], $kxRow(99971)['praxe_kontrola'], (int)$kxRow(99971)['praxe_zobrazit'],
+    db()->getMeta('praxe_check_rule'), $kx->reapplyCheckRule()],
+    [1, 'chyba', 0, 'drobnost', 1, (string)Hlidac\PnPractice::CHECK_RULE, 0]);
 db()->run('DELETE FROM pn_text WHERE ct = 9970');
 db()->run('DELETE FROM pn WHERE ct = 9970');
 
@@ -4677,7 +4702,7 @@ check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hl
     str_contains((string)@file_get_contents($tmp . '/index.html'), '>Zapojte se do kontroly</a>'), str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'zapojte-se')],
     [['zapojte-se.php', []], true, true, true, true]);
 check('vyváženost: oddíl v metodice a adresa v API', [str_contains((string)@file_get_contents($tmp . '/metodika.html'), '<section class="card pad" id="vyvazenost"'),
-    str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'Návrh postoupí, jen když pro něj hlasuje většina Sněmovny'), str_contains((string)@file_get_contents($tmp . '/data.html'), 'id="api-vyvazenost"'),
+    str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'Návrh postoupí, jen když ho většina Sněmovny pustí dál'), str_contains((string)@file_get_contents($tmp . '/data.html'), 'id="api-vyvazenost"'),
     array_keys(((new Hlidac\Api(db(), new Hlidac\Repo(db()), config()))->handle(['vyvazenost' => '1'])[1]['vyvazenost'] ?? []))],
     [true, true, true, ['stav_k', 'predkladatele', 'poslanecke_celkem', 'kluby_navrhy', 'kluby_pn', 'pravidla']]);
 check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');

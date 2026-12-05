@@ -8,6 +8,8 @@
 4. složení projevů u schůzí, kde se něco změnilo, a přepočet rozpravy (projev_tisk, druh, projev_pn);
    všech schůzí po --reassemble, po importu otevřených dat a při prázdné projev_tisk (první běh po nasazení)
 5. texty návrhů zákonů a PN (schéma texty), samostatně: chyba neshodí běh stenoprotokolů
+5b. programové dokumenty po bodech (schéma programy; stránka zdroje se stahuje nejvýš jednou za týden),
+    samostatně: chyba neshodí běh
 6. embeddingy nových a změněných projevů a celků (schéma rag) do stropu tokenů EMBED_MAX_TOKENS_PER_RUN
    (výchozí 3 mil., přepínač --embed-max-tokenu), samostatně; bez OPENAI_API_KEY se přeskočí
 --jen-embeddingy: jen krok 6 (úvodní indexace s vyšším stropem), bez stahování; stav_dat dál ukazuje
@@ -28,6 +30,7 @@ import time
 from . import db, sentry
 from .embed.indexer import indexuj
 from .embed.klient import Klient
+from .programy.ingest import sync_programy
 from .psp import ingest, opendata
 from .psp.http import Fetcher
 from .texty.ingest import sync_texty
@@ -195,6 +198,15 @@ def main(argv: list[str] | None = None) -> int:
             log.exception("texty selhaly")
             conn.rollback()
             result["texty"] = {"ok": False}
+        # programové dokumenty (vlada.gov.cz): vlastní try, chyba neshodí běh
+        try:
+            prog = sync_programy(conn, fetcher)
+            # ok jen bez chyb: výpadek zdroje nebo změna textu má být vidět ve stav_dat, ne jen ve sloupci chyba
+            result["programy"] = {"ok": not prog["chyby"], **prog}
+        except Exception:
+            log.exception("programy selhaly")
+            conn.rollback()
+            result["programy"] = {"ok": False}
     if not args.prepocitej_rozpravu:
         # embeddingy po textech (indexují i nové celky); vlastní try, chyba neshodí běh
         try:

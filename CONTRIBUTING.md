@@ -13,7 +13,8 @@ Díky, že chcete pomoct. Přispět se dá třemi způsoby a ke dvěma z nich ne
 - **Neutralita.** Skóre hodnotí postup a formu projednávání (zkrácené lhůty, přílepky, obcházení připomínkového
   řízení), nikdy politický obsah, stranu nebo poslance. Žádné váhy podle strany či jména. Každý bod skóre musí
   mít čitelný důvod, který web ukáže.
-- **Jen oficiální zdroje**: otevřená data a dokumenty Sněmovny (psp.cz), VeKLEP, e-Sbírka. Nic z neověřených
+- **Jen oficiální zdroje**: otevřená data a dokumenty Sněmovny (psp.cz), VeKLEP, e-Sbírka, programové prohlášení vlády
+  (vlada.gov.cz). Nic z neověřených
   nebo neveřejných zdrojů.
 - **AI se mýlí.** Co napíše model, musí jít ověřit proti textu (citace se kontrolují doslova). Když měníte
   prompty, přidejte i pojistku nebo test, který chybu zachytí.

@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-05', 'Server MCP umí programové prohlášení vlády',
+        'Server MCP nově obsahuje programové prohlášení vlády Andreje Babiše z vlada.gov.cz rozdělené po bodech. Nástroje seznam_programu, hledej_v_programech a get_bod_programu vracejí doslovný text bodu, kapitolu a odkaz na zdroj. Nic nehodnotí ani neporovnávají s hlasováním: program říká, co vláda slíbila, ne co se stalo. Když vláda text na svém webu změní, uložené znění zůstane a nové přidáme jako samostatný dokument. Příspěvek MPFest, první krok k porovnání slibů s hlasováním. Skóre se nemění.',
+        [195], false],
     ['2026-12-05', 'Vyváženost: jak se skóre rozkládá podle předkladatele a klubu',
         'Na stránce Jak hodnotíme je nový oddíl Vyváženost. Začíná tím hlavním: skóre měří postup, návrh postoupí, jen když ho většina Sněmovny pustí dál, a většina signálů vzniká až u návrhu, který postupuje. Proto víc bodů sbírají návrhy toho, kdo má většinu, ať je to kdokoli. Oddíl odděluje, co je doloženo (pravidla skóre nepoužívají klub ani jméno předkladatele, hlídá to automatický test), co plyne z konstrukce skóre a co doloženo není (že rozbor AI hodnotí všechny kluby stejně). Tabulky ukazují návrhy podle předkladatele (vláda, poslanci, Senát, kraje), poslanecké návrhy podle klubu prvního předkladatele zvlášť pro návrhy, které postoupily, a které ne, a pozměňovací návrhy podle klubu s nálezy AI a přílepky počítanými stejně jako ve skóre. Opravili jsme také větu v metodice, že model nedostává jméno předkladatele: jako samostatný údaj ho nedostává, ale jméno bývá v záhlaví textu pozměňovacího návrhu a v názvu poslaneckého návrhu. Čísla se počítají živě a jsou i v API (api.php?vyvazenost=1). Skóre se nemění.',
         [196], false],

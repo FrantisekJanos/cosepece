@@ -705,6 +705,13 @@ def test_stav_dat_ma_vysledek_ingestu_textu():
     assert r["steno_last_result"]["texty_ok"] is False and r["steno_last_result"]["texty"] is None
 
 
+def test_stav_dat_ma_vysledek_programu():
+    raw = json.dumps({"seconds": 1, "programy": {"ok": False, "zkontrolovano": 1, "zmeneno": 0, "chyby": 1}})
+    r = tools.stav_dat(FakeConn([{"projevu": 1}], [{"v": raw}], [], [{"ok": False}], [{"ok": False}], _BEZ_HLIDANI))
+    assert r["steno_last_result"]["programy_ok"] is False
+    assert r["steno_last_result"]["programy"] == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
+
+
 def test_stav_dat_embeddingy():
     raw = json.dumps({"seconds": 1, "embeddingy": {"ok": True, "zdroju": 5, "useku": 12, "tokenu": 3000,
                                                    "odhad_usd": 0.0004, "preruseno_stropem": False,

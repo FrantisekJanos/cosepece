@@ -127,6 +127,9 @@ MIN_ARGUMENTY = {
     "hlasovani_k_tisku": {"ct": CT},
     "get_hlasovani": {"id_hlasovani": HLAS},
     "rozprava": {"ct": CT},
+    "seznam_programu": {},
+    "hledej_v_programech": {"dotaz": "důchodový věk"},
+    "get_bod_programu": {"program": "vlada-2026", "poradi": 1},
 }
 
 

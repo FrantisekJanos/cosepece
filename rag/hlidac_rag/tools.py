@@ -921,12 +921,17 @@ def stav_dat(conn) -> dict:
     if isinstance(raw, dict):
         # text chyby může obsahovat adresy a cesty, ven jde jen ok/ne a čísla
         texty = raw.get("texty") if isinstance(raw.get("texty"), dict) else {}
+        programy = raw.get("programy") if isinstance(raw.get("programy"), dict) else {}
         out["steno_last_result"] = {"ok": not raw.get("error"),
                                     **{k: raw.get(k) for k in ("seconds", "requests", "discover", "crawl", "assemble")},
                                     # ingest textů: jen ok a počty, žádný text chyby
                                     "texty_ok": texty.get("ok"),
                                     "texty": {k: v for k, v in texty.items() if k != "ok" and isinstance(v, int)
-                                              and not isinstance(v, bool)} or None}
+                                              and not isinstance(v, bool)} or None,
+                                    # programové dokumenty: totéž, ok = běh bez chyb (i změna textu je chyba)
+                                    "programy_ok": programy.get("ok"),
+                                    "programy": {k: v for k, v in programy.items() if k != "ok"
+                                                 and isinstance(v, int) and not isinstance(v, bool)} or None}
         emb = raw.get("embeddingy")
         if isinstance(emb, dict):
             # indexování embeddingů: čísla a příznaky, místo textu chyby jen chyba True

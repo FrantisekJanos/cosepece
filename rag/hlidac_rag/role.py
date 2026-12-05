@@ -39,7 +39,7 @@ TABULKY_CTENI: tuple[str, ...] = (
     "hlasovani_poslanci",  # get_hlasovani (hlasy poslanců)
 )
 # schémata jen s veřejnými daty, čitelná celá (i tabulky přidané později: ALTER DEFAULT PRIVILEGES)
-SCHEMATA_CTENI: tuple[str, ...] = ("steno", "texty", "rag")
+SCHEMATA_CTENI: tuple[str, ...] = ("steno", "texty", "rag", "programy")
 # co čte jen MCP (nástroj stav_dat); meta a reel_state obsahují tajemství, proto jen pohledy z schema.sql
 MCP_NAVIC: tuple[str, ...] = (
     "sync_beh",                # stav_dat (historie běhů synchronizace); jen sloupce z MCP_SLOUPCE

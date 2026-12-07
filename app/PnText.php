@@ -95,9 +95,11 @@ final class PnText
 
     public static function normativePart(string $text): string
     {
-        // část před odůvodněním / důvodovou zprávou = to, co se skutečně mění
+        // část před odůvodněním / důvodovou zprávou = to, co se skutečně mění; nadpis může být číslovaný
+        // („II. Odůvodnění“ za „I. Text pozměňovacího návrhu“), jinak by se odůvodnění počítalo do textu změn
+        // (délka, rozsáhlý PN, čísla zákonů pro přílepek, text pro rozbor AI)
         $parts = preg_split(
-            '~^\s*(Odůvodnění|Zdůvodnění|O\s*d\s*ů\s*v\s*o\s*d\s*n\s*ě\s*n\s*í|D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á\s+z\s*p\s*r\s*á\s*v\s*a)\s*:?\s*$~mui',
+            '~^\s*(?:(?:[IVX]{1,4}|\d{1,2}|[A-D])\.\s*)?(Odůvodnění|Zdůvodnění|O\s*d\s*ů\s*v\s*o\s*d\s*n\s*ě\s*n\s*í|D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á\s+z\s*p\s*r\s*á\s*v\s*a)\s*:?\s*$~mui',
             $text,
             2
         );

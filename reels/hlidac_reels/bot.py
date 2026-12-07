@@ -102,7 +102,11 @@ MAX_PN = 999_999  # nejvyšší číslo PN, které /pn přijme (větší by v Po
 PN_PER_VIDEO = 5  # nejvýš PN v jednom videu (/pn 1+2+…)
 PN_ARGS = 10  # nejvýš samostatných zadání v jednom /pn
 PN_LIST = 10  # nejvýš PN v seznamu /pn bez argumentu
-PN_SCAN = 300  # /pnnew: kolik PN za 48 h projít, než se vyberou ty se shrnutím AI
+PN_SCAN = 300  # /pnnew: kolik PN z okna projít, než se vyberou ty se shrnutím AI
+PN_HOURS = 48  # /pn bez argumentu: okno podle pn.cas
+PN_NEW_DAYS = 4  # /pnnew bez argumentu: 4 dny, aby po víkendu s vynechaným pátkem nic neuteklo
+PN_NEW_MAX_DAYS = 14  # /pnnew <dní>: nejvýš
+PNNEW_USAGE = f"Použití: /pnnew (PN bez videa za poslední {PN_NEW_DAYS} dny), /pnnew <dní> (1–{PN_NEW_MAX_DAYS})."
 PN_USAGE = ("Použití: /pn (PN za posledních 48 h), /pn <číslo PN> [další…] (každý PN vlastní video),\n"
             f"/pn <PN>+<PN> (jedno video z nejvýš {PN_PER_VIDEO} PN téhož tisku)")
 WORKER_SEEN_KEY = "worker_seen_at"
@@ -126,7 +130,7 @@ AUTOPILOT_SKIPPED_KEY = "autopilot_skipped:"
 HELP = ("Příkazy: /fronta (přehled: na co která položka čeká), /dalsi (poslat další video ke schválení),\n"
         "/video <číslo tisku> [formát] (zadat video k tisku), /vyber (nechat vybrat tisk automaticky),\n"
         "/pn [číslo PN] (video k pozměňovacímu návrhu; bez čísla PN za posledních 48 h),\n"
-        "/pnnew (PN za posledních 48 h, ke kterým video ještě není ani se nedělá),\n"
+        f"/pnnew [dní] (PN za poslední {PN_NEW_DAYS} dny, ke kterým video ještě není ani se nedělá),\n"
         "/zrus <číslo zadání> (zrušit zadání ve frontě nebo rozpracované),\n"
         "/stav (čerstvost dat a Reels: synchronizace, stenoprotokoly, AI rozbor, PC s generátorem,\n"
         "videa ke schválení, zprávy, které neodešly),\n"
@@ -196,6 +200,14 @@ def _parse_pn_group(token: str) -> list[int] | None:
             return None
         nums.append(int(part))
     return sorted(set(nums))
+
+
+def _window_text(hours: int) -> str:
+    """Okno seznamu PN slovy: „posledních 48 h“, „poslední 4 dny“, „posledních 7 dní“ (do 48 h v hodinách)."""
+    if hours <= 48 or hours % 24:
+        return f"posledních {hours} h"
+    days = hours // 24
+    return f"poslední {days} dny" if days <= 4 else f"posledních {days} dní"
 
 
 def _pn_time(cas: str | None) -> str:
@@ -697,7 +709,7 @@ class Bot:
         elif command == "/pn":
             self._cmd_pn((text or "").strip().partition(" ")[2])
         elif command == "/pnnew":
-            self._pn_list(only_new=True)
+            self._cmd_pnnew((text or "").strip().partition(" ")[2])
         elif command == "/zrus":
             self._cmd_zrus((text or "").strip().partition(" ")[2])
         elif command == "/stav":
@@ -972,8 +984,19 @@ class Bot:
         # autopilot platí jen pro /pn (příkaz i tlačítko); /video a /vyber ho nenastavují
         self._add_job("manual", tisky[0], None, focus_pn=pns, autopilot=self._autopilot_on())
 
-    def _pn_list(self, only_new: bool = False) -> None:
-        """PN podané za posledních 48 h (pn.cas je pražský čas), nejnovější první, s tlačítky pro zadání.
+    def _cmd_pnnew(self, arg: str) -> None:
+        """/pnnew: PN bez videa za PN_NEW_DAYS dní; /pnnew 7 = za 7 dní (1–PN_NEW_MAX_DAYS)."""
+        arg = arg.strip()
+        if not arg:
+            self._pn_list(only_new=True, hours=PN_NEW_DAYS * 24)
+            return
+        if not (arg.isascii() and arg.isdigit()) or not 1 <= int(arg) <= PN_NEW_MAX_DAYS:
+            self._say(PNNEW_USAGE)
+            return
+        self._pn_list(only_new=True, hours=int(arg) * 24)
+
+    def _pn_list(self, only_new: bool = False, hours: int = PN_HOURS) -> None:
+        """PN podané za posledních `hours` h (pn.cas je pražský čas), nejnovější první, s tlačítky pro zadání.
 
         only_new (/pnnew): jen PN bez videa. PN má video, když je v zadání (i společném s jinými PN), které běží
         (queued, claimed), nebo je hotové a z jeho sady nezůstalo jen zamítnuté, propadlé či stažené (sada, která
@@ -990,9 +1013,9 @@ class Bot:
             cur.execute(
                 "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, x.ai_json, left(x.text, 6000) FROM pn p "
                 "LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
-                "WHERE p.cas >= to_char((%s::timestamptz AT TIME ZONE 'Europe/Prague') - interval '48 hours', "
+                "WHERE p.cas >= to_char((%s::timestamptz AT TIME ZONE 'Europe/Prague') - make_interval(hours => %s), "
                 "'YYYY-MM-DD HH24:MI:SS') " + new_only + "ORDER BY p.cas DESC, p.cislo DESC LIMIT %s",
-                (self.now(), PN_SCAN if only_new else PN_LIST))
+                (self.now(), hours, PN_SCAN if only_new else PN_LIST))
             rows = cur.fetchall()
         self.conn.commit()
         waiting = 0
@@ -1002,8 +1025,9 @@ class Bot:
             rows = ready[:PN_LIST]
         tail = f"\n\nNa shrnutí AI čeká ještě PN bez videa: {waiting}." if waiting else ""
         if not rows:
-            self._say(("Za posledních 48 h žádný PN se shrnutím AI bez videa." + tail) if only_new
-                      else "Za posledních 48 h žádný nový PN.")
+            window = _window_text(hours)
+            self._say((f"Za {window} žádný PN se shrnutím AI bez videa." + tail) if only_new
+                      else f"Za {window} žádný nový PN.")
             return
         lines, buttons, nums = [], [], []
         for cislo, ct, osoba, klub, cas, ai_json, text in rows:
@@ -1028,7 +1052,7 @@ class Bot:
             nums.pop()
         if len(nums) >= 2:
             buttons.append((f"Všechny zvlášť ({len(nums)} {_videa(len(nums))})", "pnall:" + ",".join(nums)))
-        head = "PN bez videa za posledních 48 h:" if only_new else "PN za posledních 48 h:"
+        head = f"PN bez videa za {_window_text(hours)}:" if only_new else f"PN za {_window_text(hours)}:"
         if self._autopilot_on():
             head += "\n" + AUTOPILOT_PN_LIST_HEADER
         self._say(self._clip(head + "\n\n" + "\n\n".join(lines) + tail), buttons)

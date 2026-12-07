@@ -256,7 +256,7 @@ Mezisložka je volume `reelsinbox`: web do něj zapisuje, služba `reels` ho čt
   (`pnall:`): ke každému PN seznamu samostatná úloha, jako `/pn 2376 2377`. Jedno společné video jen příkazem,
 - Tlačítko „Video k PN“ a „Všechny zvlášť“ jen u PN se shrnutím AI (titulek rozboru); `/pn <číslo>` k PN bez shrnutí
   zadání nezaloží a odkáže na `/pnnew`,
-- `/pnnew`: stejný seznam, ale jen PN se shrnutím AI a bez videa (ostatní jen počtem na konci) (ne v běžícím zadání ani v hotové sadě, ze které nezůstalo jen
+- `/pnnew [dní]`: seznam za poslední 4 dny (po víkendu s vynechaným pátkem nic neuteče), `/pnnew 7` za 7 dní (1–14), jen PN se shrnutím AI a bez videa (ostatní jen počtem na konci) (ne v běžícím zadání ani v hotové sadě, ze které nezůstalo jen
   zamítnuté, propadlé či stažené; selhané a zrušené zadání video nemá),
 - `/pn 2376`: úloha k jednomu PN; `/pn 2376 2377 2378`: tři samostatné úlohy (každá vlastní sada),
 - `/pn 2376+2377`: jedno video o obou PN; všechny musí patřit k jednomu tisku, nejvýš 5,

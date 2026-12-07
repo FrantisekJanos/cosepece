@@ -180,7 +180,7 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
   <ul>
     <li><b>Doloženo:</b> pravidla skóre nepoužívají klub ani jméno předkladatele. Hlídá to automatický test: přepíše jména a kluby všech předkladatelů, přepočítá skóre a ověří, že se nezměnilo.</li>
     <li><b>Plyne z konstrukce skóre:</b> návrh, který postupuje, může nasbírat víc bodů než návrh, který skončí v 1. čtení. Kluby proto srovnáváme i ve stejné fázi projednávání.</li>
-    <li><b>Doloženo není:</b> že rozbor AI hodnotí návrhy všech klubů stejně. Model může vidět jméno předkladatele (viz <a href="#spolehlivost-ai">Spolehlivost rozboru AI</a>) a test, ve kterém by posoudil stejný text s jiným jménem předkladatele, zatím neproběhl.</li>
+    <li><b>Doloženo není:</b> že rozbor AI hodnotí návrhy všech klubů stejně. Jména předkladatelů v hlavičce, podpisu a názvu návrhu model nevidí, jméno jinde v textu ale zůstat může (viz <a href="#spolehlivost-ai">Spolehlivost rozboru AI</a>). Test se stejným textem a jiným jménem v podpisu proběhl jen na 32 PN (<a href="https://github.com/FrantisekJanos/cosepece/issues/209">#209</a>). Klub předkladatele ani obsah návrhu se v něm neměnil, rovné zacházení s kluby tedy nedokládá.</li>
   </ul>
   <p>Tabulky nehodnotí kluby ani poslance, ukazují, jak na jejich návrhy dopadají stejná pravidla. Čísla se počítají z aktuálních dat (<?= e($asOf) ?>), stejná jsou v <a href="<?= e(url('data', [], 'api-vyvazenost')) ?>">API</a>.</p>
 

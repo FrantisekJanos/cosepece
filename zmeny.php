@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-07', 'Rozbor AI jen u návrhu, který v dokumentu má znění',
+        'Dokument tisku 87 (zákon o zemských znacích a vlajkách) obsahuje na psp.cz jen důvodovou zprávu, samotné paragrafy v něm nejsou. Rozbor AI pak posuzoval jediný řádek „I.“ a napsal, že návrh nic nemění. Takový rozbor teď mažeme a nový nevzniká. Server MCP i chat místo něj řeknou, že znění v dokumentu chybí a co návrh mění, z něj nelze říct. Týká se to jen dokumentů, ve kterých před odůvodněním nebo důvodovou zprávou nic není. Skóre se nemění.',
+        [214], false],
     ['2026-12-05', 'Server MCP umí programové prohlášení vlády',
         'Server MCP nově obsahuje programové prohlášení vlády Andreje Babiše z vlada.gov.cz rozdělené po bodech. Nástroje seznam_programu, hledej_v_programech a get_bod_programu vracejí doslovný text bodu, kapitolu a odkaz na zdroj. Nic nehodnotí ani neporovnávají s hlasováním: program říká, co vláda slíbila, ne co se stalo. Když vláda text na svém webu změní, uložené znění zůstane a nové přidáme jako samostatný dokument. Příspěvek MPFest, první krok k porovnání slibů s hlasováním. Skóre se nemění.',
         [195], false],

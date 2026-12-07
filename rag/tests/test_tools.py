@@ -371,7 +371,7 @@ def _cel(poradi: int, oznaceni: str, **kw) -> dict:
 def test_osnova_bez_duvodove():
     celky = [dict(poradi=0, typ="clanek", oznaceni="Čl. I", cesta="Čl. I", znaku=100, meni_zakon="586/1992",
                   zacatek="Zákon č. 586/1992 Sb.")]
-    conn = FakeConn(_OK, [_dok()], [dict(n=1)], celky)
+    conn = FakeConn(_OK, [_dok()], [dict(n=1)], celky, [])
     r = tools.osnova_textu(conn, ct=311)
     assert "to_regclass" in conn.sql[0]
     assert "typ <> 'duvodova_zprava'" in conn.sql[2] and "typ <> 'duvodova_zprava'" in conn.sql[3]
@@ -382,7 +382,7 @@ def test_osnova_bez_duvodove():
     assert "id" not in d
     assert r["celky"][0]["oznaceni"] == "Čl. I" and "text" not in r["celky"][0]
     assert r["celkem"] == 1 and r["dalsi_offset"] is None
-    conn = FakeConn(_OK, [_dok()], [dict(n=0)], [])
+    conn = FakeConn(_OK, [_dok()], [dict(n=0)], [], [])
     tools.osnova_textu(conn, ct=311, vcetne_duvodove=True)
     assert "duvodova_zprava" not in conn.sql[3]
 
@@ -473,10 +473,10 @@ def test_verze_schvalene_neni_chyba():
 
 def test_verze_vychozi_je_schvalene_existuje_li():
     rows = [_dok(), _dok(id=8, verze="schvalene", docx_url="https://www.psp.cz/s.docx")]
-    r = tools.osnova_textu(FakeConn(_OK, rows, [dict(n=0)], []), ct=311)
+    r = tools.osnova_textu(FakeConn(_OK, rows, [dict(n=0)], [], []), ct=311)
     assert r["dokument"]["verze"] == "schvalene" and r["dokument"]["dostupne_verze"] == ["puvodni", "schvalene"]
     assert r["dokument"]["url_docx"].endswith("s.docx")
-    r = tools.osnova_textu(FakeConn(_OK, rows, [dict(n=0)], []), ct=311, verze="puvodni")
+    r = tools.osnova_textu(FakeConn(_OK, rows, [dict(n=0)], [], []), ct=311, verze="puvodni")
     assert r["dokument"]["verze"] == "puvodni" and r["dokument"]["url_docx"].endswith("x.docx")
     with pytest.raises(ValueError, match="verze"):
         tools.osnova_textu(FakeConn(), ct=311, verze="nova")
@@ -491,7 +491,7 @@ def test_ct_i_pn_zaroven_chyba():
 
 
 def test_pn_text_a_jen_pdf():
-    r = tools.osnova_textu(FakeConn(_OK, [_dok(druh="pn", ct=76, cislo_pn=894)], [dict(n=0)], []), pn=894)
+    r = tools.osnova_textu(FakeConn(_OK, [_dok(druh="pn", ct=76, cislo_pn=894)], [dict(n=0)], [], []), pn=894)
     assert r["dokument"]["pn"] == 894 and r["dokument"]["ct"] == 76 and "cd=894" in r["dokument"]["url_psp"]
     with pytest.raises(ValueError, match="jen PDF"):
         tools.osnova_textu(FakeConn(_OK, [_dok(druh="pn", cislo_pn=5, ma_text=False, dostupny=False,
@@ -662,9 +662,9 @@ def test_texty_limit_nejvys_100():
     conn = FakeConn(_OK, [dict(n=0)], [])
     tools.hledej_v_textech(conn, "daně", limit=200)
     assert conn.params[-1][-2] == 100
-    conn = FakeConn(_OK, [_dok()], [dict(n=0)], [])
+    conn = FakeConn(_OK, [_dok()], [dict(n=0)], [], [])
     tools.osnova_textu(conn, ct=311, limit=200)
-    assert conn.params[-1][-2] == 100
+    assert conn.params[3][-2] == 100      # dotaz na celky; poslední je kontrola znění (_bez_zneni)
 
 
 def test_dokument_s_chybou_deleni_neni_dostupny():

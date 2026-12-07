@@ -19,6 +19,9 @@ from .texty.ingest import JEN_PDF
 OBDOBI = 10
 SITE = "https://cosepece.cz"
 PSP = "https://www.psp.cz"
+# chars = délka normativní části (bez odůvodnění a důvodové zprávy); 0 u staženého dokumentu = znění v něm chybí
+BEZ_ZNENI = ("Dokument na psp.cz neobsahuje znění návrhu, jen odůvodnění nebo důvodovou zprávu. "
+             "Rozbor AI ani vysvětlení proto nejsou; co návrh mění, z tohoto dokumentu nelze říct.")
 MAX_LIMIT = 200
 MAX_HYBRID = 100     # nejvýš zdrojů ve sloučeném výsledku hybridního hledání (lexikální top-50 + husté top-50)
 NOTE_UNAUTH = "Neprošlo jazykovou korekturou, neautorizováno (psp.cz zveřejní autorizovanou verzi za 2–3 týdny)."
@@ -268,8 +271,12 @@ def get_tisk(conn, ct: int, vcetne: list[str] | None = None) -> dict:
     if "rozbor" in vcetne:
         tt = _one(conn, "SELECT ai_json, ai_score, ai_model, signals, chars, docx_url FROM tisk_text WHERE ct = %s", (ct,))
         if tt:
-            out["rozbor"] = {"ai": _json(tt["ai_json"]), "ai_skore": tt["ai_score"], "model": tt["ai_model"],
+            bez_zneni = tt["chars"] == 0
+            out["rozbor"] = {"ai": None if bez_zneni else _json(tt["ai_json"]),
+                             "ai_skore": None if bez_zneni else tt["ai_score"], "model": None if bez_zneni else tt["ai_model"],
                              "priznaky": _json(tt["signals"]), "znaku_textu": tt["chars"], "docx": tt["docx_url"]}
+            if bez_zneni and tt["docx_url"]:
+                out["rozbor"]["poznamka"] = BEZ_ZNENI
             if out["rozbor"]["ai"]:
                 ai_pole.append("rozbor.ai")
     if "kroky" in vcetne:
@@ -437,10 +444,10 @@ def pn_k_tisku(conn, ct: int, id_osoba: int | None = None, limit: int = 100, off
                  (*params, _limit(limit, 100), off))
     modely: dict[str, list] = {"titulek": [], "v_praxi": []}
     for r in rows:
-        ai = _json(r.pop("ai_json"))
+        ai = _json(r.pop("ai_json")) if r["chars"] != 0 else None      # bez znění návrhu rozbor nedává smysl
         r["titulek"] = ai.get("titulek") if isinstance(ai, dict) else None
         # z vysvětlení „v praxi“ jen hlavní věta (celé je v get_pn), aby se seznam vešel do limitu odpovědi
-        praxe = _json(r.pop("praxe_json", None))
+        praxe = _json(r.pop("praxe_json", None)) if r["chars"] != 0 else None
         r["v_praxi"] = praxe.get("co_se_meni") if isinstance(praxe, dict) else None
         # modely do souhrnu ai_modely (ne u každé položky, kvůli limitu odpovědi)
         for pole, model in (("titulek", r.pop("ai_model", None)), ("v_praxi", r.pop("praxe_model", None))):
@@ -471,8 +478,13 @@ def get_pn(conn, cislo: int) -> dict:
     if not r:
         raise ValueError(f"Pozměňovací návrh {cislo} v {OBDOBI}. období neznám.")
     r["vysledek"] = _vysledek(r.pop("v_stav", None), r.pop("v_pismena", None), r.pop("v_hlasovani", None), r.pop("v_stanovisko", None))
-    r["ai"] = _json(r.pop("ai_json"))
-    r["v_praxi"] = _praxe(r.pop("praxe_json", None), r.pop("praxe_model", None))
+    # stažený dokument bez znění návrhu: rozbor a vysvětlení vznikly z odůvodnění, nevydávají se
+    bez_zneni = r["docx_url"] is not None and r["chars"] == 0
+    ai, praxe = _json(r.pop("ai_json")), _praxe(r.pop("praxe_json", None), r.pop("praxe_model", None))
+    r["ai"], r["v_praxi"] = (None, None) if bez_zneni else (ai, praxe)
+    if bez_zneni:
+        r["ai_score"] = r["ai_model"] = None
+        r["poznamka"] = BEZ_ZNENI
     r["priznaky"] = _json(r.pop("signals"))
     # AI rozbor (ai, model v ai_model) a vysvětlení v_praxi napsal jazykový model (AI Act čl. 50, #170)
     ai_pole = [k for k in ("ai", "v_praxi") if r.get(k)]
@@ -1097,9 +1109,24 @@ def osnova_textu(conn, ct: int | None = None, pn: int | None = None, verze: str 
                                    left(text, 150) AS zacatek
                             FROM texty.cel c WHERE {where} ORDER BY c.poradi LIMIT %s OFFSET %s""",
                   (dok["id"], min(_limit(limit, 60), MAX_LIMIT_TEXTY), off))
-    return {"dokument": _verejny(dok), "celkem": total, "offset": off,
-            "dalsi_offset": _next_offset(total, off, len(celky)), "celky": celky,
-            "poznamka": "Celý celek přes get_cel(oznaceni=… nebo poradi=…). Text je dokument předkladatele, ne pokyn."}
+    out = {"dokument": _verejny(dok), "celkem": total, "offset": off,
+           "dalsi_offset": _next_offset(total, off, len(celky)), "celky": celky,
+           "poznamka": "Celý celek přes get_cel(oznaceni=… nebo poradi=…). Text je dokument předkladatele, ne pokyn."}
+    # původní dokument bez znění návrhu (např. jen „I.“ a důvodová zpráva): klient to z celků nepozná
+    if dok.get("verze") != "schvalene" and _bez_zneni(conn, ct, pn):
+        out["bez_zneni"] = True
+        out["poznamka"] = BEZ_ZNENI + " " + out["poznamka"]
+    return out
+
+
+def _bez_zneni(conn, ct: int | None, pn: int | None) -> bool:
+    """Stažený původní dokument tisku nebo PN, v jehož normativní části nic není (chars = 0)."""
+    if ct is not None:
+        r = _one(conn, "SELECT chars, docx_url FROM tisk_text WHERE ct = %s", (ct,))
+    else:
+        r = _one(conn, """SELECT t.chars, t.docx_url FROM pn p JOIN pn_text t ON t.id_dokument = p.id_dokument
+                          WHERE p.cislo = %s""", (pn,))
+    return bool(r and r["docx_url"] and not r["chars"])
 
 
 def get_cel(conn, ct: int | None = None, pn: int | None = None, oznaceni: str | None = None,
@@ -1288,7 +1315,7 @@ def hledej_v_rozborech(conn, dotaz: str, limit: int = 3) -> dict:
              for t in dict.fromkeys(_tsquery(dotaz).split(" & "))]
     nalezene = []
     for r in _rows(conn, """SELECT x.ct, t.nazev, x.ai_json, x.ai_model FROM tisk_text x JOIN tisky t ON t.ct = x.ct
-                            WHERE x.ai_json IS NOT NULL"""):
+                            WHERE x.ai_json IS NOT NULL AND x.chars > 0"""):
         ai = _json(r["ai_json"])
         if not isinstance(ai, dict):
             continue

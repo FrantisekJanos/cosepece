@@ -2992,7 +2992,7 @@ def test_pnnew_jen_pn_bez_videa(bot, conn, api):
     assert active
     bot.handle(_msg("/pnnew"))
     body = api.sent()[-1]
-    assert body["text"].startswith("PN bez videa za posledních 48 h:")
+    assert body["text"].startswith("PN bez videa za poslední 4 dny:")
     assert _buttons(body) == ["pn:2407", "pn:2405", "pn:2404", "pnall:2407,2405,2404"]
     assert "PN 2408" not in body["text"]
     assert body["text"].endswith("Na shrnutí AI čeká ještě PN bez videa: 1.")
@@ -3007,7 +3007,35 @@ def test_pnnew_nic_noveho(bot, conn, api):
     _pn(conn, 2401, 300, cas="2026-11-24 01:00:00")
     jobs.add(conn, source="manual", ct=300, focus_pn=[2401])
     bot.handle(_msg("/pnnew"))
-    assert api.texts()[-1] == "Za posledních 48 h žádný PN se shrnutím AI bez videa."
+    assert api.texts()[-1] == "Za poslední 4 dny žádný PN se shrnutím AI bez videa."
+
+
+@pg
+def test_pnnew_okno_4_dny_a_argument(bot, conn, api):
+    # /pnnew sahá 4 dny zpět (po víkendu s vynechaným pátkem nic neuteče), /pn dál 48 h; /pnnew 7 = 7 dní
+    _pn_bot(bot)  # 24. 11. 11:00 Praha
+    _pn(conn, 2401, 300, cas="2026-11-23 20:00:00")
+    _pn(conn, 2402, 300, cas="2026-11-21 09:00:00")  # 3 dny zpět: jen /pnnew
+    _pn(conn, 2403, 300, cas="2026-11-18 09:00:00")  # 6 dní zpět: jen /pnnew 7
+    bot.handle(_msg("/pnnew"))
+    assert _buttons(api.sent()[-1]) == ["pn:2401", "pn:2402", "pnall:2401,2402"]
+    bot.handle(_msg("/pn"))
+    assert [b for b in _buttons(api.sent()[-1]) if b.startswith("pn:")] == ["pn:2401"]
+    bot.handle(_msg("/pnnew 7"))
+    body = api.sent()[-1]
+    assert body["text"].startswith("PN bez videa za posledních 7 dní:")
+    assert [b for b in _buttons(body) if b.startswith("pn:")] == ["pn:2401", "pn:2402", "pn:2403"]
+    for bad in ("/pnnew 0", "/pnnew 15", "/pnnew x"):
+        bot.handle(_msg(bad))
+        assert api.texts()[-1].startswith("Použití: /pnnew")
+
+
+def test_window_text():
+    from hlidac_reels.bot import _window_text
+    assert _window_text(48) == "posledních 48 h"
+    assert _window_text(72) == "poslední 3 dny"
+    assert _window_text(96) == "poslední 4 dny"
+    assert _window_text(168) == "posledních 7 dní"
 
 
 @pg

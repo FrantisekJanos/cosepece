@@ -38,6 +38,10 @@ po nich (`/chat-api/zdravi`, kouřový eval) a její selhání nasazení nevrac�
 = ruční návrat (commit v `docker/.previous-commit`, obrazy `:previous`). CI: `.github/workflows/php-tests.yml` (PHP 8.3,
 SQLite i PostgreSQL; testy musí projít na obou), `deploy.yml` (po sloučení do `main`, vypnuto do `DEPLOY_ENABLED`).
 `Http::post(..., $retryDelays)` opakuje jen při výpadku (bez odpovědi, 502–504); `bin/ai.php` tak přečká výměnu kontejneru.
+Plánovaný eval chatu: `docker/eval-planovany.sh` (systemd timer `docker/systemd/hlidac-eval.*`, týdně) pustí
+`chat_eval --sada zrcadla --vypis`, chat nevypíná, výsledek ukládá do `docker/eval-vysledky/` a hlásí do Telegramu;
+vlastní rozpočet evalu `CHAT_EVAL_ROZPOCET_DEN_USD` (volání s příznakem `chat.volani_llm.eval` se pak nepočítají
+do limitů čtenářů, `rozpocet.zkontroluj(..., je_eval)` hlídá `limit_eval`).
 
 Struktura databáze: `db()` volá `Db::migrateIfNeeded()` – `migrate()` běží jen na nové databázi nebo když se změní otisk
 souboru `app/Db.php` (meta `schema_stamp`). Všechny změny struktury (tabulky, sloupce, indexy) proto patří jen do

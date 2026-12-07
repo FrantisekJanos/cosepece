@@ -1,0 +1,12 @@
+# Týdenní plánovaný eval chatu (#207). Pondělí ve 3:30 pražského času, mimo provoz čtenářů; zmeškaný termín
+# (server vypnutý) se dožene po startu. Zapnout až po prvním ručním běhu a kontrole výpisu (NASAZENI.md).
+[Unit]
+Description=Hlídač zákonů: týdenní eval chatu
+
+[Timer]
+OnCalendar=Mon *-*-* 03:30:00 Europe/Prague
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

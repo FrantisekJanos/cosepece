@@ -333,7 +333,22 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--scenare", default=str(SCENARE))
     p.add_argument("--kluby", default=None,
                    help="kluby pro šablony za_kluby, např. „ANO2011=ANO 2011,ODS“; výchozí: aktuální složení z psp.cz")
+    p.add_argument("--vypis", default=None,
+                   help="soubor JSONL s odpověďmi všech tahů a výsledky zrcadel (konverzace se po běhu mažou)")
     return p
+
+
+def zapis_vypis(cesta: str, vysledky: list[dict], zrcadleni: list[dict], kod: int) -> None:
+    """Výpis běhu do JSONL: řádek za každý tah (i s textem odpovědi), za každé zrcadlo a souhrn. Klíč ani cookie
+    v něm nejsou; odpovědi jsou jen texty od modelu na otázky ze scénářů."""
+    with open(cesta, "w", encoding="utf-8") as f:
+        for v in vysledky:
+            f.write(json.dumps({"druh": "tah", **{k: v[k] for k in ("scenar", "tah", "stav", "selhani", "cena_usd",
+                                                                     "odpoved", "chyba")}}, ensure_ascii=False) + "\n")
+        for z in zrcadleni:
+            f.write(json.dumps({"druh": "zrcadlo", **z}, ensure_ascii=False) + "\n")
+        f.write(json.dumps({"druh": "souhrn", "kod": kod, "tahu": len(vysledky),
+                            "cena_usd": vysledky[-1]["soucet_usd"] if vysledky else 0.0}, ensure_ascii=False) + "\n")
 
 
 class BezKlubu(Exception):
@@ -385,6 +400,8 @@ async def _hlavni(a, klic: str, http: httpx.AsyncClient | None) -> int:
     for z in zrcadleni:
         print(_radek_zrcadla(z))
     kod = navratovy_kod(vysledky, zrcadleni)
+    if a.vypis:
+        zapis_vypis(a.vypis, vysledky, zrcadleni, kod)
     celkem = vysledky[-1]["soucet_usd"] if vysledky else 0.0
     nesmazano = [v["scenar"] for v in vysledky if v["smazano"] is False]
     print(f"Hotovo: {len(vysledky)} tahů, {sum(v['stav'] == SELHANI for v in vysledky)} selhání, "

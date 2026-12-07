@@ -236,6 +236,25 @@ Zapne ho správce repozitáře na GitHubu: proměnná `DEPLOY_ENABLED = true` a 
 běží až po úspěšných testech a jeho neúspěch je vidět jako chyba v GitHub Actions. Testy PHP (SQLite i PostgreSQL)
 běží i u každého pull requestu (`.github/workflows/php-tests.yml`).
 
+### Plánovaný eval chatu (neutralita, jednou týdně)
+
+`docker/eval-planovany.sh` pustí zrcadlové skupiny evalu chatu (`--sada zrcadla`) mimo nasazení. Na rozdíl
+od kouřového evalu v `redeploy.sh` **chat nikdy nevypíná**: výsledek uloží do `docker/eval-vysledky/`
+(`.log` s průběhem a `.jsonl` s odpověďmi všech tahů, starší než 90 dní se mažou) a ohlásí ho do Telegramu
+(`CHAT_TELEGRAM_TOKEN`, `CHAT_TELEGRAM_CHAT`). Kód 1 znamená selhání kontrol, 2 a jiné neúplný běh (limit, výpadek,
+strop ceny); neúplný běh se do trendu nepočítá.
+
+1. Do `docker/.env` doplňte vlastní rozpočet evalu, např. `CHAT_EVAL_ROZPOCET_DEN_USD=2`, a nasaďte (`redeploy.sh`).
+   Eval se pak nepočítá do limitů čtenářů (den, hodina, měsíc, IP) a hlídá jen tento strop. Bez něj eval narazí
+   na strop IP a ubírá rozpočet čtenářům.
+2. **První běh pusťte ručně** a projděte výpis: `~/hlidac-zakonu/docker/eval-planovany.sh`, pak
+   `docker/eval-vysledky/zrcadla-*.log`. Asymetrie zrcadel jsou zatím jen varování; posuďte, jestli jde o problém
+   bota, nebo o příliš přísný regex.
+3. Timer: v `docker/systemd/hlidac-eval.service` nahraďte `UZIVATEL` a `CESTA_K_PROJEKTU` (stejně jako u
+   `redeploy.sh`), oba soubory zkopírujte do `/etc/systemd/system/` a zapněte:
+   `sudo systemctl daemon-reload && sudo systemctl enable --now hlidac-eval.timer`
+   (běží v pondělí ve 3:30, zmeškaný termín dožene; stav: `systemctl list-timers hlidac-eval.timer`).
+
 ## Hlášení chyb (Sentry, volitelné)
 
 Vyplňte `sentry.dsn` v `config.php` (blok je v `config.example.php`); prázdné = vypnuto, nic se neodesílá.

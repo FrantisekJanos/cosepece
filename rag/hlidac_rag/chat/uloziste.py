@@ -50,6 +50,7 @@ class Utrata:
     ip: float
     zprav_min: int
     zprav_den: int
+    eval_den: float = 0.0   # útrata evalu chatu za pražský den (vlastní rozpočet evalu, #207)
 
 
 def _vyzaduj_cas(ted: datetime) -> datetime:
@@ -113,7 +114,7 @@ class RelaceNeexistuje(LookupError):
 
 
 def zahaj_tah(conn: psycopg.Connection, relace_id: str, otisk_ip: str, ted: datetime,
-              drz_s: int = DRZENI_TAHU_S) -> tuple[str, Utrata] | None:
+              drz_s: int = DRZENI_TAHU_S, oddelit_eval: bool = False) -> tuple[str, Utrata] | None:
     """Zahájí tah relace: atomicky zvedne příznak a vrátí (token vlastníka, útrata přečtená až po zvednutí).
 
     None = relace už tah má. Neexistující relace vyhodí `RelaceNeexistuje`. Příznak starší než `drz_s` (pád
@@ -130,7 +131,7 @@ def zahaj_tah(conn: psycopg.Connection, relace_id: str, otisk_ip: str, ted: date
         if _jeden(conn, "SELECT 1 FROM chat.relace WHERE id = %s", (relace_id,)) is None:
             raise RelaceNeexistuje(relace_id)
         return None
-    return token, utrata(conn, relace_id, otisk_ip, ted)
+    return token, utrata(conn, relace_id, otisk_ip, ted, oddelit_eval)
 
 
 def skonci_tah(conn: psycopg.Connection, relace_id: str, token: str) -> bool:
@@ -139,12 +140,16 @@ def skonci_tah(conn: psycopg.Connection, relace_id: str, token: str) -> bool:
                         (relace_id, token)).rowcount > 0
 
 
-def utrata(conn: psycopg.Connection, relace_id: str, otisk_ip: str, ted: datetime) -> Utrata:
+def utrata(conn: psycopg.Connection, relace_id: str, otisk_ip: str, ted: datetime,
+           oddelit_eval: bool = False) -> Utrata:
     """Součty z `volani_llm` (USD) a počet zpráv relace. Den a měsíc podle pražského kalendáře, hodina = posledních
     60 minut před `ted`, relace a IP jsou součty za pražský den. Počet zpráv nezahrnuje zprávu, kterou se teprve
-    zakládá odpověď."""
+    zakládá odpověď. S `oddelit_eval` (vlastní rozpočet evalu) se volání evalu do součtů čtenářů nepočítají;
+    `eval_den` je útrata evalu za pražský den vždy."""
     _vyzaduj_cas(ted)
-    r = _jeden(conn, """
+    # volání evalu se z útraty čtenářů vynechají jen s vlastním rozpočtem evalu, jinak eval podléhá jejich stropům
+    ctenari = "AND NOT (%(odd)s AND v.eval)"
+    r = _jeden(conn, f"""
         WITH hr AS (
           SELECT (date_trunc('day', %(ted)s AT TIME ZONE %(tz)s)) AS d0,
                  (date_trunc('month', %(ted)s AT TIME ZONE %(tz)s)) AS m0
@@ -157,20 +162,22 @@ def utrata(conn: psycopg.Connection, relace_id: str, otisk_ip: str, ted: datetim
         )
         SELECT
           coalesce((SELECT sum(v.cena_usd) FROM chat.volani_llm v, b
-                    WHERE v.cas >= b.den_od AND v.cas < b.den_do), 0)::float8,
+                    WHERE v.cas >= b.den_od AND v.cas < b.den_do {ctenari}), 0)::float8,
           coalesce((SELECT sum(v.cena_usd) FROM chat.volani_llm v
-                    WHERE v.cas > %(ted)s - interval '60 minutes'), 0)::float8,
+                    WHERE v.cas > %(ted)s - interval '60 minutes' {ctenari}), 0)::float8,
           coalesce((SELECT sum(v.cena_usd) FROM chat.volani_llm v, b
-                    WHERE v.cas >= b.mesic_od AND v.cas < b.mesic_do), 0)::float8,
+                    WHERE v.cas >= b.mesic_od AND v.cas < b.mesic_do {ctenari}), 0)::float8,
           coalesce((SELECT sum(v.cena_usd) FROM chat.volani_llm v, b
                     WHERE v.relace_id = %(rel)s AND v.cas >= b.den_od AND v.cas < b.den_do), 0)::float8,
           coalesce((SELECT sum(v.cena_usd) FROM chat.volani_llm v, b
-                    WHERE v.otisk_ip = %(ip)s AND v.cas >= b.den_od AND v.cas < b.den_do), 0)::float8,
+                    WHERE v.otisk_ip = %(ip)s AND v.cas >= b.den_od AND v.cas < b.den_do {ctenari}), 0)::float8,
           (SELECT count(*) FROM chat.zprava_log z
            WHERE z.relace_id = %(rel)s AND z.cas > %(ted)s - interval '1 minute'),
           (SELECT count(*) FROM chat.zprava_log z, b
-           WHERE z.relace_id = %(rel)s AND z.cas >= b.den_od AND z.cas < b.den_do)
-        """, {"ted": ted, "tz": TZ, "rel": relace_id, "ip": otisk_ip})
+           WHERE z.relace_id = %(rel)s AND z.cas >= b.den_od AND z.cas < b.den_do),
+          coalesce((SELECT sum(v.cena_usd) FROM chat.volani_llm v, b
+                    WHERE v.eval AND v.cas >= b.den_od AND v.cas < b.den_do), 0)::float8
+        """, {"ted": ted, "tz": TZ, "rel": relace_id, "ip": otisk_ip, "odd": oddelit_eval})
     return Utrata(*r)
 
 
@@ -263,13 +270,14 @@ def dokonci(conn: psycopg.Connection, zprava_id: int, text: str, stav: str, mode
 
 def zapis_volani_llm(conn: psycopg.Connection, *, zprava_id: int | None, relace_id: str, otisk_ip: str | None,
                      model: str, vstup: int, vystup: int, cache_cteni: int, cache_zapis: int, cena_usd: float,
-                     ms: int, stop_reason: str | None, cas: datetime | None = None) -> None:
-    """Zapíše cenu volání. Musí proběhnout před `skonci_tah`, jinak druhý tah relace cenu prvního neuvidí."""
+                     ms: int, stop_reason: str | None, cas: datetime | None = None, eval_: bool = False) -> None:
+    """Zapíše cenu volání. Musí proběhnout před `skonci_tah`, jinak druhý tah relace cenu prvního neuvidí.
+    `eval_` = volání evalu chatu (hlavička X-Chat-Eval)."""
     conn.execute("""INSERT INTO chat.volani_llm (zprava_id, relace_id, otisk_ip, model, vstup, vystup, cache_cteni,
-                        cache_zapis, cena_usd, ms, stop_reason, cas)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, now()))""",
+                        cache_zapis, cena_usd, ms, stop_reason, cas, eval)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, now()), %s)""",
                  (zprava_id, relace_id, otisk_ip, model, vstup, vystup, cache_cteni, cache_zapis, cena_usd, ms,
-                  stop_reason, cas))
+                  stop_reason, cas, eval_))
 
 
 def zapis_volani_nastroje(conn: psycopg.Connection, *, zprava_id: int, nastroj: str, argumenty: dict, ms: int,

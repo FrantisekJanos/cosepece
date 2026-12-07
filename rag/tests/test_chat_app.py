@@ -63,8 +63,9 @@ def ODP_TEXT(text, usage=MALA, stop="end_turn"):
     return Odpoved([{"type": "text", "text": text}] if text else [], stop, usage, MODEL, 5)
 
 
-def U(den=0.0, hodina=0.0, relace=0.0, ip=0.0, zprav_den=0):
-    return Utrata(den=den, hodina=hodina, mesic=den, relace=relace, ip=ip, zprav_min=0, zprav_den=zprav_den)
+def U(den=0.0, hodina=0.0, relace=0.0, ip=0.0, zprav_den=0, eval_den=0.0):
+    return Utrata(den=den, hodina=hodina, mesic=den, relace=relace, ip=ip, zprav_min=0, zprav_den=zprav_den,
+                  eval_den=eval_den)
 
 
 def N(**env):
@@ -140,7 +141,7 @@ class FalesneUloziste:
         self.relace_[rid]["zprav_od_overeni"] += 1
         return self.relace_[rid]["zprav_od_overeni"]
 
-    def zahaj_tah(self, rid, otisk, ted, drz_s=300):
+    def zahaj_tah(self, rid, otisk, ted, drz_s=300, oddelit_eval=False):
         with self._zamek:
             if rid not in self.relace_:
                 raise RelaceNeexistuje(rid)
@@ -148,7 +149,7 @@ class FalesneUloziste:
                 return None
             token = os.urandom(8).hex()
             self.relace_[rid]["tah"] = token
-        return token, self.utrata(rid, otisk, ted)
+        return token, self.utrata(rid, otisk, ted, oddelit_eval)
 
     def skonci_tah(self, rid, token):
         with self._zamek:
@@ -157,13 +158,16 @@ class FalesneUloziste:
                 return True
             return False
 
-    def utrata(self, rid, otisk, ted):
+    def utrata(self, rid, otisk, ted, oddelit_eval=False):
         if self.pevna_utrata is not None:
             return self.pevna_utrata
-        vse = sum(v["cena_usd"] for v in self.volani_llm)
+        # jako uloziste.utrata: s vlastním rozpočtem evalu se volání evalu do útraty čtenářů nepočítají
+        ctenari = [v for v in self.volani_llm if not (oddelit_eval and v.get("eval_"))]
+        vse = sum(v["cena_usd"] for v in ctenari)
         rel = sum(v["cena_usd"] for v in self.volani_llm if v["relace_id"] == rid)
-        ip = sum(v["cena_usd"] for v in self.volani_llm if v["otisk_ip"] == otisk)
-        return Utrata(den=vse, hodina=vse, mesic=vse, relace=rel, ip=ip, zprav_min=0, zprav_den=0)
+        ip = sum(v["cena_usd"] for v in ctenari if v["otisk_ip"] == otisk)
+        ev = sum(v["cena_usd"] for v in self.volani_llm if v.get("eval_"))
+        return Utrata(den=vse, hodina=vse, mesic=vse, relace=rel, ip=ip, zprav_min=0, zprav_den=0, eval_den=ev)
 
     def zaloz_konverzaci(self, rid, eval_=False):
         kid = os.urandom(16).hex()
@@ -587,6 +591,29 @@ async def test_eval_klic_obchazi_jen_turnstile():      # limity dál platí
     assert r.status_code == 429
     r = await post(Svet(), turnstile_token=None, dalsi={"X-Chat-Eval": "spatny"})
     assert r.status_code == 428
+
+
+async def test_eval_s_vlastnim_rozpoctem_neubira_ctenarum():         # #207
+    s = Svet([ODP_TEXT("Ano."), ODP_TEXT("Ne.")], n=N(CHAT_EVAL_ROZPOCET_DEN_USD="1"))
+    r = await post(s, turnstile_token=None, dalsi={"X-Chat-Eval": EVAL_KLIC})
+    await s.dobehni()
+    assert r.status_code == 200 and [v.get("eval_") for v in s.ulozit.volani_llm] == [True]
+    u = s.ulozit.utrata("jiny", "jina_ip", datetime.now(timezone.utc), True)
+    assert u.den == 0 and u.eval_den > 0                              # čtenáři útratu evalu nevidí
+    r = await post(s, dalsi={})                                       # čtenář: volání se značí jako ne-eval
+    await s.dobehni()
+    assert r.status_code == 200 and s.ulozit.volani_llm[-1].get("eval_") is False
+
+
+async def test_eval_s_vlastnim_rozpoctem_projde_i_pri_vycerpanem_dni_ctenaru():
+    n = N(CHAT_EVAL_ROZPOCET_DEN_USD="1")
+    r = await post(Svet([ODP_TEXT("Ano.")], n=n, utrata=U(den=1.95)), turnstile_token=None,
+                   dalsi={"X-Chat-Eval": EVAL_KLIC})
+    assert r.status_code == 200
+    r = await post(Svet([ODP_TEXT("Ano.")], n=n, utrata=U(den=1.95)))
+    assert (r.status_code, r.json()["kod"]) == (429, "limit_den")
+    r = await post(Svet(n=n, utrata=U(eval_den=0.99)), turnstile_token=None, dalsi={"X-Chat-Eval": EVAL_KLIC})
+    assert (r.status_code, r.json()["kod"]) == (429, "limit_eval")
 
 
 # ---------------------------------------------------------------- tah

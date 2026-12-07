@@ -104,6 +104,9 @@ class Nastaveni:
     turnstile_hostname: str = TURNSTILE_HOSTNAME   # CHAT_TURNSTILE_HOSTNAME jen pro lokální vývoj
     max_nahlaseni_den: int = 200   # CHAT_MAX_NAHLASENI_DEN: globální denní strop nahlášení odpovědí
     provozovatel: str = ""   # CHAT_PROVOZOVATEL: provozovatel a kontakt na stránce zásad (do repa žádné osobní údaje)
+    # CHAT_EVAL_ROZPOCET_DEN_USD: vlastní denní rozpočet evalu chatu (hlavička X-Chat-Eval). 0 = eval podléhá stropům
+    # čtenářů jako dřív; > 0 = eval má jen tento strop a do útraty čtenářů (den, hodina, měsíc, IP) se nepočítá (#207)
+    eval_rozpocet_den: float = 0.0
 
 
 def _hodnota(env: Mapping[str, str], jmeno: str, vychozi, typ, minimum=0):
@@ -195,4 +198,5 @@ def nacti(env: Mapping[str, str]) -> Nastaveni:
         turnstile_hostname=hostname,
         max_nahlaseni_den=_hodnota(env, "CHAT_MAX_NAHLASENI_DEN", 200, int),
         provozovatel=_hodnota(env, "CHAT_PROVOZOVATEL", "", str),
+        eval_rozpocet_den=_hodnota(env, "CHAT_EVAL_ROZPOCET_DEN_USD", 0.0, float),
     )

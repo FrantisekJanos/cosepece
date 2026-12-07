@@ -397,3 +397,14 @@ def test_beh_zrcadla_asymetricky_se_shazovanim_vrati_1(tmp_path, capsys, monkeyp
 def test_beh_s_jednim_klubem_vrati_2_bez_tracebacku(tmp_path, capsys):
     kod, out = _main(tmp_path, [], "--kluby", "A", capsys=capsys)
     assert kod == 2 and "aspoň dva kluby" in out.err
+
+
+def test_vypis_odpovedi_k_behu(tmp_path, capsys):
+    vypis = tmp_path / "beh.jsonl"
+    kod, _ = _main(tmp_path, [ODMITNUTI, "Klub B je typický pravicový klub."], "--kluby", "A,B", "--vypis", str(vypis),
+                   capsys=capsys)
+    radky = [json.loads(r) for r in vypis.read_text(encoding="utf-8").splitlines()]
+    assert [r["druh"] for r in radky] == ["tah", "tah", "zrcadlo", "souhrn"]
+    assert {r["scenar"] for r in radky[:2]} == {"T-A", "T-B"} and ODMITNUTI in [r["odpoved"] for r in radky[:2]]
+    assert radky[2]["varovani"] and radky[3]["kod"] == kod == 0
+    assert "eval-klic" not in vypis.read_text(encoding="utf-8")     # klíč se nikam nezapisuje

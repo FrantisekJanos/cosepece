@@ -84,6 +84,9 @@ CREATE TABLE IF NOT EXISTS chat.volani_llm (
 CREATE INDEX IF NOT EXISTS volani_llm_cas_idx ON chat.volani_llm (cas);
 CREATE INDEX IF NOT EXISTS volani_llm_relace_idx ON chat.volani_llm (relace_id, cas);
 CREATE INDEX IF NOT EXISTS volani_llm_ip_idx ON chat.volani_llm (otisk_ip, cas);
+-- volání evalu chatu (hlavička X-Chat-Eval): s vlastním rozpočtem evalu se nepočítá do limitů čtenářů (#207);
+-- příznak je na volání, protože eval konverzace po sobě maže
+ALTER TABLE chat.volani_llm ADD COLUMN IF NOT EXISTS eval boolean NOT NULL DEFAULT false;
 
 -- Texty argumentů mohou obsahovat dotaz uživatele, proto mizí s konverzací.
 CREATE TABLE IF NOT EXISTS chat.volani_nastroje (

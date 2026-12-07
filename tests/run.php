@@ -155,6 +155,31 @@ check('jména předkladatelů se v textu pro AI nahradí značkou', array_map(fn
     'Poslanecká sněmovna Parlamentu České republiky; návrh poslanců Evropského parlamentu',
     'Posuzuješ písemný pozměňovací návrh poslance k návrhu zákona v Poslanecké sněmovně ČR.',
 ]);
+// podpisy a titulní strana (#210): jména v 1. pádě bez slova „poslanec“ před nimi
+check('podpis a „Navrhovatelé:“ se v textu pro AI nahradí značkou', array_map(fn(string $t) => Hlidac\PersonNames::redact($t), [
+    "Odůvodnění\nText.\nV Praze dne 6. 10. 2026\nMarian Jurečka\nBenjamin Činčila v. r.",
+    'V Praze dne 6. 10. 2026 Marian Jurečka Benjamin Činčila v. r.',
+    "Důvody jsou zřejmé.\n\nPetr Hladík, poslanec",
+    "Marek Benda v. r.\nposlanec Poslanecké sněmovny Parlamentu České republiky",
+    "Navrhovatelé: Andrej Babiš, Boris Šťastný, Petr Macinka, Tomio Okamura, Radim Fiala, Taťána Malá\n\nNÁVRH ZÁKONA",
+    "Předkladatelka: Ing. Jana Malá, Ph.D.\nČl. I",
+    // co jméno není: jedno slovo před „poslanec“, instituce, místo a datum bez podpisu
+    'Zpravodaj poslanec Jan Novák uvedl',
+    'Česká republika poslancům ukládá',
+    "V Praze dne 6. 10. 2026\n\nČl. I\nZákon č. 1/2000 Sb. se mění takto:",
+    'Ministerstvo financí v. r. předkládá',
+]), [
+    "Odůvodnění\nText.\nV Praze dne 6. 10. 2026\n[jméno] v. r.",
+    'V Praze dne 6. 10. 2026 [jméno] v. r.',
+    "Důvody jsou zřejmé.\n\n[jméno], poslanec",
+    "[jméno] v. r.\nposlanec Poslanecké sněmovny Parlamentu České republiky",
+    "Navrhovatelé: [jméno]\n\nNÁVRH ZÁKONA",
+    "Předkladatelka: [jméno]\nČl. I",
+    'Zpravodaj poslanec [jméno] uvedl',
+    'Česká republika poslancům ukládá',
+    "V Praze dne 6. 10. 2026\n\nČl. I\nZákon č. 1/2000 Sb. se mění takto:",
+    'Ministerstvo financí v. r. předkládá',
+]);
 check('spolupodepsaní PN: jen když první jméno hlavičky sedí s autorem z evidence', [
     Hlidac\Proposers::pnCosigners('Pozměňovací návrh poslanců Michaely Šebelové, Toma Philippa a Pavly Pivoňka Vaňkové k vládnímu návrhu', 'Michaela Šebelová'),
     Hlidac\Proposers::pnCosigners('Pozměňovací návrh poslance Jana Nováka k vládnímu návrhu', 'Jan Novák'),

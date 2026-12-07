@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    [Hlidac\PersonNames::SINCE, 'Model AI nevidí jména předkladatelů ani v textu návrhu',
+        'Model, který posuzuje texty návrhů a pozměňovacích návrhů, nemá vědět, kdo je podal. Jméno předkladatele jsme mu neposílali, jenže jména byla i v samotných textech: v hlavičce pozměňovacího návrhu, v podpisu pod ním a v názvu poslaneckého návrhu. Teď je před odesláním nahrazujeme značkou; jméno jinde v textu může zůstat. Přispěvatel změřil na 32 pozměňovacích návrzích, že skutečná jména hodnocení v průměru neměnila. Když ale stejný text „podepsal“ známý politik, vyšla závažnost asi o 0,2 bodu z 10 vyšší. Starší rozbory zůstávají, dokud se nezmění text nebo verze rozboru. Skóre se nemění.',
+        [210], false],
     ['2026-12-07', 'Rozbor AI jen u návrhu, který v dokumentu má znění',
         'Dokument tisku 87 (zákon o zemských znacích a vlajkách) obsahuje na psp.cz jen důvodovou zprávu, samotné paragrafy v něm nejsou. Rozbor AI pak posuzoval jediný řádek „I.“ a napsal, že návrh nic nemění. Takový rozbor teď mažeme a nový nevzniká. Server MCP i chat místo něj řeknou, že znění v dokumentu chybí a co návrh mění, z něj nelze říct. Týká se to jen dokumentů, ve kterých před odůvodněním nebo důvodovou zprávou nic není. Skóre se nemění.',
         [214], false],

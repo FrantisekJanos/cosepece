@@ -397,11 +397,11 @@ CREATE SCHEMA {SCHEMA};
 CREATE TABLE {SCHEMA}.tisky (id_tisk int PRIMARY KEY, ct int NOT NULL, druh int NOT NULL, typ_navrhu varchar(20),
   navrhovatel varchar(255), nazev varchar(255), uplny_nazev text, predlozeno varchar(19), faze varchar(60),
   zakony text, score int);
-CREATE TABLE {SCHEMA}.tisk_text (ct int PRIMARY KEY, ai_json text);
+CREATE TABLE {SCHEMA}.tisk_text (ct int PRIMARY KEY, ai_json text, chars int NOT NULL DEFAULT 10);
 CREATE TABLE {SCHEMA}.pn (id_dokument int PRIMARY KEY, cislo int NOT NULL, ct int NOT NULL, id_osoba int,
   osoba varchar(120), klub varchar(40), cas varchar(19));
 CREATE TABLE {SCHEMA}.pn_text (id_dokument int PRIMARY KEY, ct int NOT NULL, cislo int NOT NULL, docx_url varchar(255),
-  ai_json text);
+  ai_json text, chars int NOT NULL DEFAULT 10);
 CREATE TABLE {SCHEMA}.pn_vysledek (ct int NOT NULL, cislo int NOT NULL, stav varchar(20) NOT NULL,
   PRIMARY KEY (ct, cislo));
 CREATE TABLE {SCHEMA}.kroky (id_hist int PRIMARY KEY, id_tisk int NOT NULL, ct int NOT NULL, datum varchar(19),
@@ -685,6 +685,9 @@ def test_nahled_rozboru_tisku(conn):
     assert r["text"] == "Zkrácení lhůty\nNávrh zkracuje lhůtu."
     assert r["odkazy"]["web"] == "/tisk/221" and r["odkazy"]["psp"].endswith("historie.sqw?o=10&t=221")
     assert nahled(conn, "rozbor:tisk:222", None) is None
+    # dokument bez znění návrhu (tisk 87): rozbor vznikl z prázdné normativní části, náhled ho nevydá
+    conn.execute("INSERT INTO tisk_text (ct, ai_json, chars) VALUES (87, %s, 0)", (json.dumps({"titulek": "I."}),))
+    assert nahled(conn, "rozbor:tisk:87", None) is None
 
 
 @pg

@@ -271,7 +271,7 @@ def get_tisk(conn, ct: int, vcetne: list[str] | None = None) -> dict:
     if "rozbor" in vcetne:
         tt = _one(conn, "SELECT ai_json, ai_score, ai_model, signals, chars, docx_url FROM tisk_text WHERE ct = %s", (ct,))
         if tt:
-            bez_zneni = not tt["chars"]
+            bez_zneni = tt["chars"] == 0
             out["rozbor"] = {"ai": None if bez_zneni else _json(tt["ai_json"]),
                              "ai_skore": None if bez_zneni else tt["ai_score"], "model": None if bez_zneni else tt["ai_model"],
                              "priznaky": _json(tt["signals"]), "znaku_textu": tt["chars"], "docx": tt["docx_url"]}
@@ -444,10 +444,10 @@ def pn_k_tisku(conn, ct: int, id_osoba: int | None = None, limit: int = 100, off
                  (*params, _limit(limit, 100), off))
     modely: dict[str, list] = {"titulek": [], "v_praxi": []}
     for r in rows:
-        ai = _json(r.pop("ai_json")) if r["chars"] else None      # bez znění návrhu rozbor nedává smysl
+        ai = _json(r.pop("ai_json")) if r["chars"] != 0 else None      # bez znění návrhu rozbor nedává smysl
         r["titulek"] = ai.get("titulek") if isinstance(ai, dict) else None
         # z vysvětlení „v praxi“ jen hlavní věta (celé je v get_pn), aby se seznam vešel do limitu odpovědi
-        praxe = _json(r.pop("praxe_json", None)) if r["chars"] else None
+        praxe = _json(r.pop("praxe_json", None)) if r["chars"] != 0 else None
         r["v_praxi"] = praxe.get("co_se_meni") if isinstance(praxe, dict) else None
         # modely do souhrnu ai_modely (ne u každé položky, kvůli limitu odpovědi)
         for pole, model in (("titulek", r.pop("ai_model", None)), ("v_praxi", r.pop("praxe_model", None))):
@@ -479,7 +479,7 @@ def get_pn(conn, cislo: int) -> dict:
         raise ValueError(f"Pozměňovací návrh {cislo} v {OBDOBI}. období neznám.")
     r["vysledek"] = _vysledek(r.pop("v_stav", None), r.pop("v_pismena", None), r.pop("v_hlasovani", None), r.pop("v_stanovisko", None))
     # stažený dokument bez znění návrhu: rozbor a vysvětlení vznikly z odůvodnění, nevydávají se
-    bez_zneni = r["docx_url"] is not None and not r["chars"]
+    bez_zneni = r["docx_url"] is not None and r["chars"] == 0
     ai, praxe = _json(r.pop("ai_json")), _praxe(r.pop("praxe_json", None), r.pop("praxe_model", None))
     r["ai"], r["v_praxi"] = (None, None) if bez_zneni else (ai, praxe)
     if bez_zneni:

@@ -160,11 +160,13 @@ def _vysledek_pn(v: dict | None, detail: bool) -> str:
 # ---------------------------------------------------------------- části karty
 
 def _radky_tisku(conn, ct: int) -> tuple[list[str], list[Polozka]]:
-    t = _FUNKCE["get_tisk"](conn, ct, vcetne=["zakony", "kroky", "upozorneni"])
+    t = _FUNKCE["get_tisk"](conn, ct, vcetne=["zakony", "kroky", "upozorneni", "rozbor"])
     radky = [f"Kontext obrazovky: uživatel je na stránce tisku {ct} na cosepece.cz.",
              f"Tisk {ct}: {_jednoradkove(t.get('nazev'), 200)}"]
     if t.get("poznamka"):
         radky.append(_jednoradkove(t["poznamka"]))
+    if (t.get("rozbor") or {}).get("poznamka"):       # dokument bez znění návrhu (BEZ_ZNENI)
+        radky.append(_jednoradkove(t["rozbor"]["poznamka"]))
     zaklad = [f"typ návrhu {_t(t['typ_navrhu'])}" if t.get("typ_navrhu") else "",
               f"předkladatel {_jednoradkove(t['navrhovatel'], 120)}" if t.get("navrhovatel") else "",
               f"předloženo {_datum(t['predlozeno'])}" if t.get("predlozeno") else ""]
@@ -221,6 +223,8 @@ def _radky_pn(conn, pn: int) -> tuple[list[str], list[Polozka]]:
              f"Výsledek ve 3. čtení: {_vysledek_pn(d.get('vysledek'), detail=True)}."]
     if d.get("laws"):
         radky.append(_veta(["PN mění zákony: " + ", ".join(f"{_t(z, 15)} Sb." for z in str(d["laws"]).split(",")[:15] if z)]))
+    if d.get("poznamka"):                              # dokument bez znění návrhu (BEZ_ZNENI)
+        radky.append(_jednoradkove(d["poznamka"]))
     polozky = [_pn(d, text_dostupny=bool(d.get("osnova_dostupna")))]
     ai = d.get("ai")
     if isinstance(ai, dict) and (ai.get("titulek") or ai.get("shrnuti")):

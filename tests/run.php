@@ -4814,6 +4814,24 @@ check('API PN: běžný text → nezkráceno', [$shortPn['texty']['zkraceno'], $
 db()->run('DELETE FROM pn_text WHERE id_dokument = 99271');
 db()->run('DELETE FROM pn WHERE id_dokument = 99271');
 
+// dokument bez znění návrhu (tisk 87: jen důvodová zpráva): reanalyze opraví délku na 0 a smaže rozbor AI,
+// který vznikl z textu před nadpisem; dokument se zněním rozbor nechá
+$fakeAi = json_encode(['titulek' => 'Text neobsahuje ustanovení', 'shrnuti' => 'Nemění žádný zákon.', 'citace' => []]);
+foreach ([9087 => "Důvodová zpráva\nObecná část\nZákon upravuje zemské znaky.", 9088 => "§ 1\nZemské vlajky se užívají.\n\nDůvodová zpráva\nObecná část"] as $ctX => $textX) {
+    db()->run("INSERT INTO tisk_text (ct, docx_url, text, chars, signals, ai_json, ai_score, ai_model, ai_at, fetched_at) VALUES (?, 'https://www.psp.cz/x', ?, 3, '[]', ?, 0, 'claude-haiku-5-5', '2026-12-01 10:00:00', '2026-12-01 10:00:00')",
+        [$ctX, $textX, $fakeAi]);
+}
+ob_start();
+require dirname(__DIR__) . '/bin/reanalyze.php';
+$reanalyzeOut = (string)ob_get_clean();
+$bez = db()->one('SELECT chars, ai_json, ai_score, ai_model, ai_at FROM tisk_text WHERE ct = 9087');
+$se = db()->one('SELECT chars, ai_json FROM tisk_text WHERE ct = 9088');
+check('reanalyze: text bez znění → chars 0 a rozbor AI smazán',
+    [(int)$bez['chars'], $bez['ai_json'], $bez['ai_score'], $bez['ai_model'], $bez['ai_at']], [0, null, null, null, null]);
+check('reanalyze: text se zněním → rozbor zůstane, délka opravena', [(int)$se['chars'] > 3, $se['ai_json'] !== null], [true, true]);
+check('reanalyze: výpis jmenuje smazaný rozbor', str_contains($reanalyzeOut, 'tisk 9087') && !str_contains($reanalyzeOut, 'tisk 9088'), true);
+db()->run('DELETE FROM tisk_text WHERE ct IN (9087, 9088)');
+
 echo "\nVýstupy: $tmp\n";
 echo $failures === 0 ? "VŠE OK\n" : "CHYB: $failures\n";
 exit($failures === 0 ? 0 : 1);

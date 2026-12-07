@@ -302,11 +302,11 @@ def _nahled_zakon(conn, r: dict, zv) -> dict | None:
 
 def _nahled_rozbor(conn, r: dict, zv) -> dict | None:
     if r["druh"] == "tisk":
-        row = tools._one(conn, "SELECT ai_json FROM tisk_text WHERE ct = %s", (r["cislo"],))
+        row = tools._one(conn, "SELECT ai_json FROM tisk_text WHERE ct = %s AND chars > 0", (r["cislo"],))
         meta, titulek = {}, f"Rozbor AI, tisk {r['cislo']}"
     else:
         row = tools._one(conn, "SELECT p.ct, t.ai_json FROM pn p JOIN pn_text t ON t.id_dokument = p.id_dokument "
-                               "WHERE p.cislo = %s", (r["cislo"],))
+                               "WHERE p.cislo = %s AND t.chars > 0", (r["cislo"],))   # bez znění návrhu rozbor nedává smysl
         meta, titulek = {"ct": row and row["ct"]}, f"Rozbor AI, PN {r['cislo']}"
     ai = tools._json(row["ai_json"]) if row else None
     if not isinstance(ai, dict) or not (ai.get("titulek") or ai.get("shrnuti")):

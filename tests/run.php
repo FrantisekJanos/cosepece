@@ -132,6 +132,87 @@ check('podepsaní PN z hlavičky textu', array_map(fn(string $t) => Hlidac\Propo
     'Návrh zákona, kterým se mění zákon o daních z příjmů',
     '',
 ]), [[1, 'Jana Nováka'], [4, 'Michaely Šebelové'], [1, 'Jany Malé'], null, null, null]);
+// jména předkladatelů v textech pro model AI (#7): hlavička PN, název poslaneckého a senátního návrhu, odůvodnění
+check('jména předkladatelů se v textu pro AI nahradí značkou', array_map(fn(string $t) => Hlidac\PersonNames::redact($t), [
+    'Pozměňovací návrh poslance Jana Nováka k vládnímu návrhu zákona, kterým se mění',
+    "Pozměňovací návrh poslanců Michaely Šebelové, Toma Philippa,\nPavly Pivoňka Vaňkové a Jana Bauera k vládnímu návrhu zákona",
+    "Pozměňovací návrh\nposlankyň a poslanců Evy Šrámkové a Ing. Roberta Plagy, Ph.D.\nk vládnímu návrhu",
+    'Pozměňovací návrh poslanců Radka Vondráčka a dalších k vládnímu návrhu zákona',
+    'Návrh poslanců Radka Vondráčka, Davida Pražáka, Marie Pošarové a Filipa Turka na vydání zákona, kterým se mění',
+    'Návrh senátorů Jana Nováka a Petry Malé na vydání zákona',
+    'Pozměňovací návrh Andreje Babiše a Taťány Malé k návrhu poslanců Lucie Šafránkové a Tomia Okamury,' . "\n" . 'Renaty' . "\n" . 'Vesecké a Jany Hanzlíkové na vydání zákona',
+    // bez jména: instituce s velkým písmenem a text šablon promptů zůstanou
+    'Poslanecká sněmovna Parlamentu České republiky; návrh poslanců Evropského parlamentu',
+    'Posuzuješ písemný pozměňovací návrh poslance k návrhu zákona v Poslanecké sněmovně ČR.',
+]), [
+    'Pozměňovací návrh poslance [jméno] k vládnímu návrhu zákona, kterým se mění',
+    'Pozměňovací návrh poslanců [jméno] k vládnímu návrhu zákona',
+    "Pozměňovací návrh\nposlankyň a poslanců [jméno]\nk vládnímu návrhu",
+    'Pozměňovací návrh poslanců [jméno] a dalších k vládnímu návrhu zákona',
+    'Návrh poslanců [jméno] na vydání zákona, kterým se mění',
+    'Návrh senátorů [jméno] na vydání zákona',
+    'Pozměňovací návrh [jméno] k návrhu poslanců [jméno] na vydání zákona',
+    'Poslanecká sněmovna Parlamentu České republiky; návrh poslanců Evropského parlamentu',
+    'Posuzuješ písemný pozměňovací návrh poslance k návrhu zákona v Poslanecké sněmovně ČR.',
+]);
+// podpisy a titulní strana (#210): jména v 1. pádě bez slova „poslanec“ před nimi
+check('podpis a „Navrhovatelé:“ se v textu pro AI nahradí značkou', array_map(fn(string $t) => Hlidac\PersonNames::redact($t), [
+    "Odůvodnění\nText.\nV Praze dne 6. 10. 2026\nMarian Jurečka\nBenjamin Činčila v. r.",
+    'V Praze dne 6. 10. 2026 Marian Jurečka Benjamin Činčila v. r.',
+    "Důvody jsou zřejmé.\n\nPetr Hladík, poslanec",
+    "Marek Benda v. r.\nposlanec Poslanecké sněmovny Parlamentu České republiky",
+    "Navrhovatelé: Andrej Babiš, Boris Šťastný, Petr Macinka, Tomio Okamura, Radim Fiala, Taťána Malá\n\nNÁVRH ZÁKONA",
+    "Předkladatelka: Ing. Jana Malá, Ph.D.\nČl. I",
+    // co jméno není: jedno slovo před „poslanec“, instituce, místo a datum bez podpisu
+    'Zpravodaj poslanec Jan Novák uvedl',
+    'Česká republika poslancům ukládá',
+    "V Praze dne 6. 10. 2026\n\nČl. I\nZákon č. 1/2000 Sb. se mění takto:",
+    'Ministerstvo financí v. r. předkládá',
+]), [
+    "Odůvodnění\nText.\nV Praze dne 6. 10. 2026\n[jméno] v. r.",
+    'V Praze dne 6. 10. 2026 [jméno] v. r.',
+    "Důvody jsou zřejmé.\n\n[jméno], poslanec",
+    "[jméno] v. r.\nposlanec Poslanecké sněmovny Parlamentu České republiky",
+    "Navrhovatelé: [jméno]\n\nNÁVRH ZÁKONA",
+    "Předkladatelka: [jméno]\nČl. I",
+    'Zpravodaj poslanec [jméno] uvedl',
+    'Česká republika poslancům ukládá',
+    "V Praze dne 6. 10. 2026\n\nČl. I\nZákon č. 1/2000 Sb. se mění takto:",
+    'Ministerstvo financí v. r. předkládá',
+]);
+// další tvary z kontroly na 624 PN (#210): tituly za jménem, datum slovem a bez roku, „Předkládá:“, iniciály,
+// nezlomitelná mezera, podpis na konci textu; zmínka v obsahu („Premiér Andrej Babiš v srpnu …“) zůstává
+check('podpisy a hlavičky v dalších tvarech', array_map(fn(string $t) => Hlidac\PersonNames::redact($t), [
+    "Pozměňovací návrh\nposlanců doc. Ing. Lucie Sedmihradské, Ph.D., Mgr. Jana Papajanovského a Bc. Anežky Nedomové\n\nk vládnímu",
+    "Pozměňovací návrh \nPoslanců M. Jurečky, J. Vojáčka, B. Činčily\n\nk vládnímu návrhu",
+    "Pozměňovací návrh\n\nMUDr.\u{00A0}Milana Brázdila\n\nk návrhu",
+    "Pozměňovací návrh poslanců:\nMiroslava Ševčíka, Libora Vondráčka\nk vládnímu",
+    "k pozměňovacímu návrhu Huberta Langa, Igora Hendrycha a Lubomíra Metnara č. 1989,",
+    "Poslanecký návrh Lucie Šafránkové, Andreje Babiše na vydání zákona",
+    "V Praze dne 13. listopadu 2026\n\nMarian Jurečka\nJiří Vojáček\nv.r.",
+    "V Praze 23. 11. 2026\nIng. Jan Bartošek, PhD., MBA\nMgr. Václav Pláteník, M.A., LL.M.",
+    "V Praze dne ....................\n\tMgr. Martin Baxa\n",
+    "V Praze dne 23. 11. 2026\t\t\tPředkládá: Pavla Pivoňka Vaňková",
+    "Účinnost k 1. lednu 2027 je nereálná.\n\nŠtěpán Slovák\n\n",
+    'Premiér Andrej Babiš v srpnu 2026 oznámil program.',
+    "Text změn.\n\nPlatné znění\n\n",
+    "pozměňovací návrh Rozpočtového výboru k tisku",
+]), [
+    "Pozměňovací návrh\nposlanců [jméno]\n\nk vládnímu",
+    "Pozměňovací návrh \nPoslanců [jméno]\n\nk vládnímu návrhu",
+    "Pozměňovací návrh [jméno]\n\nk návrhu",
+    "Pozměňovací návrh poslanců: [jméno]\nk vládnímu",
+    "k pozměňovacímu návrhu [jméno] č. 1989,",
+    "Poslanecký návrh [jméno] na vydání zákona",
+    "V Praze dne 13. listopadu 2026\n\n[jméno]\nv.r.",
+    "V Praze 23. 11. 2026\n[jméno]",
+    "V Praze dne ....................\n\t[jméno]\n",
+    "V Praze dne 23. 11. 2026\t\t\tPředkládá: [jméno]",
+    "Účinnost k 1. lednu 2027 je nereálná.\n\n[jméno]\n\n",
+    'Premiér Andrej Babiš v srpnu 2026 oznámil program.',
+    "Text změn.\n\nPlatné znění\n\n",
+    "pozměňovací návrh Rozpočtového výboru k tisku",
+]);
 check('spolupodepsaní PN: jen když první jméno hlavičky sedí s autorem z evidence', [
     Hlidac\Proposers::pnCosigners('Pozměňovací návrh poslanců Michaely Šebelové, Toma Philippa a Pavly Pivoňka Vaňkové k vládnímu návrhu', 'Michaela Šebelová'),
     Hlidac\Proposers::pnCosigners('Pozměňovací návrh poslance Jana Nováka k vládnímu návrhu', 'Jan Novák'),
@@ -453,6 +534,12 @@ $aiConfig['ai'] = ['enabled' => true, 'backend' => 'cli', 'cli_path' => $fakeCli
 db()->run('UPDATE tisk_text SET ai_at = NULL, ai_score = NULL WHERE ct = 221');
 $reviewer = new Hlidac\AiReviewer(db(), $aiConfig);
 check('fronta: text tisku 221 s nápovědou pravidel', str_contains($reviewer->queue(5, 221)[0]['prompt'] ?? '', 'možné zpětné použití'), true);
+// poslanecký návrh: jména předkladatelů z názvu se do promptu nedostanou (#7)
+$origTitle = db()->value('SELECT uplny_nazev FROM tisky WHERE ct = 221');
+db()->run('UPDATE tisky SET uplny_nazev = ? WHERE ct = 221', ['Návrh poslanců Jana Nováka a Petry Malé na vydání zákona o střetu zájmů']);
+$namedPrompt = $reviewer->queue(5, 221)[0]['prompt'] ?? '';
+check('fronta: název poslaneckého návrhu bez jmen předkladatelů', [str_contains($namedPrompt, 'Nováka'), str_contains($namedPrompt, 'Návrh poslanců [jméno] na vydání')], [false, true]);
+db()->run('UPDATE tisky SET uplny_nazev = ? WHERE ct = 221', [$origTitle]);
 check('rozbor přes CLI proběhl', $reviewer->run(5, 221), ['reviewed' => 1, 'errors' => 0]);
 check('CLI bez API klíče a bez nástrojů (závažnost 9)', (int)db()->value('SELECT ai_score FROM tisk_text WHERE ct = 221'), 9);
 check('vymyšlená citace z CLI zahozena', count(json_decode((string)db()->value('SELECT ai_json FROM tisk_text WHERE ct = 221'), true)['citace']), 1);
@@ -3430,6 +3517,10 @@ check('v praxi: prompt má text změn, odůvodnění a kontext zvlášť; důvod
             && !preg_match('~\{[A-Z_]+\}~', $pxPrompt1)],
     [true, true, true, false, true]);
 check('v praxi: modelový příklad jen v promptu pro silnější model', [str_contains($pxPrompt1, '"priklad"'), str_contains($pxPrompt2, '"priklad"')], [false, true]);
+check('v praxi: prompt i kontrola bez jména předkladatele (#7)',
+    [str_contains($pxPrompt1, 'Vzorného'), str_contains($pxPrompt1, 'Pozměňovací návrh poslance [jméno]'),
+        str_contains(Hlidac\PnPractice::checkPrompt('Návrh zákona o agenturách práce', 1, $pxPn, $pxBill, '{}', $pxSettings), 'Vzorného')],
+    [false, true, false]);
 // čísla: jednotky, desetinná čísla, bez letopočtů a malých čísel
 check('v praxi: čísla z textu', array_map('strval', array_keys(Hlidac\PnPractice::numbers('Od 1. 1. 2027 platí 17 000 000 Kč, dřív 5 mil. Kč a 102,8 mil. Kč; sazba 13,5 %, § 60d, do 4 měsíců, 13 mld., 250 tis. Kč.'))),
     ['17000000', '5000000', '102800000', '13,5', '60', '13000000000', '250000']);

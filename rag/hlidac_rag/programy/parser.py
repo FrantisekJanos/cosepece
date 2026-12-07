@@ -2,9 +2,13 @@
 
 Bod je odstavec nebo položka seznamu uvnitř kontejneru zdroje, od první kapitoly dál. Nadpisy body nejsou: nadpis
 odpovídající `Zdroj.vzor_kapitoly` začíná kapitolu, každý jiný nadpis její oddíl (ať má na stránce jakoukoli úroveň).
+Stránka, která oddíly nepíše nadpisy, ale odstavci celými tučně (`Zdroj.tucny_odstavec_je_oddil`), má oddíl z takového
+odstavce; dva po sobě bez bodu mezi nimi se skládají („Finance › Zdravé veřejné finance“), další za bodem cestu
+oddílů nahradí. Tučný odstavec, za kterým žádný bod nejde (konec kapitoly nebo programu), zůstane jako bod.
 Bod nese cestu „kapitola › oddíl“ a kotvu kapitoly, tedy místo na stránce zdroje, kam vede jeho odkaz.
-Text bodu se nemění, jen se sjednotí mezery. Stránka, na které kontejner neskončil (uříznutá odpověď serveru), je
-chyba NeuplnaStranka, ne kratší program. Funkce jsou čisté: bez sítě a bez databáze.
+Text bodu se nemění, jen se sjednotí mezery a vypustí neviditelné znaky (mezera nulové šířky, měkký rozdělovník:
+slovo s nimi by fulltext nenašel). Stránka, na které kontejner neskončil (uříznutá odpověď serveru), je chyba
+NeuplnaStranka, ne kratší program. Funkce jsou čisté: bez sítě a bez databáze.
 """
 from __future__ import annotations
 
@@ -22,8 +26,10 @@ TEXTOVE = NADPISY | {"p", "li", "td", "th", "dd", "dt", "blockquote"}
 BLOKOVE = TEXTOVE | {"div", "ul", "ol", "table", "tr", "section", "article", "main", "header"}
 # značky vynechané i s obsahem
 VYNECHANE = {"script", "style", "noscript", "svg", "nav", "form", "button", "select", "iframe", "footer"}
+TUCNE = {"strong", "b"}
 ODDELOVAC = " › "
 RE_ZNAKOVA_SADA = re.compile(rb"charset=[\"']?([\w-]+)", re.I)
+RE_NEVIDITELNE = re.compile("[\u200b\xad]")    # mezera nulové šířky a měkký rozdělovník (&shy;)
 
 
 class NeuplnaStranka(ValueError):
@@ -43,6 +49,7 @@ class _Blok:
     nadpis: bool
     text: str
     kotva: str | None    # jen u nadpisu: jeho id, nebo id či name odkazu uvnitř něj
+    tucny: bool = False  # odstavec, jehož celý text je tučně
 
 
 class _Bloky(HTMLParser):
@@ -56,6 +63,8 @@ class _Bloky(HTMLParser):
         self.vynechane: list[str] = []    # otevřené značky z VYNECHANE
         self.otevrene: list[str] = []     # otevřené značky z TEXTOVE
         self.text: list[str] = []
+        self.tucne = 0                    # otevřené značky z TUCNE v rozepsaném bloku
+        self.netucny_text = False         # rozepsaný blok má i text mimo tučné značky
         self.kotva: str | None = None
         self.bloky: list[_Blok] = []
 
@@ -74,6 +83,8 @@ class _Bloky(HTMLParser):
             return
         if tag == "br":
             self.text.append(" ")
+        elif tag in TUCNE:
+            self.tucne += 1
         elif tag == "a":
             if self.otevrene and self.otevrene[-1] in NADPISY and not self.kotva:
                 self.kotva = atributy.get("id") or atributy.get("name")
@@ -97,7 +108,9 @@ class _Bloky(HTMLParser):
             if tag == self.vynechane[-1]:
                 self.vynechane.pop()
             return
-        if tag in BLOKOVE:
+        if tag in TUCNE:
+            self.tucne = max(0, self.tucne - 1)
+        elif tag in BLOKOVE:
             self._uzavri()
             if tag in TEXTOVE and tag in self.otevrene:
                 # zavře i neuzavřené značky uvnitř (stránka má např. <p><h2>…</h2> bez </p>)
@@ -106,18 +119,22 @@ class _Bloky(HTMLParser):
     def handle_data(self, data):
         if self.hloubka and not self.vynechane:
             self.text.append(data)
+            if not self.tucne and RE_NEVIDITELNE.sub("", data).strip():
+                self.netucny_text = True
 
     def close(self):
         super().close()
         self._uzavri()
 
     def _uzavri(self) -> None:
-        text = " ".join("".join(self.text).split())
-        self.text = []
+        text = " ".join(RE_NEVIDITELNE.sub("", "".join(self.text)).split())
+        # tučná značka přes hranici bloku neplatí: neuzavřená by z dalších odstavců udělala oddíly
+        vse_tucne, self.text, self.tucne, self.netucny_text = not self.netucny_text, [], 0, False
         if not text:
             return
-        nadpis = bool(self.otevrene) and self.otevrene[-1] in NADPISY
-        self.bloky.append(_Blok(nadpis, text, self.kotva if nadpis else None))
+        znacka = self.otevrene[-1] if self.otevrene else None
+        nadpis = znacka in NADPISY
+        self.bloky.append(_Blok(nadpis, text, self.kotva if nadpis else None, tucny=vse_tucne and znacka == "p"))
         if nadpis:
             self.kotva = None
 
@@ -140,22 +157,39 @@ def rozdel(html: str, zdroj: Zdroj) -> list[Bod]:
         raise NeuplnaStranka(f"prvek <{zdroj.kontejner[0]}> s programem na stránce neskončil")
     od, vzor_kapitoly = re.compile(zdroj.od), re.compile(zdroj.vzor_kapitoly)
     zacalo = False
-    kapitola = oddil = kotva = None
+    kapitola = kotva = None
+    oddily: list[str] = []
+    za_oddilem = False       # poslední blok byl tučný odstavec s oddílem: další takový se k němu přidá
     body: list[Bod] = []
+
+    def oddily_bez_bodu() -> None:
+        """Tučné odstavce, za kterými nepřišel žádný bod, nejsou nadpisy oddílů, ale text programu."""
+        if za_oddilem:
+            for text in oddily:
+                body.append(Bod(len(body) + 1, kapitola or "", text, kotva))
+
     for b in bloky.bloky:
         if b.nadpis:
             if not zacalo and not od.search(b.text):
                 continue
             zacalo = True
+            oddily_bez_bodu()
             if vzor_kapitoly.search(b.text):
-                kapitola, oddil, kotva = b.text, None, b.kotva
+                kapitola, oddily, kotva = b.text, [], b.kotva
             else:
-                oddil = b.text
+                oddily = [b.text]
+            za_oddilem = False
             continue
         if not zacalo:
             continue
-        cesta = ODDELOVAC.join(c for c in (kapitola, oddil) if c)
+        if zdroj.tucny_odstavec_je_oddil and b.tucny:
+            oddily = oddily + [b.text] if za_oddilem else [b.text]
+            za_oddilem = True
+            continue
+        za_oddilem = False
+        cesta = ODDELOVAC.join(c for c in (kapitola, *oddily) if c)
         body.append(Bod(len(body) + 1, cesta, b.text, kotva))
+    oddily_bez_bodu()
     return body
 
 

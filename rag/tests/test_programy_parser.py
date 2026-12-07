@@ -30,6 +30,17 @@ def maly(**zmeny) -> Zdroj:
 def test_zdroje_maji_jedinecny_klic_a_adresu_https():
     assert len({z.klic for z in ZDROJE}) == len(ZDROJE)
     assert all(z.url.startswith("https://") and z.min_bodu > 0 for z in ZDROJE)
+
+
+def test_kazdy_zdroj_je_uplny():
+    """Údaje stránky i `min_bodu` mají výchozí hodnotu: zdroj, kterému chybí, by spadl až za běhu, nebo by přišel
+    o pojistku proti jiné stránce pod stejnou adresou."""
+    for z in ZDROJE:
+        assert z.min_bodu >= 100, z.klic
+        if z.soubor:
+            assert z.url.endswith(".pdf") and z.kontejner is None and not z.tucny_odstavec_je_oddil, z.klic
+        else:
+            assert z.kontejner and z.od and z.vzor_kapitoly, z.klic
     assert VLADA.url == "https://vlada.gov.cz/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/"
 
 
@@ -176,3 +187,117 @@ def test_dekoduj_podle_znakove_sady_stranky():
     # neznámá sada nebo vadné bajty běh neshodí
     assert "kůň" in dekoduj('<meta charset="neznama-sada"><p>kůň</p>'.encode("utf-8"))
     assert dekoduj(b"<p>\xff\xfe</p>").startswith("<p>")
+
+
+# ---- upravené znění prohlášení vlády Petra Fialy z 1. 3. 2023 (stránka bez číslovaných kapitol)
+
+UPRAVENE = next(z for z in ZDROJE if z.klic == "vlada-2022-upravene")
+STRANKA_UPRAVENE = STRANKA.with_name("vlada-2022-upravene.html")     # staženo 4. 12. 2026
+
+
+@pytest.fixture(scope="module")
+def upravene():
+    return rozdel(dekoduj(STRANKA_UPRAVENE.read_bytes()), UPRAVENE)
+
+
+def test_rozsireni_parseru_nemeni_body_prohlaseni_2026(body):
+    """Dokument vlada-2026 je v produkci uložený: jiný otisk by ingest odmítl jako změnu textu."""
+    assert otisk(body) == "e78ec1c924a3f90af9bbc10eb2239726832813dae740671ca54d610dffda1dfb"
+
+
+def test_upravene_zneni_udaje_zdroje_jsou_na_strance():
+    stranka = dekoduj(STRANKA_UPRAVENE.read_bytes())
+    assert ("Vláda Petra Fialy schválila 6. ledna 2022 Programové prohlášení vlády České republiky. Jeho upravenou "
+            "podobu schválil kabinet na jednání ve středu 1. března 2023.") in stranka
+    assert UPRAVENE.vlastnik == "vláda Petra Fialy" and UPRAVENE.datum == "2023-03-01"
+    assert UPRAVENE.url == "https://vlada.gov.cz/cz/programove-prohlaseni-vlady-193547/"
+    assert "1. 3. 2023" in UPRAVENE.nazev and UPRAVENE.nazev.startswith("Programové prohlášení vlády Petra Fialy")
+
+
+def test_upravene_zneni_pocet_a_rozsah_bodu(upravene):
+    assert len(upravene) == 615
+    assert [b.poradi for b in upravene] == list(range(1, 616))
+    assert max(len(b.text) for b in upravene) == 901
+    assert all(b.text == " ".join(b.text.split()) and b.text for b in upravene)
+    assert not any(z in b.text or z in b.kapitola for b in upravene for z in ("\u200b", "\xad"))
+    # stránka má ve třech slovech měkký rozdělovník (&shy;): v textu bodu by slovo nešlo najít
+    assert sum("&shy;" in r for r in dekoduj(STRANKA_UPRAVENE.read_bytes()).splitlines()) == 3
+    assert any("systém podpory" in b.text for b in upravene) and any("totalitních" in b.text for b in upravene)
+
+
+def test_upravene_zneni_ma_19_kapitol_s_kotvami(upravene):
+    kapitoly = list(dict.fromkeys(b.kapitola.split(" › ")[0] for b in upravene))
+    assert kapitoly == [
+        "Preambule", "Veřejné finance", "Průmysl a obchod", "Sociální a rodinná politika", "Zdravotnictví",
+        "Vzdělávání a sport", "Věda, výzkum a inovace", "Kultura", "Zahraniční politika", "Evropské záležitosti",
+        "Obrana", "Vnitřní bezpečnost a veřejná správa", "Digitalizace", "Regionální a místní rozvoj", "Doprava",
+        "Zemědělství", "Životní prostředí", "Spravedlnost a právo", "Legislativa"]
+    assert len({b.kotva for b in upravene}) == 19 and all(b.kotva for b in upravene)
+    assert {b.kotva for b in upravene if b.kapitola.startswith("Zahraniční politika")} == {"zahranicni_politika"}
+
+
+def test_upravene_zneni_zacatek_a_konec(upravene):
+    assert upravene[0].kapitola == "Preambule" and upravene[0].kotva == "preambule"
+    assert upravene[0].text.startswith("Nová vláda České republiky přichází požádat o důvěru Poslaneckou sněmovnu")
+    assert upravene[-1].kapitola == "Legislativa › Konzervativní změny Ústavy"
+    assert upravene[-1].text.startswith("Budeme uplatňovat konzervativní přístup k Ústavě ČR")
+    texty = " ".join(b.text for b in upravene)
+    assert "Publikováno 1. 3. 2023" not in texty and "Jeho upravenou podobu schválil kabinet" not in texty
+
+
+def test_upravene_zneni_tucny_odstavec_je_oddil_ne_bod(upravene):
+    """Oddíly na stránce nejsou nadpisy, ale odstavce psané celé tučně."""
+    assert not any(b.text in ("Stabilizace veřejných financí", "Preambule", "Finance", "Konzervativní změny Ústavy")
+                   for b in upravene)
+    b = next(b for b in upravene if b.text.startswith("Naše země potřebuje odpovědnou rozpočtovou politiku"))
+    assert b.kapitola == "Preambule › Stabilizace veřejných financí"
+    b = next(b for b in upravene if b.text.startswith("Ozdravení veřejných financí a obnovení důvěry občanů"))
+    assert b.kapitola == "Veřejné finance › Preambule" and b.kotva == "verejne_finance"
+
+
+def test_upravene_zneni_dva_oddily_po_sobe_se_skladaji(upravene):
+    """Za nadpisem „Finance“ stojí hned další („Zdravé veřejné finance“): žádný se neztratí, cesta nese oba.
+    Další oddíl za bodem už nahrazuje celou cestu oddílů."""
+    b = next(b for b in upravene if b.text.startswith("Ve spolupráci s Národní rozpočtovou radou (NRR)"))
+    assert b.kapitola == "Veřejné finance › Finance › Zdravé veřejné finance"
+    b = next(b for b in upravene if b.text.startswith("Zvýšíme limit pro povinnou registraci k DPH"))
+    assert b.kapitola == "Veřejné finance › Podpora zaměstnanců a podnikání"
+
+
+def test_tucny_odstavec_je_oddil_jen_kdyz_to_zdroj_rika():
+    html = ('<article class="article"><h2>1. Kapitola</h2><p><strong>Tučný odstavec</strong></p><p>Bod.</p>'
+            "<p><b>Celý</b> <strong><em>tučně</em></strong></p><p><strong>Zčásti</strong> tučný bod.</p>"
+            "<ul><li><strong>Tučná položka seznamu je bod.</strong></li></ul><p>Poslední.</p></article>")
+    assert [(b.kapitola, b.text) for b in rozdel(html, maly())] == [
+        ("1. Kapitola", "Tučný odstavec"), ("1. Kapitola", "Bod."), ("1. Kapitola", "Celý tučně"),
+        ("1. Kapitola", "Zčásti tučný bod."), ("1. Kapitola", "Tučná položka seznamu je bod."),
+        ("1. Kapitola", "Poslední.")]
+    assert [(b.kapitola, b.text) for b in rozdel(html, maly(tucny_odstavec_je_oddil=True))] == [
+        ("1. Kapitola › Tučný odstavec", "Bod."), ("1. Kapitola › Celý tučně", "Zčásti tučný bod."),
+        ("1. Kapitola › Celý tučně", "Tučná položka seznamu je bod."), ("1. Kapitola › Celý tučně", "Poslední.")]
+
+
+def test_neuzavrena_tucna_znacka_nezmeni_dalsi_odstavce_na_oddily():
+    html = ('<article class="article"><h2>1. Kapitola</h2><p><strong>Oddíl</p><p>První bod.</p>'
+            "<p>Druhý bod.</p></article>")
+    assert [(b.kapitola, b.text) for b in rozdel(html, maly(tucny_odstavec_je_oddil=True))] == [
+        ("1. Kapitola › Oddíl", "První bod."), ("1. Kapitola › Oddíl", "Druhý bod.")]
+
+
+def test_neviditelne_znaky_se_z_textu_vypousti():
+    """Měkký rozdělovník a mezera nulové šířky nejsou text: slovo s nimi by fulltext nenašel."""
+    html = ('<article class="article"><h2>1. Kapi&shy;tola&#8203;</h2><p>Pod&shy;pory a&#8203; pod\xadmínky.</p>'
+            "<ul><li>&#8203;</li><li>Druhý bod.</li></ul></article>")
+    assert [(b.kapitola, b.text) for b in rozdel(html, maly())] == [
+        ("1. Kapitola", "Podpory a podmínky."), ("1. Kapitola", "Druhý bod.")]
+
+
+def test_tucny_odstavec_bez_bodu_pod_sebou_se_neztrati():
+    """Tučný odstavec, za kterým nejde žádný bod (konec kapitoly nebo programu), není nadpis oddílu, ale text:
+    zůstane jako bod, ať z programu nic nezmizí."""
+    html = ('<article class="article"><h2>1. První</h2><p><strong>Oddíl</strong></p><p>Bod.</p>'
+            "<p><strong>Tučná věta na konci kapitoly.</strong></p><h2>2. Druhá</h2>"
+            "<p><strong>A</strong></p><p><strong>B</strong></p></article>")
+    assert [(b.poradi, b.kapitola, b.text) for b in rozdel(html, maly(tucny_odstavec_je_oddil=True))] == [
+        (1, "1. První › Oddíl", "Bod."), (2, "1. První", "Tučná věta na konci kapitoly."),
+        (3, "2. Druhá", "A"), (4, "2. Druhá", "B")]

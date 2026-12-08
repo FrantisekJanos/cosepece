@@ -31,18 +31,36 @@ Výsledek běhu (ok a počty) je v `stav_dat` jako `steno_last_result.texty_ok` 
 
 ## Programové dokumenty (schéma `programy`)
 
-Programové prohlášení vlády rozdělené na body, aby šlo dohledat, co vláda slíbila, a porovnat to s tisky, projevy
-a hlasováním. Zdroje jsou vyjmenované v `hlidac_rag/programy/zdroje.py`; zatím jediný: prohlášení vlády Andreje
-Babiše schválené 5. 1. 2026, jedna stránka HTML na vlada.gov.cz
-(`https://vlada.gov.cz/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/`; `robots.txt` webu ji
-nezakazuje). Je to první zdroj mimo psp.cz.
+Programová prohlášení vlády rozdělená na body, aby šlo dohledat, co vláda slíbila, a porovnat to s tisky, projevy
+a hlasováním. Zdroje jsou vyjmenované v `hlidac_rag/programy/zdroje.py`, všechny z vlada.gov.cz (první zdroj mimo
+psp.cz; `robots.txt` webu jejich adresy nezakazuje):
+
+| Klíč | Dokument | Datum | Zdroj |
+|---|---|---|---|
+| `vlada-2026` | prohlášení vlády Andreje Babiše | 5. 1. 2026 | stránka HTML `…/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/` |
+| `vlada-2022` | prohlášení vlády Petra Fialy, znění, se kterým žádala o důvěru | 6. 1. 2022 | PDF `…/assets/jednani-vlady/programove-prohlaseni/programove-prohlaseni-vlady-Petra-Fialy.pdf` |
+| `vlada-2022-upravene` | prohlášení vlády Petra Fialy, upravené znění | 1. 3. 2023 | stránka HTML `…/cz/programove-prohlaseni-vlady-193547/` |
+
+Vláda Petra Fialy své prohlášení po roce upravila. Obě znění jsou samostatné dokumenty s vlastním datem a adresou
+zdroje; nástroje je neporovnávají ani nehodnotí, vrací body doslova a srovnání je na čtenáři.
+
+Znění z ledna 2022 vyšlo jen jako PDF. Server PDF nestahuje ani nečte: body z něj byly připraveny jednou a jsou
+v repozitáři jako datový soubor `hlidac_rag/programy/data/vlada-2022.json`. Soubor uvádí adresu PDF, jeho kopii ve
+Wayback Machine a SHA-256 (stejný otisk má soubor na vlada.gov.cz i archivní kopie ze 7. 1. 2022). Převod jde
+zopakovat: `python -m hlidac_rag.programy.prevod_pdf vlada-2022 soubor.pdf` ověří otisk staženého PDF, pustí
+`pdftohtml -xml` (poppler-utils, jen na počítači, kde se převod dělá; služba ho nepotřebuje) a z řádků textu složí
+body podle pravidel popsaných v záhlaví `prevod_pdf.py`. Test `tests/test_programy_prevod_pdf.py` s proměnnou
+`PROGRAMY_PDF_VLADA_2022=soubor.pdf` ověří, že převod dá přesně uložený soubor. Bod z PDF nese místo kotvy kapitoly
+stranu PDF (`#page=N`). Ingest datový soubor při každém běhu načte a zapíše jen při jiném otisku bodů (první
+načtení, oprava převodu v repozitáři).
 
 Krok ingestu po textech (`hlidac_rag.programy.ingest.sync_programy`, chyba neshodí běh): stránka se stahuje
 nejvýš jednou za 7 dní (po chybě za 24 h) a dělí se na body (`hlidac_rag.programy.parser`): bod je odstavec nebo
 položka seznamu, nese cestu „kapitola › oddíl“ a kotvu kapitoly na stránce zdroje. Tabulky `programy.dokument`
 (klíč `vlada-2026`, název, vlastník, datum, adresa, otisk, čas stažení, chyba) a `programy.bod` (pořadí od 1,
-kapitola, text, fulltext nad textem i názvem kapitoly). Změna bodů (jiný otisk) = nové rozdělení v jedné
-transakci. Když stažení selže, stránka je uříznutá nebo změní strukturu (méně než `min_bodu` bodů), zapíše se důvod do
+kapitola, text, fulltext nad textem i názvem kapitoly). Body uložené při prvním stažení se už nepřepisují: když se
+text na stránce později změní (jiný otisk bodů), zapíše se chyba a nové znění se přidává ručně jako další dokument.
+Když stažení selže, stránka je uříznutá nebo změní strukturu (méně než `min_bodu` bodů), zapíše se důvod do
 `programy.dokument.chyba` a dosavadní body zůstanou. Embeddingy bodů zatím nejsou, hledá se podle slov.
 
 Bod programu patří vlastníkovi dokumentu jako celku (vládě), ne jednotlivému poslanci: nástroje vrací vlastníka

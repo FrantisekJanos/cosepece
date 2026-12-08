@@ -14,8 +14,15 @@ import pytest
 
 from hlidac_rag.nastroje import programy as p
 
+from hlidac_rag.programy.zdroje import ZDROJE
+
 STRANKA = (Path(__file__).parent / "fixtures" / "programy" / "vlada-2026.html").read_bytes()
 URL = "https://vlada.gov.cz/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/"
+JEN_2026 = tuple(z for z in ZDROJE if z.klic == "vlada-2026")
+# prohlášení vlády Petra Fialy: znění z ledna 2022 (datový soubor z PDF) a upravené znění z 1. 3. 2023 (stránka)
+URL_PDF = "https://vlada.gov.cz/assets/jednani-vlady/programove-prohlaseni/programove-prohlaseni-vlady-Petra-Fialy.pdf"
+URL_UPRAVENE = "https://vlada.gov.cz/cz/programove-prohlaseni-vlady-193547/"
+STRANKA_UPRAVENE = (Path(__file__).parent / "fixtures" / "programy" / "vlada-2022-upravene.html").read_bytes()
 
 
 def pg(test):
@@ -72,7 +79,7 @@ def conn():
     db.migrate(c)
     c.execute("TRUNCATE programy.dokument CASCADE")
     c.commit()
-    assert sync_programy(c, FakeFetcher())["zmeneno"] == 1
+    assert sync_programy(c, FakeFetcher(), zdroje=JEN_2026)["zmeneno"] == 1
     yield c
     c.rollback()
     c.execute("TRUNCATE programy.dokument CASCADE")
@@ -234,7 +241,7 @@ def test_body_zustanou_dostupne_i_po_chybe_stazeni(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     conn.execute("UPDATE programy.dokument SET zkontrolovano_at = zkontrolovano_at - interval '8 days'")
-    assert sync_programy(conn, FakeFetcher(None))["chyby"] == 1
+    assert sync_programy(conn, FakeFetcher(None), zdroje=JEN_2026)["chyby"] == 1
     assert p._hledej_v_programech(conn, "důchodový věk")["celkem"] >= 1
     assert p._seznam_programu(conn)["programy"][0]["bodu"] == 410
 
@@ -310,13 +317,99 @@ def test_instrukce_serveru_zminuji_programy():
     i = mcp_server.INSTRUCTIONS
     assert "hledej_v_programech" in i and "get_bod_programu" in i and "seznam_programu" in i
     assert "vlastnik" in i     # bod patří vlastníkovi programu, ne jednotlivci
+    assert "víc znění" in i and "datum" in i     # znění téhož prohlášení jsou samostatné dokumenty
+
+
+def test_popisy_nastroju_rikaji_ze_zneni_jsou_samostatne_dokumenty():
+    from hlidac_rag import mcp_server
+
+    nastroje = {t.name: t.description for t in mcp_server.server._tool_manager.list_tools()}
+    assert "vlada-2022" in nastroje["seznam_programu"] and "znění" in nastroje["seznam_programu"]
+    assert "neporovnáv" in nastroje["seznam_programu"]
+    assert "stranou PDF" in nastroje["hledej_v_programech"] and "stranou PDF" in nastroje["get_bod_programu"]
 
 
 def test_url_bodu_pusti_jen_bezpecnou_kotvu():
-    """Kotva pochází z cizí stránky: do adresy jde jen z písmen, číslic, _ a -."""
+    """Kotva pochází z cizí stránky: do adresy jde jen z písmen, číslic, _ a -, nebo jako strana PDF (page=N)."""
     from hlidac_rag.nastroje.programy import _url_bodu
 
     assert _url_bodu("https://x.cz/p/", "preambule_a_priority") == "https://x.cz/p/#preambule_a_priority"
+    assert _url_bodu("https://x.cz/p.pdf", "page=12") == "https://x.cz/p.pdf#page=12"
+    for zla in ("page=", "page=1&x=2", "page=-1", "page=1234567", "strana=3", "page=1 "):
+        assert _url_bodu("https://x.cz/p.pdf", zla) == "https://x.cz/p.pdf"
     assert _url_bodu("https://x.cz/p/", None) == "https://x.cz/p/"
     for zla in ('a"><script>', "a b", "x#y", "javascript:alert(1)", "a" * 101):
         assert _url_bodu("https://x.cz/p/", zla) == "https://x.cz/p/"
+
+
+# ---------------------------------------------------------------- dvě znění prohlášení vlády Petra Fialy
+
+class FakeFetcherPodleAdresy:
+    requests = 0
+
+    def get(self, url: str) -> bytes | None:
+        self.requests += 1
+        return {URL: STRANKA, URL_UPRAVENE: STRANKA_UPRAVENE}.get(url)
+
+
+@pytest.fixture
+def vsechny(conn):
+    """Schéma programy se všemi třemi dokumenty z výchozího seznamu zdrojů."""
+    from hlidac_rag.programy.ingest import sync_programy
+
+    assert sync_programy(conn, FakeFetcherPodleAdresy()) == {"zkontrolovano": 1, "zmeneno": 2, "chyby": 0}
+    return conn
+
+
+@pg
+def test_seznam_programu_ma_obe_zneni_jako_samostatne_dokumenty(vsechny):
+    r = p._seznam_programu(vsechny)
+    assert [(d["program"], d["datum"], d["bodu"], d["url"]) for d in r["programy"]] == [
+        ("vlada-2026", "2026-01-05", 410, URL),
+        ("vlada-2022-upravene", "2023-03-01", 615, URL_UPRAVENE),
+        ("vlada-2022", "2022-01-06", 605, URL_PDF)]
+    assert {d["vlastnik"] for d in r["programy"][1:]} == {"vláda Petra Fialy"}
+    assert r["programy"][1]["nazev"] == "Programové prohlášení vlády Petra Fialy, upravené znění z 1. 3. 2023"
+    assert r["programy"][2]["nazev"] == "Programové prohlášení vlády Petra Fialy"
+    assert r["programy"][2]["stazeno"] == "2026-12-07"      # den ověření otisku PDF z datového souboru
+
+
+@pg
+def test_bod_z_pdf_vede_na_stranu_pdf(vsechny):
+    r = p._get_bod_programu(vsechny, "vlada-2022", 1)
+    assert r["bod"]["kapitola"] == "Preambule" and r["bod"]["url"] == URL_PDF + "#page=3"
+    assert r["bod"]["text"].startswith("Nová vláda České republiky přichází požádat o důvěru")
+    assert r["program"]["datum"] == "2022-01-06" and r["program"]["vlastnik"] == "vláda Petra Fialy"
+    posledni = p._get_bod_programu(vsechny, "vlada-2022", 605)
+    assert posledni["dalsi_poradi"] is None and posledni["bod"]["url"] == URL_PDF + "#page=53"
+    assert posledni["bod"]["kapitola"] == "Legislativa › Konzervativní změny Ústavy"
+
+
+@pg
+def test_hledani_vraci_bod_z_kazdeho_zneni_s_jeho_datem_a_adresou(vsechny):
+    """Nástroj znění neporovnává: stejný bod vrátí z obou dokumentů, každý s vlastním datem a odkazem."""
+    r = p._hledej_v_programech(vsechny, "předvídatelnou mírou investic")
+    assert [(v["program"], v["kapitola"]) for v in r["vysledky"]] == [
+        ("vlada-2022-upravene", "Veřejné finance › Finance › Zdravé veřejné finance"),
+        ("vlada-2022", "Veřejné finance › Finance › Zdravé veřejné finance")]
+    assert r["vysledky"][0]["url"] == URL_UPRAVENE + "#verejne_finance"
+    assert r["vysledky"][1]["url"] == URL_PDF + "#page=6"
+    assert {k: v["datum"] for k, v in r["programy"].items()} == {
+        "vlada-2022-upravene": "2023-03-01", "vlada-2022": "2022-01-06"}
+    # bod, který je jen v upraveném znění
+    erm = p._hledej_v_programech(vsechny, "ERMII")
+    assert {v["program"] for v in erm["vysledky"]} == {"vlada-2022-upravene"}
+    jen = p._hledej_v_programech(vsechny, "předvídatelnou mírou investic", program="vlada-2022")
+    assert jen["celkem"] == 1 and set(jen["programy"]) == {"vlada-2022"}
+    assert set(r) == set(jen) and "srovn" not in json.dumps(r, ensure_ascii=False).lower()
+
+
+@pg
+@pytest.mark.parametrize("program", ["vlada-2022", "vlada-2022-upravene"])
+def test_kazda_stranka_obou_zneni_se_vejde_do_odpovedi(vsechny, program):
+    off, nejvic = 0, 0
+    while off is not None:
+        r = p._hledej_v_programech(vsechny, "", program=program, limit=50, offset=off)
+        nejvic, off = max(nejvic, _velikost(r)), r["dalsi_offset"]
+    nejvic = max(nejvic, _velikost(p._hledej_v_programech(vsechny, "vláda", limit=50)))
+    assert 10000 < nejvic <= 30000

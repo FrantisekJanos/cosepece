@@ -1,8 +1,9 @@
 """Testy ingestu programových dokumentů (schéma programy) nad PostgreSQL. Bez DATABASE_URL se přeskočí.
 
-Síť nahrazuje FakeFetcher s uloženou kopií stránky vlády (tests/fixtures/programy/vlada-2026.html). Schéma programy
+Síť nahrazuje FakeFetcher s uloženými kopiemi stránek vlády (tests/fixtures/programy/). Schéma programy
 patří jen tomuto ingestu a test ho vyprázdní.
 """
+import json
 import os
 import urllib.error
 from dataclasses import replace
@@ -15,8 +16,15 @@ pytestmark = [
     pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="bez DATABASE_URL (PostgreSQL)"),
 ]
 
+from hlidac_rag.programy.zdroje import ZDROJE
+
 STRANKA = (Path(__file__).parent / "fixtures" / "programy" / "vlada-2026.html").read_bytes()
 URL = "https://vlada.gov.cz/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/"
+# dosavadní testy zkouší stahování na jednom dokumentu; ostatní zdroje mají vlastní testy na konci souboru
+JEN_2026 = tuple(z for z in ZDROJE if z.klic == "vlada-2026")
+VLADA_2022 = next(z for z in ZDROJE if z.klic == "vlada-2022")
+UPRAVENE = next(z for z in ZDROJE if z.klic == "vlada-2022-upravene")
+STRANKA_UPRAVENE = (Path(__file__).parent / "fixtures" / "programy" / "vlada-2022-upravene.html").read_bytes()
 ZMENENA = STRANKA.replace("zastropován na 65 letech".encode(), "zastropován na 67 letech".encode())
 
 
@@ -91,7 +99,7 @@ def test_prvni_beh_stahne_a_rozdeli(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher()
-    st = sync_programy(conn, f)
+    st = sync_programy(conn, f, zdroje=JEN_2026)
     assert st == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 0}
     assert f.urls == [URL]
     d = sql(conn, "SELECT klic, nazev, vlastnik, druh, datum::text, url, chyba FROM programy.dokument")
@@ -108,9 +116,9 @@ def test_druhy_beh_hned_nic_nestahuje(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     pred = stav(conn)
-    assert sync_programy(conn, f) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
     assert f.requests == 1
     assert stav(conn) == pred
 
@@ -119,11 +127,11 @@ def test_po_lhute_beze_zmeny_body_neprepisuje(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     po_lhute(conn)
     ids = sql(conn, "SELECT id FROM programy.bod ORDER BY poradi")
     _, hash_, stazeno, zkontrolovano, _ = stav(conn)
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 0}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 0}
     assert f.requests == 2
     assert sql(conn, "SELECT id FROM programy.bod ORDER BY poradi") == ids
     po = stav(conn)
@@ -134,9 +142,9 @@ def test_kontrola_po_sesti_dnech_jeste_nestahuje(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     po_lhute(conn, 6)
-    assert sync_programy(conn, f)["zkontrolovano"] == 0
+    assert sync_programy(conn, f, zdroje=JEN_2026)["zkontrolovano"] == 0
     assert f.requests == 1
 
 
@@ -145,12 +153,12 @@ def test_zmena_textu_body_neprepise_a_zapise_chybu(conn):
     from hlidac_rag.programy.ingest import ZMENA_TEXTU, sync_programy
 
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     po_lhute(conn)
     sql(conn, "UPDATE programy.dokument SET stazeno_at = stazeno_at - interval '8 days'")
     _, hash_, stazeno, _, _ = stav(conn)
     f.odpovedi[URL] = ZMENENA
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
     bodu, novy_hash, nove_stazeno, _, chyba = stav(conn)
     assert bodu == 410 and novy_hash == hash_ and nove_stazeno == stazeno and chyba == ZMENA_TEXTU
     assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE '%%zastropován na 67 letech%%'") == [(0,)]
@@ -161,7 +169,7 @@ def test_prilis_velka_stranka_je_chyba(conn):
     from hlidac_rag.programy import ingest
 
     f = FakeFetcher({URL: STRANKA + b" " * ingest.MAX_STRANKA})
-    assert ingest.sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
+    assert ingest.sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
     bodu, hash_, _, _, chyba = stav(conn)
     assert bodu == 0 and hash_ is None and "větší" in chyba
 
@@ -171,11 +179,11 @@ def test_zmena_jen_mimo_program_neni_zmena(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     po_lhute(conn)
     f.odpovedi[URL] = STRANKA.replace("Připojené dokumenty".encode(), "Přílohy článku".encode())
     assert f.odpovedi[URL] != STRANKA
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 0}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 0}
 
 
 @pytest.mark.parametrize("odpoved, cast_chyby", [
@@ -193,16 +201,16 @@ def test_chyba_stazeni_necha_dosavadni_body(conn, odpoved, cast_chyby):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     bodu, hash_, stazeno, _, _ = stav(conn)
     po_lhute(conn)
     f.odpovedi[URL] = odpoved
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
     po = stav(conn)
     assert po[:3] == (bodu, hash_, stazeno)
     assert cast_chyby in po[4]
     # spojení zůstalo použitelné a další běh hned po chybě stránku znovu nezkouší
-    assert sync_programy(conn, f) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
     assert f.requests == 2
 
 
@@ -210,11 +218,11 @@ def test_po_chybe_se_zkusi_znovu_za_den_a_chyba_zmizi(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher({URL: None})
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
     assert stav(conn)[:3] == (0, None, None)
     po_lhute(conn, 2)
     f.odpovedi[URL] = STRANKA
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 0}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 0}
     bodu, hash_, stazeno, _, chyba = stav(conn)
     assert bodu == 410 and hash_ and stazeno is not None and chyba is None
 
@@ -223,13 +231,13 @@ def test_po_chybe_u_dokumentu_s_body_se_zkusi_znovu_za_den(conn):
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     po_lhute(conn)
     f.odpovedi[URL] = None
-    assert sync_programy(conn, f)["chyby"] == 1
+    assert sync_programy(conn, f, zdroje=JEN_2026)["chyby"] == 1
     f.odpovedi[URL] = STRANKA
     po_lhute(conn, 2)       # den po chybě, ne týden
-    assert sync_programy(conn, f) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 0}
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 0}
     assert stav(conn)[0] == 410 and stav(conn)[4] is None
 
 
@@ -264,7 +272,7 @@ def test_zmena_udaju_zdroje_se_propise_a_nova_adresa_se_stahne_hned(conn):
 
     vlada = ZDROJE[0]
     f = FakeFetcher()
-    sync_programy(conn, f)
+    sync_programy(conn, f, zdroje=JEN_2026)
     # jen název: údaj se přepíše, stránka se znovu nestahuje
     sync_programy(conn, f, zdroje=(replace(vlada, nazev="Programové prohlášení vlády"),))
     assert sql(conn, "SELECT nazev FROM programy.dokument") == [("Programové prohlášení vlády",)]
@@ -281,10 +289,146 @@ def test_fulltext_najde_slovo_z_textu_i_z_kapitoly(conn):
     """tsv bodu obsahuje text (váha A) i kapitolu (váha B); obojí bez diakritiky jako u texty.cel."""
     from hlidac_rag.programy.ingest import sync_programy
 
-    sync_programy(conn, FakeFetcher())
+    sync_programy(conn, FakeFetcher(), zdroje=JEN_2026)
     v_textu = sql(conn, "SELECT count(*) FROM programy.bod WHERE tsv @@ to_tsquery('simple', 'valorizac:*')")[0][0]
     assert v_textu >= 1
     kapitola = sql(conn, """SELECT count(*), count(*) FILTER (WHERE unaccent_simple(text) LIKE '%%zemedelstvi%%')
                             FROM programy.bod WHERE tsv @@ to_tsquery('simple', 'zemedelstvi')""")[0]
     v_kapitole = sql(conn, "SELECT count(*) FROM programy.bod WHERE kapitola LIKE '12. Zemědělství%%'")[0][0]
     assert kapitola[0] >= v_kapitole == 20 and kapitola[1] < kapitola[0]
+
+
+# ---- dokument z datového souboru (body připravené jednou z PDF) a druhá stránka
+
+def bod(conn, klic: str, poradi: int):
+    return sql(conn, """SELECT b.kapitola, b.text, b.kotva FROM programy.bod b JOIN programy.dokument d
+                        ON d.id = b.dokument_id WHERE d.klic = %s AND b.poradi = %s""", (klic, poradi))[0]
+
+
+def test_datovy_soubor_se_nacte_bez_stahovani(conn):
+    from hlidac_rag.programy.ingest import sync_programy
+
+    f = FakeFetcher({})
+    assert sync_programy(conn, f, zdroje=(VLADA_2022,)) == {"zkontrolovano": 0, "zmeneno": 1, "chyby": 0}
+    assert f.requests == 0
+    pocet, hash_, stazeno, _, chyba = stav(conn, "vlada-2022")
+    assert pocet == 605 and len(hash_) == 64 and chyba is None
+    # den stažení = den, kdy byl otisk PDF ověřen (z datového souboru), ne okamžik načtení do databáze
+    assert sql(conn, """SELECT (stazeno_at AT TIME ZONE 'Europe/Prague')::date::text FROM programy.dokument
+                        WHERE klic = 'vlada-2022'""") == [("2026-12-07",)]
+    assert sql(conn, "SELECT nazev, vlastnik, datum::text, url FROM programy.dokument WHERE klic = 'vlada-2022'") == [(
+        "Programové prohlášení vlády Petra Fialy", "vláda Petra Fialy", "2022-01-06",
+        "https://vlada.gov.cz/assets/jednani-vlady/programove-prohlaseni/programove-prohlaseni-vlady-Petra-Fialy.pdf")]
+    kapitola, text, kotva = bod(conn, "vlada-2022", 1)
+    assert kapitola == "Preambule" and text.startswith("Nová vláda České republiky") and kotva == "page=3"
+    assert bod(conn, "vlada-2022", 605)[0::2] == ("Legislativa › Konzervativní změny Ústavy", "page=53")
+
+    # další běhy nic nezapisují
+    idcka = sql(conn, "SELECT min(id), max(id) FROM programy.bod")
+    radek = sql(conn, "SELECT xmin::text FROM programy.dokument WHERE klic = 'vlada-2022'")
+    assert sync_programy(conn, f, zdroje=(VLADA_2022,)) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+    assert sql(conn, "SELECT min(id), max(id) FROM programy.bod") == idcka
+    assert sql(conn, "SELECT xmin::text FROM programy.dokument WHERE klic = 'vlada-2022'") == radek
+    assert f.requests == 0
+
+
+def jiny_soubor(tmp_path, monkeypatch, uprav) -> None:
+    """Datový soubor vlada-2022.json upravený funkcí `uprav` v dočasném adresáři, který ingest čte místo balíku."""
+    from hlidac_rag.programy import ingest
+
+    data = json.loads((ingest.ADRESAR_DAT / "vlada-2022.json").read_text(encoding="utf-8"))
+    uprav(data)
+    (tmp_path / "vlada-2022.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(ingest, "ADRESAR_DAT", tmp_path)
+
+
+def test_den_stazeni_je_den_overeni_otisku_z_datoveho_souboru(conn, tmp_path, monkeypatch):
+    from hlidac_rag.programy.ingest import sync_programy
+
+    jiny_soubor(tmp_path, monkeypatch, lambda d: d["pdf"].update(overeno="2025-03-09"))
+    assert sync_programy(conn, FakeFetcher({}), zdroje=(VLADA_2022,)) == {"zkontrolovano": 0, "zmeneno": 1, "chyby": 0}
+    assert sql(conn, """SELECT (stazeno_at AT TIME ZONE 'Europe/Prague')::date::text FROM programy.dokument
+                        WHERE klic = 'vlada-2022'""") == [("2025-03-09",)]
+
+
+def test_opraveny_datovy_soubor_body_nahradi(conn, tmp_path, monkeypatch):
+    """Datový soubor se mění jen commitem do repozitáře (oprava převodu): nové body platí, na rozdíl od stránky,
+    kterou mění její vlastník."""
+    from hlidac_rag.programy.ingest import sync_programy
+
+    f = FakeFetcher({})
+    sync_programy(conn, f, zdroje=(VLADA_2022,))
+    puvodni = stav(conn, "vlada-2022")[1]
+
+    def uprav(data):
+        data["body"][0]["text"] += " Dovětek."
+        del data["body"][-1]
+    jiny_soubor(tmp_path, monkeypatch, uprav)
+    assert sync_programy(conn, f, zdroje=(VLADA_2022,)) == {"zkontrolovano": 0, "zmeneno": 1, "chyby": 0}
+    pocet, hash_, _, _, chyba = stav(conn, "vlada-2022")
+    assert pocet == 604 and hash_ != puvodni and chyba is None
+    prvni = bod(conn, "vlada-2022", 1)[1]
+    assert prvni.startswith("Nová vláda České republiky") and prvni.endswith(" Dovětek.")
+    assert sql(conn, "SELECT max(poradi) FROM programy.bod b JOIN programy.dokument d ON d.id = b.dokument_id "
+                     "WHERE d.klic = 'vlada-2022'") == [(604,)]
+
+
+@pytest.mark.parametrize("uprav, cast_chyby", [
+    (lambda d: d.update(klic="jiny-dokument"), "patří dokumentu"),
+    (lambda d: d.update(body=d["body"][:100]), "100 bodů"),
+    (lambda d: d["body"][5].pop("text"), "KeyError"),
+    (lambda d: d["pdf"].update(url="https://vlada.gov.cz/jiny.pdf"), "jiné adresy"),
+    (lambda d: (d["pdf"].update(overeno="7. 12. 2026"), d["body"][0].update(text="Jiný text.")), "overeno"),
+])
+def test_vadny_datovy_soubor_necha_dosavadni_body(conn, tmp_path, monkeypatch, uprav, cast_chyby):
+    from hlidac_rag.programy import ingest
+
+    f = FakeFetcher()
+    ingest.sync_programy(conn, f, zdroje=(VLADA_2022,))
+    puvodni_adresar = ingest.ADRESAR_DAT
+    jiny_soubor(tmp_path, monkeypatch, uprav)
+    # chyba datového souboru nezastaví další zdroj
+    assert ingest.sync_programy(conn, f, zdroje=(VLADA_2022, *JEN_2026)) == {
+        "zkontrolovano": 1, "zmeneno": 1, "chyby": 1}
+    pocet, _, _, _, chyba = stav(conn, "vlada-2022")
+    assert pocet == 605 and chyba.startswith("datový soubor: ") and cast_chyby in chyba
+    assert stav(conn)[0] == 410
+    # po opravě souboru chyba zmizí a body zůstávají
+    monkeypatch.setattr(ingest, "ADRESAR_DAT", puvodni_adresar)
+    assert ingest.sync_programy(conn, f, zdroje=(VLADA_2022,)) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+    assert stav(conn, "vlada-2022")[0::4] == (605, None)
+
+
+def test_chybejici_datovy_soubor_je_chyba_zdroje(conn, tmp_path, monkeypatch):
+    from hlidac_rag.programy import ingest
+
+    monkeypatch.setattr(ingest, "ADRESAR_DAT", tmp_path)
+    assert ingest.sync_programy(conn, FakeFetcher({}), zdroje=(VLADA_2022,)) == {
+        "zkontrolovano": 0, "zmeneno": 0, "chyby": 1}
+    pocet, hash_, _, _, chyba = stav(conn, "vlada-2022")
+    assert pocet == 0 and hash_ is None and "FileNotFoundError" in chyba
+
+
+def test_vsechny_zdroje_prvni_beh(conn):
+    """Výchozí seznam zdrojů: dvě stránky se stáhnou, datový soubor se načte."""
+    from hlidac_rag.programy.ingest import sync_programy
+
+    f = FakeFetcher({URL: STRANKA, UPRAVENE.url: STRANKA_UPRAVENE})
+    assert sync_programy(conn, f) == {"zkontrolovano": 2, "zmeneno": 3, "chyby": 0}
+    assert sorted(f.urls) == sorted([URL, UPRAVENE.url])
+    assert sql(conn, """SELECT d.klic, d.datum::text, count(b.id) FROM programy.dokument d
+                        LEFT JOIN programy.bod b ON b.dokument_id = d.id GROUP BY d.id ORDER BY d.datum""") == [
+        ("vlada-2022", "2022-01-06", 605), ("vlada-2022-upravene", "2023-03-01", 615),
+        ("vlada-2026", "2026-01-05", 410)]
+    assert sync_programy(conn, f) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+
+
+def test_upravene_zneni_ze_stranky(conn):
+    from hlidac_rag.programy.ingest import sync_programy
+
+    f = FakeFetcher({UPRAVENE.url: STRANKA_UPRAVENE})
+    assert sync_programy(conn, f, zdroje=(UPRAVENE,)) == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 0}
+    assert stav(conn, "vlada-2022-upravene")[0] == 615
+    kapitola, text, kotva = sql(conn, """SELECT b.kapitola, b.text, b.kotva FROM programy.bod b
+                                         WHERE b.text LIKE 'Prověříme přínosy a rizika vstupu ČR do ERMII%%'""")[0]
+    assert kapitola == "Veřejné finance › Finance › Zdravé veřejné finance" and kotva == "verejne_finance"

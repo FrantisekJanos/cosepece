@@ -10,6 +10,7 @@
 Drží se pod limitem API (60 dotazů za minutu): mezi dotazy čeká, při odpovědi 429 počká, kolik server řekne.
 Jen standardní knihovna Pythonu 3.9+.
 """
+import http.client
 import json
 import os
 import re
@@ -22,7 +23,7 @@ import urllib.request
 BASE = os.environ.get("HLIDAC_URL", "https://cosepece.cz").rstrip("/")
 PULLS_PATH = "/repos/FrantisekJanos/cosepece/pulls"
 SHARED_CONTEXT_FILE = "dotcena-cast.txt"
-MAX_PULLS = 40  # u kolika otevřených PR se načtou soubory: GitHub bez tokenu dovolí 60 dotazů za hodinu
+MAX_PULLS = 40  # u kolika otevřených PR bez čísla tisku v názvu se načtou soubory: GitHub bez tokenu dovolí 60 dotazů za hodinu
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAUSE = 1.2  # s mezi dotazy: 50 za minutu, pod limitem 60
 _last = [0.0]
@@ -74,34 +75,52 @@ def github_get(path):
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return json.loads(r.read().decode("utf-8"))
-    except (OSError, ValueError) as ex:  # OSError: i vypršení času při čtení odpovědi (URLError je jeho podtřída)
+    except (OSError, ValueError, http.client.HTTPException) as ex:  # OSError: i vypršení času (URLError je jeho podtřída)
         raise RuntimeError(str(getattr(ex, "reason", ex)))
 
 
 RESULT_FILE = re.compile(r"^kontrola/vysledky/(\d+)-\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.json$")
 
 
+BILL_IN_TITLE = re.compile(r"^\s*Kontrola tisku (\d+)\b", re.IGNORECASE)
+# chyby sítě, přerušená nebo nečekaná odpověď GitHubu: výběr pak pokračuje s tím, co je zjištěné
+GITHUB_ERRORS = (RuntimeError, OSError, ValueError, http.client.HTTPException, KeyError, TypeError, AttributeError)
+
+
 def claimed_bills(github):
-    """Tisky, jejichž výsledek čeká v otevřeném pull requestu (někdo je právě kontroluje)."""
-    pulls = github(PULLS_PATH + "?state=open&per_page=100")
-    if len(pulls) > MAX_PULLS:
-        print("VAROVÁNÍ: otevřených pull requestů je %d, prohlížím jen %d nejnovějších." % (len(pulls), MAX_PULLS), file=sys.stderr)
-    out = set()
-    for pull in pulls[:MAX_PULLS]:
-        for changed in github("%s/%d/files?per_page=100" % (PULLS_PATH, pull["number"])):
-            m = RESULT_FILE.match(changed.get("filename", ""))
-            if m and changed.get("status") != "removed":
-                out.add(int(m.group(1)))
-    return out
+    """Tisky, jejichž výsledek čeká v otevřeném pull requestu (někdo je právě kontroluje).
 
-
-def claimed_or_empty(github):
-    """Rozpracované tisky; když GitHub neodpoví, prázdná množina a varování (výběr pak funguje jako dřív)."""
+    Číslo tisku se bere z názvu PR („Kontrola tisku 311 (GPT-5)“), soubory se načtou jen u ostatních PR.
+    Když GitHub selže, vrátí tisky zjištěné do té doby a vypíše varování.
+    """
+    claimed = set()
     try:
-        return claimed_bills(github)
-    except (RuntimeError, OSError) as ex:
-        print("VAROVÁNÍ: otevřené pull requesty se nepodařilo zjistit (%s), tisk může už někdo kontrolovat." % ex, file=sys.stderr)
-        return set()
+        untitled = []
+        for pull in github(PULLS_PATH + "?state=open&per_page=100"):
+            m = BILL_IN_TITLE.match(pull.get("title") or "")
+            if m:
+                claimed.add(int(m.group(1)))
+            else:
+                untitled.append(pull["number"])
+        if len(untitled) > MAX_PULLS:
+            print("VAROVÁNÍ: otevřených pull requestů bez čísla tisku v názvu je %d, prohlížím jen %d nejnovějších."
+                  % (len(untitled), MAX_PULLS), file=sys.stderr)
+        for number in untitled[:MAX_PULLS]:
+            claimed |= bills_in_files(github(PULLS_PATH + "/%d/files?per_page=100" % number))
+    except GITHUB_ERRORS as ex:
+        print("VAROVÁNÍ: otevřené pull requesty se nepodařilo zjistit celé (%s), tisk může už někdo kontrolovat." % ex,
+              file=sys.stderr)
+    return claimed
+
+
+def bills_in_files(files):
+    """Čísla tisků z výsledků kontroly, které pull request přidává nebo mění."""
+    out = set()
+    for changed in files:
+        m = RESULT_FILE.match(changed.get("filename") or "")
+        if m and changed.get("status") != "removed":
+            out.add(int(m.group(1)))
+    return out
 
 
 def choose(api, github, results_dir):
@@ -110,7 +129,7 @@ def choose(api, github, results_dir):
     if not bills:
         raise SystemExit("API nevrátilo žádný tisk s vysvětlením.")
     done = done_bills(results_dir)
-    claimed = claimed_or_empty(github)
+    claimed = claimed_bills(github)
     free = [t for t in bills if t["ct"] not in claimed]
     if not free:
         print("VAROVÁNÍ: všechny tisky s vysvětlením jsou rozpracované v otevřených pull requestech, vybírám i z nich.", file=sys.stderr)
@@ -231,13 +250,16 @@ def read_json(path):
         return json.load(f)
 
 
-def fake_github(pulls, files_by_pr, fail=None):
+def fake_github(pulls, files_by_pr, fail=None, fail_files=()):
+    """Falešné GitHub API: seznam PR, soubory PR; fail = chyba každého dotazu, fail_files = PR, u kterých /files selže."""
     def github(path):
         if fail:
             raise fail
         if path.startswith(PULLS_PATH + "?"):
             return pulls
         number = int(path[len(PULLS_PATH) + 1:].split("/")[0])
+        if number in fail_files:
+            raise RuntimeError("HTTP 403 rate limit")
         return [{"filename": f, "status": "added"} for f in files_by_pr.get(number, [])]
     return github
 
@@ -271,6 +293,16 @@ def self_test():
         both_claimed = fake_github([{"number": 7}], {7: ["kontrola/vysledky/301-2026-12-01-a.json", "kontrola/vysledky/174-2026-12-01-b.json"]})
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=both_claimed, results_dir=results)
         check("--vyber: všechny tisky rozpracované → varování", code == 0 and "VAROVÁNÍ" in err and "rozpracované" in err, out + err)
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=lambda path: {"message": "Bad credentials"}, results_dir=results)
+        check("--vyber: nečekaný tvar odpovědi GitHubu → varování a výběr jako dřív", code == 0 and "Vybraný tisk: 301" in out and "VAROVÁNÍ" in err, out + err)
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=fake_github([], {}, fail=http.client.IncompleteRead(b"")), results_dir=results)
+        check("--vyber: přerušená odpověď GitHubu → varování a výběr jako dřív", code == 0 and "Vybraný tisk: 301" in out and "VAROVÁNÍ" in err, out + err)
+        half_known = fake_github([{"number": 7}, {"number": 8}], {7: ["kontrola/vysledky/301-2026-12-01-gpt-5.json"]}, fail_files=(8,))
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=half_known, results_dir=results)
+        check("--vyber: chyba uprostřed → už zjištěné tisky platí", code == 0 and "Vybraný tisk: 174" in out and "VAROVÁNÍ" in err, out + err)
+        titled = fake_github([{"number": 9, "title": "Kontrola tisku 301 (GPT-5)"}], {}, fail_files=(9,))
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=titled, results_dir=results)
+        check("--vyber: číslo tisku z názvu PR, bez dotazu na soubory", code == 0 and "Vybraný tisk: 174" in out and "VAROVÁNÍ" not in err, out + err)
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=many_prs, results_dir=results)
         check("--vyber: víc otevřených PR než strop → varování", code == 0 and "VAROVÁNÍ" in err and str(MAX_PULLS) in err, out + err)
     with tempfile.TemporaryDirectory() as downloads:

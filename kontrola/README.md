@@ -43,7 +43,8 @@ webu je na stránce [Zapojte se do kontroly](https://cosepece.cz/zapojte-se).
    ```bash
    git add vysledky/ && git commit -m "Kontrola tisku 311" && git push -u origin kontrola-311
    ```
-   Pak na GitHubu otevřete pull request do `FrantisekJanos/cosepece`.
+   Pak na GitHubu otevřete pull request do `FrantisekJanos/cosepece` s názvem „Kontrola tisku 311 (model)“.
+   Podle čísla v názvu `podklady.py --vyber` pozná, že tisk už někdo kontroluje.
 
 GitHub Action u pull requestu znovu ověří formát a to, že každý doložený úryvek je doslova v podkladech.
 Přijaté výtky projde naše kontrola proti textu návrhu a vysvětlení nebo skóre opraví. Zmínku o pomoci najdete

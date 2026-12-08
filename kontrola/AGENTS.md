@@ -44,7 +44,7 @@ Kontroluješ správnost, ne politiku. Nehodnoť, zda je zákon nebo návrh dobr�
 4. **Zapiš výsledek** do `vysledky/<tisk>-<RRRR-MM-DD>-<model>.json` (např. `vysledky/301-2026-11-29-gpt-5.json`;
    v názvu jen malá písmena, číslice a pomlčky).
 5. **Ověř:** `python3 overit.py vysledky/<soubor>.json`. Oprav, co hlásí, dokud nevypíše `OK`.
-6. Řekni dobrovolníkovi, že může otevřít pull request (návod v `README.md`).
+6. Řekni dobrovolníkovi, že může otevřít pull request s názvem „Kontrola tisku <číslo> (<model>)“ (návod v `README.md`).
 
 ## A. Vysvětlení „v praxi“ (pole `v_praxi` v `pn-<číslo>.json`)
 
@@ -144,6 +144,8 @@ Jeden soubor JSON, kódování UTF-8:
 - `zdroj_dokladu` říká, odkud je úryvek:
   - `pn:<číslo>:text_zmen`, `pn:<číslo>:oduvodneni`, `pn:<číslo>:prilozene_zneni`, `pn:<číslo>:dotcena_cast_navrhu`,
     `pn:<číslo>:v_praxi` (citace samotného vysvětlení), `pn:<číslo>:rozbor_ai`;
+  - úryvek z `dotcena-cast.txt` uveď jako `pn:<číslo>:dotcena_cast_navrhu` u PN, ke kterému výtka patří (název souboru
+    jako zdroj `overit.py` odmítne);
   - `tisk:kroky`, `tisk:text_navrhu`, `tisk:rozbor_navrhu`, `tisk:duvody`.
 - `rozbor_ai[].pn` je číslo PN, nebo `null` pro rozbor samotného návrhu zákona.
 - `jine`: cokoli dalšího, co nesedí (chybný údaj o tisku, chybějící krok…), se stejnými poli `popis`, `doklad`,

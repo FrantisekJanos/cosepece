@@ -287,6 +287,18 @@ def validate(path, api):
     return errors, warnings
 
 
+def utf8_output_check(script):
+    """Výstup skriptu přesměrovaný v kódování konzole Windows (cp1250) musí zůstat UTF-8. Vrací chybu, nebo None."""
+    import subprocess
+    env = dict(os.environ, PYTHONIOENCODING="cp1250")
+    out = subprocess.run([sys.executable, script], env=env, capture_output=True, timeout=60).stdout
+    try:
+        out.decode("utf-8")
+    except UnicodeDecodeError as ex:
+        return "výstup není UTF-8 (%s)" % ex.reason
+    return None
+
+
 def self_test():
     """Test bez sítě: falešné API s jedním tiskem a jedním PN."""
     pn = {"cislo": 2569, "ct": 301, "texty": {"text_zmen": "V § 7 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.",
@@ -344,8 +356,18 @@ def self_test():
         ok = len(errors) == 1
         failures += 0 if ok else 1
         print(("OK   " if ok else "FAIL ") + "špatný název souboru")
+    error = utf8_output_check(os.path.abspath(__file__))
+    failures += 1 if error else 0
+    print(("FAIL " if error else "OK   ") + "výstup v UTF-8 i v konzoli Windows" + (": " + error if error else ""))
     print("VŠE OK" if failures == 0 else "CHYB: %d" % failures)
     return 1 if failures else 0
+
+
+def use_utf8_output():
+    """Konzole Windows má kódování cp1250 a přesměrovaný výstup by agent četl rozbitý: vždy UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
 
 
 def main(argv):
@@ -374,4 +396,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    use_utf8_output()
     sys.exit(main(sys.argv))

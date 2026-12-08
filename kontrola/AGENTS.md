@@ -96,6 +96,9 @@ nesouvislost s předmětem návrhu). Zkontroluj:
 - je závažnost přiměřená tomu, co text opravdu dělá? (Vysoká závažnost bez zpětného použití, zkrácení lhůt
   nebo přílepku je podezřelá.)
 
+Do výsledku opiš verzi rozboru, který jsi kontroloval: `rozbor_ai[].verze` = `rozbor_ai.verze` z `pn-<číslo>.json`,
+u návrhu zákona `rozbor_navrhu.verze` z `tisk.json`.
+
 Verdikt jako u vysvětlení: `v_poradku`, `drobnost`, `chyba`.
 
 ## Formát výsledku

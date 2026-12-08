@@ -154,13 +154,15 @@ def check_evidence(errors, where, item, ct, api, required):
 
 
 def check_ai_version(errors, warnings, where, item, current):
-    """Nepovinná „verze“ rozboru AI (číslo verze z historie na webu): jen celé číslo; jiná než dnešní = varování."""
-    if "verze" not in item:
+    """Nepovinná „verze“ rozboru AI (číslo verze z historie na webu): jen celé číslo; jiná než dnešní nebo žádná = varování."""
+    version = item.get("verze")
+    if version is None:  # chybí, nebo agent opsal null z API (rozbor bez verze)
         return
-    version = item["verze"]
     if not isinstance(version, int) or isinstance(version, bool):
         errors.append("%s: „verze“ musí být číslo verze rozboru (rozbor_ai.verze, u návrhu rozbor_navrhu.verze)" % where)
-    elif current is not None and version != current:
+    elif current is None:
+        warnings.append("%s: rozbor teď na webu není (nové znění textu čeká na rozbor)" % where)
+    elif version != current:
         warnings.append("%s: rozbor se od kontroly změnil (verze %d, teď %d)" % (where, version, current))
 
 
@@ -323,6 +325,21 @@ def self_test():
         ok = not errors and any("rozbor se od kontroly změnil" in w for w in warnings)
         failures += 0 if ok else 1
         print(("OK   " if ok else "FAIL ") + "starší verze rozboru AI → varování")
+        pn["rozbor_ai"]["verze"] = None
+        errors, warnings = validate(os.path.join(tmp, "301-2026-11-29-test.json"), api)
+        pn["rozbor_ai"]["verze"] = 2
+        ok = not errors and any("rozbor teď na webu není" in w for w in warnings)
+        failures += 0 if ok else 1
+        print(("OK   " if ok else "FAIL ") + "rozbor AI na webu bez verze → varování")
+        copied_null = json.loads(json.dumps(good))
+        copied_null["rozbor_ai"][0]["verze"] = None
+        path = os.path.join(tmp, "301-2026-11-29-bez-verze.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(copied_null, f, ensure_ascii=False)
+        errors, _ = validate(path, api)
+        ok = not errors
+        failures += 0 if ok else 1
+        print(("OK   " if ok else "FAIL ") + "opsaná verze null → bez chyby")
         errors, _ = validate(os.path.join(tmp, "Spatny nazev.json"), api)
         ok = len(errors) == 1
         failures += 0 if ok else 1

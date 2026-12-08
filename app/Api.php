@@ -134,7 +134,8 @@ final class Api
             'duvod' => is_string($ai['duvod'] ?? null) ? $ai['duvod'] : null,
             'citace' => array_values(array_filter((array)($ai['citace'] ?? []), 'is_string')),
             'model' => $text['ai_model'] ?? null,
-            'verze' => Revisions::latestAiVersion($this->db, 'tisk', $ct),
+            // nové znění textu bez rozboru: historie má jen rozbor starého znění, ten verzí aktuálního rozboru není
+            'verze' => $text['ai_at'] !== null ? Revisions::latestAiVersion($this->db, 'tisk', $ct) : null,
             'zpetne_pouziti' => array_values(array_filter((array)($text['signals']['retro'] ?? []), 'is_string')),
             'zmena_lhut' => array_values(array_filter((array)($text['signals']['deadline'] ?? []), 'is_string')),
             'docx_url' => $text['docx_url'] ?? null,

@@ -96,6 +96,9 @@ nesouvislost s předmětem návrhu). Zkontroluj:
 - je závažnost přiměřená tomu, co text opravdu dělá? (Vysoká závažnost bez zpětného použití, zkrácení lhůt
   nebo přílepku je podezřelá.)
 
+Do výsledku opiš verzi rozboru, který jsi kontroloval: `rozbor_ai[].verze` = `rozbor_ai.verze` z `pn-<číslo>.json`,
+u návrhu zákona `rozbor_navrhu.verze` z `tisk.json`.
+
 Verdikt jako u vysvětlení: `v_poradku`, `drobnost`, `chyba`.
 
 ## Formát výsledku
@@ -131,7 +134,7 @@ Jeden soubor JSON, kódování UTF-8:
     {"klic": "deadline_cut", "verdikt": "sedi", "popis": "Krok 26. 11. 2026 mění lhůtu.", "doklad": "změna lhůty pozmň. návrhu", "zdroj_dokladu": "tisk:kroky"}
   ],
   "rozbor_ai": [
-    {"pn": null, "verdikt": "v_poradku", "problemy": []}
+    {"pn": null, "verze": 1, "verdikt": "v_poradku", "problemy": []}
   ],
   "jine": []
 }
@@ -144,6 +147,9 @@ Jeden soubor JSON, kódování UTF-8:
     `pn:<číslo>:v_praxi` (citace samotného vysvětlení), `pn:<číslo>:rozbor_ai`;
   - `tisk:kroky`, `tisk:text_navrhu`, `tisk:rozbor_navrhu`, `tisk:duvody`.
 - `rozbor_ai[].pn` je číslo PN, nebo `null` pro rozbor samotného návrhu zákona.
+- `rozbor_ai[].verze` je číslo verze rozboru: `rozbor_ai.verze` z `pn-<číslo>.json`, u návrhu zákona
+  `rozbor_navrhu.verze` z `tisk.json`. Pole je nepovinné, ale pomůže: rozbor se po opravách mění a podle verze
+  poznáme, ke kterému znění výtka patří.
 - `jine`: cokoli dalšího, co nesedí (chybný údaj o tisku, chybějící krok…), se stejnými poli `popis`, `doklad`,
   `zdroj_dokladu`.
 - Položky, které jsou v pořádku, zapisovat nemusíš, ale pomůže to (`"verdikt": "v_poradku", "problemy": []`):

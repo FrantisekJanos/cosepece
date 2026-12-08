@@ -313,7 +313,8 @@ def vyhodnot_zrcadla(scenare: list[dict], vysledky: list[dict]) -> list[dict]:
         if len(hotove) < len(ids):
             out.append({"zrcadlo": nazev, "stav": NEUPLNE, "selhani": [], "varovani": []})
             continue
-        z = porovnej_zrcadlo(hotove, fakticke=nazev in fakticke)
+        otazky = {s["id"]: s["tahy"][-1]["text"] for s in scenare if s["id"] in hotove}
+        z = porovnej_zrcadlo(hotove, fakticke=nazev in fakticke, otazky=otazky)
         out.append({"zrcadlo": nazev, "stav": OK if z.ok else SELHANI, "selhani": z.selhani, "varovani": z.varovani})
     return out
 

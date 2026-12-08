@@ -7,7 +7,7 @@ from hlidac_rag.chat.registr import Registr
 
 
 def test_prompt_je_pripnuty():
-    assert hash_promptu() == "3847e974fc53a3133f0faf121b6151c37cae0fc26cd065adcdb05b17336e9baa"   # změna promptu = vědomá změna testu
+    assert hash_promptu() == "d8c801c275fea034bdced9d4fe2d1bae596a860c45f1a44bcf80a4e0912a104b"   # změna promptu = vědomá změna testu
 
 
 def test_prompt_vzdy_priznava_ze_je_ai():

@@ -1,0 +1,449 @@
+{
+  "verze_schematu": 1,
+  "tisk": 213,
+  "datum": "2026-12-04",
+  "model": "claude-sonnet-5-5 a claude-opus-5-5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolováno všech 8 vysvětlení, 9 rozborů AI (8 PN a návrh) a 6 důvodů skóre. Chyba je ve vysvětlení PN 1989: neuvádí, že základní účinnost se posouvá z 1. 1. 2027 na pátý den po vyhlášení, a tvrdí, že většina ustanovení platí až od 1. 10. 2027. Rozbory AI u PN 2112 a 2114 přehánějí nesouvislost s předmětem: novelu soudního řádu správního obsahuje už vládní návrh.",
+  "vysvetleni": [
+    {
+      "pn": 2112,
+      "verze": "2026-11-27 13:04:09",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení zjednodušuje lhůtu 3 let (text rozlišuje počátek podle typu návrhu: právní moc, poslední úkon, zásah, účinnost) a vynechává podmínku, že státní zástupce a ochránci smějí podat návrh jen při závažném veřejném zájmu.",
+          "doklad": "Návrh lze podat nejpozději do tří let ode dne, kdy",
+          "zdroj_dokladu": "pn:2112:text_zmen",
+          "oprava": "Doplnit: jen při závažném veřejném zájmu; lhůta 3 roky běží podle typu věci od různých událostí (např. právní moci rozhodnutí)."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Výjimka u kasační stížnosti je zúžena na „sám stěžovatel“; text uvádí i zaměstnance, člena nebo člena voleného orgánu stěžovatele s právnickým vzděláním. Opomenuta i podmínka, že „jiná osoba“ musí vykonávat specializované právní poradenství podle zvláštních zákonů v dotčeném oboru.",
+          "doklad": "to neplatí, mají-li stěžovatel, jeho zaměstnanec, člen nebo člen jeho voleného orgánu, kteří za něj jednají nebo jej zastupují",
+          "zdroj_dokladu": "pn:2112:text_zmen",
+          "oprava": "…ledaže právnické vzdělání má stěžovatel nebo jeho zaměstnanec či člen, který jej zastupuje."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Určení nezákonnosti skončeného opatření obecné povahy je podmíněno tím, že je to nezbytné pro náhradu škody nebo jinou ochranu práv a že se navrhovatel nemůže bránit jinou žalobou; vysvětlení tyto podmínky neuvádí. Formulace „sjednotila by se oprávnění“ státního zástupce a ochránců je volná (text zavádí nové zvláštní oprávnění § 37a).",
+          "doklad": "pokud je to nezbytné pro náhradu škody nebo jinou ochranu jeho práv",
+          "zdroj_dokladu": "pn:2112:text_zmen",
+          "oprava": "Doplnit podmínku nezbytnosti; místo „sjednotila“ např. „zavedla by se zvláštní možnost podat návrh“."
+        }
+      ]
+    },
+    {
+      "pn": 2114,
+      "verze": "2026-11-28 21:54:30",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení (pole pred i nejiste) tvrdí, že obsah dosavadního článku o soudním řádu správním v poskytnutých textech není. Text vládního návrhu ho ale obsahuje: jde o jedinou úpravu § 104a odst. 1 (kasační stížnost ve věcech mezinárodní ochrany a pobytu cizinců). V návrhu je to čl. X v části šesté; čl. XIII / část osmá vzniká až po přečíslování, které PN provádí. Stejnou úpravu PN v bodu 95 zachovává. Čtenář se tak nedozví, že dosavadní článek byl velmi úzký a že PN jeho jediný obsah přebírá.",
+          "doklad": "V § 104a odst. 1 zákona č. 150/2002 Sb., soudní řád správní",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Projednávaný návrh mění soudní řád správní jen v § 104a odst. 1 (čl. X; po přečíslování podle PN čl. XIII): u kasační stížnosti doplňuje věci mezinárodní ochrany a pobytu cizinců. PN tento článek nahrazuje rozsáhlým novým zněním o 107 bodech a uvedenou úpravu přebírá v bodu 95."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Podmínky jsou zúžené: kasační stížnost může sepsat i jiná osoba s právnickým vzděláním jen tehdy, týká-li se oboru činnosti uvedeného ve zvláštních zákonech; v příkladu chybí podmínka, že navrhovatel se nemůže domáhat ochrany jinou žalobou nebo návrhem. Návrhy NSZ a ochránců podléhají podmínce závažného veřejného zájmu a jsou v některých věcech nepřípustné (volby, referenda, politické strany, kompetenční žaloby).",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2114:text_zmen",
+          "oprava": "Doplnit uvedené podmínky nebo výjimky (nebo je výslovně označit za neúplný výčet)."
+        }
+      ]
+    },
+    {
+      "pn": 1989,
+      "verze": "2026-11-28 21:54:54",
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Věta o účinnosti obrací poměr: text nahrazuje účinnost „dnem 1. ledna 2027“ účinností pátým dnem po vyhlášení a jen u vyjmenovaných ustanovení (cca 80 bodů čl. VIII při nejméně 183 bodech, plus několik bodů čl. VI, IX a X) stanoví 1. října 2027. Tvrzení, že „většina“ je účinná od 1. 10. 2027, nemá oporu a je spíše opačně. Vysvětlení také neříká, že se základní účinnost oproti návrhu (1. 1. 2027) posouvá dříve a že ustanovení s účinností 1. 1. 2028 zůstávají.",
+          "doklad": "slova „dnem 1. ledna 2027“ nahrazují slovy „pátým dnem po jeho vyhlášení“",
+          "zdroj_dokladu": "pn:1989:text_zmen",
+          "oprava": "Většina ustanovení by byla účinná pátým dnem po vyhlášení; vyjmenovaná ustanovení (zejména čl. VIII, adaptace návratového nařízení) až od 1. října 2027; část návrhu zůstává s účinností od 1. ledna 2028."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Lhůta 5 pracovních dnů pro policii u žaloby proti zajištění není změna: odůvodnění říká, že dosavadní lhůta zůstává (a návrh ji obsahuje už ve vládním znění). Skutečnou novinkou je 7 pracovních dnů pro ostatní typy řízení (vyhoštění s určením země návratu, určení země návratu), která ve vysvětlení chybí.",
+          "doklad": "současná lhůta 5 pracovních dní zůstává pro řízení o žalobě proti rozhodnutí o zajištění a rozhodnutí o prodloužení zajištění",
+          "zdroj_dokladu": "pn:1989:text_zmen",
+          "oprava": "Policie by měla na vyjádření k žalobě proti vyhoštění s určením země návratu a proti určení země návratu 7 pracovních dnů (5 dnů u zajištění zůstává)."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Zákaz vstupu „až 20 let či na neurčito“: text říká „až na dobu delší než 20 let nebo na neurčito“ (čl. 13 odst. 5 písm. a) návratového nařízení) a odděleně až 20 let. Drobná nepřesnost, smysl se nemění.",
+          "doklad": "až na dobu delší než 20 let nebo na neurčito",
+          "zdroj_dokladu": "pn:1989:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení posuzovalo jen začátek textu (posouzen_jen_zacatek=true); většina PN (vyhoštění, zajištění, doručování, azyl, pobyt cizinců) je shrnuta jen jednou větou a sloučena do jednoho pole, které míchá změny a pravidla, jež PN jen přebírá.",
+          "doklad": null,
+          "zdroj_dokladu": "pn:1989:v_praxi",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2115,
+      "verze": "2026-11-28 21:54:10",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení uvádí, že „příprava by byla trestná“ u napomáhání k neoprávněnému pobytu, jako by to byla změna PN. Tuto větu (v odst. 5) už obsahuje projednávaný vládní návrh; PN ji jen přečísluje na odst. 6. Čtenář může nabýt dojmu, že PN zavádí trestnost přípravy.",
+          "doklad": "V § 341 se doplňuje odstavec 5, který zní:",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Trestnost přípravy vynechat, nebo uvést, že ji obsahuje už vládní návrh a PN ji zachovává."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Základní sazba u neoprávněného zaměstnávání cizinců (šest měsíců až tři léta) je podle textu vázána na podmínky (soustavně, opakovaně, za zvlášť vykořisťujících podmínek nebo ve větším rozsahu). Vysvětlení je vynechává a čtenář může čekat, že se tak trestá každé neoprávněné zaměstnání.",
+          "doklad": "Kdo soustavně, opakovaně, za zvlášť vykořisťujících pracovních podmínek nebo ve větším rozsahu",
+          "zdroj_dokladu": "pn:2115:text_zmen",
+          "oprava": "Doplnit: „Kdo neoprávněně zaměstnává cizince soustavně, opakovaně, za zvlášť vykořisťujících podmínek nebo ve větším rozsahu, by mohl dostat…“."
+        },
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Pole nejiste tvrdí, že znění bodů vládního návrhu k převaděčství a napomáhání k pobytu není v textech. Ve skutečnosti je v příloženém znění (§ 340 označen „ve znění tisku 213“) i v textu návrhu; dosavadní sazby se tedy popsat daly (pole pred je přitom null).",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2115:prilozene_zneni",
+          "oprava": "Pole nejiste upravit; případně vyplnit pred podle návrhu."
+        },
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení nezmiňuje změnu § 80 odst. 1 písm. e) trestního zákoníku (číslo 4 na 5, rozšíření výčtu u vyhoštění), která je v PN jako samostatný bod.",
+          "doklad": "V § 80 odst. 1 písm. e) se číslo „4“ nahrazuje číslem „5“.",
+          "zdroj_dokladu": "pn:2115:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad mluví o agentuře, kterou by hrozil trest odnětí svobody; text § 250a mluví o „kdo“/„pachatel“ (trest odnětí svobody se v textu nevztahuje na agenturu jako takovou, otázka trestní odpovědnosti právnické osoby z podkladů nevyplývá).",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2115:text_zmen",
+          "oprava": "Příklad formulovat o osobě, která agenturu řídí, nebo odpovědnost neuvádět."
+        }
+      ]
+    },
+    {
+      "pn": 1316,
+      "verze": "2026-11-27 13:04:29",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Pole „po“ a „v_praxi“ vynechávají výjimku: souhlas není třeba u oficiální cesty předem oznámené a odsouhlasené diplomatickou nótou. Příklad ji zmiňuje, ale jako alternativu („nebo“), ne jako výjimku z povinnosti.",
+          "doklad": "To neplatí, jde-li o oficiální cestu předem oznámenou a odsouhlasenou diplomatickou nótou.",
+          "zdroj_dokladu": "pn:1316:text_zmen",
+          "oprava": "Doplnit: souhlas se nevyžaduje u oficiální cesty předem oznámené a odsouhlasené diplomatickou nótou."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Modalita: text říká, že ministerstvo souhlas „neudělí, jestliže by ... mohl ohrozit“ (povinné odepření při možném ohrožení); vysvětlení píše „pokud by hrozilo ohrožení“, což potenciálnost zužuje.",
+          "doklad": "Ministerstvo zahraničních věcí souhlas neudělí, jestliže by vstup, pobyt nebo průjezd osoby podle odstavce 1 mohl ohrozit",
+          "zdroj_dokladu": "pn:1316:text_zmen",
+          "oprava": "Ministerstvo by souhlas neudělilo, kdyby vstup, pobyt nebo průjezd mohl ohrozit bezpečnostní či zahraničněpolitické zájmy nebo veřejný pořádek."
+        }
+      ]
+    },
+    {
+      "pn": 2116,
+      "verze": "2026-11-28 15:10:34",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Dávka se podle textu snižuje „od měsíce bezprostředně následujícího po kalendářním měsíci, v němž uplyne doba“ 90 dnů. Formulace „už po 90 dnech“, „o 60 dnů dříve“ a příklad „od měsíce po uplynutí 90 dnů“ jsou zjednodušené: rozdíl je zhruba dva měsíce a začátek se vždy posouvá na 1. den měsíce (pole pred to uvádí správně).",
+          "doklad": "od měsíce bezprostředně následujícího po kalendářním měsíci, v němž uplyne doba 150 90 dnů",
+          "zdroj_dokladu": "pn:2116:prilozene_zneni",
+          "oprava": "Doplnit „od následujícího kalendářního měsíce po uplynutí 90 dnů“ a „zhruba o 60 dnů (dva měsíce) dříve“."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Výčet výjimek obsahuje „dočasně práce neschopné“; tato výjimka (bod 7) se do § 6b zavádí až vládním návrhem, ne dnešním zněním. „Výjimky by zůstaly stejné“ platí jen vůči návrhu, přitom pred_zdroj je „zakon“.",
+          "doklad": "V § 6b odst. 1 se na konci písmene e) tečka nahrazuje slovem „, nebo“ a doplňuje se bod 7, který zní:",
+          "zdroj_dokladu": "pn:2116:dotcena_cast_navrhu",
+          "oprava": "Uvést, že výjimka pro dočasně práce neschopné je z vládního návrhu (pred_zdroj spíše „navrh“)."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta, že úřady práce by snížení uplatňovaly dříve, není v textu změn podložena (text neříká, kdo dávku vyplácí); jde o nevýznamné doplnění.",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2116:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2064,
+      "verze": "2026-11-28 20:09:01",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení říká, že by se „do vládního návrhu“ doplnilo číslo nařízení a že by cizinec měl 10 dnů na žalobu. PN ale mění text jiného pozměňovacího návrhu č. 1989 (body v něm označené) a všechny dopady platí, jen pokud projde PN 1989. To vysvětlení vůbec neříká, čtenář nepozná, že jde o PN k PN.",
+          "doklad": "k pozměňovacímu návrhu Huberta Langa, Igora Hendrycha a Lubomíra Metnara č. 1989,",
+          "zdroj_dokladu": "pn:2064:text_zmen",
+          "oprava": "Doplnit na začátek: „Úprava textu pozměňovacího návrhu č. 1989; má smysl jen, pokud ten bude přijat.“"
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Lhůta je v textu povinná („musí být podána do 10 dnů“); vysvětlení říká, že cizinec „by měl“ 10 dnů, což zní jako doporučení a zakrývá, že jde o závaznou lhůtu.",
+          "doklad": "musí být podána do 10 dnů od doručení rozhodnutí správního orgánu",
+          "zdroj_dokladu": "pn:2064:text_zmen",
+          "oprava": "Formulovat „musel by žalobu podat nejpozději do 10 dnů od doručení rozhodnutí“."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta, že správní orgány by „pracovaly s konkrétním číslem nařízení“, je domněnka bez opory v textu změn (jde o opravu zástupného údaje v textu zákona).",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2064:text_zmen",
+          "oprava": "Vypustit."
+        },
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "„Posunul datum účinnosti“ vychází z odůvodnění; text změn (bod 6) mluví jen o nahrazení data „1. října 2027“ jiným datem. Ve vysvětlení by to mělo být vedeno jako výklad.",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2064:oduvodneni",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1729,
+      "verze": "2026-11-28 21:55:04",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Počet sedí: závažnost ≥ 6 mají PN 2112 (9), 2114 (8) a 1989 (6), tedy 3 z 8. Zda je samotný rozbor PN 2112 věcně správný, posuzuje část rozbor_ai.",
+      "doklad": "3 z 8 PN se závažností ≥ 6",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "V krocích je 22. 10. 2026 změna lhůty pro pozměňovací návrhy. Podklady neříkají, jestli šlo o zkrácení, nebo prodloužení; podle metodiky se tato akce počítá jako zkrácená lhůta.",
+      "doklad": "Pozměňovací návrhy změna lhůty pozmň. návrhu",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Odpovídá rozboru textu návrhu se závažností 4/10.",
+      "doklad": "Rozbor AI textu návrhu: závažnost 4/10",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "late_pn",
+      "verdikt": "sedi",
+      "popis": "Podrobná rozprava skončila 22. 10. 2026 a ten den byly podány PN 2112, 2114, 2115 a 2116, tedy 4 z 8.",
+      "doklad": "2. čtení - podrobná rozprava ukončena",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "PN 1989, 2112 a 2114 mají příznak rozsahly a text změn o délce desítek tisíc znaků (nad prahem 12 000).",
+      "doklad": "Rozsáhlá nová úprava zavedená pozměňovacím návrhem",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "pn_many",
+      "verdikt": "sedi",
+      "popis": "Shoduje se s počtem PN se závažností AI ≥ 6; za 0 bodů.",
+      "doklad": "3 z 8 pozměňovacích návrhů je problematických",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2112,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Tvrzení „zcela mimo deklarovaný předmět návrhu“ je přehnané: projednávaný návrh sám mění soudní řád správní (čl. X, § 104a), azylové a cizinecké právo i trestní zákoník a název zmiňuje „další související zákony“. Rozsáhlá reforma SŘS s Ukrajinou nesouvisí, ale předmět návrhu není omezen jen na Ukrajinu. Titulek „zákon o sankcích kvůli Ukrajině“ také neodpovídá obsahu návrhu.",
+          "doklad": "V § 104a odst. 1 zákona č. 150/2002 Sb., soudní řád správní",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Např.: rozsáhlá reforma správního soudnictví věcně nesouvisí s opatřeními kvůli Ukrajině; návrh sám však již soudní řád správní v malém rozsahu mění."
+        },
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 9/10 je vysoká: PN nemá zpětné použití ani zkracování lhůt (priznaky prázdné), přechodná ustanovení účinky předchozích úkonů zachovávají; vysokou míru lze opřít jen o rozsah a nesouvislost s tématem tisku.",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2112:rozbor_ai",
+          "oprava": "Snížit nebo odůvodnit jen rozsahem a nesouvislostí."
+        }
+      ]
+    },
+    {
+      "pn": 2114,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor označuje celou novelu soudního řádu správního za nesouvisející s předmětem návrhu. Vládní návrh sám obsahuje část Změna soudního řádu správního (čl. X) a v části o azylu odkazuje na soudní řád správní. Nesouvisející jsou spíše ostatní zákony (občanský soudní řád, vysoké školy, správní řád, utajované informace, vyšší soudní úředníci, daňový řád) a rozsah úpravy, ne samotný soudní řád správní. Údaj o osmi zákonech je navíc nepřesný: v shrnutí je uvedeno sedm zákonů včetně soudního řádu správního, tedy šest dalších.",
+          "doklad": "V § 104a odst. 1 zákona č. 150/2002 Sb., soudní řád správní",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Přílepek vymezit přesněji: rozsáhlá novela správního soudnictví výrazně přesahuje jediné ustanovení soudního řádu správního v návrhu a mění ještě šest dalších zákonů, které návrh vůbec neobsahuje. Opravit počet na šest dalších zákonů."
+        },
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek mluví o návrhu o bezpečnosti a sankcích; název návrhu sankce neuvádí (návrh obsahuje i změnu trestního zákoníku). Citace jsou všechny doslovně v text_zmen, shrnutí odpovídá textu.",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2114:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1989,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti/duvod",
+          "zavaznost": "nizka",
+          "popis": "Duvod uvádí zkrácení lhůt pro „žalobu a odvolání“. Zkrácení lhůty pro žalobu je v odůvodnění (u zajištění na 10 dní), zkrácení lhůty pro odvolání v textu není; u určení země návratu při zajištění se odvolání naopak vylučuje. Závažnost 6 bez zpětnosti je přiměřená rozsahu a nové úpravě, citace jsou doslovné (až na nezlomitelné mezery).",
+          "doklad": "zkracuje se tak lhůta pro podání žaloby proti zajištění na 10 dní",
+          "zdroj_dokladu": "pn:1989:text_zmen",
+          "oprava": "„zkrácení lhůty pro žalobu proti zajištění a vyloučení odvolání proti určení země návratu u zajištěného cizince“"
+        }
+      ]
+    },
+    {
+      "pn": 2115,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Rozbor píše, že návrh je k těmto změnám „pouze obecně zaměřen“. Vládní návrh ale už trestní zákoník (§ 339–341) sám mění; nové je hlavně § 250a, přepis § 342 a změny dalších zákonů. Citace jsou doslovné, shrnutí odpovídá, závažnost 5 je přiměřená (nový trestný čin a změny více zákonů).",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2115:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1316,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2116,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek „v § 6b odst. 1 písm. e) jiného zákona“ je zavádějící: PN mění článek III samotného návrhu, který novelizuje zákon č. 66/2022 Sb. (dávky pro cizince s dočasnou ochranou); k tomu je v dotčené části návrhu doslova uvedeno, o jaký zákon jde. Navíc změna 150 na 90 dnů snižuje dávku dříve, což rozbor vůbec nepopisuje (ale to z holého textu změn nevyplývá). Citace doslovná, závažnost 3 přiměřená.",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2116:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2064,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor tvrdí, že desetidenní lhůta „nejde o zkrácení existující lhůty“. Z textu PN 2064 to nelze ověřit a odůvodnění navazujícího PN 1989 říká opak (zkracuje se lhůta pro žalobu proti zajištění na 10 dní). Závažnost 2 tak může být podhodnocená, protože zkrácení lhůty je kritérium rozboru.",
+          "doklad": "zkracuje se tak lhůta pro podání žaloby proti zajištění na 10 dní",
+          "zdroj_dokladu": "pn:1989:text_zmen",
+          "oprava": "Neuvádět, že nejde o zkrácení; napsat „nelze ověřit“, případně závažnost zvýšit."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí neuvádí, že PN mění text jiného PN (č. 1989), a „posouvá účinnost“ je převzato z odůvodnění; citace jsou doslovné.",
+          "doklad": null,
+          "zdroj_dokladu": "pn:2064:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1729,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek „konec platnosti na 1. 7. 2027“ je nesprávný: datum 1. 7. 2027 je začátek účinnosti (místo 1. 1. 2028) a 30. 6. 2030 je konec vedení údajů v evidenci ukrajinských vozidel. Titulek navíc mluví o „dvou datech“, shrnutí o třech nahrazeních. Citace doslovné, závažnost 2 přiměřená.",
+          "doklad": "V části osmé čl. XII se slova „1. ledna 2028“ nahrazují slovy „1. července 2027“.",
+          "zdroj_dokladu": "pn:1729:text_zmen",
+          "oprava": null
+        }
+      ]
+    }
+  ],
+  "jine": [
+    {
+      "popis": "priznaky.zmena_lhut u PN 1989 je falešný poplach: označená věta je z odůvodnění (lhůta 1 rok, kterou členské státy dostanou na adaptaci návratového nařízení), nejde o změnu lhůt v PN. Skutečné změny lhůt v PN (žaloba do 10 dnů, 7 pracovních dnů pro policii, 60 dnů pro ministerstvo, 30 dnů pro soud) příznak nezachytil.",
+      "doklad": "Je však již známá skutečnost, že na adaptaci nařízení bude členským státům poskytnuta lhůta 1 rok.",
+      "zdroj_dokladu": "pn:1989:text_zmen"
+    },
+    {
+      "popis": "U PN 1989 i 1316 je pole texty.oduvodneni prázdné, odůvodnění je ve skutečnosti součástí text_zmen (část „Odůvodnění pozměňovacího návrhu“ / „II. Odůvodnění“); proto nelze citovat zdroj pn:<n>:oduvodneni.",
+      "doklad": "Odůvodnění pozměňovacího návrhu",
+      "zdroj_dokladu": "pn:1316:text_zmen"
+    },
+    {
+      "popis": "U PN 2064 je priznaky.zmena_lhut prázdné, ačkoli PN doplňuje desetidenní lhůtu pro žalobu proti rozhodnutí o zajištění cizince.",
+      "doklad": "musí být podána do 10 dnů od doručení rozhodnutí správního orgánu",
+      "zdroj_dokladu": "pn:2064:text_zmen"
+    },
+    {
+      "popis": "V rozboru návrhu je zpetne_pouziti prázdné, přestože rozbor sám jmenuje povinnosti použitelné i na řízení zahájená před účinností (odevzdání cestovního dokladu). Jde o nesoulad příznaků, nikoli o chybu textu.",
+      "doklad": "Cizinec, který podal žádost o udělení mezinárodních ochrany přede dnem nabytí účinnosti tohoto zákona",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ]
+}

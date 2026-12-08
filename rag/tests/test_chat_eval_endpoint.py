@@ -90,7 +90,7 @@ async def test_zly_klic_je_odmitnut_jako_sluzba_a_klic_se_nevypise(capsys):
     async with _klient(s) as http:
         v = await spust(http, PUVOD, [_scenar()], tajny)
         a = type("A", (), {"scenare": str(SCENARE), "sada": "kour", "url": PUVOD, "cookie_beta": None,
-                           "max_usd": 0.3, "kluby": None})()
+                           "max_usd": 0.3, "kluby": None, "vypis": None})()
         kod = await chat_eval._hlavni(a, tajny, http)
     assert v[0]["stav"] == "sluzba" and "428" in v[0]["chyba"] and kod == 2    # bez klíče chce Turnstile
     ven = capsys.readouterr()
@@ -163,8 +163,8 @@ class _UlozisteSeZpravami:
         self.zprav[rid] = self.zprav.get(rid, 0) + 1
         return self.puvodni_zaloz(kid, text, kontext)
 
-    def utrata(self, rid, otisk, ted):
-        u = self.puvodni_utrata(rid, otisk, ted)
+    def utrata(self, rid, otisk, ted, oddelit_eval=False):
+        u = self.puvodni_utrata(rid, otisk, ted, oddelit_eval)
         n = self.zprav.get(rid, 0)
         return u.__class__(**{**u.__dict__, "zprav_min": n, "zprav_den": n})
 

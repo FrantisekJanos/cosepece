@@ -1,0 +1,15 @@
+# Plánovaný eval chatu (#207): spouští docker/eval-planovany.sh, chat nevypíná, výsledek ukládá do
+# docker/eval-vysledky/ a hlásí do Telegramu. CESTA_K_PROJEKTU a UZIVATEL nahraďte (stejný uživatel a složka jako
+# u docker/redeploy.sh), soubor zkopírujte do /etc/systemd/system/ spolu s hlidac-eval.timer, postup je v NASAZENI.md.
+[Unit]
+Description=Hlídač zákonů: plánovaný eval chatu (zrcadla neutrality)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=UZIVATEL
+WorkingDirectory=CESTA_K_PROJEKTU/docker
+ExecStart=/usr/bin/env bash CESTA_K_PROJEKTU/docker/eval-planovany.sh
+# strop pro jistotu nad EVAL_TIMEOUT_S skriptu (3600 s)
+TimeoutStartSec=75min

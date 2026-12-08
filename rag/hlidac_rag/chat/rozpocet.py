@@ -22,16 +22,22 @@ def _r(x: float) -> float:
     return round(x, 6)
 
 
-def zkontroluj(n: Nastaveni, u: Utrata) -> str | None:
+def zkontroluj(n: Nastaveni, u: Utrata, je_eval: bool = False) -> str | None:
     """Kód limitu (`vypnuto`, `limit_mesic`, `limit_den`, `limit_hodina`, `limit_minuta`, `limit_relace`,
-    `limit_relace_cena`, `limit_ip`) nebo `None`.
+    `limit_relace_cena`, `limit_ip`, `limit_eval`) nebo `None`.
 
     Každý kód má ve widgetu vlastní hlášku (hlasky.mjs), proto se důvody neslučují. Když platí denní limit
     i limit za minutu, vrací se denní (čekat minutu by nepomohlo). Pořadí vyhodnocení je pevné.
+    Eval s vlastním rozpočtem (`eval_rozpocet_den` > 0) místo dne, hodiny, měsíce a IP čtenářů hlídá jen svůj denní
+    strop (`limit_eval`, tvrdý jako den); limity relace platí dál. Bez vlastního rozpočtu jde eval jako čtenář.
     """
     if not n.zapnuto:
         return "vypnuto"
     t = n.strop_tahu
+    if je_eval and n.eval_rozpocet_den > 0:
+        if _r(u.eval_den + t) > _r(n.eval_rozpocet_den):
+            return "limit_eval"
+        return _limity_relace(n, u)
     if _r(u.mesic + t) > _r(n.rozpocet_mesic):
         return "limit_mesic"
     if _r(u.den + t) > _r(n.rozpocet_den):
@@ -44,6 +50,17 @@ def zkontroluj(n: Nastaveni, u: Utrata) -> str | None:
         return "limit_relace_cena"
     if _r(u.ip) >= _r(n.strop_ip):
         return "limit_ip"
+    if u.zprav_min >= n.zprav_relace_min:
+        return "limit_minuta"
+    return None
+
+
+def _limity_relace(n: Nastaveni, u: Utrata) -> str | None:
+    """Limity jedné relace (počet a cena zpráv), které platí i pro eval s vlastním rozpočtem."""
+    if u.zprav_den >= n.zprav_relace_den:
+        return "limit_relace"
+    if _r(u.relace) >= _r(n.strop_relace):
+        return "limit_relace_cena"
     if u.zprav_min >= n.zprav_relace_min:
         return "limit_minuta"
     return None

@@ -17,3 +17,6 @@ secrets*
 
 # předchozí verze pro návrat nasazení (zapisuje docker/redeploy.sh)
 docker/.previous-commit
+
+# výpisy plánovaného evalu chatu (odpovědi modelu, docker/eval-planovany.sh)
+docker/eval-vysledky/

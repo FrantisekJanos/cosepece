@@ -57,11 +57,12 @@ def relace(conn):
     return nova
 
 
-def _volani(conn, relace_id, ip, cena, cas, zprava_id=None):
+def _volani(conn, relace_id, ip, cena, cas, zprava_id=None, eval_=False):
     from hlidac_rag.chat import uloziste
 
     uloziste.zapis_volani_llm(conn, zprava_id=zprava_id, relace_id=relace_id, otisk_ip=ip, model="m", vstup=1, vystup=1,
-                              cache_cteni=0, cache_zapis=0, cena_usd=cena, ms=1, stop_reason="end_turn", cas=cas)
+                              cache_cteni=0, cache_zapis=0, cena_usd=cena, ms=1, stop_reason="end_turn", cas=cas,
+                              eval_=eval_)
 
 
 def test_migrace_je_idempotentni():
@@ -103,6 +104,21 @@ def test_utrata_scita_den_hodinu_relaci_ip(conn, relace):
     assert u.mesic == pytest.approx(0.67)
     cizi = uloziste.utrata(conn, relace(), "ipB", TED)
     assert (cizi.relace, cizi.ip) == (0, 0) and cizi.den == pytest.approx(0.17)
+
+
+def test_utrata_oddeli_eval(conn, relace):      # vlastní rozpočet evalu (#207)
+    from hlidac_rag.chat import uloziste
+
+    ctenar, ev = relace(), relace()
+    _volani(conn, ctenar, "ipA", 0.10, TED - timedelta(minutes=10))
+    _volani(conn, ev, "ipA", 0.40, TED - timedelta(minutes=5), eval_=True)
+    spolu = uloziste.utrata(conn, ctenar, "ipA", TED)
+    assert (spolu.den, spolu.hodina, spolu.ip) == pytest.approx((0.50, 0.50, 0.50))
+    assert spolu.eval_den == pytest.approx(0.40)
+    zvlast = uloziste.utrata(conn, ctenar, "ipA", TED, oddelit_eval=True)
+    assert (zvlast.den, zvlast.hodina, zvlast.mesic, zvlast.ip) == pytest.approx((0.10, 0.10, 0.10, 0.10))
+    assert zvlast.eval_den == pytest.approx(0.40)
+    assert uloziste.utrata(conn, ev, "ipA", TED, oddelit_eval=True).relace == pytest.approx(0.40)
 
 
 def test_den_je_prazsky(conn, relace):

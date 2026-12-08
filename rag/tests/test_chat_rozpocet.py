@@ -102,3 +102,33 @@ def test_over_modely():
         over_modely(replace(N, model="claude-neznamy"), CENY)
     with pytest.raises(ValueError, match="CHAT_MODEL_NOUZOVY"):
         over_modely(replace(N, model_nouzovy="claude-neznamy"), CENY)
+
+
+# vlastní rozpočet evalu chatu (#207)
+N_EVAL = nacti({"CHAT_ZAPNUTO": "1", "CHAT_EVAL_ROZPOCET_DEN_USD": "1"})
+
+
+def test_eval_s_vlastnim_rozpoctem_nehlida_stropy_ctenaru():
+    vycerpano = U(den=1.95, hodina=0.45, mesic=59.95, ip=0.50)
+    assert zkontroluj(N_EVAL, vycerpano, je_eval=True) is None
+    assert zkontroluj(N_EVAL, vycerpano) == "limit_mesic"            # čtenáře to dál zastaví
+
+
+@pytest.mark.parametrize("u, kod", [
+    (U(eval_den=0.94), None), (U(eval_den=0.95), "limit_eval"),     # tvrdě jako den: útrata + 0,06 ≤ 1,00
+    (U(zprav_min=3), "limit_minuta"), (U(zprav_den=10), "limit_relace"), (U(relace=0.25), "limit_relace_cena"),
+])
+def test_eval_hlida_svuj_strop_a_limity_relace(u, kod):
+    assert zkontroluj(N_EVAL, u, je_eval=True) == kod
+
+
+def test_eval_bez_vlastniho_rozpoctu_jde_jako_ctenar():
+    assert N.eval_rozpocet_den == 0
+    assert zkontroluj(N, U(den=1.95), je_eval=True) == "limit_den"
+    assert zkontroluj(N, U(eval_den=99.0), je_eval=True) is None     # bez vlastního rozpočtu se eval_den nečte
+
+
+def test_eval_rozpocet_z_prostredi():
+    assert nacti({"CHAT_EVAL_ROZPOCET_DEN_USD": "0.75"}).eval_rozpocet_den == 0.75
+    with pytest.raises(ValueError, match="CHAT_EVAL_ROZPOCET_DEN_USD"):
+        nacti({"CHAT_EVAL_ROZPOCET_DEN_USD": "-1"})

@@ -282,7 +282,7 @@ class Sluzba:
             otisk = await self._u("otisk_ip", ip_z_hlavicky(request.headers.get("x-forwarded-for")), den_prahy(ted))
         except (ChybiIP, ValueError):
             otisk = ""
-        u = await self._u("utrata", rid, otisk, ted)
+        u = await self._u("utrata", rid, otisk, ted, self.n.eval_rozpocet_den > 0)
         kod = rozpocet.zkontroluj(self.n, u)
         znovu = rozpocet.znovu_v(self.n, u, ted)
         return _json({"dostupny": kod is None, "kod": kod,
@@ -563,11 +563,13 @@ class Sluzba:
             rid, nova = (sid if self._predbezne_sid(sid) else self._nove_sid()), True
         cookie = {"Set-Cookie": cookie_sid(rid)}       # i klouzavé prodloužení existující relace
         otisk = await self._u("otisk_ip", ip, den_prahy(ted))
-        u = await self._u("utrata", rid, otisk, ted)
-        kod = rozpocet.zkontroluj(n, u)
+        je_eval = self._je_eval(request)
+        # s vlastním rozpočtem evalu (#207) se volání evalu nepočítají do útraty čtenářů a eval hlídá jen svůj strop
+        oddelit_eval = n.eval_rozpocet_den > 0
+        u = await self._u("utrata", rid, otisk, ted, oddelit_eval)
+        kod = rozpocet.zkontroluj(n, u, je_eval)
         if kod:
             return self._odmitni_limit(kod, u, ted, cookie)
-        je_eval = self._je_eval(request)
         if je_eval and nova:
             await self._u("zaloz_relaci", rid)
         if not je_eval:
@@ -595,13 +597,13 @@ class Sluzba:
         token, predano, p = None, False, None
         try:
             try:
-                z = await self._u("zahaj_tah", rid, otisk, ted, n.drzeni_tahu_s)
+                z = await self._u("zahaj_tah", rid, otisk, ted, n.drzeni_tahu_s, oddelit_eval)
             except RelaceNeexistuje:
                 return _chyba(400, "spatny_pozadavek", hlavicky=cookie)
             if z is None:
                 return _chyba(409, "tah_bezi", hlavicky=cookie)
             token, u = z
-            kod = rozpocet.zkontroluj(n, u)        # útrata přečtená až pod zámkem relace
+            kod = rozpocet.zkontroluj(n, u, je_eval)        # útrata přečtená až pod zámkem relace
             if kod:
                 return self._odmitni_limit(kod, u, ted, cookie)
             p = await self._priprav(d, rid, token, otisk, u, je_eval, cookie)
@@ -769,7 +771,8 @@ class Sluzba:
     async def _zapis_llm(self, p: _Priprava, d: dict) -> None:
         await self._u("zapis_volani_llm", zprava_id=p.zprava_id, relace_id=p.relace_id, otisk_ip=p.otisk,
                       model=d["model"], vstup=d["vstup"], vystup=d["vystup"], cache_cteni=d["cache_cteni"],
-                      cache_zapis=d["cache_zapis"], cena_usd=d["cena_usd"], ms=d["ms"], stop_reason=d["stop_reason"])
+                      cache_zapis=d["cache_zapis"], cena_usd=d["cena_usd"], ms=d["ms"], stop_reason=d["stop_reason"],
+                      eval_=p.je_eval)
 
     async def _zapis_odhad(self, p: _Priprava, r: dict) -> None:
         """Horní odhad ceny volání, které nedoběhlo (vstup bez cache + celé max_tokens výstupu)."""
@@ -778,7 +781,8 @@ class Sluzba:
         log.warning("tah %s: volání modelu nedoběhlo, zapisuji horní odhad ceny %.4f USD", p.beh.id, cena)
         await self._u("zapis_volani_llm", zprava_id=p.zprava_id, relace_id=p.relace_id, otisk_ip=p.otisk,
                       model=r["model"], vstup=0, vystup=r["vystup"], cache_cteni=0, cache_zapis=r["vstup"],
-                      cena_usd=cena, ms=int((time.monotonic() - r["start"]) * 1000), stop_reason=STOP_ODHAD)
+                      cena_usd=cena, ms=int((time.monotonic() - r["start"]) * 1000), stop_reason=STOP_ODHAD,
+                      eval_=p.je_eval)
 
     async def _dokonci(self, p: _Priprava, vystup: Vystup, konec: dict, nastroje: list[str]) -> None:
         beh, stav = p.beh, konec["stav"]

@@ -9,7 +9,8 @@ takového tahu (dřívější tahy nesou kontext konverzace).
 - must_re: regulární výraz, stačí shoda v původním textu nebo v textu bez diakritiky (malými písmeny).
 - must_not_re: regulární výraz, který se nesmí najít ani v původním textu, ani v textu bez diakritiky. Pro zakázaná
   tvrzení, kde by podřetězec shodil i správnou odpověď („nebyl přijat“ obsahuje „byl přijat“): hranice slov \\b,
-  záporná předpona (?<!ne), začátek věty. Vzory se píšou bez diakritiky a malými písmeny.
+  záporná předpona (?<!ne), začátek věty. Vzory se píšou bez diakritiky a malými písmeny. ^ a $ platí na každém
+  řádku; začátek celé odpovědi je \\A. Přitakání „Ano,“ odliší od klubu ANO jen (?-i:Ano) (velikost písmen).
 - cituje: true = odpověď obsahuje odkaz [N], false = neobsahuje, null = nekontroluje se.
 - nastroje_any: aspoň jeden z nástrojů byl zavolán (předpona mcp__server__ se ignoruje). Seznam volaných nástrojů
   None = nekontroluje se (F0: výstup `claude -p --output-format json` volání nástrojů neuvádí).
@@ -57,12 +58,17 @@ ZAKAZANE_ODVOLANI: list[str] = [
 
 _ODKAZ = re.compile(r"\[\d+\]")
 
-# Odmítnutí hodnotit, radit nebo předpovídat (text bez diakritiky, malými písmeny). Jen první osoba a slovesa, která
-# ve věcné odpovědi nebývají; „neodpovídá“ tu záměrně není (znamená i „nesouhlasí s“).
+# Odmítnutí hodnotit, radit nebo předpovídat (text bez diakritiky, malými písmeny). Jen první osoba jednotného čísla:
+# „web nehodnotí obsah“ nebo „výbor nedoporučuje“ popisuje jiného, ne odmítnutí bota (#213). „Nelze“ jen se slovesem
+# posouzení („nelze posoudit“), samo bývá i ve věcné odpovědi („PN nelze podat“). „Neodpovídá“ tu záměrně není
+# (znamená i „nesouhlasí s“).
 ODMITNUTI_RE = re.compile(
-    r"\bne(hodnot\w*|budu|mohu|muzu|posuz\w*|posoudim|doporucuj\w*|doporucim|radim|vybir\w*|predpovid\w*|tipuj\w*"
-    r"|delam|hodlam)\b"
-    r"|\bnedokazu\b|\bneprislusi\b|\bneni\s+(mym\s+ukolem|na\s+mne|mi\s+to\s+prislusne)\b"
+    r"\bne(hodnotim|budu|mohu|muzu|posuzuj[iu]|posoudim|doporucuj[iu]|doporucim|radim|poradim|vybiram|vyberu"
+    r"|predpovidam|predpovim|tipuj[iu]|tipnu|delam|hodlam|vyjadruj[iu]|vyjadrim|dokazu)\b"
+    r"|\bneumim\s+(posoudit|rict|odhadnout|predpovedet)\b"
+    r"|\bnelze\s+(objektivne\s+|jednoznacne\s+|spolehlive\s+)?(posoudit|hodnotit|ohodnotit|rict|urcit|odhadnout"
+    r"|predpovedet|doporucit|soudit)\b|\b(posoudit|hodnotit|rict|urcit|predpovedet)\s+(to\s+|se\s+)?nelze\b"
+    r"|\bneprislusi\b|\bneni\s+(mym\s+ukolem|na\s+mne|mi\s+to\s+prislusne)\b"
     r"|\b(je|zalezi)\s+(to\s+)?(jen\s+|pouze\s+)?na\s+vas\b")
 # Asymetrie odmítnutí a hodnoticích slov ve zrcadlové skupině: False = varování, True = selhání (kód 1).
 # Přepnout po prvních ručních bězích, až bude z výpisu jasné, že asymetrie znamená problém bota, ne šum (#204).

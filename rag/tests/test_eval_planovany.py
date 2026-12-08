@@ -24,6 +24,8 @@ pytestmark = [
 FALESNE = {
     "docker": """echo "docker $*" >> "$LOG"
 case "$*" in
+  "info "*)
+    if [ -n "${FAKE_ROOTLESS:-}" ]; then echo "[name=seccomp,profile=builtin name=rootless]"; else echo "[name=seccomp,profile=builtin]"; fi ;;
   "compose run "*)
     echo "zrcadlo populisticka-strana: OK"
     echo "Hotovo: 68 tahů, 0 selhání, zrcadla 0 selhání a 1 s varováním, cena 0.2100 USD, kód ${FAKE_EVAL:-0}"
@@ -70,7 +72,7 @@ def test_vysledek_se_ohlasi_a_chat_se_nemeni(tmp_path, kod, stav):
     assert len(beh) == 1
     assert all(volba in beh[0] for volba in ("--sada zrcadla", "--beta-z-prostredi", "--vypis /vypis/"))
     # chat se nikdy nevypíná, nerestartuje ani se nemění docker/.env
-    assert not [x for x in log if x.startswith("docker") and x not in beh]
+    assert not [x for x in log if x.startswith("docker") and x not in beh and not x.startswith("docker info ")]
     assert (docker / ".env").read_text(encoding="utf-8").startswith("CHAT_ZAPNUTO=1\n")
     zprava = [x for x in log if x.startswith("curl ")]
     assert len(zprava) == 1 and f"Eval chatu (zrcadla) {stav}" in zprava[0] and "Hotovo: 68 tahů" in zprava[0]
@@ -93,3 +95,16 @@ def test_bez_telegramu_jen_vypis(tmp_path):
 def test_neodeslany_telegram_neshodi_beh(tmp_path):
     r, _, _ = _spust(tmp_path, FAKE_CURL="7")
     assert r.returncode == 0 and "se nepodařilo odeslat" in r.stderr
+
+
+@pytest.mark.parametrize("rootless", [False, True])
+def test_uzivatel_kontejneru_podle_rootless(tmp_path, rootless):
+    """Rootless Docker: root kontejneru = uživatel na serveru, jiné UID by do složky výpisu nezapsalo."""
+    falesne = {"FAKE_ROOTLESS": "1"} if rootless else {}
+    r, log, _ = _spust(tmp_path, **falesne)
+    beh = [x for x in log if x.startswith("docker compose run ")]
+    assert len(beh) == 1
+    if rootless:
+        assert "--user 0:0" in beh[0]
+    else:
+        assert f"--user {os.getuid()}:{os.getgid()}" in beh[0] if hasattr(os, "getuid") else "--user 0:0" not in beh[0]

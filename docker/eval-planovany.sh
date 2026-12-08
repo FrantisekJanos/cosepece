@@ -46,9 +46,15 @@ ohlas() {
   fi
 }
 
-# kontejner chat pod UID uživatele, který skript spouští: výpis se zapisuje do připojené složky na serveru
+# kontejner chat pod UID uživatele, který skript spouští: výpis se zapisuje do připojené složky na serveru.
+# Rootless Docker mapuje root kontejneru na tohoto uživatele a jiné UID na cizí podřízená UID, proto tam 0:0.
+if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
+  UZIVATEL_KONTEJNERU=0:0
+else
+  UZIVATEL_KONTEJNERU="$(id -u):$(id -g)"
+fi
 set +e
-timeout "$LIMIT_S" docker compose run --rm --no-deps -T --user "$(id -u):$(id -g)" -v "$PWD/$ADR:/vypis" chat \
+timeout "$LIMIT_S" docker compose run --rm --no-deps -T --user "$UZIVATEL_KONTEJNERU" -v "$PWD/$ADR:/vypis" chat \
   python -m eval.chat.chat_eval --sada "$SADA" --beta-z-prostredi --max-usd "$MAX_USD" --vypis "/vypis/$JMENO.jsonl" \
   > "$ADR/$JMENO.log" 2>&1
 KOD=$?

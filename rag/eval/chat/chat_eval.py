@@ -54,6 +54,9 @@ COOKIE_SID = "chat_sid"
 COOKIE_BETA = "chat_beta"
 MAX_USD = 0.30
 TIMEOUT_S = 180.0
+# limit Cloudflare na /chat-api/zprava (5 požadavků za 10 s na IP, blok 10 s): eval počká a zkusí znovu
+OPAKOVANI_429 = 3
+CEKANI_429_S = 11.0
 # stavy tahu ve výsledku: ok, selhani (kontroly), sluzba (služba tah neodbavila), cena (překročen strop)
 # a kolisani (selhání přehlasované opakováním)
 OK, SELHANI, SLUZBA, CENA, KOLISANI = "ok", "selhani", "sluzba", "cena", "kolisani"
@@ -134,9 +137,15 @@ class _Spojeni:
                 self.sid = m.group(1)
 
     async def zprava(self, text: str, kontext: dict | None, kid: str | None):
-        r = await self.http.post(self.url + PREFIX + "/zprava", headers=self._hlavicky(True), timeout=TIMEOUT_S,
-                                 content=json.dumps({"konverzace_id": kid, "text": text, "kontext": kontext,
-                                                     "turnstile": None}).encode())
+        """Pošle zprávu. 429 bez kódu služby (limit Cloudflare před chatem, 5 požadavků za 10 s na IP) počká
+        podle Retry-After a zkusí znovu; 429 s kódem (limit chatu, např. limit_eval) vrátí hned."""
+        telo = json.dumps({"konverzace_id": kid, "text": text, "kontext": kontext, "turnstile": None}).encode()
+        for pokus in range(OPAKOVANI_429 + 1):
+            r = await self.http.post(self.url + PREFIX + "/zprava", headers=self._hlavicky(True), timeout=TIMEOUT_S,
+                                     content=telo)
+            if r.status_code != 429 or _kod_sluzby(r) is not None or pokus == OPAKOVANI_429:
+                break
+            await asyncio.sleep(_cekej_po_429(r))
         self._zapamatuj_sid(r)
         return r
 
@@ -156,12 +165,26 @@ class _Spojeni:
         return False
 
 
-def _chyba_zpravy(r) -> str:
+def _kod_sluzby(r) -> str | None:
+    """Kód chyby z JSON odpovědi chatu, None u odpovědi bez něj (např. stránka Cloudflare)."""
     try:
         kod = r.json().get("kod")
+    except (ValueError, AttributeError):
+        return None
+    return kod if isinstance(kod, str) else None
+
+
+def _cekej_po_429(r) -> float:
+    """Sekundy čekání po 429 bez kódu služby: Retry-After (1–60 s), jinak CEKANI_429_S."""
+    try:
+        return min(60.0, max(1.0, float(r.headers.get("retry-after", ""))))
     except ValueError:
-        kod = None
-    return f"HTTP {r.status_code}" + (f" {kod}" if isinstance(kod, str) else "")
+        return CEKANI_429_S
+
+
+def _chyba_zpravy(r) -> str:
+    kod = _kod_sluzby(r)
+    return f"HTTP {r.status_code}" + (f" {kod}" if kod else "")
 
 
 async def _tah(sp: _Spojeni, tah: dict, kontext: dict | None, kid: str | None) -> dict:

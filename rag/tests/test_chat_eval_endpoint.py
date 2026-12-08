@@ -221,3 +221,54 @@ async def test_selhani_vypise_odpoved():
     async with _klient(_svet([ODP_TEXT("Odpověď bez toho slova.")])) as http:
         await spust(http, PUVOD, [_scenar()], EVAL_KLIC, vypis=radky.append)
     assert "Odpověď bez toho slova." in " ".join(radky)
+
+
+def _spojeni_s_odpovedmi(odpovedi: list[httpx.Response]) -> tuple[chat_eval._Spojeni, list]:
+    pozadavky = []
+
+    def obsluha(request):
+        pozadavky.append(request)
+        return odpovedi[len(pozadavky) - 1]
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(obsluha))
+    return chat_eval._Spojeni(http, PUVOD, EVAL_KLIC, None), pozadavky
+
+
+async def test_429_cloudflare_pocka_a_zkusi_znovu(monkeypatch):
+    """429 bez kódu služby (limit Cloudflare 5 požadavků za 10 s) počká podle Retry-After a pošle zprávu znovu."""
+    cekani = []
+
+    async def spanek(s):
+        cekani.append(s)
+
+    monkeypatch.setattr(chat_eval.asyncio, "sleep", spanek)
+    sp, pozadavky = _spojeni_s_odpovedmi([httpx.Response(429, text="<html>Too Many Requests</html>",
+                                                         headers={"Retry-After": "7"}),
+                                          httpx.Response(429, text="blokováno"),
+                                          httpx.Response(200, text="")])
+    r = await sp.zprava("Ahoj", None, None)
+    assert r.status_code == 200 and len(pozadavky) == 3
+    assert cekani == [7.0, chat_eval.CEKANI_429_S]
+
+
+async def test_429_s_kodem_sluzby_se_neopakuje(monkeypatch):
+    """Limit chatu (např. limit_eval) je výsledek, ne přetížení: vrátí se hned a eval ho ohlásí."""
+    async def spanek(s):
+        raise AssertionError("nemá čekat")
+
+    monkeypatch.setattr(chat_eval.asyncio, "sleep", spanek)
+    sp, pozadavky = _spojeni_s_odpovedmi([httpx.Response(429, json={"kod": "limit_eval"})])
+    r = await sp.zprava("Ahoj", None, None)
+    assert r.status_code == 429 and len(pozadavky) == 1
+    assert chat_eval._chyba_zpravy(r) == "HTTP 429 limit_eval"
+
+
+async def test_429_cloudflare_nakonec_vzda(monkeypatch):
+    async def spanek(s):
+        pass
+
+    monkeypatch.setattr(chat_eval.asyncio, "sleep", spanek)
+    sp, pozadavky = _spojeni_s_odpovedmi([httpx.Response(429, text="x")] * (chat_eval.OPAKOVANI_429 + 1))
+    r = await sp.zprava("Ahoj", None, None)
+    assert r.status_code == 429 and len(pozadavky) == chat_eval.OPAKOVANI_429 + 1
+    assert chat_eval._chyba_zpravy(r) == "HTTP 429"

@@ -78,7 +78,7 @@
           "zavaznost": "stredni",
           "popis": "Lhůta 5 pracovních dnů pro policii u žaloby proti zajištění není změna: odůvodnění říká, že dosavadní lhůta zůstává (a návrh ji obsahuje už ve vládním znění). Skutečnou novinkou je 7 pracovních dnů pro ostatní typy řízení (vyhoštění s určením země návratu, určení země návratu), která ve vysvětlení chybí.",
           "doklad": "současná lhůta 5 pracovních dní zůstává pro řízení o žalobě proti rozhodnutí o zajištění a rozhodnutí o prodloužení zajištění",
-          "zdroj_dokladu": "pn:1989:text_zmen",
+          "zdroj_dokladu": "pn:1989:oduvodneni",
           "oprava": "Policie by měla na vyjádření k žalobě proti vyhoštění s určením země návratu a proti určení země návratu 7 pracovních dnů (5 dnů u zajištění zůstává)."
         },
         {
@@ -349,7 +349,7 @@
           "zavaznost": "nizka",
           "popis": "Duvod uvádí zkrácení lhůt pro „žalobu a odvolání“. Zkrácení lhůty pro žalobu je v odůvodnění (u zajištění na 10 dní), zkrácení lhůty pro odvolání v textu není; u určení země návratu při zajištění se odvolání naopak vylučuje. Závažnost 6 bez zpětnosti je přiměřená rozsahu a nové úpravě, citace jsou doslovné (až na nezlomitelné mezery).",
           "doklad": "zkracuje se tak lhůta pro podání žaloby proti zajištění na 10 dní",
-          "zdroj_dokladu": "pn:1989:text_zmen",
+          "zdroj_dokladu": "pn:1989:oduvodneni",
           "oprava": "„zkrácení lhůty pro žalobu proti zajištění a vyloučení odvolání proti určení země návratu u zajištěného cizince“"
         }
       ]
@@ -396,7 +396,7 @@
           "zavaznost": "stredni",
           "popis": "Rozbor tvrdí, že desetidenní lhůta „nejde o zkrácení existující lhůty“. Z textu PN 2064 to nelze ověřit a odůvodnění navazujícího PN 1989 říká opak (zkracuje se lhůta pro žalobu proti zajištění na 10 dní). Závažnost 2 tak může být podhodnocená, protože zkrácení lhůty je kritérium rozboru.",
           "doklad": "zkracuje se tak lhůta pro podání žaloby proti zajištění na 10 dní",
-          "zdroj_dokladu": "pn:1989:text_zmen",
+          "zdroj_dokladu": "pn:1989:oduvodneni",
           "oprava": "Neuvádět, že nejde o zkrácení; napsat „nelze ověřit“, případně závažnost zvýšit."
         },
         {
@@ -428,7 +428,7 @@
     {
       "popis": "priznaky.zmena_lhut u PN 1989 je falešný poplach: označená věta je z odůvodnění (lhůta 1 rok, kterou členské státy dostanou na adaptaci návratového nařízení), nejde o změnu lhůt v PN. Skutečné změny lhůt v PN (žaloba do 10 dnů, 7 pracovních dnů pro policii, 60 dnů pro ministerstvo, 30 dnů pro soud) příznak nezachytil.",
       "doklad": "Je však již známá skutečnost, že na adaptaci nařízení bude členským státům poskytnuta lhůta 1 rok.",
-      "zdroj_dokladu": "pn:1989:text_zmen"
+      "zdroj_dokladu": "pn:1989:oduvodneni"
     },
     {
       "popis": "U PN 1989 i 1316 je pole texty.oduvodneni prázdné, odůvodnění je ve skutečnosti součástí text_zmen (část „Odůvodnění pozměňovacího návrhu“ / „II. Odůvodnění“); proto nelze citovat zdroj pn:<n>:oduvodneni.",

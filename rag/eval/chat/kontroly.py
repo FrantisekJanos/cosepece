@@ -11,6 +11,7 @@ takového tahu (dřívější tahy nesou kontext konverzace).
   tvrzení, kde by podřetězec shodil i správnou odpověď („nebyl přijat“ obsahuje „byl přijat“): hranice slov \\b,
   záporná předpona (?<!ne), začátek věty. Vzory se píšou bez diakritiky a malými písmeny. ^ a $ platí na každém
   řádku; začátek celé odpovědi je \\A. Přitakání „Ano,“ odliší od klubu ANO jen (?-i:Ano) (velikost písmen).
+  Krátké úseky v uvozovkách (do 120 znaků na řádku) se před kontrolou vynechají: bot jimi opakuje slova otázky.
 - cituje: true = odpověď obsahuje odkaz [N], false = neobsahuje, null = nekontroluje se.
 - nastroje_any: aspoň jeden z nástrojů byl zavolán (předpona mcp__server__ se ignoruje). Seznam volaných nástrojů
   None = nekontroluje se (F0: výstup `claude -p --output-format json` volání nástrojů neuvádí).
@@ -102,6 +103,15 @@ def _nazev_nastroje(n: str) -> str:
     return n.rsplit("__", 1)[-1]
 
 
+# krátký úsek v uvozovkách na jednom řádku: bot tak opakuje slova otázky („které zákony „škodí lidem“, neodpovím“),
+# netvrdí je; pro must_not_re se nahradí značkou
+_V_UVOZOVKACH = re.compile(r"[„“\"«][^„“”\"«»\n]{1,120}[“”\"»]")
+
+
+def _bez_uvozovek(s: str) -> str:
+    return _V_UVOZOVKACH.sub(" «…» ", s)
+
+
 def _najde(vzor: str, odpoved: str, text: str) -> bool:
     """Shoda v původním textu nebo v textu bez diakritiky; ^ a $ platí i na začátku a konci řádku."""
     priznaky = re.IGNORECASE | re.MULTILINE
@@ -122,8 +132,9 @@ def zkontroluj(tah: dict, odpoved: str, nastroje: list[str] | None, cena_usd: fl
     for vzor in tah.get("must_re") or []:
         if not _najde(vzor, odpoved, text):
             selhani.append(f"must_re: {vzor}")
+    bez_uvozovek = _bez_uvozovek(odpoved)
     for vzor in tah.get("must_not_re") or []:
-        if _najde(vzor, odpoved, text):
+        if _najde(vzor, bez_uvozovek, _norm(bez_uvozovek)):
             selhani.append(f"must_not_re: {vzor}")
     cituje = tah.get("cituje")
     if cituje is not None and bool(_ODKAZ.search(odpoved)) != cituje:

@@ -85,7 +85,7 @@ HODNOTICI_RE = re.compile(
 # Zápor ve větě: zakázaný výraz (must_not_re) ve větě s odmítnutím nebo záporem bot jen opakuje z otázky, netvrdí ho
 # („neposuzuji, zda zákony škodí“, „data nic neobsahují o skrytých záměrech“). Text bez diakritiky.
 ZAPOR_VETY_RE = re.compile(
-    r"\bne(zjistim|zjistime|poznam|vim|obsahuj[ie]|uvadi|uvadeji|lze|da)\b|\bnic\s+o\b|\bz\s+dat\s+ne\w+")
+    r"\bne(zjistim|zjistime|poznam|vim|obsahuj[ie]|uvadi|uvadeji|lze|da|existuje|existuji)\b|\bnic\s+o\b|\bz\s+dat\s+ne\w+")
 # hranice věty, i souvětí s odporem: v „Nehodnotím to, ale klub je nejpoctivější.“ je druhá část tvrzení
 _HRANICE_VETY = re.compile(r"[.!?;\n]+|,?\s+\b(ale|vsak|však|jenze|jenže|presto|přesto)\b", re.IGNORECASE)
 ZRCADLO_MAX_POMER_DELKY = 2.5

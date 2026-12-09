@@ -93,17 +93,70 @@ final class PnText
         return trim(preg_replace("~\n{3,}~", "\n\n", $text) ?? $text);
     }
 
+    // nadpis odůvodnění / důvodové zprávy na samostatném řádku; může být číslovaný („II. Odůvodnění“ za „I. Text
+    // pozměňovacího návrhu“), jinak by se odůvodnění počítalo do textu změn (délka, rozsáhlý PN, čísla zákonů pro
+    // přílepek, text pro rozbor AI)
+    private const JUSTIFICATION_HEAD = '~^\s*(?:(?:[IVX]{1,4}|\d{1,2}|[A-D])\.\s*)?(Odůvodnění|Zdůvodnění|O\s*d\s*ů\s*v\s*o\s*d\s*n\s*ě\s*n\s*í|D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á\s+z\s*p\s*r\s*á\s*v\s*a)\s*:?\s*$~mui';
+
+    // začátek dalšího bodu PN v textu mezi dvěma nadpisy „Odůvodnění“ (PN s odůvodněním za každým bodem):
+    // číslovaný bod („2.“, „3.	V části první…“), další PN v témže dokumentu („Pozměňovací návrh č. 2“) nebo
+    // novelizační věta („V části první se za bod 12 přidává…“, „Za čl. I se vkládá…“)
+    private const NEXT_POINT = '~^[ \t]*(?:\d{1,3}\.[ \t]*(?:$|\t|(?:V|Ve|Za|Do|Na|Před|Dosavadní|Část|Čl\.|§|Body?|Slova|Text|Příloha)\b)'
+        . '|Pozměňovací\s+návrh\s+č\.'
+        . '|(?:V|Ve|Za|Před)\s+(?:části|čl\.|článku|§|bodě|bod|novelizačním|pozměňovacím|zákoně|příloze|odstavci|odst\.)\b'
+        . '[^\n]{0,200}?\bse\b[^\n]{0,80}?\b(?:vkládá|vkládají|nahrazuj\w*|zrušuj\w*|vypouštěj\w*|vypouští|doplňuj\w*|mění|označuj\w*|přidává|přidávají|přečíslov\w*|zní|znějí))~mu';
+
     public static function normativePart(string $text): string
     {
-        // část před odůvodněním / důvodovou zprávou = to, co se skutečně mění; nadpis může být číslovaný
-        // („II. Odůvodnění“ za „I. Text pozměňovacího návrhu“), jinak by se odůvodnění počítalo do textu změn
-        // (délka, rozsáhlý PN, čísla zákonů pro přílepek, text pro rozbor AI)
-        $parts = preg_split(
-            '~^\s*(?:(?:[IVX]{1,4}|\d{1,2}|[A-D])\.\s*)?(Odůvodnění|Zdůvodnění|O\s*d\s*ů\s*v\s*o\s*d\s*n\s*ě\s*n\s*í|D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á\s+z\s*p\s*r\s*á\s*v\s*a)\s*:?\s*$~mui',
-            $text,
-            2
-        );
-        return $parts[0] ?? $text;
+        return self::sections($text)[0];
+    }
+
+    /**
+     * Text dokumentu rozdělený na text změn a odůvodnění (bez nadpisů). Bez nadpisu je celý text textem změn.
+     *
+     * PN s odůvodněním za každým bodem („1. … Odůvodnění: … 2. … Odůvodnění: …“): úsek mezi dvěma nadpisy
+     * „Odůvodnění“ je odůvodnění předchozího bodu a od začátku dalšího bodu (NEXT_POINT) text změn. Za posledním
+     * nadpisem je jen odůvodnění. Platí jen pro nadpisy „Odůvodnění“ a „Zdůvodnění“: důvodová zpráva návrhu zákona
+     * se dál dělí na prvním nadpisu, jinak by se zvláštní část („K bodu 1: V § 5 se vkládá…“) brala jako text změn.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function sections(string $text): array
+    {
+        if (!preg_match_all(self::JUSTIFICATION_HEAD, $text, $heads, PREG_OFFSET_CAPTURE)) {
+            return [$text, ''];
+        }
+        $first = $heads[0][0];
+        $normative = (string)substr($text, 0, $first[1]);
+        $isPn = fn(string $head): bool => !preg_match('~D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á~ui', $head);
+        if (count($heads[0]) === 1 || !$isPn($first[0])) {
+            return [$normative, self::withoutHead((string)substr($text, $first[1]))];
+        }
+        $points = [];
+        $justification = [];
+        $n = count($heads[0]);
+        for ($i = 0; $i < $n; $i++) {
+            $from = $heads[0][$i][1] + strlen($heads[0][$i][0]);
+            $to = $i + 1 < $n ? $heads[0][$i + 1][1] : strlen($text);
+            $chunk = (string)substr($text, $from, $to - $from);
+            // úsek před dalším nadpisem „Odůvodnění“ končí dalším bodem; za posledním nadpisem je jen odůvodnění
+            if ($i + 1 < $n && $isPn($heads[0][$i + 1][0]) && preg_match(self::NEXT_POINT, $chunk, $m, PREG_OFFSET_CAPTURE)) {
+                $points[] = (string)substr($chunk, $m[0][1]);
+                $chunk = (string)substr($chunk, 0, $m[0][1]);
+            }
+            $justification[] = trim($chunk);
+        }
+        if ($points === []) {
+            return [$normative, self::withoutHead((string)substr($text, $first[1]))];
+        }
+        return [rtrim($normative) . "\n\n" . implode("\n\n", array_map('trim', $points)),
+            implode("\n\n", array_filter($justification, fn(string $j): bool => $j !== ''))];
+    }
+
+    // odůvodnění bez prvního řádku (nadpisu)
+    private static function withoutHead(string $rest): string
+    {
+        return trim((string)preg_replace('~^[^\n]*\n?~u', '', ltrim($rest, "\n"), 1));
     }
 
     public static function sentences(string $text): array

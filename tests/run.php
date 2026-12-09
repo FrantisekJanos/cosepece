@@ -365,6 +365,28 @@ check('další číslované nadpisy a co nadpis není', array_map(fn(string $t):
     "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.",       // věta, ne nadpis
     "ČÁST PRVNÍ\nII. Hlava\nText.",
 ]), ['Text změn.', 'Text návrhu.', 'Text návrhu.', "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.", "ČÁST PRVNÍ\nII. Hlava\nText."]);
+// PN s odůvodněním za každým bodem (PN 627 k tisku 47): body 2 a 3 patří do textu změn, ne do odůvodnění
+$interleaved = "Pozměňovací návrh k tisku 47\n\n1.\nV čl. I se slova „zřízených zákonem“ vypouštějí.\n\nOdůvodnění:\nZřízení médií není povinností.\n\n"
+    . "2.\nZa čl. I se vkládá nový čl. II, který zní:\n„Čl. II\nKontrola se vztahuje i na hospodaření před účinností.“.\n\nOdůvodnění:\n"
+    . "Kontrola je vždy zpětná.\n\n3.\tV čl. III se slova „1. ledna“ nahrazují slovy „1. července“.\n\nOdůvodnění: \nÚčinnost je nereálná.";
+[$ilNorm, $ilJust] = Hlidac\PnText::sections($interleaved);
+check('odůvodnění za každým bodem: všechny body v textu změn', [str_contains($ilNorm, 'čl. I se slova'), str_contains($ilNorm, 'Za čl. I se vkládá'),
+    str_contains($ilNorm, '1. července'), str_contains($ilNorm, 'není povinností'), str_contains($ilNorm, 'vždy zpětná')], [true, true, true, false, false]);
+check('odůvodnění za každým bodem: odůvodnění bez bodů a nadpisů', $ilJust, "Zřízení médií není povinností.\n\nKontrola je vždy zpětná.\n\nÚčinnost je nereálná.");
+check('odůvodnění za každým bodem: PnPractice::split dělí stejně', Hlidac\PnPractice::split($interleaved), [trim($ilNorm), $ilJust]);
+check('odůvodnění za každým bodem: další PN v dokumentu a novelizační věta', array_map(fn(string $t): string => trim(Hlidac\PnText::sections($t)[0]), [
+    "Pozměňovací návrh č. 1\nV § 6 se vkládá odstavec 3.\nOdůvodnění\nDůvody prvního.\nPozměňovací návrh č. 2\nV § 6 se vkládá odstavec 4.\nOdůvodnění\nDůvody druhého.",
+    "V § 109a se odstavec 2 zrušuje.\nOdůvodnění\nSměrnice to nevyžaduje.\nV části první se za bod 12 přidává bod 13:\n13. Do § 110 se doplňuje věta.\nOdůvodnění\nStejně jako předchozí bod.",
+]), ["Pozměňovací návrh č. 1\nV § 6 se vkládá odstavec 3.\n\nPozměňovací návrh č. 2\nV § 6 se vkládá odstavec 4.",
+    "V § 109a se odstavec 2 zrušuje.\n\nV části první se za bod 12 přidává bod 13:\n13. Do § 110 se doplňuje věta."]);
+check('odůvodnění za každým bodem: co začátek bodu není', array_map(fn(string $t): string => trim(Hlidac\PnText::sections($t)[0]), [
+    // věta odůvodnění začínající „V § …“ bez novelizačního slovesa za „se“
+    "1. V § 5 se odstavec 2 zrušuje.\nOdůvodnění:\nV § 5e odst. 1 je poznámka, která se v dalším textu nevyskytuje.\nOdůvodnění:\nDalší důvody.",
+    // jen jeden nadpis: číslovaný seznam v odůvodnění zůstává odůvodněním
+    "V § 5 se odstavec 2 zrušuje.\nOdůvodnění\n1. Za § 4 se vkládá nový § 4a, říká důvodová část.\n2. Další důvod.",
+    // návrh zákona: důvodová zpráva se dělí na prvním nadpisu, i když je v ní další „Odůvodnění“ a novelizační věty
+    "Čl. I\nV § 5 se odstavec 2 zrušuje.\nDůvodová zpráva\nObecná část.\nK bodu 1\nV § 5 se vkládá nový odstavec.\nOdůvodnění\nText.",
+]), ['1. V § 5 se odstavec 2 zrušuje.', 'V § 5 se odstavec 2 zrušuje.', "Čl. I\nV § 5 se odstavec 2 zrušuje."]);
 check('rozsáhlý PN', isset($a['signals']['large']), true);
 check('skóre pravidel PN', $a['score'], 30);
 db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, laws, signals, rule_score, fetched_at) VALUES (31312, 311, 2312, 'x', 15000, '252/1997', ?, 30, ?)",

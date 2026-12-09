@@ -1,0 +1,154 @@
+{
+  "verze_schematu": 1,
+  "tisk": 98,
+  "datum": "2026-12-09",
+  "model": "Claude Opus 5.5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolovány všechny 3 PN (1732, 1925, 2042: vysvětlení i rozbory AI), rozbor návrhu a 4 důvody skóre. Vysvětlení jsou v zásadě správná, mají jen drobnosti (u PN 2042 vynechané výjimky z přechodného zákazu zpracování, u PN 1925 chybné „nejisté“ k místu narození). Nejzávažnější je rozbor AI u PN 2042: závažnost 5 stojí na tvrzení o údajích přijatých před účinností, které text nedokládá, a tento rozbor přitom dává tisku 15 bodů skóre.",
+  "vysvetleni": [
+    {
+      "pn": 2042,
+      "verze": "2026-11-27 14:31:37",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Věta „Do nezávislého ověření nastavení systému by se přijaté údaje mohly jen ukládat“ vynechává výjimku z přechodného ustanovení: i před ověřením by zůstalo dovoleno přijímat a předávat údaje v automatické výměně, dozor a kontrola a technické zpracování (§ 30b odst. 7 písm. a), e), f) a odst. 8). Čtenář může nabýt dojmu, že by se zastavila i mezinárodní výměna.",
+          "doklad": "Tím není dotčeno zpracování údajů podle § 30b odst. 7 písm. a), e) a f) a odst. 8 zákona",
+          "zdroj_dokladu": "pn:2042:text_zmen",
+          "oprava": "Do nezávislého ověření nastavení systému by se přijaté údaje mohly jen ukládat; dál by ale šlo je přijímat a předávat v rámci automatické výměny, kontrolovat a technicky zpracovávat (zálohovat, obnovit)."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Hromadné zpracování by podle textu nevyžadovalo jen písemné schválení, ale bylo by přípustné jen pro účel, který zákon výslovně stanoví. Schválit by mohla i písemně pověřená osoba ve vedoucím postavení. Vynechány jsou i výjimky v odst. 7, například pro automatickou výměnu nebo pro žádosti orgánů činných v trestním řízení.",
+          "doklad": "je přípustné pouze pro účel, který tento nebo jiný zákon výslovně stanoví, a na základě předchozího písemného schválení vedoucího orgánu veřejné moci",
+          "zdroj_dokladu": "pn:2042:text_zmen",
+          "oprava": "Zpracování týkající se více osob by bylo možné jen pro účel výslovně stanovený zákonem a s předchozím písemným schválením vedoucího úřadu nebo jím pověřené vedoucí osoby, a to nejvýše na 3 měsíce (s výjimkami např. pro mezinárodní výměnu)."
+        },
+        {
+          "pole": "koho_se_tyka",
+          "zavaznost": "nizka",
+          "popis": "PN ukládá povinnosti jen orgánu veřejné moci, který údaje spravuje. Poskytovatelům služeb s kryptoaktivy nic neukládá; podle nich se údaje jen třídí.",
+          "doklad": "údaje uvedené v oznámení podle § 15ze odděleně podle jednotlivých oznamujících poskytovatelů služeb souvisejících s kryptoaktivy",
+          "zdroj_dokladu": "pn:2042:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1925,
+      "verze": "2026-12-04 17:39:23",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Podklady obsahují znění dotčeného bodu přílohy č. 5 (čl. C bod 1 písm. e): „datum a místo narození“). Změna by tedy vypustila místo narození z náležitostí čestného prohlášení fyzické osoby. Pole „po“ to popisuje jen nesrozumitelně jako zrušení slov „a místo“.",
+          "doklad": "d) daňové identifikační číslo pro každý oznamovaný stát u každé oznamované osoby, e) datum a místo narození.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "nejiste: null; do „po“ doplnit: z čestného prohlášení fyzické osoby by se vypustil údaj o místě narození (zůstalo by datum narození)."
+        }
+      ]
+    },
+    {
+      "pn": 1732,
+      "verze": "2026-11-28 15:36:44",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Text dovoluje poskytnutí záznamů odložit nebo omezit („lze“), a to jen po dobu trvání důvodu. Příklad z toho dělá jisté trvalé vynechání („s výjimkou těch částí“) a místo „postupu při správě daní“ mluví o „daňovém řízení“.",
+          "doklad": "Poskytnutí záznamů podle odstavce 8 lze odložit nebo omezit v rozsahu, v jakém by jejich poskytnutím byl zmařen nebo ohrožen účel probíhajícího postupu při správě daní",
+          "zdroj_dokladu": "pn:1732:text_zmen",
+          "oprava": "Například: Držitel kryptoaktiv by požádal úřad o záznamy o přístupu ke svým údajům. Úřad by mu je bez zbytečného odkladu a zdarma poskytl; části, jejichž vydání by ohrozilo probíhající postup při správě daní, by mohl poskytnout později nebo omezit."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Překlep „smněly“ místo „směly“.",
+          "doklad": "Záznamy by se smněly použít jen k omezeným účelům",
+          "zdroj_dokladu": "pn:1732:v_praxi",
+          "oprava": null
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "Krok z 3. 12. 2026 je změna lhůty pro pozměňovací návrhy.",
+      "doklad": "Pozměňovací návrhy změna lhůty pozmň. návrhu",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "p90_requested",
+      "verdikt": "sedi",
+      "popis": "Krok z 19. 2. 2026 je 1. čtení podle § 90 odst. 2. Podle kroku z 14. 7. 2026 tento postup neprošel a tisk byl přikázán do 2. čtení. Důvod tvrdí jen, že to bylo navrženo, a to sedí.",
+      "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava doporučen",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "PN 2042 vkládá tři nové paragrafy (§ 30b až 30d) o desítkách odstavců.",
+      "doklad": "Za § 30a se vkládají nové § 30b až 30d, které včetně nadpisů znějí",
+      "zdroj_dokladu": "pn:2042:text_zmen"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Důvod věrně přebírá rozbor AI u PN 2042 (závažnost 5). Ten rozbor ale považuji za nadsazený, viz rozbor_ai u PN 2042. Pokud se opraví, tento důvod (15 bodů) by měl zřejmě odpadnout.",
+      "doklad": "Rozbor AI u PN č. 2042: závažnost 5/10",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": 2042,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Text nikde neříká, že se přechodné ustanovení vztahuje na údaje přijaté před účinností; mluví jen o „přijatých údajích“ do dne ověření. Příznaky zpětné použití ani změnu lhůt neuvádějí. Ustanovení omezuje zpracování údajů státem, neukládá nic zpětně osobám, nezkracuje lhůty a není přílepkem (mění tentýž zákon č. 164/2013 Sb.). Závažnost 5 proto nemá oporu v kritériích metodiky. Totéž platí pro titulek a shrnutí („již přijatých údajů“).",
+          "doklad": "Do dne, kdy bylo provedeno ověření podle § 30b odst. 11 věty první zákona č. 164/2013 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona, lze přijaté údaje o kryptoaktivech pouze uložit",
+          "zdroj_dokladu": "pn:2042:text_zmen",
+          "oprava": "Závažnost 1–2: ochranná úprava zpracování údajů v rámci předmětu návrhu, bez zpětného použití vůči osobám, bez zkrácení lhůt a bez přílepku."
+        }
+      ]
+    },
+    {
+      "pn": 1925,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1732,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": null,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Rozbor tvrdí, že rok 2026 „předchází dni nabytí účinnosti zákona“. Návrh ale nabývá účinnosti dnem po vyhlášení, takže to z textu nevyplývá: jisté je jen, že část roku 2026 může účinnosti předcházet. Na stejný předpoklad, totiž účinnost v průběhu roku 2026, ostatně odkazuje i PN 1925. Citace jsou doslovné a závažnost 4 je přiměřená.",
+          "doklad": "Tento zákon nabývá účinnosti dnem následujícím po dni jeho vyhlášení",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Přechodná ustanovení ukládají oznamovací povinnost za celý rok 2026, tedy i za část období před nabytím účinnosti zákona."
+        }
+      ]
+    }
+  ],
+  "jine": []
+}

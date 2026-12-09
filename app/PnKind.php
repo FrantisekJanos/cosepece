@@ -70,7 +70,8 @@ final class PnKind
     /**
      * Druh dokumentu ze signálů; pravidla platí v tomto pořadí, první shoda vyhrává. Legislativní stopa i doplnění
      * odkazují na právě jeden jiný PN a nemají formuli změny; „lobby“ v odůvodnění běžného PN nevadí, protože
-     * běžný PN formuli změny má.
+     * běžný PN formuli změny má. Zpětvzetí s formulí změny (stažený PN, který cituje svůj text) je nejasné:
+     * nesmí projít jako běžný PN ani jako oprava.
      */
     public static function classify(array $signals): string
     {
@@ -81,6 +82,9 @@ final class PnKind
         }
         if (!empty($signals['zpetvzeti']) && !$zmena) {
             return 'stazeny';
+        }
+        if (!empty($signals['zpetvzeti']) && $zmena) {
+            return 'nejasny';
         }
         if (!$zmena && $refs === 1) {
             if (!empty($signals['lobby'])) {

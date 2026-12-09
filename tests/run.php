@@ -3203,6 +3203,18 @@ check('claim úlohy k PN: klub ke dni podání a has_text (tests/contract/focus-
     json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/focus-pn-info.json'), true));
 // druh dokumentu úlohy: claim ho zapíše ve stejném UPDATE jako status = 'claimed' (PN 9801 bez uloženého druhu = nejasny)
 check('claim úlohy k PN: druh dokumentu uložený v reel_jobs (nejasny + bez_textu = bez_textu)', db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4Job]), 'bez_textu');
+// PN s textem a bez uloženého druhu: úloha se nikdy nesmí tvářit jako bezny, ukládá se nejasny
+$rjReset();
+$f4JobNull = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801}', $f4JobNull]);
+$f4ClaimNull = $jobs->claim();
+check('claim úlohy k PN bez uloženého druhu: focus_pn_info i reel_jobs = nejasny', [$f4ClaimNull['focus_pn_info'][0]['druh_dokumentu'] ?? null,
+    db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4JobNull])], ['nejasny', 'nejasny']);
+// úloha k celému tisku (bez focus_pn) nemá druh
+$rjReset();
+$f4JobWhole = $rjAdd('manual', 311);
+check('claim úlohy k celému tisku: vydána a reel_jobs.druh_dokumentu je NULL', [($jobs->claim()['job_id'] ?? null) === $f4JobWhole,
+    db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4JobWhole])], [true, null]);
 // uložený druh bezny bez vysvětlení, zákonů a odkazu na jiný PN pojistka nemění
 db()->run("UPDATE pn_text SET druh_dokumentu = 'bezny', druh_signaly = ? WHERE id_dokument = 99801",
     [json_encode(['ma_text' => true, 'zmena' => true, 'odkaz_pn' => []])]);

@@ -260,7 +260,12 @@ Mezisložka je volume `reelsinbox`: web do něj zapisuje, služba `reels` ho čt
   zamítnuté, propadlé či stažené; selhané a zrušené zadání video nemá),
 - `/pn 2376`: úloha k jednomu PN; `/pn 2376 2377 2378`: tři samostatné úlohy (každá vlastní sada),
 - `/pn 2376+2377`: jedno video o obou PN; všechny musí patřit k jednomu tisku, nejvýš 5,
-- neznámý PN (ještě nedorazil synchronizací) i kombinaci PN z různých tisků bot odmítne s vysvětlením.
+- neznámý PN (ještě nedorazil synchronizací) i kombinaci PN z různých tisků bot odmítne s vysvětlením,
+- druh dokumentu PN (po pojistce, `hlidac_reels/pn_kind.py`, port `PnKind::verify`): stažený, bez textu, doplnění
+  a (do F2) legislativní stopa → `/pn` video nedělá (`PN_SKIP_KINDS`, odmítne se celé zadání, dřív než chybějící
+  shrnutí AI); oprava a nejasný → úloha bez autopilota s poznámkou „PN N – <druh>: půjde ke schválení“ (`PN_MANUAL_KINDS`).
+  `/pnnew` PN bez videa nevypisuje, ukáže jen jejich počet; `/pn` bez čísla je vypíše se štítkem a bez tlačítka.
+  Zpráva sady má řádek „Druh: …“.
 
 Úloha je ruční (`manual`, denní limit sad se jí netýká), tisk se vezme z tabulky `pn` a čísla PN se uloží seřazená
 do `reel_jobs.focus_pn` (NULL = celý tisk). `claim` je vrátí jako `focus_pn` a k nim `focus_pn_info` (autor, čas,
@@ -369,7 +374,9 @@ jedinou variantu `pribeh`. Sada smí mít u všech
 `reel_jobs.error`, sada s jedinou platnou variantou se pošle.
 
 - Při převzetí sady bot založí položky rovnou jako `approved` s `reel_queue.autopilot` jen tehdy, když má úloha příznak
-  a přepínač je zapnutý. Jinak jde sada ke schválení jako obvykle.
+  a přepínač je zapnutý a úloha má druh dokumentu `bezny` (`reel_jobs.druh_dokumentu`). Jinak jde sada ke schválení
+  jako obvykle; když brzdil jen druh (i NULL u úlohy převzaté před F1), bot pošle „⚠️ Sada #N: autopilot nezveřejnil, …“
+  (`messages.kind_hold_text`).
 - Bot zveřejní v jednom cyklu nejvýš jednu položku autopilota a pošle odkazy na FB, IG a Threads. Selhání dostane
   tlačítko Zkusit znovu.
 - `/autopilot off` zastaví zveřejňování hned a ještě nezveřejněné položky autopilota přesune do běžného schvalování.

@@ -76,6 +76,8 @@ php bin/ai.php --hlaseni          # roztřídí hlášení čtenářů k vysvět
 php bin/ai.php --hlaseni --verify # silnější model zkontroluje vysvětlení s platným hlášením (oprava jen přes pojistky)
 php bin/hlaseni.php [--vse]       # přehled hlášení čtenářů; --rozhodnout=ID --jako=platne|spam|… ruční rozhodnutí
 php bin/reanalyze.php             # pravidlové signály PnText/TiskText znovu na stažené texty, bez sítě a AI
+php bin/pn-kind.php --report [--ct N] [--sample N]   # měření druhu dokumentu PN (PnKind), nic nezapisuje
+php bin/pn-kind.php --save [--ct N]  # zapíše druh z textu do pn_text (po nasazení nebo změně PnKind; mimo běh syncu)
 HLIDAC_CONFIG=/cesta/config.php php -S 127.0.0.1:8099 bin/router.php   # lokální náhled (router kvůli adresám bez .php)
 ```
 
@@ -92,7 +94,12 @@ cron.php / bin/sync.php → Hlidac\Sync::run()   (každý běh zapíše řádek 
   2. AlertBuilder  vytvoří upozornění s jednoznačným klíčem (bez duplicit); 1. běh = bootstrap (posted=2, nic se nepošle)
   3. Scorer        předběžné skóre (určuje pořadí front textů a AI)
   4. PnText        stáhne Word verze PN (sd.sqw → odkaz class="file docx"), pravidla: přílepek, rozsah,
-                   zpětné použití (retro) a změny lhůt vymáhání (deadline) s doslovnými citacemi
+                   zpětné použití (retro) a změny lhůt vymáhání (deadline) s doslovnými citacemi.
+                   Při uložení textu spočítá druh dokumentu (app/PnKind.php: bezny, stopa, dodatek, oprava,
+                   stazeny, bez_textu, nejasny) jen z textu do pn_text.druh_dokumentu a druh_signaly. Pojistka
+                   PnKind::verify (vysvětlení v praxi, zákony, závažnost AI, odkaz na jiný PN + 168/2025) běží až
+                   při čtení (ReelJobs::pnInfo, bot pn_kind.verified_kind). Sloupce druhu se nearchivují. Kontrakt
+                   tests/contract/pn-kind.json sdílí PHP i Python; změna verify jde do obou a do kontraktu.
   5. TiskText      stáhne Word samotného návrhu (tiskt.sqw?o=&ct=&ct1=0 → title="Dokument DOCX"), stejná pravidla
                    na normativní části (bez důvodové zprávy); přednost poslanecké/senátní, § 90/2, zkrácená lhůta
   6. AiReviewer    volitelně: Claude (claude-haiku-5-5) posoudí text tisku i PN (JSON, závažnost 0–10, citace
@@ -197,7 +204,7 @@ hezkých adres na skripty dělá `.htaccess` (stejná pravidla má `Url::route()
 staré adresy s `.php` přesměruje `bootstrap.php` (301, jen GET/HEAD). Nová stránka = řádek v `Url::PAGES`
 a pravidlo v `.htaccess`. Bez mod_rewrite: `config.php → pretty_urls = false`.
 
-Reels: `reels_api.php` (generátor Reels na PC): akce `claim` (odpověď navíc `attempt`, `last_error`, `lease_s`, `progress_s`; `focus_pn_info` s klubem ke dni podání, `has_text` a `vysledek` z `pn_vysledek` s hlasováními; úloha s jedním PN = jedna varianta `template_pn_v1` formátu `pribeh`; `card_v2` nese `predkladatel` z dat, `ReelJobs::proposerCard` + `app/Proposers.php` + `tisky.navrhovatele` z Importeru, a u titulku z PN `pn_autor` s klubem ke dni podání), `progress`, `result`, `fail` (`kind`, `retry_after_s`, `reason`), `heartbeat` (stav workeru); 409 u zrušené úlohy. `ReelJobs` zapisuje přechody do `reel_events` (časy `G:i`, `dedupe` nejdřív ověří). `Sync` hned po `Revisions::backfill` hlídá živost bota Reels (`reel_state.bot_seen_at` > 15 min → Sentry, výsledek `reels_bot`). Klub poslance ke dni: `app/Clubs.php`, v den přestupu platí novější klub (uložené hlasy z toho dne `Votes` přepočítá, `Clubs::ambiguous`).
+Reels: `reels_api.php` (generátor Reels na PC): akce `claim` (odpověď navíc `attempt`, `last_error`, `lease_s`, `progress_s`; `focus_pn_info` s klubem ke dni podání, `druh_dokumentu` (po pojistce) a `druh_signaly`, `has_text` a `vysledek` z `pn_vysledek` s hlasováními; úloha s jedním PN = jedna varianta `template_pn_v1` formátu `pribeh`; druh PN uloží do `reel_jobs.druh_dokumentu`, `ReelJobs::jobKind`; `card_v2` nese `predkladatel` z dat, `ReelJobs::proposerCard` + `app/Proposers.php` + `tisky.navrhovatele` z Importeru, a u titulku z PN `pn_autor` s klubem ke dni podání), `progress`, `result`, `fail` (`kind`, `retry_after_s`, `reason`), `heartbeat` (stav workeru); 409 u zrušené úlohy. `ReelJobs` zapisuje přechody do `reel_events` (časy `G:i`, `dedupe` nejdřív ověří). `Sync` hned po `Revisions::backfill` hlídá živost bota Reels (`reel_state.bot_seen_at` > 15 min → Sentry, výsledek `reels_bot`). Klub poslance ke dni: `app/Clubs.php`, v den přestupu platí novější klub (uložené hlasy z toho dne `Votes` přepočítá, `Clubs::ambiguous`).
 
 Vstupy a limity: `bootstrap.php` odmítá jiné metody než GET/HEAD (POST jen mcp.php a ai_api.php), parametry-pole
 zahazuje a čísla o 10+ číslicích ořízne (jinak chyba INTEGER v PostgreSQL). `RateLimit` počítá IPv4 adresu
@@ -257,7 +264,8 @@ za kalendářní den podle času podání, ne za běh synchronizace.
 
 Tabulky: `tisky`, `kroky` (historie), `pn`, `pn_seen`, `pn_text`, `tisk_text`, `alerts`, `post_log`, `meta`, `pripravovane`,
 `text_revize`, `ai_revize` (historie verzí), `tisk_text_archiv`, `pn_text_archiv` (texty minulých období), `sync_beh`
-(historie běhů synchronizace, 90 dní), `html_kroky`, `html_pn` (záznamy ze stránek historie tisků), `hlasovani_poslanci`, `hlaseni` (hlášení čtenářů k vysvětlením).
+(historie běhů synchronizace, 90 dní), `html_kroky`, `html_pn` (záznamy ze stránek historie tisků), `hlasovani_poslanci`, `hlaseni` (hlášení čtenářů k vysvětlením). Druh dokumentu PN: `pn_text.druh_dokumentu`, `druh_signaly`
+(`Db::migrate`), `reel_jobs.druh_dokumentu`, `reel_queue.druh_dokumentu` (bot ze `schema_reels.sql`).
 
 ## Zdroj dat (psp.cz open data)
 

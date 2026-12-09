@@ -211,10 +211,11 @@ def _window_text(hours: int) -> str:
     return f"poslední {days} dny" if days <= 4 else f"posledních {days} dní"
 
 
-# Druh dokumentu PN určuje, co se s ním ve /pn a /pnnew děje. SKIP: video se nedělá a v /pnnew nemá tlačítko.
-# MANUAL: video vznikne, ale vždy jde ke schválení (úloha bez autopilota). Druh je po pojistce shody jako
-# v claimu serveru (pn_kind.verified_kind = ReelJobs::pnInfo): text bez uloženého druhu je nejasny. PN bez
-# stažené řádky pn_text druh nemá (None) a chová se jako dřív (čeká na shrnutí AI).
+# Druh dokumentu PN určuje, co se s ním ve /pn a /pnnew děje. SKIP: video se nedělá; /pnnew takový PN nevypíše
+# (jen počet na konci), /pn ho vypíše bez tlačítka. MANUAL: video vznikne, ale vždy jde ke schválení (úloha bez
+# autopilota). Druh je po pojistce shody jako v claimu serveru (pn_kind.verified_kind = ReelJobs::pnInfo): text
+# bez uloženého druhu je nejasny. PN bez stažené řádky pn_text druh nemá (None) a chová se jako dřív (čeká na
+# shrnutí AI).
 # `stopa` je ve SKIP jen do nasazení F2: bez formátu `stopa` by dokument dostal video `pribeh` s rámováním
 # k jinému druhu dokumentu (případ #168); potom se přesune do MANUAL.
 PN_SKIP_KINDS = ("bez_textu", "stazeny", "dodatek", "stopa")
@@ -1038,7 +1039,9 @@ class Bot:
         only_new (/pnnew): jen PN bez videa. PN má video, když je v zadání (i společném s jinými PN), které běží
         (queued, claimed), nebo je hotové a z jeho sady nezůstalo jen zamítnuté, propadlé či stažené (sada, která
         ještě nedorazila do fronty, se počítá jako video). Selhané a zrušené zadání video nemá. /pnnew navíc
-        vynechá PN bez shrnutí AI (jen jejich počet na konci). V obou seznamech má tlačítko jen PN se shrnutím AI."""
+        vynechá PN bez shrnutí AI a PN s druhem, ke kterému se video nedělá (PN_SKIP_KINDS), obojí jen jako počet
+        na konci; ty druhé tak nezaberou místo v PN_LIST. /pn je vypíše s druhem a bez tlačítka. V obou seznamech
+        má tlačítko jen PN se shrnutím AI."""
         from .clubs import label as club_label  # import zde: horní blok importů mění souběžná větev
         new_only = (
             "AND NOT EXISTS (SELECT 1 FROM reel_jobs j WHERE p.cislo = ANY(j.focus_pn) AND ("
@@ -1057,12 +1060,21 @@ class Bot:
             rows = [(cislo, ct, osoba, klub, cas, ai_json, text, verified_kind(*columns, ai_json))
                     for cislo, ct, osoba, klub, cas, text, ai_json, *columns in cur.fetchall()]
         self.conn.commit()
-        waiting = 0
+        waiting = no_video = 0
         if only_new:
-            ready = [r for r in rows if _ai_title(r[5])]
-            waiting = len(rows) - len(ready)
+            # PN, ke kterým se video nedělá, nezabírají místo v seznamu ani nečekají na shrnutí AI; jen jejich počet
+            wanted = [r for r in rows if r[7] not in PN_SKIP_KINDS]
+            no_video = len(rows) - len(wanted)
+            ready = [r for r in wanted if _ai_title(r[5])]
+            waiting = len(wanted) - len(ready)
             rows = ready[:PN_LIST]
-        tail = f"\n\nNa shrnutí AI čeká ještě PN bez videa: {waiting}." if waiting else ""
+        notes = []
+        if waiting:
+            notes.append(f"Na shrnutí AI čeká ještě PN bez videa: {waiting}.")
+        if no_video:
+            notes.append("Bez videa zůstávají PN, ke kterým se video nedělá "
+                         f"(stažené, bez textu, doplnění, legislativní stopa): {no_video}.")
+        tail = "\n\n" + "\n".join(notes) if notes else ""
         if not rows:
             window = _window_text(hours)
             self._say((f"Za {window} žádný PN se shrnutím AI bez videa." + tail) if only_new

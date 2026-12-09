@@ -3689,11 +3689,39 @@ def test_pnnew_oznaci_netypicky(bot, conn, api):
     bot.handle(_msg("/pnnew"))
     body = api.sent()[-1]
     assert "PN 9802 · tisk 300 · Jan Novák · 24. 11. 02:00 (nejasný druh dokumentu, k ruční kontrole)\n" in body["text"]
-    assert "(stažený, video se nedělá)" in body["text"]
     assert "(oprava / nové znění, k ruční kontrole)" in body["text"]
+    # PN, ke kterému se video nedělá, /pnnew nevypíše, jen ho započítá na konci (R2: /pn ho ukáže bez tlačítka)
+    assert "PN 9803" not in body["text"] and "video se nedělá)" not in body["text"]
+    assert body["text"].endswith("Bez videa zůstávají PN, ke kterým se video nedělá "
+                                 "(stažené, bez textu, doplnění, legislativní stopa): 1.")
     assert _buttons(body) == ["pn:9804", "pn:9802", "pn:9801", "pnall:9804,9802,9801"]
     bot.handle(_msg("/pn"))
-    assert "pn:9803" not in _buttons(api.sent()[-1])
+    body = api.sent()[-1]
+    assert "PN 9803 · tisk 300 · Jan Novák · 24. 11. 03:00 (stažený, video se nedělá)" in body["text"]
+    assert "pn:9803" not in _buttons(body)
+    assert "Bez videa zůstávají" not in body["text"]
+
+
+@pg
+def test_pnnew_pn_bez_videa_nezaberou_misto(bot, conn, api):
+    # 10 běžných PN se shrnutím AI a novější PN, ke kterým se video nedělá: /pnnew ukáže všech 10 běžných
+    # (stažené nezaberou místa v PN_LIST) a PN bez videa jen spočítá, i bez shrnutí AI (nečekají na něj)
+    from hlidac_reels.bot import PN_LIST
+    _pn_bot(bot)
+    assert PN_LIST == 10
+    for k in range(10):
+        _pn(conn, 2400 + k, 300, cas=f"2026-11-24 0{k // 6}:{k % 6}0:00")  # 00:00 až 01:30
+    _pn(conn, 9790, 300, cas="2026-11-24 05:00:00", druh="stazeny")
+    _pn(conn, 9791, 300, cas="2026-11-24 05:10:00", druh="stazeny")
+    _pn(conn, 9792, 300, cas="2026-11-24 06:00:00", titulek=None, text=None, druh="bez_textu")
+    _pn(conn, 2420, 300, cas="2026-11-24 06:10:00", titulek=None)  # běžný PN bez shrnutí AI
+    bot.handle(_msg("/pnnew"))
+    body = api.sent()[-1]
+    newest_first = [str(2409 - k) for k in range(10)]
+    assert _buttons(body) == [f"pn:{n}" for n in newest_first] + ["pnall:" + ",".join(newest_first)]
+    assert all(f"PN {n} " not in body["text"] for n in (9790, 9791, 9792, 2420))
+    assert body["text"].endswith("\n\nNa shrnutí AI čeká ještě PN bez videa: 1.\nBez videa zůstávají PN, ke kterým "
+                                 "se video nedělá (stažené, bez textu, doplnění, legislativní stopa): 3.")
 
 
 @pg

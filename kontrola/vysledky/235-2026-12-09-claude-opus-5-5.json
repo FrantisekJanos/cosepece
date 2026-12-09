@@ -1,0 +1,88 @@
+{
+  "verze_schematu": 1,
+  "tisk": 235,
+  "datum": "2026-12-09",
+  "model": "Claude Opus 5.5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolována obě vysvětlení (PN 1796 a 1813), rozbory AI obou PN i návrhu a všechny 3 důvody skóre. Podstatnou chybu jsem nenašel; jen dvě drobnosti: u PN 1796 se „dosavadní“ základ 14 074 Kč bere z textu § 3c odst. 1, ačkoli návrh ruší nařízení vlády o základu pro rok 2026, a u PN 1813 věta „zákon by horní hranici nestanovil“ pomíjí, že celý fond je omezen 0,5 % pojistného.",
+  "vysvetleni": [
+    {
+      "pn": 1796,
+      "verze": "2026-11-28 15:46:40",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Částky a rozdíly sedí (18 362 − 17 540 = 822 Kč; 17 540 − 14 074 = 3 466 Kč). Údaj „dosavadních 14 074 Kč“ je ale převzatý z textu § 3c odst. 1, přičemž návrh zároveň ruší nařízení vlády, které stanoví vyměřovací základ pro rok 2026. Že se v roce 2026 skutečně platí z 14 074 Kč, z podkladů ověřit nelze; srovnání „vzrostl by o 3 466 Kč“ proto může být vůči skutečnému stavu nepřesné.",
+          "doklad": "Nařízení vlády č. 357/2025 Sb., o výši vyměřovacího základu pro pojistné na veřejné zdravotní pojištění hrazené státem pro rok 2026, se zrušuje.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Oproti částce 14 074 Kč uvedené dosud v § 3c odst. 1 zákona by základ byl vyšší o 3 466 Kč (pro rok 2026 stanoví základ nařízení vlády, které návrh ruší)."
+        }
+      ]
+    },
+    {
+      "pn": 1813,
+      "verze": "2026-11-27 14:34:03",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta „Zákon by horní hranici nestanovil“ je pravdivá jen pro podíl pacientských organizací. Celý fond obecně prospěšných činností, ze kterého se příspěvky platí, zůstává omezen na nejvýše 0,5 % pojistného za předchozí rok; čtenář by mohl nabýt dojmu, že výše příspěvků je neomezená.",
+          "doklad": "Zdrojem fondu obecně prospěšných činností je pro každý kalendářní rok nejvýše 0,5 % pojistného na veřejné zdravotní pojištění",
+          "zdroj_dokladu": "pn:1813:prilozene_zneni",
+          "oprava": "Zvláštní horní hranici pro pacientské organizace by zákon nestanovil; příspěvky by byly omezeny jen zdroji fondu (nejvýše 0,5 % pojistného za předchozí rok)."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "pn_other_law",
+      "verdikt": "sedi",
+      "popis": "PN 1813 vkládá nové části druhou a třetí měnící zákony č. 551/1991 Sb. a 280/1992 Sb.; návrh mění jen zákon č. 592/1992 Sb. (priznaky.jine_zakony = 551/1991, 280/1992). Výsledek PN 1813 ve 3. čtení je v podkladech „neurceno“.",
+      "doklad": "Zákon č. 551/1991 Sb., o Všeobecné zdravotní pojišťovně České republiky, ve znění pozdějších předpisů, se mění takto:",
+      "zdroj_dokladu": "pn:1813:text_zmen"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Rozbor AI PN 1813 má závažnost 5, PN 1796 závažnost 1, tedy 1 ze 2 PN se závažností ≥ 5; popis důvodu odpovídá poli duvod rozboru.",
+      "doklad": "Jde o přílepek měnící dva jiné zákony o zdravotních pojišťovnách mimo předmět vládního návrhu o pojistném",
+      "zdroj_dokladu": "pn:1813:rozbor_ai"
+    },
+    {
+      "klic": "p90_requested",
+      "verdikt": "sedi",
+      "popis": "Krok 24. 6. 2026: 1. čtení podle § 90 odst. 2 doporučeno. Schváleno v 1. čtení nebylo (8. 7. 2026 přikázán do 2. čtení), p90_passed se správně neuplatňuje.",
+      "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava doporučen",
+      "zdroj_dokladu": "tisk:kroky"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1796,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1813,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Tisk je ve fázi „Vyhlášeno“, ale u PN 1813 (písmeno B) je výsledek 3. čtení „neurceno“ a nemá přiřazené hlasování, ačkoli 4. 11. 2026 proběhlo i zamítnuté hlasování (id 88990). Z podkladů nelze ověřit, zda PN 1813 byl zamítnut, nebo nebyl hlasován; údaj by stálo za doplnění, protože na něm stojí i důvod skóre pn_other_law (20 bodů)."
+    }
+  ]
+}

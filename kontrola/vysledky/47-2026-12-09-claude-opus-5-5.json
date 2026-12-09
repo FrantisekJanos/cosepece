@@ -1,0 +1,222 @@
+{
+  "verze_schematu": 1,
+  "tisk": 47,
+  "datum": "2026-12-09",
+  "model": "Claude Opus 5.5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolována všech 7 PN (vysvětlení i rozbory AI), rozbor návrhu a oba důvody skóre. Vysvětlení „v praxi“ jsou v zásadě správná (jen drobnosti). Nejzávažnější je rozbor AI u PN 627, který přehlíží výslovné zpětné použití kontroly NKÚ (bod 2) a dává závažnost 1; rozbor PN 1046 chybně popisuje změnu jako úpravu jednacího řádu Senátu a závažnosti 5 u PN 1041/1046/1089 jsou nadsazené.",
+  "vysvetleni": [
+    {
+      "pn": 1089,
+      "verze": "2026-12-04 18:51:54",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1046,
+      "verze": "2026-11-27 14:39:07",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Pole tvrdí, že texty neukazují dnešní znění článku Ústavy, přiložené znění PN ale platné znění čl. 40 obsahuje (a pole pred z něj samo vychází).",
+          "doklad": "Platné znění dotčeného ustanovení ústavního zákona č. 1/1993 Sb., Ústava České republiky",
+          "zdroj_dokladu": "pn:1046:prilozene_zneni",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1041,
+      "verze": "2026-11-27 14:39:19",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Text změn říká jen „v rozsahu stanoveném zákonem“, nikoli že rozsah určí právě zákon o NKÚ; vysvětlení to zužuje na zákon o úřadu.",
+          "doklad": "Nejvyšší kontrolní úřad v rozsahu stanoveném zákonem vykonává kontrolu hospodaření s dalšími veřejnými prostředky",
+          "zdroj_dokladu": "pn:1041:text_zmen",
+          "oprava": "Přesný rozsah kontroly by určoval zákon. Zákon o úřadu by se navíc musel schvalovat v obou komorách Parlamentu."
+        }
+      ]
+    },
+    {
+      "pn": 1082,
+      "verze": "2026-11-27 14:38:47",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1049,
+      "verze": "2026-11-27 14:38:57",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad staví na žádosti mezinárodní organizace o kontrolu; text změn o žádosti ani souhlasu organizace nic neříká, jde o představu z odůvodnění.",
+          "doklad": "které by o takovou kontrolu měly zájem a výslovně",
+          "zdroj_dokladu": "pn:1049:oduvodneni",
+          "oprava": "Například: Pokud by zákon stanovil, že NKÚ kontroluje hospodaření určité mezinárodní organizace, jíž je ČR členem, mohl by úřad tuto kontrolu vykonávat."
+        }
+      ]
+    },
+    {
+      "pn": 1071,
+      "verze": "2026-11-28 15:43:34",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 627,
+      "verze": "2026-11-28 15:47:20",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Přechodné ustanovení se týká celé kontroly podle čl. 97, ne jen veřejnoprávních médií; vysvětlení ho zužuje na média (byť nová působnost se týká právě jich).",
+          "doklad": "Kontrola podle čl. 97 ústavního zákona č. 1/1993 Sb., ve znění účinném ode dne nabytí účinnosti tohoto ústavního zákona, se vztahuje i na hospodaření",
+          "zdroj_dokladu": "pn:627:oduvodneni",
+          "oprava": null
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Údaje sedí (PN 1041, 1046 a 1089 mají závažnost 5, tj. 3 ze 7). Samotné závažnosti 5 jsou ale podle kontroly nadsazené (viz rozbor_ai), takže důvod stojí na slabém základu.",
+      "doklad": "3 z 7 PN se závažností ≥ 5",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "senate_bill",
+      "verdikt": "sedi",
+      "popis": "Tisk je senátní návrh ústavního zákona.",
+      "doklad": "Senátní návrh – text nepřipravovalo ministerstvo v připomínkovém řízení",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 627,
+      "verze": 1,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "vysoka",
+          "popis": "Rozbor posuzuje jen bod 1 a tvrdí „bez zpětnosti“, PN ale v bodě 2 vkládá přechodné ustanovení, podle něhož se kontrola vztahuje i na hospodaření před účinností (zpětné použití), a v bodě 3 mění účinnost na 15. den po vyhlášení. Příčinou je zřejmě chybné rozdělení podkladů: body 2 a 3 PN skončily v poli oduvodneni místo text_zmen (viz jine). Závažnost 1 je proto podhodnocená.",
+          "doklad": "se vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti tohoto ústavního zákona",
+          "zdroj_dokladu": "pn:627:oduvodneni",
+          "oprava": "Shrnutí by mělo zmínit všechny tři body (formulace „pokud byly zákonem zřízeny“, přechodné ustanovení o kontrole hospodaření před účinností, účinnost 15. dnem po vyhlášení) a závažnost zohlednit výslovné zpětné použití."
+        }
+      ]
+    },
+    {
+      "pn": 1046,
+      "verze": 1,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí a titulek tvrdí, že změna se týká ústavní úpravy jednacího řádu Senátu; PN ve skutečnosti přidává zákon o médiích veřejné služby mezi zákony, které musí schválit obě komory.",
+          "doklad": "Změna se týká ústavní úpravy jednacího řádu Senátu.",
+          "zdroj_dokladu": "pn:1046:rozbor_ai",
+          "oprava": "PN zařazuje zákon o právnických osobách poskytujících veřejnou službu v rozhlasovém a televizním vysílání do čl. 40 mezi zákony, k jejichž přijetí je třeba souhlasu Sněmovny i Senátu."
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor označuje PN za přílepek z „jiné oblasti (vysílání)“, projednávaný návrh se ale týká právě právnických osob poskytujících veřejnou službu v televizním a rozhlasovém vysílání; závažnost 5 je nadsazená.",
+          "doklad": "kontrolu hospodaření právnických osob zřízených zákonem poskytujících veřejnou službu v oblasti televizního a rozhlasového vysílání",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1089,
+      "verze": 1,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Čl. 40 uvádí jen jednací řád Senátu a zákon o zásadách jednání a styku komor, ne „jednací řády komor“ ani výslovně zákon o volbě do Parlamentu.",
+          "doklad": "K přijetí volebního zákona a zákona o zásadách jednání a styku obou komor mezi sebou jakož i navenek a zákona o jednacím řádu Senátu",
+          "zdroj_dokladu": "pn:1089:prilozene_zneni",
+          "oprava": null
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Důvod tvrdí, že jde o kategorii „mimo zjevný předmět senátního návrhu“; návrh se ale týká týchž právnických osob (média veřejné služby). Bez zpětnosti, zkrácení lhůt i přílepku je závažnost 5 nadsazená.",
+          "doklad": "kontrolu hospodaření právnických osob zřízených zákonem poskytujících veřejnou službu v oblasti televizního a rozhlasového vysílání",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1041,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "stredni",
+          "popis": "Závažnost 5 s důvodem „vložená mimo samotný text senátního návrhu“ nesedí: PN mění týž čl. 97 o NKÚ jako návrh, bez zpětnosti a zkrácení lhůt. Téměř shodný PN 1071 (jen jiný okruh osob v odst. 3) má od AI závažnost 2 s opačným důvodem „v rámci předmětu ústavní novely“.",
+          "doklad": "Jde o věcné rozšíření působnosti existujícího úřadu v rámci předmětu ústavní novely",
+          "zdroj_dokladu": "pn:1071:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1082,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1049,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1071,
+      "verze": 1,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí píše, že NKÚ „má kontrolovat“, text ale kontrolu podmiňuje rozsahem stanoveným zákonem.",
+          "doklad": "dále v rozsahu stanoveném zákonem vykonává kontrolu hospodaření právnických osob zřízených zákonem",
+          "zdroj_dokladu": "pn:1071:text_zmen",
+          "oprava": null
+        }
+      ]
+    }
+  ],
+  "jine": [
+    {
+      "popis": "PN 627: texty.text_zmen obsahuje jen bod 1; body 2 (přechodné ustanovení o kontrole hospodaření před účinností) a 3 (účinnost 15. dnem po vyhlášení) jsou chybně v texty.oduvodneni. Proto má PN zřejmě prázdný příznak zpetne_pouziti a rozbor AI je přehlíží. Vysvětlení v_praxi je přesto popisuje správně.",
+      "doklad": "se vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti tohoto ústavního zákona",
+      "zdroj_dokladu": "pn:627:oduvodneni"
+    }
+  ]
+}

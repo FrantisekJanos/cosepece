@@ -5,6 +5,7 @@ Threads. Vadná šířka variantu nevyřadí: položka vznikne jen s videem na v
 
 Autopilot: když úloha v reel_jobs má autopilot a přepínač je při převzetí zapnutý, položky sady vzniknou rovnou
 schválené (approved, autopilot) a bot je zveřejní bez Schválit. Jinak jde sada ke schválení jako každá jiná.
+Autopilot platí jen pro druh dokumentu „bezny“; jiný nebo neurčený druh jde vždy ke schválení.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ MIN_VALID = 1  # sada s jedinou platnou variantou se převezme (stejně jako MIN
 _SOURCES = ("manual", "auto_pick", "fresh")
 _TEMPLATES = ("template_v2", "template_v3", PRIBEH_TEMPLATE)
 _ERROR_LIMIT = 500
+AUTOPILOT_KINDS = ("bezny",)  # druhy dokumentu, které smí autopilot zveřejnit bez člověka
 
 
 @dataclass
@@ -40,6 +42,9 @@ class IngestResult:
     skipped: list[dict] = field(default_factory=list)  # z manifestu: nevzniklé varianty [{n, format, errors}]
     # sada autopilota, kterou kontrola atribuce nepustila (varianta -> chyby): jde ke schválení, bot to ohlásí
     attribution: dict[int, list[str]] = field(default_factory=dict)
+    # sada autopilota šla ke schválení kvůli druhu dokumentu (kind_hold = ten druh, None = neurčen)
+    kind_held: bool = False
+    kind_hold: str | None = None
 
 
 # reel_state card:<reel_id> = JSON karty varianty (z manifestu); brána před zveřejněním
@@ -95,6 +100,15 @@ def _job_autopilot(conn, job_id: int) -> bool:
         r = cur.fetchone()
     conn.commit()
     return bool(r and r[0])
+
+
+def _job_kind(conn, job_id: int) -> str | None:
+    """Druh dokumentu úlohy; None, když úloha chybí nebo druh není uložen (úloha převzatá před F1)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT druh_dokumentu FROM reel_jobs WHERE id=%s", (job_id,))
+        r = cur.fetchone()
+    conn.commit()
+    return (r[0] or None) if r else None
 
 
 def _skipped(m: dict) -> list[dict]:
@@ -216,6 +230,13 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
             seen_sha.add(land)
         good.append((v, digest, land))
 
+    kind = _job_kind(conn, job_id)
+    if autopilot and kind not in AUTOPILOT_KINDS:
+        # autopilot jen pro běžný PN: stopa, oprava, nejasný ani neurčený druh se nezveřejní bez člověka
+        log.warning("sada %s: druh dokumentu %s, ke schválení", job_id, kind)
+        autopilot = False
+        res.kind_held = True
+        res.kind_hold = kind
     if autopilot and good:
         # brána atribuce (docs/reels-citace-bezpecne.md, U3): sada s nálezem se nezveřejní bez člověka
         for v, _, _ in good:
@@ -247,7 +268,7 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
                         ct=m.get("ct"), format=fmt, source=m["source"], set_id=job_id,
                         variant=v["n"], template=v["template"],
                         video_landscape_path=str(land_target) if land_target else None,
-                        video_landscape_sha256=land, autopilot=autopilot, commit=False))
+                        video_landscape_sha256=land, autopilot=autopilot, druh_dokumentu=kind, commit=False))
                 if autopilot:
                     # bez Schválit: rovnou schváleno, sent_at = převzetí (sada nikam ke schválení nejde)
                     with conn.cursor() as cur:

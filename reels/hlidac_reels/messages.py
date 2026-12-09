@@ -75,6 +75,23 @@ def landscape_warnings_lines(warnings: dict | None) -> list[str]:
     return [f"Varianta {n}: video na šířku vynecháno: {reason}" for n, reason in sorted(found)]
 
 
+KIND_NAMES = {
+    "bezny": "pozměňovací návrh",
+    "stopa": "legislativní stopa",
+    "dodatek": "doplnění k jinému PN",
+    "oprava": "oprava / nové znění",
+    "nejasny": "nejasný druh dokumentu",
+    "stazeny": "stažený",
+    "bez_textu": "bez textu",
+}
+
+
+def kind_hold_text(set_id: int, druh: str | None) -> str:
+    """Sada autopilota šla ke schválení, protože dokument není běžný PN (nebo jeho druh není určený)."""
+    what = f"dokument je {KIND_NAMES.get(druh, druh)}" if druh else "druh dokumentu není určený"
+    return f"⚠️ Sada #{set_id}: autopilot nezveřejnil, {what}. Jde ke schválení."
+
+
 def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | None = None,
              reminder: bool = False, warnings: dict | None = None) -> str:
     """Zpráva sady nad tlačítky Vybrat: tisk a z každé nevybrané varianty první 2 řádky popisku.
@@ -96,6 +113,9 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     else:
         head = f"Sada #{first.set_id}" + (f" · tisk {first.ct}" if first.ct is not None else "")
         head += "\nVyber jednu nebo víc variant, Hotovo zbylé zamítne."
+    if first.druh_dokumentu and first.druh_dokumentu != "bezny":
+        # jiný než běžný PN: vlastník při schvalování vidí, o jaký dokument jde
+        head += f"\nDruh: {KIND_NAMES.get(first.druh_dokumentu, first.druh_dokumentu)}"
     blocks = []
     for r in items:
         lines = "\n".join(r.caption.strip().splitlines()[:2])

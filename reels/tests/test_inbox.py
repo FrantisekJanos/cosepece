@@ -362,7 +362,7 @@ def _autopilot_job(conn):
     from hlidac_reels import jobs
     jid = jobs.add(conn, source="manual", ct=311, autopilot=True)
     with conn.cursor() as cur:
-        cur.execute("UPDATE reel_jobs SET status='done' WHERE id=%s", (jid,))
+        cur.execute("UPDATE reel_jobs SET status='done', druh_dokumentu='bezny' WHERE id=%s", (jid,))
     conn.commit()
     return jid
 

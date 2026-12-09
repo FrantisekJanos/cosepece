@@ -1699,6 +1699,9 @@ class Bot:
                 # sada autopilota s nálezem kontroly atribuce šla ke schválení (inbox._ingest_one)
                 errs = [f"varianta {n}: {e}" for n, es in sorted(r.attribution.items()) for e in es]
                 self._say(self._scrub(messages.attribution_text(0, errs, True, r.job_id)))
+            if r.ok and r.kind_held:
+                # autopilot jen pro běžný PN: sada jiného nebo neurčeného druhu šla ke schválení
+                self._say(self._scrub(messages.kind_hold_text(r.job_id, r.kind_hold)))
             if r.ok and not r.autopilot and r.warnings:
                 # vadná šířka: řádek v první zprávě sady (_offer_set); sada autopilota zprávu sady nemá,
                 # zůstane jen log z inbox

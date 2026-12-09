@@ -11,7 +11,7 @@ use Hlidac\View;
 $changes = [
     ['2026-12-09', 'Přílepky v pozměňovacích návrzích, které mění zákon s dlouhou historií novel',
         'Přílepek (pozměňovací návrh mění jiný zákon než projednávaný návrh) poznáváme podle věty „Zákon č. … se mění takto“. Za číslem zákona ale bývá výčet všech jeho dřívějších novel, a když byl delší než 400 znaků, pravidlo větu nenašlo. Kontrola přispěvatele to našla u tisku 216 (trestní zákoník): čtyři pozměňovací návrhy měnily zákon o rejstříku trestů a další zákony, a přesto nebyly označené jako přílepek. Teď délka výčtu nevadí. Nově je přílepek u 22 pozměňovacích návrhů k 7 tiskům (ANO 9, Piráti 6, STAN 3, KDU-ČSL 3, SPD 1). Stejné pravidlo čte i text samotného návrhu zákona, takže u 25 návrhů teď správně poznáme i zákony, které mění sám návrh, a pozměňovací návrh k nim za přílepek nepovažujeme. Skóre dotčených tisků se změní.',
-        [], true],
+        [234], true],
     ['2026-12-09', 'Starší rozbory AI posoudíme znovu, tentokrát bez jmen předkladatelů',
         'Od 7. 12. model nevidí jména předkladatelů ani v textu návrhu. Rozbory z doby předtím ale vznikly ještě se jmény v hlavičce, podpisu a názvu návrhu. Aby všechny zveřejněné rozbory vznikly za stejných podmínek, posoudíme znovu všechny texty rozpracovaných návrhů a jejich pozměňovacích návrhů. Závažné nálezy pak opět ověří silnější model. Dokud nový rozbor nevznikne, zůstává zobrazený ten původní; v historii rozboru je u každé verze vidět, podle jaké verze promptu vznikla. Body za rozbor AI se u jednotlivých návrhů mohou posunout, výpočet skóre zůstává stejný.',
         [224], true],

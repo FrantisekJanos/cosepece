@@ -2131,7 +2131,7 @@ $rjPnType = db()->driver === 'pgsql' ? 'INTEGER[]' : 'TEXT';
 // protokol úloh (F3): odklad, vydání, fáze, druh chyby, stavová zpráva (pořadí jako v schema_reels.sql)
 $rjF3Cols = ['not_before' => $rjTs, 'wait_reason' => 'VARCHAR(40)', 'lease_until' => $rjTs, 'stage' => 'VARCHAR(20)',
     'stage_at' => $rjTs, 'fail_kind' => 'VARCHAR(20)', 'env_retries' => 'INTEGER NOT NULL DEFAULT 0', 'detail' => 'TEXT',
-    'status_msg_id' => 'BIGINT'];
+    'status_msg_id' => 'BIGINT', 'druh_dokumentu' => 'VARCHAR(20)'];
 $rjF3Ddl = implode(', ', array_map(fn(string $c, string $t) => "$c $t", array_keys($rjF3Cols), $rjF3Cols));
 db()->run("CREATE TABLE IF NOT EXISTS reel_jobs (id $rjId, source VARCHAR(20) NOT NULL, ct INTEGER, format_hint VARCHAR(40), reason_keys TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'queued', claimed_at $rjTs, claim_token VARCHAR(64), attempts INTEGER NOT NULL DEFAULT 0, error TEXT,
@@ -2380,9 +2380,9 @@ $rjC = $jobs->claim();
 check('claim úlohy k PN: focus_pn jako pole čísel', [$rjC['job_id'] ?? null, $rjC['focus_pn'] ?? null], [$rjPnJob, [2312, 2313]]);
 check('claim úlohy k PN: údaje PN', $rjC['focus_pn_info'] ?? null, [
     ['cislo' => 2312, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:44:24', 'titulek' => null,
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'vysledek' => null],
     ['cislo' => 2313, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:45:15', 'titulek' => 'Titulek PN 2313',
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'vysledek' => null],
 ]);
 check('pole PostgreSQL → čísla', [Hlidac\ReelJobs::parsePnArray('{2376,2377}'), Hlidac\ReelJobs::parsePnArray(null), Hlidac\ReelJobs::parsePnArray('{}'), Hlidac\ReelJobs::parsePnArray('x')],
     [[2376, 2377], null, null, null]);
@@ -3201,6 +3201,25 @@ $f4Job = $rjAdd('manual', 311);
 db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801,9802}', $f4Job]);
 check('claim úlohy k PN: klub ke dni podání a has_text (tests/contract/focus-pn-info.json)', $jobs->claim()['focus_pn_info'] ?? null,
     json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/focus-pn-info.json'), true));
+// druh dokumentu úlohy: claim ho zapíše ve stejném UPDATE jako status = 'claimed' (PN 9801 bez uloženého druhu = nejasny)
+check('claim úlohy k PN: druh dokumentu uložený v reel_jobs (nejasny + bez_textu = bez_textu)', db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4Job]), 'bez_textu');
+// uložený druh bezny bez vysvětlení, zákonů a odkazu na jiný PN pojistka nemění
+db()->run("UPDATE pn_text SET druh_dokumentu = 'bezny', druh_signaly = ? WHERE id_dokument = 99801",
+    [json_encode(['ma_text' => true, 'zmena' => true, 'odkaz_pn' => []])]);
+$rjReset();
+$f4Job2 = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801}', $f4Job2]);
+$f4Claim2 = $jobs->claim();
+check('claim úlohy k PN: uložený druh bezny a jeho signály', [$f4Claim2['focus_pn_info'][0]['druh_dokumentu'] ?? null,
+    $f4Claim2['focus_pn_info'][0]['druh_signaly'] ?? null], ['bezny', ['ma_text' => true, 'zmena' => true, 'odkaz_pn' => []]]);
+check('claim úlohy k PN: reel_jobs.druh_dokumentu = bezny', db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4Job2]), 'bezny');
+check('jobKind: první druh různý od bezny, jinak bezny, bez PN null', [
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'bezny'], ['druh_dokumentu' => 'stopa']]),
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'nejasny'], ['druh_dokumentu' => 'stopa']]),
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'bezny'], ['druh_dokumentu' => 'bezny']]),
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'oprava']]),
+    Hlidac\ReelJobs::jobKind([]),
+], ['stopa', 'stopa', 'bezny', 'oprava', null]);
 db()->run('DELETE FROM pn_text WHERE id_dokument IN (99801, 99802)');
 db()->run('DELETE FROM pn WHERE id_dokument IN (99801, 99802)');
 db()->run('DELETE FROM pn_vysledek WHERE ct = 311 AND cislo = 9801');

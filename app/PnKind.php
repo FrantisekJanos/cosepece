@@ -14,13 +14,16 @@ final class PnKind
 
     // formule změny (novelizační věta) podle vzoru PnText::NEXT_POINT: „se“ a do 200 znaků na témže řádku sloveso
     // změny ve 3. osobě, nebo „zní:“ / „znějí:“. Sloveso v 1. osobě („doplňuji“) formuli nesplní, jinak by ji splnil
-    // úvod legislativní stopy („V souladu se zákonem … doplňuji“); „se“ za „kterým/kterou/kterými“ také ne, jinak
-    // by ji splnil každý nadpis s titulem zákona („…, kterým se mění zákon č. …“). Úsek mezi „se“ a slovesem nesmí
-    // přeskočit další „se“: jinak by předložka „se“ před titulem („v souvislosti se …, kterým se mění“) nebo úvod
-    // stopy na jednom řádku s titulem dosáhly až na „mění“ z titulu. Lookbehind počítá s právě jedním bílým znakem,
-    // proto signals() bílé znaky nejdřív sjednotí (normalize). Věta rozdělená koncem řádku mezi „se“ a slovesem se
-    // nepozná a stejně tak věta, kde mezi „se“ a slovesem stojí citace s „kterým se“; takový PN skončí v „nejasny“.
-    public const CHANGE = '~(?<!kterým\s)(?<!kterou\s)(?<!kterými\s)\bse\b(?:(?!\bse\b)[^\n]){0,200}?\b(?:mění|doplňuj(?:e|í)|vkládá|vkládají|nahrazuj(?:e|í)|zrušuj(?:e|í)|vypouští|vypouštějí|zvyšuj(?:e|í)|snižuj(?:e|í)|označuj(?:e|í)|přečíslov(?:ává|ávají|uje|ují))\b|\b(?:zní|znějí)\s*:~iu';
+    // úvod legislativní stopy („V souladu se zákonem … doplňuji“); „se“ za „kterým/kterou/kterými“ a „jímž/jíž/jimiž“
+    // také ne, jinak by ji splnil každý nadpis s titulem zákona („…, kterým se mění zákon č. …“, „…, jímž se mění …“).
+    // Úsek mezi „se“ a slovesem nesmí přeskočit další „se“: jinak by předložka „se“ před titulem („v souvislosti
+    // se …, kterým se mění“) nebo úvod stopy na jednom řádku s titulem dosáhly až na „mění“ z titulu. Lookbehind
+    // počítá s právě jedním bílým znakem, proto signals() bílé znaky nejdřív sjednotí (normalize). Věta rozdělená
+    // koncem řádku mezi „se“ a slovesem se nepozná a stejně tak věta, kde mezi „se“ a slovesem stojí citace
+    // s „kterým se“; takový PN skončí v „nejasny“. Známá mez: titul se vztažným zájmenem bez „se“ („… nakládání
+    // se zbraněmi, který mění zákon …“) formuli splní, předložka „se“ dosáhne až na „mění“; úsek takové zájmeno
+    // záměrně nehlídá.
+    public const CHANGE = '~(?<!kterým\s)(?<!kterou\s)(?<!kterými\s)(?<!jímž\s)(?<!jíž\s)(?<!jimiž\s)\bse\b(?:(?!\bse\b)[^\n]){0,200}?\b(?:mění|doplňuj(?:e|í)|vkládá|vkládají|nahrazuj(?:e|í)|zrušuj(?:e|í)|vypouští|vypouštějí|zvyšuj(?:e|í)|snižuj(?:e|í)|označuj(?:e|í)|přečíslov(?:ává|ávají|uje|ují))\b|\b(?:zní|znějí)\s*:~iu';
 
     // hlavička dokumentu (text před první formulí změny) se čte nejvýš do této délky (znaky)
     private const HEAD_MAX = 1500;

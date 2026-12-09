@@ -446,8 +446,9 @@ $changeYes = [
     // citované „se“ mezi „se“ a slovesem: úsek ho nepřeskočí, formuli nese citované „se“
     'V § 5 se za slovo „se“ vkládají slova „i bez souhlasu“.',
 ];
-// úvod stopy („se zákonem … doplňuji“ v 1. osobě), dodatek, hlavička opravy bez „se“, zpětvzetí, titul zákona v nadpisu;
-// předložka „se“ před titulem a úvod stopy na jednom řádku s titulem nedosáhnou na „mění“ z titulu
+// úvod stopy („se zákonem … doplňuji“ v 1. osobě), dodatek, hlavička opravy bez „se“, zpětvzetí, titul zákona v nadpisu
+// („kterým/kterou/kterými se mění“ i „jímž/jíž/jimiž se mění“); předložka „se“ před titulem a úvod stopy na jednom
+// řádku s titulem nedosáhnou na „mění“ z titulu
 $changeNo = [
     'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701.',
     'K pozměňovacímu návrhu č. 9701 doplňuji informaci o konzultaci se zástupci odborné veřejnosti.',
@@ -456,6 +457,9 @@ $changeNo = [
     'Pozměňovací návrh poslance Test Poslance k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb., o zkušebních věcech',
     'k návrhu vyhlášky, kterou se mění vyhláška č. 45/2021 Sb.',
     'k návrhu zákona, kterými se mění některé zákony v souvislosti se zkušebními věcmi',
+    'k vládnímu návrhu zákona, jímž se mění zákon č. 123/2020 Sb.',
+    'k návrhu vyhlášky, jíž se mění vyhláška č. 45/2021 Sb.',
+    'k návrhu zákona, jimiž se mění zákony v souvislosti se zkušebními věcmi',
     'k vládnímu návrhu zákona o opatřeních v souvislosti se zkušebními věcmi, kterým se mění zákon č. 123/2020 Sb.',
     'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701 k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb.',
 ];

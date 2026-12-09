@@ -165,7 +165,7 @@ final class PnText
     {
         // zákony, které text výslovně mění („V zákoně č. X/YYYY Sb.“ / „Zákon č. X/YYYY Sb., … se mění“)
         preg_match_all('~V\s+zákoně\s+č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m1);
-        preg_match_all('~Zákon\s+č\.\s*(\d+/\d{4})\s*Sb\.,[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
+        preg_match_all('~Zákon\s+č\.\s*(\d+/\d{4})\s*Sb\.,[^\n]{0,3000}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
         return array_values(array_unique(array_merge($m1[1], $m2[1])));
     }
 

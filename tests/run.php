@@ -365,6 +365,12 @@ check('další číslované nadpisy a co nadpis není', array_map(fn(string $t):
     "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.",       // věta, ne nadpis
     "ČÁST PRVNÍ\nII. Hlava\nText.",
 ]), ['Text změn.', 'Text návrhu.', 'Text návrhu.', "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.", "ČÁST PRVNÍ\nII. Hlava\nText."]);
+// „Zákon č. X Sb., ve znění zákona č. …, … se mění takto“ s dlouhým výčtem novel (PN 2392 k tisku 216: 772 znaků)
+$longAmend = "Za článek I se vkládá nová část druhá, která zní:\n„ČÁST DRUHÁ\nZměna zákona o rejstříku trestů\nČl. II\nZákon č. 269/1994 Sb., o rejstříku trestů, ve znění "
+    . implode(', ', array_map(fn(int $i): string => "zákona č. $i/2005 Sb.", range(1, 60))) . ", se mění takto:\n1. V § 1 se slovo „a“ zrušuje.“.";
+check('přílepek: zákon s dlouhým výčtem novel před „se mění“', [mb_strlen($longAmend) > 1500, Hlidac\PnText::lawsIn($longAmend),
+    Hlidac\PnText::analyze($longAmend, ['40/2009'], config())['signals']['other_laws'] ?? []], [true, ['269/1994'], ['269/1994']]);
+check('přílepek: „Zákon č. …“ bez „se mění“ na stejném řádku se nepočítá', Hlidac\PnText::lawsIn("Zákon č. 269/1994 Sb., o rejstříku trestů, ve znění pozdějších předpisů.\nV § 2 se mění lhůta."), []);
 check('rozsáhlý PN', isset($a['signals']['large']), true);
 check('skóre pravidel PN', $a['score'], 30);
 db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, laws, signals, rule_score, fetched_at) VALUES (31312, 311, 2312, 'x', 15000, '252/1997', ?, 30, ?)",

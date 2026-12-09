@@ -1,0 +1,138 @@
+{
+  "verze_schematu": 1,
+  "tisk": 216,
+  "datum": "2026-12-09",
+  "model": "Claude Opus 5.5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolováno všech 5 vysvětlení, 6 rozborů AI (5 PN a návrh) a 5 důvodů skóre. Vysvětlení jsou věcně správná (data účinnosti, lhůty 3 měsíce, 10 pracovních dní, 5 let, sazby u § 325 sedí), jen se drobnými nepřesnostmi. Rozbor AI u PN 2392 podceňuje přílepek dvou jiných zákonů a tvrdí, že je ohlášen v názvu návrhu, přestože název doplňuje sám PN; u PN 2391, 2392, 2450 a 2613 chybí v příznacích jiné zákony, takže skóre nemá důvod pn_other_law.",
+  "vysvetleni": [
+    {
+      "pn": 2613,
+      "verze": "2026-12-04 17:39:41",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2450,
+      "verze": "2026-11-28 21:55:24",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Pole „pred“ přebírá tvrzení z odůvodnění (výpis je veřejná listina vypovídající jen o stavu v době vydání); je sice označeno „podle odůvodnění předkladatele“, ale do popisu stavu před změnou nepatří, text změn ho neobsahuje.",
+          "doklad": "Veřejné listiny vydávané jako výpis z informačního systému veřejné správy, tedy i výpis z rejstříku trestů, vypovídají pouze o stavu zápisu v příslušné evidenci k okamžiku svého vydání.",
+          "zdroj_dokladu": "pn:2450:oduvodneni",
+          "oprava": "Druhou větu vypustit nebo přesunout do „podle_predkladatele“; místo ní uvést dnešní podmínky pro osoby činné na školách v přírodě a zotavovacích akcích (bez záznamu v evidenci, výpis ne starší než 3 měsíce)."
+        }
+      ]
+    },
+    {
+      "pn": 2391,
+      "verze": "2026-12-04 17:39:58",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Věta „O výpis nebo advokátní či jiné zastoupení by šlo žádat i na základě oprávnění…“ je nesrozumitelná: text změn neumožňuje žádat o zastoupení, jen mění podmínku, na jejímž základě se výpis vydá zmocněnci nebo advokátovi (plná moc s ověřeným podpisem nebo zapsané oprávnění k zastupování).",
+          "doklad": "se slova „po předložení plné moci s úředně ověřeným podpisem zmocnitele“ nahrazují slovy „na základě plné moci s úředně ověřeným podpisem zmocnitele nebo oprávnění k zastupování zapsaného v registru práv a povinností",
+          "zdroj_dokladu": "pn:2391:text_zmen",
+          "oprava": "Zmocněnec nebo advokát by mohl o výpis žádat i na základě oprávnění k zastupování zapsaného v registru práv a povinností, nejen s plnou mocí s úředně ověřeným podpisem."
+        }
+      ]
+    },
+    {
+      "pn": 2615,
+      "verze": "2026-12-01 20:16:21",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení mluví o „samostatném“ (v co_se_meni „novém“) trestném činu, PN ale jen doplňuje odstavec 5 do stávajícího § 325, jehož nadpis „Násilí proti úřední osobě“ zůstává; jde o novou skutkovou podstatu v rámci existujícího trestného činu. Pole „pred“ chybí, ačkoli přiložené znění dnešní § 325 obsahuje.",
+          "doklad": "V § 325 se za odstavec 4 vkládá nový odstavec 5, který zní:",
+          "zdroj_dokladu": "pn:2615:text_zmen",
+          "oprava": "Útok na zdravotníka nebo sociálního pracovníka by se nově trestal podle § 325 (násilí proti úřední osobě) jako zvláštní případ s trestem až čtyři léta."
+        }
+      ]
+    },
+    {
+      "pn": 2392,
+      "verze": "2026-12-04 21:11:58",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "mp_bill",
+      "verdikt": "sedi",
+      "popis": "Typ návrhu je poslanecký. Údaj o vyžádání připomínek 5 míst na 4 dny nelze z podkladů ověřit.",
+      "doklad": "Poslanecký návrh postupuje projednáváním",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "Krok 1. 12. 2026 ve stavu Pozměňovací návrhy mění lhůtu.",
+      "doklad": "změna lhůty pozmň. návrhu",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "PN 2391, 2450 a 2613 mají závažnost 5, PN 2392 a 2615 závažnost 3; tedy 3 z 5 PN ≥ 5.",
+      "doklad": "Změny zasahují do tří zákonů nad rámec předmětu návrhu",
+      "zdroj_dokladu": "pn:2391:rozbor_ai"
+    },
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "PN 2391, 2450 a 2613 vkládají nové § 16n až 16p (16q) zákona o rejstříku trestů a mění další dva zákony; text změn má řádově 17 tisíc znaků.",
+      "doklad": "Za § 16m se vkládají nové § 16n až 16q, které znějí:",
+      "zdroj_dokladu": "pn:2613:text_zmen"
+    },
+    {
+      "klic": "pn_many",
+      "verdikt": "sedi",
+      "popis": "3 z 5 PN mají závažnost rozboru AI 5.",
+      "doklad": "Do novely trestního zákoníku se pozměňovacím návrhem vkládá nový systém ověřování výpisů",
+      "zdroj_dokladu": "pn:2613:rozbor_ai"
+    }
+  ],
+  "rozbor_ai": [
+    {"pn": null, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2391, "verze": 1, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2392,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Důvod tvrdí, že jde o změnu „ohlášenou v názvu návrhu“, ale slova „a další související zákony“ do názvu doplňuje až tento PN; návrh mění jen trestní zákoník (§ 175a, § 283, § 283a, § 286a). PN přidává novely zákona o rejstříku trestů a zákona o soudnictví ve věcech mládeže bez věcné souvislosti s předmětem návrhu, tedy jde o přílepek obdobný PN 2391, který má závažnost 5; závažnost 3 je proto nízká.",
+          "doklad": "Za článek I se vkládají nové části druhá a třetí, které včetně nadpisů znějí:",
+          "zdroj_dokladu": "pn:2392:text_zmen",
+          "oprava": "Uvést, že PN mění dva další zákony mimo předmět návrhu (rejstřík trestů, soudnictví ve věcech mládeže) a název doplňuje sám; závažnost srovnat s PN 2391 (asi 4–5)."
+        }
+      ]
+    },
+    {"pn": 2450, "verze": 1, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2613, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2615, "verze": 3, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "Příznak priznaky.jine_zakony je u PN 2391, 2392, 2450 a 2613 prázdný, ačkoli všechny mění jiné zákony než trestní zákoník (269/1994 Sb., u PN 2392 také 218/2003 Sb., u ostatních 258/2000 Sb. a 634/2004 Sb.). Proto ve skóre chybí důvod pn_other_law (přílepek).",
+      "doklad": "Zákon č. 218/2003 Sb., o odpovědnosti mládeže za protiprávní činy a o soudnictví ve věcech mládeže",
+      "zdroj_dokladu": "pn:2392:text_zmen"
+    },
+    {
+      "popis": "Totéž u PN 2391: text změn mění zákon o ochraně veřejného zdraví a zákon o správních poplatcích, příznak jine_zakony je přesto prázdný.",
+      "doklad": "Změna zákona o ochraně veřejného zdraví",
+      "zdroj_dokladu": "pn:2391:text_zmen"
+    }
+  ]
+}

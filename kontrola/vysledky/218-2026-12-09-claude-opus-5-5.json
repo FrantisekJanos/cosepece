@@ -1,0 +1,147 @@
+{
+  "verze_schematu": 1,
+  "tisk": 218,
+  "datum": "2026-12-09",
+  "model": "Claude Opus 5.5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolována všechna 4 vysvětlení „v praxi“, 4 důvody skóre, rozbor návrhu i rozbory AI všech 4 PN. Vysvětlení jsou věcně správná (u PN 2661 jen drobnost v nedoloženém postupu výpočtu daně); hlavní nedostatek je rozbor AI u PN 2663, který cituje z odůvodnění a jeho tvrzení o prodloužení do 31. 12. 2029 vydává za obsah textu změn, ačkoli text změn jen nahrazuje slovo „druhého“ slovem „čtvrtého“.",
+  "vysvetleni": [
+    {
+      "pn": 2661,
+      "verze": "2026-12-04 04:41:36",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Postup výpočtu daně („rozdíl mezi cenou včetně daně a podílem této ceny a koeficientu 1,06“) v textu změn není; text změn jen doplňuje koeficient 1,06 do § 37. Formulace je převzata z dnešního znění zákona (z paměti), nelze ověřit.",
+          "doklad": "1,12 v případě první snížené sazby daně nebo 1,06 v případě druhé snížené sazby daně",
+          "zdroj_dokladu": "pn:2661:text_zmen",
+          "oprava": "Například: obchodník prodávající rýži by u ní uplatnil sazbu 6 %; při výpočtu daně z ceny včetně daně by použil koeficient 1,06."
+        }
+      ]
+    },
+    {
+      "pn": 2663,
+      "verze": "2026-12-04 03:39:53",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2647,
+      "verze": "2026-12-04 03:40:01",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2655,
+      "verze": "2026-12-04 04:41:23",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Rozbor návrhu má závažnost 6/10 a důvod odpovídá rozboru (viz výtka k rozboru návrhu níže).",
+      "doklad": "Zpětný nárok na vrácení DPH za plnění od roku 2021 zvýhodňuje úzce vymezený okruh subjektů",
+      "zdroj_dokladu": "tisk:rozbor_navrhu"
+    },
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "Krok 3. 12. 2026 mění lhůtu k pozměňovacím návrhům.",
+      "doklad": "Pozměňovací návrhy změna lhůty pozmň. návrhu",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "PN 2661 má závažnost 5, ostatní PN 4, 4 a 3; tedy 1 ze 4 PN se závažností ≥ 5.",
+      "doklad": "Jde o zásadní novou úpravu sazeb DPH vloženou pozměňovacím návrhem",
+      "zdroj_dokladu": "pn:2661:rozbor_ai"
+    },
+    {
+      "klic": "late_pn",
+      "verdikt": "sedi",
+      "popis": "Všechny 4 PN mají datum podání 3. 12. 2026 (8:20–11:24), tedy v den ukončení podrobné rozpravy.",
+      "doklad": "2026-12-03 00:00:00 2. čtení - podrobná rozprava ukončena",
+      "zdroj_dokladu": "tisk:kroky"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 6 je spíše vysoká: zpětný nárok se týká jen vrácení daně z plnění, která splnila podmínky osvobození, a ustanovení je v návrhu označeno jako transpozice (CELEX: 32021L1159). Citace je doslovná, ale useknutá uprostřed slova („oprava výše d“).",
+          "doklad": "které splnilo podmínky osvobození podle § 68 odst. 17 zákona č. 235/2004 Sb., ve znění pozdějších předpisů, pokud daň z daného plnění je přiznána a zaplacena",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2661,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Rozbor sám uvádí, že PN nemá zpětnou účinnost, nezkracuje lhůty ani nezvýhodňuje úzkou skupinu a mění tentýž zákon (sazby DPH); závažnost 5 tomu neodpovídá a přidává tisku 15 bodů. Shrnutí „přesouvá do ní seznam zboží“ je nepřesné: z přílohy č. 3 se přesouvá jen pitná voda (položka 2201), ostatní zboží přílohy č. 3a je vymezeno nově.",
+          "doklad": "bez zpětné účinnosti, zkrácení lhůt nebo zjevného zvýhodnění úzké skupiny",
+          "zdroj_dokladu": "pn:2661:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2663,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "citace",
+          "zavaznost": "stredni",
+          "popis": "Citace rozboru není z textu změn, ale z odůvodnění předkladatele.",
+          "doklad": "Cílem pozměňovacího návrhu je prodloužit přechodné období pro uplatňování dosavadního vymezení dotace k ceně pro účely daně z přidané hodnoty o dva roky",
+          "zdroj_dokladu": "pn:2663:oduvodneni",
+          "oprava": "Citovat text změn, např. „se slovo „druhého“ nahrazuje slovem „čtvrtého““."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí jako fakt uvádí prodloužení přechodného období do 31. 12. 2029 a odklad na 1. 1. 2030; text změn žádné datum ani dotace k ceně nezmiňuje, jen mění jedno slovo v čl. II bodu 3 zákona č. 461/2024 Sb. Tvrzení je jen podle předkladatele a z podkladů nelze ověřit.",
+          "doklad": "se slovo „druhého“ nahrazuje slovem „čtvrtého“",
+          "zdroj_dokladu": "pn:2663:text_zmen",
+          "oprava": "Pozměňovací návrh novou částí druhou mění čl. II bod 3 zákona č. 461/2024 Sb. (slovo „druhého“ nahrazuje slovem „čtvrtého“); podle předkladatele tím prodlužuje přechodné období pro dosavadní vymezení dotace k ceně do 31. 12. 2029."
+        }
+      ]
+    },
+    {
+      "pn": 2647,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2655,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "PN 2663 vkládá novou část měnící jiný zákon (č. 461/2024 Sb.), ale priznaky.jine_zakony je prázdné. Jde o novelu zákona o DPH, takže to nemusí být přílepek, ale příznak by měl změnu jiného zákona zachytit.",
+      "doklad": "ČÁST DRUHÁ Změna zákona č. 461/2024 Sb.",
+      "zdroj_dokladu": "pn:2663:text_zmen"
+    }
+  ]
+}

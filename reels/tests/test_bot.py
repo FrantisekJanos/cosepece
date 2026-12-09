@@ -145,7 +145,7 @@ _PHP_TABLES = {
     "pn": "CREATE TABLE pn (id_dokument integer PRIMARY KEY, cislo integer NOT NULL, ct integer NOT NULL, "
           "id_osoba integer, osoba varchar(120), cas varchar(19), klub varchar(40))",
     "pn_text": "CREATE TABLE pn_text (id_dokument integer PRIMARY KEY, ct integer NOT NULL, cislo integer NOT NULL, "
-               "ai_json text, text text)",
+               "ai_json text, text text, druh_dokumentu varchar(20))",
 }
 
 
@@ -2737,15 +2737,16 @@ def test_cizi_chat_prikaz_ignoruje(bot, conn, api):
 # --- /pn: video k vybraným PN -------------------------------------------------
 
 def _pn(conn, cislo: int, ct: int, osoba: str = "Jan Novák", cas: str = "2026-11-23 20:09:00",
-        titulek: str | None = "Shrnutí AI k PN", text: str | None = None, klub: str | None = None) -> None:
+        titulek: str | None = "Shrnutí AI k PN", text: str | None = None, klub: str | None = None,
+        druh: str | None = None) -> None:
     # výchozí PN má shrnutí AI (titulek rozboru); PN bez rozboru = titulek=None
     with conn.cursor() as cur:
         cur.execute("INSERT INTO pn (id_dokument, cislo, ct, osoba, cas, klub) VALUES (%s,%s,%s,%s,%s,%s)",
                     (30000 + cislo, cislo, ct, osoba, cas, klub))
-        if titulek is not None or text is not None:
+        if titulek is not None or text is not None or druh is not None:
             ai = json.dumps({"titulek": titulek}, ensure_ascii=False) if titulek is not None else None
-            cur.execute("INSERT INTO pn_text (id_dokument, ct, cislo, ai_json, text) VALUES (%s,%s,%s,%s,%s)",
-                        (30000 + cislo, ct, cislo, ai, text))
+            cur.execute("INSERT INTO pn_text (id_dokument, ct, cislo, ai_json, text, druh_dokumentu) "
+                        "VALUES (%s,%s,%s,%s,%s,%s)", (30000 + cislo, ct, cislo, ai, text, druh))
     conn.commit()
 
 
@@ -3581,6 +3582,60 @@ def test_pn_bez_autopilota_bez_priznaku(bot, conn, api):
     (job,) = jobs.pending(conn)
     assert job.autopilot is False
     assert "Autopilot" not in api.texts()[-1]
+
+
+@pg
+def test_pn_nejasny_bez_autopilota(bot, conn, api):
+    from hlidac_reels import jobs
+    _pn(conn, 9776, 300, druh="nejasny")
+    bot.handle(_msg("/autopilot on"))
+    bot.handle(_msg("/pn 9776"))
+    (job,) = jobs.pending(conn)
+    assert job.autopilot is False and job.focus_pn == [9776]
+    assert "nejasný druh dokumentu: půjde ke schválení" in api.texts()[-1]
+    assert "Autopilot: po vygenerování" not in api.texts()[-1]
+
+
+@pg
+@pytest.mark.parametrize("druh, text", [
+    ("stazeny", "PN 9790 je stažený, video nedělám."),
+    ("bez_textu", "PN 9790 je bez textu, video nedělám."),
+    ("dodatek", "PN 9790 je doplnění k jinému PN, video nedělám."),
+    ("stopa", "PN 9790 je legislativní stopa, video zatím nedělám."),
+])
+def test_pn_stazeny_nezalozi(bot, conn, api, druh, text):
+    from hlidac_reels import jobs
+    _pn(conn, 9790, 300, druh=druh)
+    bot.handle(_msg("/pn 9790"))
+    assert api.texts()[-1] == text
+    assert jobs.pending(conn) == []
+
+
+@pg
+def test_pn_vic_pn_jeden_stazeny(bot, conn, api):
+    from hlidac_reels import jobs
+    _pn(conn, 9701, 300)
+    _pn(conn, 9790, 300, druh="stazeny")
+    bot.handle(_msg("/pn 9701+9790"))
+    assert api.texts()[-1] == "PN 9790 je stažený, video nedělám. Zadej PN bez něj."
+    assert jobs.pending(conn) == []
+
+
+@pg
+def test_pnnew_oznaci_netypicky(bot, conn, api):
+    _pn_bot(bot)
+    _pn(conn, 9801, 300, cas="2026-11-24 01:00:00")
+    _pn(conn, 9802, 300, cas="2026-11-24 02:00:00", druh="nejasny")
+    _pn(conn, 9803, 300, cas="2026-11-24 03:00:00", druh="stazeny")
+    _pn(conn, 9804, 300, cas="2026-11-24 04:00:00", druh="oprava")
+    bot.handle(_msg("/pnnew"))
+    body = api.sent()[-1]
+    assert "PN 9802 · tisk 300 · Jan Novák · 24. 11. 02:00 (nejasný druh dokumentu, k ruční kontrole)\n" in body["text"]
+    assert "(stažený, video se nedělá)" in body["text"]
+    assert "(oprava / nové znění, k ruční kontrole)" in body["text"]
+    assert _buttons(body) == ["pn:9804", "pn:9802", "pn:9801", "pnall:9804,9802,9801"]
+    bot.handle(_msg("/pn"))
+    assert "pn:9803" not in _buttons(api.sent()[-1])
 
 
 @pg

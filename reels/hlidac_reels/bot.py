@@ -210,6 +210,21 @@ def _window_text(hours: int) -> str:
     return f"poslední {days} dny" if days <= 4 else f"posledních {days} dní"
 
 
+# Druh dokumentu PN (pn_text.druh_dokumentu) určuje, co se s ním ve /pn a /pnnew děje. SKIP: video se nedělá
+# a v /pnnew nemá tlačítko. MANUAL: video vznikne, ale vždy jde ke schválení (úloha bez autopilota).
+# `stopa` je ve SKIP jen do nasazení F2: bez formátu `stopa` by dokument dostal video `pribeh` s rámováním
+# k jinému druhu dokumentu (případ #168); potom se přesune do MANUAL. NULL (text ještě nepřepočtený) se chová
+# jako dřív, rozhoduje brzda v inboxu.
+PN_SKIP_KINDS = ("bez_textu", "stazeny", "dodatek", "stopa")
+PN_MANUAL_KINDS = ("oprava", "nejasny")
+_PN_SKIP_TEXT = {
+    "stazeny": "je stažený, video nedělám.",
+    "bez_textu": "je bez textu, video nedělám.",
+    "dodatek": "je doplnění k jinému PN, video nedělám.",
+    "stopa": "je legislativní stopa, video zatím nedělám.",
+}
+
+
 def _pn_time(cas: str | None) -> str:
     """„2026-11-23 20:09:00“ → „23. 11. 20:09“ (pn.cas je text v pražském čase)."""
     try:
@@ -788,20 +803,20 @@ class Bot:
         self._add_job("manual", ct, hint)
 
     def _add_job(self, source: str, ct: int | None, hint: str | None, focus_pn: list[int] | None = None,
-                 autopilot: bool = False) -> None:
+                 autopilot: bool = False, note: str | None = None) -> None:
         try:
             job_id = jobs.add(self.conn, source=source, ct=ct, format_hint=hint, focus_pn=focus_pn,
                            autopilot=autopilot)
         except jobs.ActiveJobExists:
             self._say(self._duplicate_text(ct, focus_pn))
             return
-        self._announce_job(job_id, _job_what(ct, focus_pn), autopilot)
+        self._announce_job(job_id, _job_what(ct, focus_pn), autopilot, note)
 
     @staticmethod
     def _duplicate_text(ct: int | None, focus_pn) -> str:
         return f"{_pn_label(focus_pn)} (tisk {ct}) už ve frontě je." if focus_pn else f"Tisk {ct} už ve frontě je."
 
-    def _announce_job(self, job_id: int, what: str, autopilot: bool) -> None:
+    def _announce_job(self, job_id: int, what: str, autopilot: bool, note: str | None = None) -> None:
         """Odpověď na nové zadání (příkaz i Zkusit znovu): událost accepted (pořadí a zadání před ním) a stavová
         zpráva s řádkem stavu PC a tlačítkem Zrušit.
 
@@ -817,6 +832,8 @@ class Bot:
         text = messages.job_status_text(job_id, what, history, self._worker_line())
         if autopilot:
             text += "\n" + AUTOPILOT_QUEUED
+        if note:  # např. PN s druhem k ruční kontrole: půjde ke schválení
+            text += "\n" + note
         msg_id = self._say(self._clip(self._scrub(text)), messages.job_cancel_buttons(job_id))
         if msg_id and not autopilot:
             jobs.set_status_msg(self.conn, job_id, msg_id)
@@ -971,10 +988,20 @@ class Bot:
         # video k PN jen se shrnutím AI (titulek rozboru): bez něj by video nemělo o čem mluvit (25. 11.);
         # zadání se nezaloží, PN zůstane v /pnnew a zadá se, až rozbor dorazí
         with self.conn.cursor() as cur:
-            cur.execute("SELECT p.cislo, x.ai_json FROM pn p LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
+            cur.execute("SELECT p.cislo, x.ai_json, x.druh_dokumentu FROM pn p "
+                        "LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
                         "WHERE p.cislo = ANY(%s) AND p.ct = %s", (pns, tisky[0]))
-            titled = {n for n, ai_json in cur.fetchall() if _ai_title(ai_json)}
+            rows = cur.fetchall()
         self.conn.commit()
+        kinds = {n: kind for n, _, kind in rows}
+        # druh bez videa je konečná odpověď (před kontrolou shrnutí AI); u víc PN se odmítne celé zadání,
+        # ať video nevznikne s tiše vypuštěným PN
+        skip = next((n for n in pns if kinds.get(n) in PN_SKIP_KINDS), None)
+        if skip is not None:
+            text = f"PN {skip} {_PN_SKIP_TEXT[kinds[skip]]}"
+            self._say(text + " Zadej PN bez něj." if len(pns) > 1 else text)
+            return
+        titled = {n for n, ai_json, _ in rows if _ai_title(ai_json)}
         missing = [n for n in pns if n not in titled]
         if missing:
             verb = "nemá" if len(missing) == 1 else "nemají"
@@ -982,7 +1009,10 @@ class Bot:
                       "Až rozbor dorazí, najdeš ho v /pnnew.")
             return
         # autopilot platí jen pro /pn (příkaz i tlačítko); /video a /vyber ho nenastavují
-        self._add_job("manual", tisky[0], None, focus_pn=pns, autopilot=self._autopilot_on())
+        manual = [n for n in pns if kinds.get(n) in PN_MANUAL_KINDS]
+        note = "\n".join(f"PN {n} – {messages.KIND_NAMES[kinds[n]]}: půjde ke schválení" for n in manual) or None
+        self._add_job("manual", tisky[0], None, focus_pn=pns, autopilot=self._autopilot_on() and not manual,
+                      note=note)
 
     def _cmd_pnnew(self, arg: str) -> None:
         """/pnnew: PN bez videa za PN_NEW_DAYS dní; /pnnew 7 = za 7 dní (1–PN_NEW_MAX_DAYS)."""
@@ -1011,7 +1041,7 @@ class Bot:
         ) if only_new else ""
         with self.conn.cursor() as cur:
             cur.execute(
-                "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, x.ai_json, left(x.text, 6000) FROM pn p "
+                "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, x.ai_json, left(x.text, 6000), x.druh_dokumentu FROM pn p "
                 "LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
                 "WHERE p.cas >= to_char((%s::timestamptz AT TIME ZONE 'Europe/Prague') - make_interval(hours => %s), "
                 "'YYYY-MM-DD HH24:MI:SS') " + new_only + "ORDER BY p.cas DESC, p.cislo DESC LIMIT %s",
@@ -1030,11 +1060,16 @@ class Bot:
                       else f"Za {window} žádný nový PN.")
             return
         lines, buttons, nums = [], [], []
-        for cislo, ct, osoba, klub, cas, ai_json, text in rows:
+        for cislo, ct, osoba, klub, cas, ai_json, text, kind in rows:
             # klub ke dni podání z dat psp.cz (pn.klub plní web); bez údaje se neuvádí
             club = club_label(klub)
             author = (osoba or "autor neznámý") + (f" ({club})" if club else "")
             line = f"PN {cislo} · tisk {ct} · {author} · {_pn_time(cas)}"
+            skipped = kind in PN_SKIP_KINDS
+            if skipped:
+                line += f" ({messages.KIND_NAMES[kind]}, video se nedělá)"
+            elif kind in PN_MANUAL_KINDS:
+                line += f" ({messages.KIND_NAMES[kind]}, k ruční kontrole)"
             title = _ai_title(ai_json)
             if title:
                 line += f"\n{title} (shrnutí AI)"
@@ -1043,7 +1078,7 @@ class Bot:
                 excerpt = _pn_excerpt(text)
                 line += f"\n„{excerpt}“ (text PN, rozbor AI zatím chybí)" if excerpt else "\n(rozbor AI zatím chybí)"
             lines.append(line)
-            if title:  # tlačítko jen k PN se shrnutím AI
+            if title and not skipped:  # tlačítko jen k PN se shrnutím AI a druhem, ke kterému se video dělá
                 buttons.append((f"Video k PN {cislo}", f"pn:{cislo}"))
                 nums.append(str(cislo))
         # Všechny zvlášť: ke každému PN seznamu vlastní video (ne jedno společné). Jedno video z víc PN

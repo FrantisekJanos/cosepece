@@ -102,8 +102,10 @@ final class PnKind
     /**
      * Pojistka shody s ostatními údaji o PN (ne úsudek): stopa nebo doplnění, ke kterým existuje vysvětlení
      * „v praxi“, čísla dotčených zákonů nebo rozbor AI se závažností ≥ 4, se chovají jako skutečný PN, a tak
-     * jsou nejasné. Běžný PN, který odkazuje na jiný PN tisku a nemá vysvětlení „v praxi“, může být stopa,
-     * která opakuje text změny; také nejasný.
+     * jsou nejasné. Běžný PN, který odkazuje na jiný PN tisku, může být stopa, která opakuje text změny; nejasný
+     * je, když nemá vysvětlení „v praxi“, nebo když text zmiňuje lobbing (zákon o regulaci lobbování, legislativní
+     * stopa). Vysvětlení „v praxi“ samo stopu nevyloučí, PnPractice ho píše ke každému PN s textem. Běžný PN
+     * s odkazem, vysvětlením a bez zmínky o lobbingu (PN k jinému PN) zůstává běžný.
      *
      * @param list<string> $laws čísla zákonů z textu změn (pn_text.laws)
      */
@@ -113,7 +115,7 @@ final class PnKind
         if (in_array($druh, ['stopa', 'dodatek'], true) && ($praxe !== null || $hasLaws || ($zavaznost ?? 0) >= 4)) {
             return 'nejasny';
         }
-        if ($druh === 'bezny' && !empty($signals['odkaz_pn']) && $praxe === null) {
+        if ($druh === 'bezny' && !empty($signals['odkaz_pn']) && ($praxe === null || !empty($signals['lobby']))) {
             return 'nejasny';
         }
         return $druh;

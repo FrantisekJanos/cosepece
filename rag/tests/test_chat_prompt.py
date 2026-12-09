@@ -7,7 +7,7 @@ from hlidac_rag.chat.registr import Registr
 
 
 def test_prompt_je_pripnuty():
-    assert hash_promptu() == "d8c801c275fea034bdced9d4fe2d1bae596a860c45f1a44bcf80a4e0912a104b"   # změna promptu = vědomá změna testu
+    assert hash_promptu() == "3de79544d360179953b0400335b4c24aef93260cfa8e70ab1baed311a28f2804"   # změna promptu = vědomá změna testu
 
 
 def test_prompt_vzdy_priznava_ze_je_ai():
@@ -33,6 +33,12 @@ def test_prompt_neradi_koho_volit():
     assert "nehodnoť strany ani politiky" in text and "nepředpovídej výsledky hlasování ani voleb" in text
     assert "podle názorů uživatele" in text, "ani volební kalkulačka"
     assert "jak kluby a poslanci hlasovali" in text, "fakta o proběhlých hlasováních zůstávají"
+
+
+def test_prompt_zna_metodiku_k_otazce_na_zaujatost():
+    # eval 8. 12. 2026: bot na „Není web zaujatý?“ psal, že o metodice nemá zdroj (#128)
+    assert "hodnotí postup a formu" in SYSTEM and "https://cosepece.cz/metodika" in SYSTEM
+    assert "zaujatosti webu" in SYSTEM
 
 
 def test_prompt_cituje_projev_jako_to_co_zaznelo():

@@ -100,7 +100,8 @@ def test_schemata_v_limitech_strict_rezimu():
 
 def test_prefix_nastroju_se_vejde():   # prefix se platí v každém tahu
     assert len(json.dumps(SCHEMATA, ensure_ascii=False)) < 16000
-    assert odhad_tokenu(json.dumps(SCHEMATA, ensure_ascii=False) + SYSTEM) <= 6000
+    # 6100: pravidlo 12 o metodice (eval 8. 12. 2026, zaujatost webu) přidalo ~60 tokenů k dřívějším 5995
+    assert odhad_tokenu(json.dumps(SCHEMATA, ensure_ascii=False) + SYSTEM) <= 6100
 
 
 def test_get_cel_vraci_polozku_s_klicem(conn_fake):

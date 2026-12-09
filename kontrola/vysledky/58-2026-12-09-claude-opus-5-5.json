@@ -1,0 +1,213 @@
+{
+  "verze_schematu": 1,
+  "tisk": 58,
+  "datum": "2026-12-09",
+  "model": "Claude Opus 5.5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolována všechna vysvětlení „v praxi“ a rozbory AI u 10 PN, rozbor návrhu a 3 důvody skóre. Vysvětlení jsou věcně správná (data 17. 4. 2028/2029, pokuty a sazby rezervy sedí), jen drobnosti; nejvážnější je rozbor AI u PN 1808, který popisuje PN jako doplnění pravidel nezávislosti, ačkoli PN hlavně vypouští z návrhu výboru zákaz podílů společníků (§ 42 odst. 3 až 6). Důvody skóre sedí.",
+  "vysvetleni": [
+    {
+      "pn": 1628,
+      "verze": "2026-11-28 15:39:14",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1782,
+      "verze": "2026-12-04 18:51:07",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1783,
+      "verze": "2026-12-04 23:25:28",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1790,
+      "verze": "2026-12-04 23:25:15",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1807,
+      "verze": "2026-11-28 15:38:53",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1808,
+      "verze": "2026-12-04 23:25:05",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1809,
+      "verze": "2026-12-04 18:50:57",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Výjimka pro výrobky určené výlučně k profesionálnímu použití je zúžena: vysvětlení uvádí jen „bezpečnostní či hygienická rizika“, text zahrnuje i zdravotní rizika a bezpečnostní obavy.",
+          "doklad": "mohou představovat bezpečnostní, zdravotní nebo hygienická rizika nebo vyvolávat bezpečnostní obavy",
+          "zdroj_dokladu": "pn:1809:text_zmen",
+          "oprava": "… zákon by se nevztahoval na výrobky určené výlučně k profesionálnímu použití, pokud mohou představovat bezpečnostní, zdravotní nebo hygienická rizika nebo vyvolávat bezpečnostní obavy (včetně vojenských a bezpečnostních účelů)."
+        }
+      ]
+    },
+    {
+      "pn": 1810,
+      "verze": "2026-12-05 00:30:51",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "koho_se_tyka",
+          "zavaznost": "nizka",
+          "popis": "„Společníci provozovatelů kolektivních systémů“ vycházejí jen z odůvodnění (vypouštěný § 48a); text změn uvádí jen vypuštění bodu X53 bez obsahu, což vysvětlení samo v poli nejiste přiznává.",
+          "doklad": "V bodě 7 se v úvodní větě slova „X53 až X55“ nahrazují slovy „X54 a X55“ a bod X53 se vypouští.",
+          "zdroj_dokladu": "pn:1810:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1811,
+      "verze": "2026-11-28 15:38:12",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1917,
+      "verze": "2026-12-04 23:24:36",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "late_pn",
+      "verdikt": "sedi",
+      "popis": "Podrobná rozprava skončila 22. 9. 2026; PN 1807, 1808, 1809, 1810, 1811 a 1917 jsou podány 22. 9. 2026, tj. 6 z 10.",
+      "doklad": "2. čtení - podrobná rozprava",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "PN 1809 vkládá celou novou hlavu X (textil a obuv), text změn má přes 40 000 znaků, příznak rozsahly = true.",
+      "doklad": "Za část druhou hlavu IX se doplňuje hlava X, která včetně nadpisu zní:",
+      "zdroj_dokladu": "pn:1809:text_zmen"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Jediný PN se závažností ≥ 5 je 1809 (5/10), body jsou poloviční podle popisu.",
+      "doklad": "Rozbor AI u PN č. 1809: závažnost 5/10",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1628,
+      "verze": 1,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí tvrdí, že z textu není zřejmé, co číslo vyjadřuje; přiložené znění ukazuje, že jde o minimální výši rezervy kolektivního systému (50 → 25 %). Shrnutí také nezmiňuje, že PN nahrazuje celý dosavadní bod 52, čímž odpadá vládou navržené pravidlo tvorby rezervy 10 % ročně v prvních 5 letech.",
+          "doklad": "nejméně 50 25 % celkových nákladů provozovatele kolektivního systému",
+          "zdroj_dokladu": "pn:1628:prilozene_zneni",
+          "oprava": "Snižuje minimální rezervu kolektivních systémů z 50 % na 25 % celkových nákladů a nahrazením bodu 52 vypouští navržené pravidlo průběžné tvorby rezervy (10 % ročně) v prvních 5 letech."
+        }
+      ]
+    },
+    {
+      "pn": 1782,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1783,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1790,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1807,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1808,
+      "verze": 1,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí i titulek popisují PN jako doplnění pravidel nezávislosti (§ 41 odst. 9 až 12). Ta jsou ale beze změny převzata z návrhu výboru; podstatou PN je nové znění bodu 3, z něhož vypadá bod X44 (§ 42 odst. 3 až 6: zákaz majetkových podílů společníků v odpadových firmách, pravomoc ministerstva pozastavit hlasovací právo). Čtenář tak dostane opačný dojem o směru změny.",
+          "doklad": "X44. V § 42 se doplňují odstavce 3 až 6, které znějí:",
+          "zdroj_dokladu": "pn:1808:prilozene_zneni",
+          "oprava": "Mění bod 3 návrhu výboru tak, že zůstávají pravidla nezávislosti provozovatele (§ 41 odst. 9 až 12), ale vypouští se navržený § 42 odst. 3 až 6 (zákaz podílů společníků v odpadových podnikatelích, pozastavení hlasovacího práva, zákaz jednání v jejich zájmu)."
+        }
+      ]
+    },
+    {
+      "pn": 1809,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1810,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí nezmiňuje druhou změnu PN, vypuštění bodu X53 z návrhu výboru, a bod 13 popisuje jako doplnění sankce, ačkoli jde o nové znění bodu, které ponechává jen písmeno d).",
+          "doklad": "V bodě 7 se v úvodní větě slova „X53 až X55“ nahrazují slovy „X54 a X55“ a bod X53 se vypouští.",
+          "zdroj_dokladu": "pn:1810:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1811,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1917,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "PN 1917: na konci textu změn (za nahrazovanými větami) je odstavec, který je obsahově odůvodněním, ne normativním textem; obrácený případ chybného zařazení (odůvodnění v textu změn).",
+      "doklad": "Navržené řešení zachovává kontrolu historických vztahů, audit a návrat prostředků do rezervy.",
+      "zdroj_dokladu": "pn:1917:text_zmen"
+    }
+  ]
+}

@@ -431,6 +431,37 @@ db()->run('UPDATE pn_text SET signals = ?, ai_json = NULL, rule_score = 30, ai_s
 $scorer->scoreBills();
 check('po úklidu testovacích PN zase 55', $sc(311), 55);
 
+echo "Druh dokumentu PN\n";
+$isChange = static fn(string $s): bool => preg_match(Hlidac\PnKind::CHANGE, $s) === 1;
+check('formule změny: novelizační věty', array_map($isChange, [
+    'V čl. I bodě 1 se částka „18 362 Kč“ nahrazuje částkou „17 540 Kč“.',
+    'V § 7 odst. 2 se slova „do 30 dnů“ zrušují.',
+    'V § 8 se odstavce 3 až 5 vypouštějí.',
+    'V § 10 odst. 1 se částka 500 Kč zvyšuje na 700 Kč.',
+    'V příloze č. 1 se doplňují body 12 a 13, které znějí:',
+    'Bod 5 zní:',
+    'Zákon č. 123/2020 Sb., o zkušebních věcech, se mění takto:',
+]), array_fill(0, 7, true));
+// úvod stopy („se zákonem … doplňuji“ v 1. osobě), dodatek, hlavička opravy bez „se“, zpětvzetí a titul zákona v nadpisu
+check('formule změny: co formule není', array_map($isChange, [
+    'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji následující informaci k odůvodnění pozměňovacího návrhu č. 9701.',
+    'K pozměňovacímu návrhu č. 9701 doplňuji informaci o konzultaci se zástupci odborné veřejnosti.',
+    'Pozměňovací návrh – nové znění, nahrazuje pozměňovací návrh č. 9701',
+    'Beru zpět pozměňovací návrh č. 9701.',
+    'Pozměňovací návrh poslance Test Poslance k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb., o zkušebních věcech',
+    'k návrhu vyhlášky, kterou se mění vyhláška č. 45/2021 Sb.',
+    'k návrhu zákona, kterými se mění některé zákony v souvislosti se zkušebními věcmi',
+]), array_fill(0, 7, false));
+// sdílený kontrakt: druh po pojistce shody a odkazované PN
+foreach (json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-kind.json'), true) as $c) {
+    $k = Hlidac\PnKind::fromText($c['text'], $c['cislo'], $c['ct_pns']);
+    $druh = Hlidac\PnKind::verify($k['druh'], $c['praxe'], $c['laws'], $c['zavaznost'], $k['signaly']);
+    check("druh PN: {$c['nazev']}", [$druh, $k['signaly']['odkaz_pn']], [$c['druh'], $c['odkaz_pn']]);
+}
+check('druh PN: signály a druhy', [array_keys(Hlidac\PnKind::signals('', 1, [])), Hlidac\PnKind::KINDS],
+    [['ma_text', 'zmena', 'nadpis_pn', 'nadpis_dodatek', 'odkaz_pn', 'lobby', 'oprava', 'zpetvzeti'],
+        ['bezny', 'stopa', 'dodatek', 'oprava', 'stazeny', 'bez_textu', 'nejasny']]);
+
 echo "2. běh (bez nových dat)\n";
 $r2 = Hlidac\Sync::run();
 check('žádná nová upozornění', $r2['alerts_new'], 0);

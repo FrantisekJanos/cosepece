@@ -431,6 +431,101 @@ db()->run('UPDATE pn_text SET signals = ?, ai_json = NULL, rule_score = 30, ai_s
 $scorer->scoreBills();
 check('po úklidu testovacích PN zase 55', $sc(311), 55);
 
+echo "Druh dokumentu PN\n";
+$isChange = static fn(string $s): bool => preg_match(Hlidac\PnKind::CHANGE, $s) === 1;
+// formule změny přes signály: text se před hledáním sjednotí (bílé znaky, konce řádků)
+$hasChange = static fn(string $s): bool => Hlidac\PnKind::signals($s, 1, [])['zmena'];
+$changeYes = [
+    'V čl. I bodě 1 se částka „18 362 Kč“ nahrazuje částkou „17 540 Kč“.',
+    'V § 7 odst. 2 se slova „do 30 dnů“ zrušují.',
+    'V § 8 se odstavce 3 až 5 vypouštějí.',
+    'V § 10 odst. 1 se částka 500 Kč zvyšuje na 700 Kč.',
+    'V příloze č. 1 se doplňují body 12 a 13, které znějí:',
+    'Bod 5 zní:',
+    'Zákon č. 123/2020 Sb., o zkušebních věcech, se mění takto:',
+    // citované „se“ mezi „se“ a slovesem: úsek ho nepřeskočí, formuli nese citované „se“
+    'V § 5 se za slovo „se“ vkládají slova „i bez souhlasu“.',
+];
+// úvod stopy („se zákonem … doplňuji“ v 1. osobě), dodatek, hlavička opravy bez „se“, zpětvzetí, titul zákona v nadpisu
+// („kterým/kterou/kterými se mění“ i „jímž/jíž/jimiž se mění“); předložka „se“ před titulem a úvod stopy na jednom
+// řádku s titulem nedosáhnou na „mění“ z titulu
+$changeNo = [
+    'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701.',
+    'K pozměňovacímu návrhu č. 9701 doplňuji informaci o konzultaci se zástupci odborné veřejnosti.',
+    'Pozměňovací návrh – nové znění, nahrazuje pozměňovací návrh č. 9701',
+    'Beru zpět pozměňovací návrh č. 9701.',
+    'Pozměňovací návrh poslance Test Poslance k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb., o zkušebních věcech',
+    'k návrhu vyhlášky, kterou se mění vyhláška č. 45/2021 Sb.',
+    'k návrhu zákona, kterými se mění některé zákony v souvislosti se zkušebními věcmi',
+    'k vládnímu návrhu zákona, jímž se mění zákon č. 123/2020 Sb.',
+    'k návrhu vyhlášky, jíž se mění vyhláška č. 45/2021 Sb.',
+    'k návrhu zákona, jimiž se mění zákony v souvislosti se zkušebními věcmi',
+    'k vládnímu návrhu zákona o opatřeních v souvislosti se zkušebními věcmi, kterým se mění zákon č. 123/2020 Sb.',
+    'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701 k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb.',
+];
+check('formule změny: novelizační věty', array_map($isChange, $changeYes), array_fill(0, count($changeYes), true));
+check('formule změny: co formule není', array_map($isChange, $changeNo), array_fill(0, count($changeNo), false));
+// tytéž věty se zdvojenými mezerami, s tabulátorem a s nezlomitelnou mezerou: po sjednocení stejný výsledek
+$messy = static fn(string $s): array => array_map($hasChange, [str_replace(' ', '  ', $s), str_replace(' ', " \t", $s), str_replace(' ', "\u{00A0}", $s)]);
+check('formule změny po sjednocení bílých znaků: novelizační věty', array_map($messy, $changeYes), array_fill(0, count($changeYes), [true, true, true]));
+check('formule změny po sjednocení bílých znaků: co formule není', array_map($messy, $changeNo), array_fill(0, count($changeNo), [false, false, false]));
+check('formule změny: titul zákona zalomený na konci řádku', array_map($hasChange, [
+    "k vládnímu návrhu zákona, kterým \nse mění zákon č. 123/2020 Sb.",
+    "k vládnímu návrhu zákona, kterým\r\nse mění zákon č. 123/2020 Sb.",
+    "k návrhu vyhlášky, kterou \r\n se mění vyhláška č. 45/2021 Sb.",
+    "k návrhu zákona, kterými\t\nse mění některé zákony",
+]), [false, false, false, false]);
+// sdílený kontrakt (čte ho i reels/tests/test_pn_kind.py, port pojistky shody v Pythonu): druh po pojistce shody,
+// druh jen z textu a signály odkaz_pn a lobby, ze kterých pojistka vychází
+foreach (json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-kind.json'), true) as $c) {
+    $k = Hlidac\PnKind::fromText($c['text'], $c['cislo'], $c['ct_pns']);
+    $druh = Hlidac\PnKind::verify($k['druh'], $c['praxe'], $c['laws'], $c['zavaznost'], $k['signaly']);
+    check("druh PN: {$c['nazev']}", [$druh, $k['druh'], $k['signaly']['odkaz_pn'], $k['signaly']['lobby']],
+        [$c['druh'], $c['druh_z_textu'], $c['odkaz_pn'], $c['lobby']]);
+}
+check('druh PN: signály a druhy', [array_keys(Hlidac\PnKind::signals('', 1, [])), Hlidac\PnKind::KINDS],
+    [['ma_text', 'zmena', 'nadpis_pn', 'nadpis_dodatek', 'odkaz_pn', 'lobby', 'oprava', 'zpetvzeti'],
+        ['bezny', 'stopa', 'dodatek', 'oprava', 'stazeny', 'bez_textu', 'nejasny']]);
+
+// druh dokumentu se uloží s textem PN (pn_text.druh_dokumentu, druh_signaly) a skript bin/pn-kind.php ho spočítá
+// a vypíše; oba PN tisku se vloží dřív, než se uloží kterýkoli text, jinak by stopa neznala odkazovaný PN
+$kindCase = array_values(array_filter(json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-kind.json'), true),
+    fn(array $c): bool => $c['nazev'] === 'stopa'))[0];
+$kindNormal = "Pozměňovací návrh poslance Test Poslance k vládnímu návrhu zákona\n\n1. V § 5 se slovo „a“ nahrazuje slovem „b“.\n\nOdůvodnění\nTechnická úprava.";
+foreach ([9775, 9701] as $kindCislo) {
+    db()->run('INSERT INTO pn (id_dokument, cislo, ct, osoba, cas) VALUES (?, ?, 999, ?, ?)',
+        [$kindCislo, $kindCislo, 'Test Poslanec', '2026-12-01 10:00:00']);
+}
+$kindSaver = new Hlidac\PnText(db(), config());
+foreach ([9775 => $kindCase['text'], 9701 => $kindNormal] as $kindCislo => $kindText) {
+    $kindSaver->save(['id_dokument' => $kindCislo, 'ct' => 999, 'cislo' => $kindCislo], null, $kindText,
+        Hlidac\PnText::analyze($kindText, [], config()), null);
+}
+check('pn_text.druh_dokumentu po uložení', [
+    db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9775'),
+    db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9701'),
+    json_decode((string)db()->value('SELECT druh_signaly FROM pn_text WHERE id_dokument = 9775'), true)['odkaz_pn'] ?? null,
+], ['stopa', 'bezny', [9701]]);
+$kindRun = function (array $args) use ($tmp): string {
+    $env = getenv();
+    $env['HLIDAC_CONFIG'] = $tmp . '/config.php';
+    $proc = proc_open(array_merge([PHP_BINARY, APP_ROOT . '/bin/pn-kind.php'], $args), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, APP_ROOT, $env);
+    $out = (string)stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    proc_close($proc);
+    return $out;
+};
+$kindLines = preg_split('~\R~', $kindRun(['--report', '--ct', '999']));
+check('bin/pn-kind.php --report: počty po druzích', [in_array("stopa\t1", $kindLines, true), in_array("bezny\t1", $kindLines, true)], [true, true]);
+db()->run('UPDATE pn_text SET druh_dokumentu = NULL, druh_signaly = NULL WHERE ct = 999');
+$kindRun(['--save', '--ct', '999']);
+check('bin/pn-kind.php --save přepočítá druh', [db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9775'),
+    db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9701')], ['stopa', 'bezny']);
+db()->run('DELETE FROM pn_text WHERE ct = 999');
+db()->run('DELETE FROM pn WHERE ct = 999');
+db()->run('DELETE FROM text_revize WHERE ct = 999');
+
 echo "2. běh (bez nových dat)\n";
 $r2 = Hlidac\Sync::run();
 check('žádná nová upozornění', $r2['alerts_new'], 0);
@@ -2042,7 +2137,7 @@ $rjPnType = db()->driver === 'pgsql' ? 'INTEGER[]' : 'TEXT';
 // protokol úloh (F3): odklad, vydání, fáze, druh chyby, stavová zpráva (pořadí jako v schema_reels.sql)
 $rjF3Cols = ['not_before' => $rjTs, 'wait_reason' => 'VARCHAR(40)', 'lease_until' => $rjTs, 'stage' => 'VARCHAR(20)',
     'stage_at' => $rjTs, 'fail_kind' => 'VARCHAR(20)', 'env_retries' => 'INTEGER NOT NULL DEFAULT 0', 'detail' => 'TEXT',
-    'status_msg_id' => 'BIGINT'];
+    'status_msg_id' => 'BIGINT', 'druh_dokumentu' => 'VARCHAR(20)'];
 $rjF3Ddl = implode(', ', array_map(fn(string $c, string $t) => "$c $t", array_keys($rjF3Cols), $rjF3Cols));
 db()->run("CREATE TABLE IF NOT EXISTS reel_jobs (id $rjId, source VARCHAR(20) NOT NULL, ct INTEGER, format_hint VARCHAR(40), reason_keys TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'queued', claimed_at $rjTs, claim_token VARCHAR(64), attempts INTEGER NOT NULL DEFAULT 0, error TEXT,
@@ -2291,9 +2386,9 @@ $rjC = $jobs->claim();
 check('claim úlohy k PN: focus_pn jako pole čísel', [$rjC['job_id'] ?? null, $rjC['focus_pn'] ?? null], [$rjPnJob, [2312, 2313]]);
 check('claim úlohy k PN: údaje PN', $rjC['focus_pn_info'] ?? null, [
     ['cislo' => 2312, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:44:24', 'titulek' => null,
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'vysledek' => null],
     ['cislo' => 2313, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:45:15', 'titulek' => 'Titulek PN 2313',
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'vysledek' => null],
 ]);
 check('pole PostgreSQL → čísla', [Hlidac\ReelJobs::parsePnArray('{2376,2377}'), Hlidac\ReelJobs::parsePnArray(null), Hlidac\ReelJobs::parsePnArray('{}'), Hlidac\ReelJobs::parsePnArray('x')],
     [[2376, 2377], null, null, null]);
@@ -3112,6 +3207,37 @@ $f4Job = $rjAdd('manual', 311);
 db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801,9802}', $f4Job]);
 check('claim úlohy k PN: klub ke dni podání a has_text (tests/contract/focus-pn-info.json)', $jobs->claim()['focus_pn_info'] ?? null,
     json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/focus-pn-info.json'), true));
+// druh dokumentu úlohy: claim ho zapíše ve stejném UPDATE jako status = 'claimed' (PN 9801 bez uloženého druhu = nejasny)
+check('claim úlohy k PN: druh dokumentu uložený v reel_jobs (nejasny + bez_textu = bez_textu)', db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4Job]), 'bez_textu');
+// PN s textem a bez uloženého druhu: úloha se nikdy nesmí tvářit jako bezny, ukládá se nejasny
+$rjReset();
+$f4JobNull = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801}', $f4JobNull]);
+$f4ClaimNull = $jobs->claim();
+check('claim úlohy k PN bez uloženého druhu: focus_pn_info i reel_jobs = nejasny', [$f4ClaimNull['focus_pn_info'][0]['druh_dokumentu'] ?? null,
+    db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4JobNull])], ['nejasny', 'nejasny']);
+// úloha k celému tisku (bez focus_pn) nemá druh
+$rjReset();
+$f4JobWhole = $rjAdd('manual', 311);
+check('claim úlohy k celému tisku: vydána a reel_jobs.druh_dokumentu je NULL', [($jobs->claim()['job_id'] ?? null) === $f4JobWhole,
+    db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4JobWhole])], [true, null]);
+// uložený druh bezny bez vysvětlení, zákonů a odkazu na jiný PN pojistka nemění
+db()->run("UPDATE pn_text SET druh_dokumentu = 'bezny', druh_signaly = ? WHERE id_dokument = 99801",
+    [json_encode(['ma_text' => true, 'zmena' => true, 'odkaz_pn' => []])]);
+$rjReset();
+$f4Job2 = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801}', $f4Job2]);
+$f4Claim2 = $jobs->claim();
+check('claim úlohy k PN: uložený druh bezny a jeho signály', [$f4Claim2['focus_pn_info'][0]['druh_dokumentu'] ?? null,
+    $f4Claim2['focus_pn_info'][0]['druh_signaly'] ?? null], ['bezny', ['ma_text' => true, 'zmena' => true, 'odkaz_pn' => []]]);
+check('claim úlohy k PN: reel_jobs.druh_dokumentu = bezny', db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4Job2]), 'bezny');
+check('jobKind: první druh různý od bezny, jinak bezny, bez PN null', [
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'bezny'], ['druh_dokumentu' => 'stopa']]),
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'nejasny'], ['druh_dokumentu' => 'stopa']]),
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'bezny'], ['druh_dokumentu' => 'bezny']]),
+    Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'oprava']]),
+    Hlidac\ReelJobs::jobKind([]),
+], ['stopa', 'stopa', 'bezny', 'oprava', null]);
 db()->run('DELETE FROM pn_text WHERE id_dokument IN (99801, 99802)');
 db()->run('DELETE FROM pn WHERE id_dokument IN (99801, 99802)');
 db()->run('DELETE FROM pn_vysledek WHERE ct = 311 AND cislo = 9801');

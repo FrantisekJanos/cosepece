@@ -88,6 +88,7 @@ class Reel:
     send_error: str | None = None  # poslední chyba odeslání
     next_send_at: datetime | None = None  # nejdřív kdy zkusit odeslat znovu
     picked_at: datetime | None = None  # kdy vlastník variantu vybral (tlačítko Vybrat, Bot._pick)
+    druh_dokumentu: str | None = None  # druh dokumentu PN z úlohy (reel_jobs.druh_dokumentu); None = neurčen
 
 
 _COLS = ", ".join(f.name for f in dc_fields(Reel))
@@ -124,16 +125,17 @@ def add(conn, *, video_path: str, video_sha256: str, caption: str,
         video_landscape_path: str | None = None,
         video_landscape_sha256: str | None = None,
         set_id: int | None = None, variant: int | None = None, template: str | None = None,
-        autopilot: bool = False, commit: bool = True) -> int:
+        autopilot: bool = False, druh_dokumentu: str | None = None, commit: bool = True) -> int:
     """Vloží položku. commit=False nechá transakci otevřenou (volající commitne, při chybě rollback)."""
     try:
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO reel_queue (source, ct, format, video_path, video_sha256, caption, "
-                "video_landscape_path, video_landscape_sha256, set_id, variant, template, autopilot) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                "video_landscape_path, video_landscape_sha256, set_id, variant, template, autopilot, "
+                "druh_dokumentu) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                 (source, ct, format, video_path, video_sha256, caption,
-                 video_landscape_path, video_landscape_sha256, set_id, variant, template, bool(autopilot)),
+                 video_landscape_path, video_landscape_sha256, set_id, variant, template, bool(autopilot),
+                 druh_dokumentu),
             )
             new_id = cur.fetchone()[0]
         if commit:

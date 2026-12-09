@@ -288,13 +288,17 @@ final class PnText
     private function replaceRow(array $row, ?string $docxUrl, string $text, array $a, ?string $error): void
     {
         $this->db->run('DELETE FROM pn_text WHERE id_dokument = ?', [(int)$row['id_dokument']]);
+        // druh dokumentu jen z textu (bez pojistky shody); čísla PN téhož tisku slouží k rozpoznání odkazu na jiný PN
+        $ctPns = array_column($this->db->all('SELECT cislo FROM pn WHERE ct = ?', [(int)$row['ct']]), 'cislo');
+        $kind = PnKind::fromText($text, (int)$row['cislo'], $ctPns);
         $this->db->run(
-            'INSERT INTO pn_text (id_dokument, ct, cislo, docx_url, text, chars, laws, signals, rule_score, fetched_at, error)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO pn_text (id_dokument, ct, cislo, docx_url, text, chars, laws, signals, rule_score, fetched_at, error, druh_dokumentu, druh_signaly)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 (int)$row['id_dokument'], (int)$row['ct'], (int)$row['cislo'], $docxUrl,
                 mb_substr($text, 0, self::STORED_MAX), (int)$a['chars'], implode(',', $a['laws']),
                 json_encode($a['signals'], JSON_UNESCAPED_UNICODE), (int)$a['score'], date('Y-m-d H:i:s'), $error,
+                $kind['druh'], json_encode($kind['signaly'], JSON_UNESCAPED_UNICODE),
             ]
         );
     }

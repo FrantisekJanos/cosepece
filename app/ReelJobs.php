@@ -163,12 +163,14 @@ final class ReelJobs
                 $this->deferOrFail($id, $ct, $focus, $now);
                 continue;
             }
+            // údaje PN se počítají jednou: druh úlohy se zapíše do téhož UPDATE a stejné pole jde workeru
+            $info = $focus !== null ? $this->pnInfo($ct, $focus) : [];
             $token = bin2hex(random_bytes(16));
             $claimed = $this->db->run(
                 "UPDATE reel_jobs SET status = 'claimed', claim_token = ?, claimed_at = ?, lease_until = ?, attempts = attempts + 1,
-                        not_before = NULL, wait_reason = NULL, stage = NULL, stage_at = NULL
+                        not_before = NULL, wait_reason = NULL, stage = NULL, stage_at = NULL, druh_dokumentu = ?
                   WHERE id = ? AND status = 'queued'",
-                [$token, $stampNow, $this->stamp($now + self::CLAIM_TIMEOUT_MIN * 60), $id]
+                [$token, $stampNow, $this->stamp($now + self::CLAIM_TIMEOUT_MIN * 60), self::jobKind($info), $id]
             );
             if ($claimed->rowCount() === 0) {
                 continue;
@@ -189,7 +191,7 @@ final class ReelJobs
                 'published' => $this->published($ct),
                 // video jen o těchto PN (/pn); null = celý tisk. Starší worker pole ignoruje.
                 'focus_pn' => $focus,
-                'focus_pn_info' => $focus !== null ? $this->pnInfo($ct, $focus) : [],
+                'focus_pn_info' => $info,
                 // úloha autopilota (/pn): worker dělá jen 2 varianty (v2 a v3 pn). Starší worker pole ignoruje.
                 'autopilot' => self::isTrue($job['autopilot'] ?? false),
                 // protokol F3: kolikáté vydání, chyba minulého pokusu, lhůta vydání a interval hlášení průběhu.
@@ -224,11 +226,34 @@ final class ReelJobs
     }
 
     /**
+     * Druh dokumentu úlohy z údajů jejích PN (focus_pn_info): jeden PN = jeho druh; víc PN = první druh různý od
+     * „bezny“ podle pořadí PnKind::KINDS, jinak „bezny"; bez PN (celý tisk) null.
+     */
+    public static function jobKind(array $info): ?string
+    {
+        if ($info === []) {
+            return null;
+        }
+        $kinds = array_map(fn(array $r): string => (string)($r['druh_dokumentu'] ?? ''), $info);
+        if (count($kinds) === 1) {
+            return $kinds[0] !== '' ? $kinds[0] : null;
+        }
+        foreach (PnKind::KINDS as $kind) {
+            if ($kind !== 'bezny' && in_array($kind, $kinds, true)) {
+                return $kind;
+            }
+        }
+        return 'bezny';
+    }
+
+    /**
      * Údaje vybraných PN tisku pro zadání generátoru: číslo, autor, čas podání, titulek rozboru AI, odkaz na psp.cz,
      * id osoby autora, klub autora ke dni podání (pn.klub z Importeru v podobě Clubs::label; bez údaje null, nic
      * se neodhaduje), den, ke kterému klub platí, zda je stažený text PN, počet spolupodepsaných z hlavičky textu
      * (`spolu`, Proposers::pnCosigners; null = nejde určit) a výsledek ve 3. čtení (`vysledek`,
-     * PnOutcome; null = výsledek zatím není). Tvar drží tests/contract/focus-pn-info.json (čte ho i test generátoru
+     * PnOutcome; null = výsledek zatím není), druh dokumentu (`druh_dokumentu`: uložený druh z pn_text po pojistce
+     * PnKind::verify; PN bez textu = bez_textu, text bez uloženého druhu = nejasny) a signály, ze kterých druh vyšel
+     * (`druh_signaly`, uložený JSON; null = neuloženy). Tvar drží tests/contract/focus-pn-info.json (čte ho i test generátoru
      * v Pythonu). Starší worker nová pole ignoruje; nový worker podle klíče `vysledek` pozná server, který přijme
      * šablonu template_pn_v1.
      */
@@ -239,6 +264,7 @@ final class ReelJobs
         $marks = implode(', ', array_fill(0, count($pns), '?'));
         $rows = $this->db->all(
             "SELECT p.cislo, p.osoba, p.cas, p.id_osoba, p.klub, x.ai_json, SUBSTR(x.text, 1, 1000) AS hlavicka,
+                    x.druh_dokumentu, x.druh_signaly, x.laws, x.praxe_json, x.praxe_zobrazit,
                     CASE WHEN x.text IS NOT NULL AND x.text <> '' THEN 1 ELSE 0 END AS has_text
                FROM pn p LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument
               WHERE p.ct = ? AND p.cislo IN ($marks) ORDER BY p.cislo",
@@ -249,6 +275,18 @@ final class ReelJobs
             $title = is_array($ai) ? trim((string)($ai['titulek'] ?? '')) : '';
             $cas = $r['cas'] !== null ? (string)$r['cas'] : null;
             $club = Clubs::label($r['klub'] !== null ? (string)$r['klub'] : null);
+            $signals = json_decode((string)($r['druh_signaly'] ?? ''), true);
+            $signals = is_array($signals) ? $signals : null;
+            if ((int)$r['has_text'] !== 1) {
+                $kind = 'bez_textu';
+            } elseif ($r['druh_dokumentu'] === null || (string)$r['druh_dokumentu'] === '') {
+                $kind = 'nejasny';
+            } else {
+                $praxe = self::isTrue($r['praxe_zobrazit'] ?? false) ? json_decode((string)($r['praxe_json'] ?? ''), true) : null;
+                $kind = PnKind::verify((string)$r['druh_dokumentu'], is_array($praxe) ? $praxe : null,
+                    explode(',', (string)($r['laws'] ?? '')), is_array($ai) && isset($ai['zavaznost']) ? (int)$ai['zavaznost'] : null,
+                    $signals ?? []);
+            }
             return [
                 'cislo' => (int)$r['cislo'],
                 'osoba' => $r['osoba'] !== null ? (string)$r['osoba'] : null,
@@ -262,6 +300,8 @@ final class ReelJobs
                 // spolupodepsaní z hlavičky textu PN (bez autora); null = nejde určit (video: „podle evidence psp.cz“)
                 'spolu' => Proposers::pnCosigners($r['hlavicka'] !== null ? (string)$r['hlavicka'] : null,
                     $r['osoba'] !== null ? (string)$r['osoba'] : null),
+                'druh_dokumentu' => $kind,
+                'druh_signaly' => $signals,
                 'vysledek' => $outcomes[(int)$r['cislo']] ?? null,
             ];
         }, $rows);

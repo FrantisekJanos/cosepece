@@ -64,6 +64,7 @@ from .messages import (AUTOPILOT_PN_LIST_HEADER, AUTOPILOT_QUEUED, approval_butt
                        interrupted_text, retry_buttons, set_buttons, set_text, set_video_caption,
                        stuck_publishing_text, video_caption)
 from .meta import Meta
+from .pn_kind import verified_kind
 from .queue import Reel
 from .telegram import Telegram, TelegramError
 from .threads import Threads
@@ -208,6 +209,26 @@ def _window_text(hours: int) -> str:
         return f"posledních {hours} h"
     days = hours // 24
     return f"poslední {days} dny" if days <= 4 else f"posledních {days} dní"
+
+
+# Druh dokumentu PN určuje, co se s ním ve /pn a /pnnew děje. SKIP: video se nedělá; /pnnew takový PN nevypíše
+# (jen počet na konci), /pn ho vypíše bez tlačítka. MANUAL: video vznikne, ale vždy jde ke schválení (úloha bez
+# autopilota). Druh je po pojistce shody jako v claimu serveru (pn_kind.verified_kind = ReelJobs::pnInfo): text
+# bez uloženého druhu je nejasny. PN bez stažené řádky pn_text druh nemá (None) a chová se jako dřív (čeká na
+# shrnutí AI).
+# `stopa` je ve SKIP jen do nasazení F2: bez formátu `stopa` by dokument dostal video `pribeh` s rámováním
+# k jinému druhu dokumentu (případ #168); potom se přesune do MANUAL.
+PN_SKIP_KINDS = ("bez_textu", "stazeny", "dodatek", "stopa")
+PN_MANUAL_KINDS = ("oprava", "nejasny")
+# sloupce řádky pn_text pro verified_kind (před nimi v dotazu ai_json); text se kvůli nim celý nestahuje
+_PN_KIND_COLUMNS = ("x.id_dokument IS NOT NULL, (x.text IS NOT NULL AND x.text <> ''), x.druh_dokumentu, "
+                    "x.druh_signaly, x.laws, x.praxe_json, x.praxe_zobrazit")
+_PN_SKIP_TEXT = {
+    "stazeny": "je stažený, video nedělám.",
+    "bez_textu": "je bez textu, video nedělám.",
+    "dodatek": "je doplnění k jinému PN, video nedělám.",
+    "stopa": "je legislativní stopa, video zatím nedělám.",
+}
 
 
 def _pn_time(cas: str | None) -> str:
@@ -788,20 +809,20 @@ class Bot:
         self._add_job("manual", ct, hint)
 
     def _add_job(self, source: str, ct: int | None, hint: str | None, focus_pn: list[int] | None = None,
-                 autopilot: bool = False) -> None:
+                 autopilot: bool = False, note: str | None = None) -> None:
         try:
             job_id = jobs.add(self.conn, source=source, ct=ct, format_hint=hint, focus_pn=focus_pn,
                            autopilot=autopilot)
         except jobs.ActiveJobExists:
             self._say(self._duplicate_text(ct, focus_pn))
             return
-        self._announce_job(job_id, _job_what(ct, focus_pn), autopilot)
+        self._announce_job(job_id, _job_what(ct, focus_pn), autopilot, note)
 
     @staticmethod
     def _duplicate_text(ct: int | None, focus_pn) -> str:
         return f"{_pn_label(focus_pn)} (tisk {ct}) už ve frontě je." if focus_pn else f"Tisk {ct} už ve frontě je."
 
-    def _announce_job(self, job_id: int, what: str, autopilot: bool) -> None:
+    def _announce_job(self, job_id: int, what: str, autopilot: bool, note: str | None = None) -> None:
         """Odpověď na nové zadání (příkaz i Zkusit znovu): událost accepted (pořadí a zadání před ním) a stavová
         zpráva s řádkem stavu PC a tlačítkem Zrušit.
 
@@ -817,6 +838,8 @@ class Bot:
         text = messages.job_status_text(job_id, what, history, self._worker_line())
         if autopilot:
             text += "\n" + AUTOPILOT_QUEUED
+        if note:  # např. PN s druhem k ruční kontrole: půjde ke schválení
+            text += "\n" + note
         msg_id = self._say(self._clip(self._scrub(text)), messages.job_cancel_buttons(job_id))
         if msg_id and not autopilot:
             jobs.set_status_msg(self.conn, job_id, msg_id)
@@ -971,10 +994,22 @@ class Bot:
         # video k PN jen se shrnutím AI (titulek rozboru): bez něj by video nemělo o čem mluvit (25. 11.);
         # zadání se nezaloží, PN zůstane v /pnnew a zadá se, až rozbor dorazí
         with self.conn.cursor() as cur:
-            cur.execute("SELECT p.cislo, x.ai_json FROM pn p LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
+            cur.execute("SELECT p.cislo, x.ai_json, " + _PN_KIND_COLUMNS + " FROM pn p "
+                        "LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
                         "WHERE p.cislo = ANY(%s) AND p.ct = %s", (pns, tisky[0]))
-            titled = {n for n, ai_json in cur.fetchall() if _ai_title(ai_json)}
+            rows = cur.fetchall()
         self.conn.commit()
+        # druh po pojistce shody jako v claimu serveru: jinak by /pn odmítl stopu, kterou server bere jako nejasnou,
+        # nebo slíbil autopilot, který inbox u nejasného druhu zastaví
+        kinds = {n: verified_kind(*columns, ai_json) for n, ai_json, *columns in rows}
+        # druh bez videa je konečná odpověď (před kontrolou shrnutí AI); u víc PN se odmítne celé zadání,
+        # ať video nevznikne s tiše vypuštěným PN
+        skip = next((n for n in pns if kinds.get(n) in PN_SKIP_KINDS), None)
+        if skip is not None:
+            text = f"PN {skip} {_PN_SKIP_TEXT[kinds[skip]]}"
+            self._say(text + " Zadej PN bez něj." if len(pns) > 1 else text)
+            return
+        titled = {n for n, ai_json, *_ in rows if _ai_title(ai_json)}
         missing = [n for n in pns if n not in titled]
         if missing:
             verb = "nemá" if len(missing) == 1 else "nemají"
@@ -982,7 +1017,10 @@ class Bot:
                       "Až rozbor dorazí, najdeš ho v /pnnew.")
             return
         # autopilot platí jen pro /pn (příkaz i tlačítko); /video a /vyber ho nenastavují
-        self._add_job("manual", tisky[0], None, focus_pn=pns, autopilot=self._autopilot_on())
+        manual = [n for n in pns if kinds.get(n) in PN_MANUAL_KINDS]
+        note = "\n".join(f"PN {n} – {messages.KIND_NAMES[kinds[n]]}: půjde ke schválení" for n in manual) or None
+        self._add_job("manual", tisky[0], None, focus_pn=pns, autopilot=self._autopilot_on() and not manual,
+                      note=note)
 
     def _cmd_pnnew(self, arg: str) -> None:
         """/pnnew: PN bez videa za PN_NEW_DAYS dní; /pnnew 7 = za 7 dní (1–PN_NEW_MAX_DAYS)."""
@@ -1001,7 +1039,9 @@ class Bot:
         only_new (/pnnew): jen PN bez videa. PN má video, když je v zadání (i společném s jinými PN), které běží
         (queued, claimed), nebo je hotové a z jeho sady nezůstalo jen zamítnuté, propadlé či stažené (sada, která
         ještě nedorazila do fronty, se počítá jako video). Selhané a zrušené zadání video nemá. /pnnew navíc
-        vynechá PN bez shrnutí AI (jen jejich počet na konci). V obou seznamech má tlačítko jen PN se shrnutím AI."""
+        vynechá PN bez shrnutí AI a PN s druhem, ke kterému se video nedělá (PN_SKIP_KINDS), obojí jen jako počet
+        na konci; ty druhé tak nezaberou místo v PN_LIST. /pn je vypíše s druhem a bez tlačítka. V obou seznamech
+        má tlačítko jen PN se shrnutím AI."""
         from .clubs import label as club_label  # import zde: horní blok importů mění souběžná větev
         new_only = (
             "AND NOT EXISTS (SELECT 1 FROM reel_jobs j WHERE p.cislo = ANY(j.focus_pn) AND ("
@@ -1011,30 +1051,46 @@ class Bot:
         ) if only_new else ""
         with self.conn.cursor() as cur:
             cur.execute(
-                "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, x.ai_json, left(x.text, 6000) FROM pn p "
-                "LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
+                "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, left(x.text, 6000), x.ai_json, " + _PN_KIND_COLUMNS
+                + " FROM pn p LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
                 "WHERE p.cas >= to_char((%s::timestamptz AT TIME ZONE 'Europe/Prague') - make_interval(hours => %s), "
                 "'YYYY-MM-DD HH24:MI:SS') " + new_only + "ORDER BY p.cas DESC, p.cislo DESC LIMIT %s",
                 (self.now(), hours, PN_SCAN if only_new else PN_LIST))
-            rows = cur.fetchall()
+            # druh po pojistce shody jako v claimu serveru (pn_kind.verified_kind)
+            rows = [(cislo, ct, osoba, klub, cas, ai_json, text, verified_kind(*columns, ai_json))
+                    for cislo, ct, osoba, klub, cas, text, ai_json, *columns in cur.fetchall()]
         self.conn.commit()
-        waiting = 0
+        waiting = no_video = 0
         if only_new:
-            ready = [r for r in rows if _ai_title(r[5])]
-            waiting = len(rows) - len(ready)
+            # PN, ke kterým se video nedělá, nezabírají místo v seznamu ani nečekají na shrnutí AI; jen jejich počet
+            wanted = [r for r in rows if r[7] not in PN_SKIP_KINDS]
+            no_video = len(rows) - len(wanted)
+            ready = [r for r in wanted if _ai_title(r[5])]
+            waiting = len(wanted) - len(ready)
             rows = ready[:PN_LIST]
-        tail = f"\n\nNa shrnutí AI čeká ještě PN bez videa: {waiting}." if waiting else ""
+        notes = []
+        if waiting:
+            notes.append(f"Na shrnutí AI čeká ještě PN bez videa: {waiting}.")
+        if no_video:
+            notes.append("Bez videa zůstávají PN, ke kterým se video nedělá "
+                         f"(stažené, bez textu, doplnění, legislativní stopa): {no_video}.")
+        tail = "\n\n" + "\n".join(notes) if notes else ""
         if not rows:
             window = _window_text(hours)
             self._say((f"Za {window} žádný PN se shrnutím AI bez videa." + tail) if only_new
                       else f"Za {window} žádný nový PN.")
             return
         lines, buttons, nums = [], [], []
-        for cislo, ct, osoba, klub, cas, ai_json, text in rows:
+        for cislo, ct, osoba, klub, cas, ai_json, text, kind in rows:
             # klub ke dni podání z dat psp.cz (pn.klub plní web); bez údaje se neuvádí
             club = club_label(klub)
             author = (osoba or "autor neznámý") + (f" ({club})" if club else "")
             line = f"PN {cislo} · tisk {ct} · {author} · {_pn_time(cas)}"
+            skipped = kind in PN_SKIP_KINDS
+            if skipped:
+                line += f" ({messages.KIND_NAMES[kind]}, video se nedělá)"
+            elif kind in PN_MANUAL_KINDS:
+                line += f" ({messages.KIND_NAMES[kind]}, k ruční kontrole)"
             title = _ai_title(ai_json)
             if title:
                 line += f"\n{title} (shrnutí AI)"
@@ -1043,7 +1099,7 @@ class Bot:
                 excerpt = _pn_excerpt(text)
                 line += f"\n„{excerpt}“ (text PN, rozbor AI zatím chybí)" if excerpt else "\n(rozbor AI zatím chybí)"
             lines.append(line)
-            if title:  # tlačítko jen k PN se shrnutím AI
+            if title and not skipped:  # tlačítko jen k PN se shrnutím AI a druhem, ke kterému se video dělá
                 buttons.append((f"Video k PN {cislo}", f"pn:{cislo}"))
                 nums.append(str(cislo))
         # Všechny zvlášť: ke každému PN seznamu vlastní video (ne jedno společné). Jedno video z víc PN
@@ -1699,6 +1755,9 @@ class Bot:
                 # sada autopilota s nálezem kontroly atribuce šla ke schválení (inbox._ingest_one)
                 errs = [f"varianta {n}: {e}" for n, es in sorted(r.attribution.items()) for e in es]
                 self._say(self._scrub(messages.attribution_text(0, errs, True, r.job_id)))
+            if r.ok and r.kind_held:
+                # autopilot jen pro běžný PN: sada jiného nebo neurčeného druhu šla ke schválení
+                self._say(self._scrub(messages.kind_hold_text(r.job_id, r.kind_hold)))
             if r.ok and not r.autopilot and r.warnings:
                 # vadná šířka: řádek v první zprávě sady (_offer_set); sada autopilota zprávu sady nemá,
                 # zůstane jen log z inbox

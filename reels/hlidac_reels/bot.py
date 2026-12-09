@@ -64,6 +64,7 @@ from .messages import (AUTOPILOT_PN_LIST_HEADER, AUTOPILOT_QUEUED, approval_butt
                        interrupted_text, retry_buttons, set_buttons, set_text, set_video_caption,
                        stuck_publishing_text, video_caption)
 from .meta import Meta
+from .pn_kind import verified_kind
 from .queue import Reel
 from .telegram import Telegram, TelegramError
 from .threads import Threads
@@ -210,13 +211,17 @@ def _window_text(hours: int) -> str:
     return f"poslední {days} dny" if days <= 4 else f"posledních {days} dní"
 
 
-# Druh dokumentu PN (pn_text.druh_dokumentu) určuje, co se s ním ve /pn a /pnnew děje. SKIP: video se nedělá
-# a v /pnnew nemá tlačítko. MANUAL: video vznikne, ale vždy jde ke schválení (úloha bez autopilota).
+# Druh dokumentu PN určuje, co se s ním ve /pn a /pnnew děje. SKIP: video se nedělá a v /pnnew nemá tlačítko.
+# MANUAL: video vznikne, ale vždy jde ke schválení (úloha bez autopilota). Druh je po pojistce shody jako
+# v claimu serveru (pn_kind.verified_kind = ReelJobs::pnInfo): text bez uloženého druhu je nejasny. PN bez
+# stažené řádky pn_text druh nemá (None) a chová se jako dřív (čeká na shrnutí AI).
 # `stopa` je ve SKIP jen do nasazení F2: bez formátu `stopa` by dokument dostal video `pribeh` s rámováním
-# k jinému druhu dokumentu (případ #168); potom se přesune do MANUAL. NULL (text ještě nepřepočtený) se chová
-# jako dřív, rozhoduje brzda v inboxu.
+# k jinému druhu dokumentu (případ #168); potom se přesune do MANUAL.
 PN_SKIP_KINDS = ("bez_textu", "stazeny", "dodatek", "stopa")
 PN_MANUAL_KINDS = ("oprava", "nejasny")
+# sloupce řádky pn_text pro verified_kind (před nimi v dotazu ai_json); text se kvůli nim celý nestahuje
+_PN_KIND_COLUMNS = ("x.id_dokument IS NOT NULL, (x.text IS NOT NULL AND x.text <> ''), x.druh_dokumentu, "
+                    "x.druh_signaly, x.laws, x.praxe_json, x.praxe_zobrazit")
 _PN_SKIP_TEXT = {
     "stazeny": "je stažený, video nedělám.",
     "bez_textu": "je bez textu, video nedělám.",
@@ -988,12 +993,14 @@ class Bot:
         # video k PN jen se shrnutím AI (titulek rozboru): bez něj by video nemělo o čem mluvit (25. 11.);
         # zadání se nezaloží, PN zůstane v /pnnew a zadá se, až rozbor dorazí
         with self.conn.cursor() as cur:
-            cur.execute("SELECT p.cislo, x.ai_json, x.druh_dokumentu FROM pn p "
+            cur.execute("SELECT p.cislo, x.ai_json, " + _PN_KIND_COLUMNS + " FROM pn p "
                         "LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
                         "WHERE p.cislo = ANY(%s) AND p.ct = %s", (pns, tisky[0]))
             rows = cur.fetchall()
         self.conn.commit()
-        kinds = {n: kind for n, _, kind in rows}
+        # druh po pojistce shody jako v claimu serveru: jinak by /pn odmítl stopu, kterou server bere jako nejasnou,
+        # nebo slíbil autopilot, který inbox u nejasného druhu zastaví
+        kinds = {n: verified_kind(*columns, ai_json) for n, ai_json, *columns in rows}
         # druh bez videa je konečná odpověď (před kontrolou shrnutí AI); u víc PN se odmítne celé zadání,
         # ať video nevznikne s tiše vypuštěným PN
         skip = next((n for n in pns if kinds.get(n) in PN_SKIP_KINDS), None)
@@ -1001,7 +1008,7 @@ class Bot:
             text = f"PN {skip} {_PN_SKIP_TEXT[kinds[skip]]}"
             self._say(text + " Zadej PN bez něj." if len(pns) > 1 else text)
             return
-        titled = {n for n, ai_json, _ in rows if _ai_title(ai_json)}
+        titled = {n for n, ai_json, *_ in rows if _ai_title(ai_json)}
         missing = [n for n in pns if n not in titled]
         if missing:
             verb = "nemá" if len(missing) == 1 else "nemají"
@@ -1041,12 +1048,14 @@ class Bot:
         ) if only_new else ""
         with self.conn.cursor() as cur:
             cur.execute(
-                "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, x.ai_json, left(x.text, 6000), x.druh_dokumentu FROM pn p "
-                "LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
+                "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, left(x.text, 6000), x.ai_json, " + _PN_KIND_COLUMNS
+                + " FROM pn p LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument "
                 "WHERE p.cas >= to_char((%s::timestamptz AT TIME ZONE 'Europe/Prague') - make_interval(hours => %s), "
                 "'YYYY-MM-DD HH24:MI:SS') " + new_only + "ORDER BY p.cas DESC, p.cislo DESC LIMIT %s",
                 (self.now(), hours, PN_SCAN if only_new else PN_LIST))
-            rows = cur.fetchall()
+            # druh po pojistce shody jako v claimu serveru (pn_kind.verified_kind)
+            rows = [(cislo, ct, osoba, klub, cas, ai_json, text, verified_kind(*columns, ai_json))
+                    for cislo, ct, osoba, klub, cas, text, ai_json, *columns in cur.fetchall()]
         self.conn.commit()
         waiting = 0
         if only_new:

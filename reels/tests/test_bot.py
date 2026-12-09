@@ -145,7 +145,8 @@ _PHP_TABLES = {
     "pn": "CREATE TABLE pn (id_dokument integer PRIMARY KEY, cislo integer NOT NULL, ct integer NOT NULL, "
           "id_osoba integer, osoba varchar(120), cas varchar(19), klub varchar(40))",
     "pn_text": "CREATE TABLE pn_text (id_dokument integer PRIMARY KEY, ct integer NOT NULL, cislo integer NOT NULL, "
-               "ai_json text, text text, druh_dokumentu varchar(20))",
+               "ai_json text, text text, druh_dokumentu varchar(20), druh_signaly text, laws text, praxe_json text, "
+               "praxe_zobrazit integer NOT NULL DEFAULT 1)",
 }
 
 
@@ -2736,17 +2737,25 @@ def test_cizi_chat_prikaz_ignoruje(bot, conn, api):
 
 # --- /pn: video k vybraným PN -------------------------------------------------
 
+_PN_TEXT = "Pozměňovací návrh poslance Test Poslance\n\nV § 5 se slovo „a“ nahrazuje slovem „b“."
+
+
 def _pn(conn, cislo: int, ct: int, osoba: str = "Jan Novák", cas: str = "2026-11-23 20:09:00",
-        titulek: str | None = "Shrnutí AI k PN", text: str | None = None, klub: str | None = None,
-        druh: str | None = None) -> None:
-    # výchozí PN má shrnutí AI (titulek rozboru); PN bez rozboru = titulek=None
+        titulek: str | None = "Shrnutí AI k PN", text: str | None = _PN_TEXT, klub: str | None = None,
+        druh: str | None = "bezny", signaly: dict | None = None, praxe: dict | None = None,
+        zobrazit: int = 1) -> None:
+    # výchozí PN má text, uložený druh „bezny“ a shrnutí AI (titulek rozboru); PN bez rozboru = titulek=None,
+    # text bez uloženého druhu = druh=None, PN bez stažené řádky pn_text = titulek=None, text=None, druh=None
     with conn.cursor() as cur:
         cur.execute("INSERT INTO pn (id_dokument, cislo, ct, osoba, cas, klub) VALUES (%s,%s,%s,%s,%s,%s)",
                     (30000 + cislo, cislo, ct, osoba, cas, klub))
         if titulek is not None or text is not None or druh is not None:
             ai = json.dumps({"titulek": titulek}, ensure_ascii=False) if titulek is not None else None
-            cur.execute("INSERT INTO pn_text (id_dokument, ct, cislo, ai_json, text, druh_dokumentu) "
-                        "VALUES (%s,%s,%s,%s,%s,%s)", (30000 + cislo, ct, cislo, ai, text, druh))
+            cur.execute("INSERT INTO pn_text (id_dokument, ct, cislo, ai_json, text, druh_dokumentu, druh_signaly, "
+                        "praxe_json, praxe_zobrazit) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (30000 + cislo, ct, cislo, ai, text, druh,
+                         json.dumps(signaly) if signaly is not None else None,
+                         json.dumps(praxe) if praxe is not None else None, zobrazit))
     conn.commit()
 
 
@@ -3619,6 +3628,55 @@ def test_pn_vic_pn_jeden_stazeny(bot, conn, api):
     bot.handle(_msg("/pn 9701+9790"))
     assert api.texts()[-1] == "PN 9790 je stažený, video nedělám. Zadej PN bez něj."
     assert jobs.pending(conn) == []
+
+
+_STOPA = {"ma_text": True, "zmena": False, "odkaz_pn": [9701], "lobby": True}
+
+
+@pg
+def test_pn_stopa_s_vysvetlenim_ke_schvaleni(bot, conn, api):
+    # druh po pojistce shody jako na serveru (ReelJobs::pnInfo): stopa s vysvětlením „v praxi“ je nejasná,
+    # /pn ji neodmítne a úloha jde ke schválení; skryté vysvětlení (praxe_zobrazit = 0) se nepočítá
+    from hlidac_reels import jobs
+    _pn(conn, 9775, 300, druh="stopa", signaly=_STOPA, praxe={"typ": "vecna_zmena"})
+    _pn(conn, 9776, 300, druh="stopa", signaly=_STOPA, praxe={"typ": "vecna_zmena"}, zobrazit=0)
+    bot.handle(_msg("/autopilot on"))
+    bot.handle(_msg("/pn 9775"))
+    (job,) = jobs.pending(conn)
+    assert job.autopilot is False and job.focus_pn == [9775]
+    assert "PN 9775 – nejasný druh dokumentu: půjde ke schválení" in api.texts()[-1]
+    assert "Autopilot: po vygenerování" not in api.texts()[-1]
+    bot.handle(_msg("/pn 9776"))
+    assert api.texts()[-1] == "PN 9776 je legislativní stopa, video zatím nedělám."
+    assert len(jobs.pending(conn)) == 1
+
+
+@pg
+def test_pnnew_stopa_s_vysvetlenim_ma_tlacitko(bot, conn, api):
+    _pn_bot(bot)
+    _pn(conn, 9775, 300, cas="2026-11-24 01:00:00", druh="stopa", signaly=_STOPA, praxe={"typ": "vecna_zmena"})
+    bot.handle(_msg("/pnnew"))
+    body = api.sent()[-1]
+    assert "PN 9775 · tisk 300 · Jan Novák · 24. 11. 01:00 (nejasný druh dokumentu, k ruční kontrole)" in body["text"]
+    assert _buttons(body) == ["pn:9775"]
+
+
+@pg
+def test_pn_text_bez_druhu_s_autopilotem_ke_schvaleni(bot, conn, api):
+    # text bez uloženého druhu (ještě nepřepočtený) je nejasný jako na serveru: bot neslíbí zveřejnění bez schválení
+    from hlidac_reels import jobs
+    _pn(conn, 9793, 300, druh=None)
+    bot.handle(_msg("/autopilot on"))
+    bot.handle(_msg("/pn 9793"))
+    (job,) = jobs.pending(conn)
+    assert job.autopilot is False
+    assert "PN 9793 – nejasný druh dokumentu: půjde ke schválení" in api.texts()[-1]
+    assert "rovnou zveřejní" not in api.texts()[-1]
+    # PN bez stažené řádky pn_text: jako dřív čeká na shrnutí AI, ne „bez textu“
+    _pn(conn, 9794, 300, titulek=None, text=None, druh=None)
+    bot.handle(_msg("/pn 9794"))
+    assert api.texts()[-1] == ("PN 9794 zatím nemá shrnutí AI, video nezakládám. "
+                               "Až rozbor dorazí, najdeš ho v /pnnew.")
 
 
 @pg

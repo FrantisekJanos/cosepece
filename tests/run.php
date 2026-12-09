@@ -475,11 +475,13 @@ check('formule změny: titul zákona zalomený na konci řádku', array_map($has
     "k návrhu vyhlášky, kterou \r\n se mění vyhláška č. 45/2021 Sb.",
     "k návrhu zákona, kterými\t\nse mění některé zákony",
 ]), [false, false, false, false]);
-// sdílený kontrakt: druh po pojistce shody a odkazované PN
+// sdílený kontrakt (čte ho i reels/tests/test_pn_kind.py, port pojistky shody v Pythonu): druh po pojistce shody,
+// druh jen z textu a signály odkaz_pn a lobby, ze kterých pojistka vychází
 foreach (json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-kind.json'), true) as $c) {
     $k = Hlidac\PnKind::fromText($c['text'], $c['cislo'], $c['ct_pns']);
     $druh = Hlidac\PnKind::verify($k['druh'], $c['praxe'], $c['laws'], $c['zavaznost'], $k['signaly']);
-    check("druh PN: {$c['nazev']}", [$druh, $k['signaly']['odkaz_pn']], [$c['druh'], $c['odkaz_pn']]);
+    check("druh PN: {$c['nazev']}", [$druh, $k['druh'], $k['signaly']['odkaz_pn'], $k['signaly']['lobby']],
+        [$c['druh'], $c['druh_z_textu'], $c['odkaz_pn'], $c['lobby']]);
 }
 check('druh PN: signály a druhy', [array_keys(Hlidac\PnKind::signals('', 1, [])), Hlidac\PnKind::KINDS],
     [['ma_text', 'zmena', 'nadpis_pn', 'nadpis_dodatek', 'odkaz_pn', 'lobby', 'oprava', 'zpetvzeti'],

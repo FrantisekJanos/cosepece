@@ -1,0 +1,117 @@
+{
+  "verze_schematu": 1,
+  "tisk": 69,
+  "datum": "2026-12-09",
+  "model": "Claude Opus 5.5 (Claude Code)",
+  "kontrolor": "marty-615",
+  "souhrn": "Zkontrolována všech 5 PN (vysvětlení i rozbory AI), rozbor návrhu a 3 důvody skóre. Nejdůležitější: u PN 1526 vysvětlení v poli „pred“ vynechává, že návrh pro přestupky podle § 48 odst. 2 a 3 stanoví pokutu až 20 000 000 EUR nebo 4 % obratu, takže čtenář nepozná, že jde o výrazné snížení horní hranice; závažnost 5/10 rozboru AI u téhož PN není podložena žádným z kritérií (zpětnost, lhůty, přílepek). Ostatní vysvětlení odpovídají textu změn, jen s drobnými nepřesnostmi.",
+  "vysvetleni": [
+    {
+      "pn": 1526,
+      "verze": "2026-11-28 21:55:43",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "stredni",
+          "popis": "Pole „pred“ popisuje jen § 49 (platformy a vyhledávače) a vynechává § 48 odst. 5 písm. c), který PN mění také. Podle návrhu zákona tam byla horní hranice částka odpovídající 20 000 000 EUR nebo 4 % čistého celosvětového obratu (podle toho, co je vyšší); PN ji nahrazuje 10 000 000 Kč. Pole „nejiste“ tvrdí, že výše pokuty podle návrhu nevyplývá, ale je v textu návrhu. Čtenář tak nepozná, že u obchodních sdělení jde o výrazné snížení horní hranice, ne o nově zavedený strop.",
+          "doklad": "částky odpovídající 20 000 000 EUR nebo, je-li pachatel přestupku podnikem podle čl. 4 bodu 18 nařízení Evropského parlamentu a Rady (EU) 2016/6794), do výše 4 % z čistého celosvětového obratu pachatele přestupku",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Podle návrhu zákona by za přestupky právnických a podnikajících osob při šíření obchodních sdělení (§ 48 odst. 2 a 3) šlo uložit pokutu do částky odpovídající 20 000 000 EUR, u podniků do 4 % čistého celosvětového obratu, podle toho, co je vyšší. Za přestupky platforem a vyhledávačů do 6 % ročního celosvětového obratu bez pevného stropu v korunách."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Závorka „bez zákonného důvodu a s chybějícím označením či informacemi“ zužuje výčet přestupků podle § 48 odst. 2: vynechává písm. b) až d) (chybějící možnost vznést námitku, šíření po uplynutí 2 let).",
+          "doklad": "po uplynutí 2 let ode dne zaslání posledního obchodního sdělení zákazníkovi",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Za přestupky právnických a podnikajících osob při hromadném nebo opakovaném šíření obchodních sdělení podle § 48 odst. 2 a 3 by šlo uložit pokutu do 10 000 000 Kč."
+        },
+        {
+          "pole": "podle_predkladatele",
+          "zavaznost": "nizka",
+          "popis": "Věta začíná „By vyšší sankce…“ a je gramaticky neúplná. Obsahově odpovídá odůvodnění.",
+          "doklad": "By vyšší sankce z návrhu zákona nevyplývaly z evropských nařízení ani z praxe dozorového úřadu",
+          "zdroj_dokladu": "pn:1526:v_praxi",
+          "oprava": "Podle předkladatele vyšší sankce z návrhu zákona nevyplývají z evropských nařízení ani z praxe dozorového úřadu a poškodily by konkurenceschopnost českých firem, zejména malých a středních podniků."
+        }
+      ]
+    },
+    {
+      "pn": 1488,
+      "verze": "2026-12-05 00:32:16",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Pole „pred“ je prázdné, přestože PN nahrazuje existující § 50 odst. 1 písm. l) návrhu. Podle návrhu už přestupek existoval (porušení povinnosti podle čl. 14 odst. 4 nařízení), PN ho jen přeformulovává; čtenář může nabýt dojmu, že jde o nový přestupek.",
+          "doklad": "poruší při uplatňování nebo vymáhání omezení povinnost podle čl. 14 odst. 4 nařízení o digitálních službách",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Podle návrhu zákona by přestupek spočíval v tom, že poskytovatel poruší při uplatňování nebo vymáhání omezení povinnost podle čl. 14 odst. 4 nařízení o digitálních službách; hlediska pro posuzování nebyla stanovena. (pred_zdroj: navrh)"
+        }
+      ]
+    },
+    {
+      "pn": 1522,
+      "verze": "2026-11-28 15:41:34",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta „Po uplynutí 3 let by platnost statusu skončila“ vynechává „nejdéle“: status lze udělit i na kratší dobu, 3 roky jsou jen horní hranice (v poli „po“ je to správně).",
+          "doklad": "Status prověřeného výzkumného pracovníka se uděluje na dobu nejdéle 3 let, a to i opakovaně.",
+          "zdroj_dokladu": "pn:1522:text_zmen",
+          "oprava": "Status by platil nejvýše 3 roky a bylo by možné jej udělit znovu."
+        }
+      ]
+    },
+    {
+      "pn": 1524,
+      "verze": "2026-11-28 15:41:25",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1525,
+      "verze": "2026-11-28 15:41:14",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {"klic": "p90_requested", "verdikt": "sedi", "popis": "Kroky obsahují 1. čtení podle § 90 odst. 2 (17. 12. 2025, doporučen).", "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava", "zdroj_dokladu": "tisk:kroky"},
+    {"klic": "late_pn", "verdikt": "sedi", "popis": "Podrobná rozprava ukončena 1. 7. 2026; PN 1522, 1524, 1525 a 1526 podány 1. 7. 2026, PN 1488 už 29. 6. 2026, tedy 4 z 5.", "doklad": "2. čtení - podrobná rozprava", "zdroj_dokladu": "tisk:kroky"},
+    {"klic": "ai", "verdikt": "sedi", "popis": "Popis odpovídá rozboru AI u PN 1526 (závažnost 5, jediný PN ≥ 5). Samotnou závažnost ale považuji za nadsazenou (viz rozbor_ai u PN 1526), takže body za tento důvod stojí na sporném hodnocení.", "doklad": "Rozbor AI u PN č. 1526: závažnost 5/10", "zdroj_dokladu": "tisk:duvody"}
+  ],
+  "rozbor_ai": [
+    {"pn": null, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 1526,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "stredni",
+          "popis": "Závažnost 5/10 není podložena: rozbor sám uvádí, že PN nemá zpětnou účinnost ani nezkracuje lhůty, nemění jiný zákon (priznaky.jine_zakony je prázdné) a jde o úpravu horní hranice sankce v témže návrhu. Jediný uvedený argument (snížení maximální pokuty) není kritériem stupnice; obdobné věcné úpravy u ostatních PN mají závažnost 1–2. Na této hodnotě stojí 8 bodů skóre (důvod „ai“).",
+          "doklad": "Jde o věcnou úpravu horní hranice sankce v témže návrhu bez zpětné účinnosti a bez zkrácení lhůt",
+          "zdroj_dokladu": "pn:1526:rozbor_ai",
+          "oprava": "Závažnost nejvýše 2–3, pokud rozbor nedoloží prospěch úzké skupiny."
+        }
+      ]
+    },
+    {"pn": 1488, "verze": 1, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1522, "verze": 1, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1524, "verze": 1, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1525, "verze": 1, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "PN 1526: odůvodnění obsahuje na konci oddíl „Změny oproti návrhu zákona“ s úplným zněním § 48 a § 49 po změně, tedy obsah, který patří do přiloženého znění (texty.prilozene_zneni je prázdné). Text změn samotný je zařazen správně.",
+      "doklad": "Změny oproti návrhu zákona:",
+      "zdroj_dokladu": "pn:1526:oduvodneni"
+    }
+  ]
+}

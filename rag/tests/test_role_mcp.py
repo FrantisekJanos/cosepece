@@ -130,6 +130,7 @@ MIN_ARGUMENTY = {
     "seznam_programu": {},
     "hledej_v_programech": {"dotaz": "důchodový věk"},
     "get_bod_programu": {"program": "vlada-2026", "poradi": 1},
+    "souvisejici_k_bodu": {"program": "vlada-2026", "poradi": 1},
 }
 
 
@@ -292,6 +293,32 @@ def test_nastroj_funguje_pod_mcp_ro(mcp_pod_roli, nastroj):
         pytest.fail(f"{nastroj}: chyba databáze pod mcp_ro ({type(e).__name__}: {e})")
     except ValueError:
         pass   # „text zatím nemám“, „projev neznám“ apod. je v pořádku
+
+
+def test_souvisejici_k_bodu_s_daty_pod_mcp_ro(mcp_pod_roli, superuser_conn):
+    """S argumenty z MIN_ARGUMENTY skončí nástroj u neznámého programu; tady má program, bod i tisk, takže pod
+    mcp_ro proběhnou i dotazy nad tisky, kroky, hlasovani, texty a steno.schuze."""
+    su = superuser_conn
+    su.execute("""INSERT INTO programy.dokument (klic, nazev, vlastnik, druh, datum, url, hash, stazeno_at)
+                  VALUES ('test-role', 'Program', 'vláda', 'vlada', '2026-01-05', 'https://vlada.gov.cz/x', 'h',
+                          now())""")
+    su.execute("""INSERT INTO programy.bod (dokument_id, poradi, kapitola, text, kotva)
+                  SELECT id, 1, 'Kapitola', 'Upravíme zákon o daních z příjmů a zjednodušíme přiznání.', 'k'
+                  FROM programy.dokument WHERE klic = 'test-role'""")
+    su.execute("UPDATE tisky SET uplny_nazev = 'Vládní návrh zákona, kterým se mění zákon č. 586/1992 Sb., "
+               "o daních z příjmů, ve znění pozdějších předpisů' WHERE ct = %s", (CT,))
+    su.execute("UPDATE hlasovani SET krok = 1 WHERE id_hlasovani = %s", (HLAS,))
+    su.commit()
+    try:
+        r = mcp_pod_roli.zavolej("souvisejici_k_bodu", {"program": "test-role", "poradi": 1})
+    finally:
+        su.execute("DELETE FROM programy.dokument WHERE klic = 'test-role'")
+        su.execute("UPDATE tisky SET uplny_nazev = NULL WHERE ct = %s", (CT,))
+        su.execute("UPDATE hlasovani SET krok = 0 WHERE id_hlasovani = %s", (HLAS,))
+        su.commit()
+    odpoved = str(r)
+    assert str(CT) in odpoved and "586/1992" in odpoved, odpoved[:400]
+    assert "Projednáno / Schváleno" in odpoved and "hlasovani_celkem" in odpoved
 
 
 def test_volani_nastroje_se_zapise_pod_roli(mcp_pod_roli, superuser_conn):

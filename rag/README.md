@@ -150,6 +150,17 @@ Nad programovými dokumenty (schéma `programy`, zatím programové prohlášen�
   v textu bodu nebo v názvu jeho kapitoly) s úryvkem kolem shody, kapitolou a `url` zdroje s kotvou kapitoly;
   prázdný dotaz s `program` vypíše body v pořadí. Nejvýš 50 na stránku.
 - `get_bod_programu(program, poradi)`: jeden bod doslova s kapitolou, `url`, údaji o dokumentu a sousedními body.
+- `souvisejici_k_bodu(program, poradi, zdroj, limit)`: k bodu programu tisky a projevy 10. období, které s ním
+  mohou souviset, a u každého důvod nálezu (`duvody`). U tisků `zakon` (bod jmenuje zákon z názvu tisku; názvy
+  zákonů jsou z úplných názvů tisků), `vyznam` (blízký úsek textu podle embeddingu kapitoly a textu bodu; samotná
+  podobnost musí být těsná, volnější jen s dalším důvodem) a `slova` (aspoň 2 významná slova bodu v jednom celku
+  textu). U projevů jen `vyznam` s těsnou podobností. Nic nehodnotí: souvislost není důkaz, že se bod plní,
+  a prázdný výsledek neznamená, že se neplní. U tisku vrací předkladatele, typ návrhu, fázi a datum, jak je má
+  web, a hlasování, která jsou krokem jeho historie, bez počtů hlasů (`hlasovani_celkem`, počty dá
+  `hlasovani_k_tisku`); u projevu řečníka, klub a autorizaci. Nejvýš 10 tisků (podle počtu důvodů) a 10 projevů
+  (od nejpodobnějšího). Program z doby před začátkem období vrátí `bez_vysledku` s důvodem. Prahy a přesnost
+  důvodů u tisků měří `python -m eval.souvisejici` nad označenou sadou `eval/souvisejici_body.json` (proti kopii
+  dat s embeddingy); poslední výsledek je v `eval/vysledky/2026-12-09-souvisejici.md`.
 
 Sémantické hledání (embeddingy) přijde v další fázi.
 

@@ -13,8 +13,9 @@ final class AiReviewer
     private const API = 'https://api.anthropic.com/v1/messages';
 
     // verze promptu a pravidel: po změně promptu ji zvyšte, fronta pak postupně znovu posoudí starší rozbory
-    // (původní výsledek zůstává zobrazený, dokud ho nový nenahradí). 2 = bez jména předkladatele a typu návrhu (#7)
-    public const PROMPT_VERSION = 2;
+    // (původní výsledek zůstává zobrazený, dokud ho nový nenahradí). 2 = bez jména předkladatele a typu návrhu (#7),
+    // 3 = jména předkladatelů nahrazená i v textu, hlavičce, podpisu a názvu návrhu (PersonNames, #209, #210)
+    public const PROMPT_VERSION = 3;
     // namátkový vzorek nízkých hodnocení pro silnější model: texty s číslem ≡ SAMPLE_REMAINDER (mod sample_every)
     public const SAMPLE_REMAINDER = 3;
 

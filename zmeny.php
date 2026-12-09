@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-09', 'Starší rozbory AI posoudíme znovu, tentokrát bez jmen předkladatelů',
+        'Od 7. 12. model nevidí jména předkladatelů ani v textu návrhu. Rozbory z doby předtím ale vznikly ještě se jmény v hlavičce, podpisu a názvu návrhu. Aby všechny zveřejněné rozbory vznikly za stejných podmínek, posoudíme znovu všechny texty rozpracovaných návrhů a jejich pozměňovacích návrhů. Závažné nálezy pak opět ověří silnější model. Dokud nový rozbor nevznikne, zůstává zobrazený ten původní; v historii rozboru je u každé verze vidět, podle jaké verze promptu vznikla. Body za rozbor AI se u jednotlivých návrhů mohou posunout, výpočet skóre zůstává stejný.',
+        [], true],
     [Hlidac\PersonNames::SINCE, 'Model AI nevidí jména předkladatelů ani v textu návrhu',
         'Model, který posuzuje texty návrhů a pozměňovacích návrhů, nemá vědět, kdo je podal. Jméno předkladatele jsme mu neposílali, jenže jména byla i v samotných textech: v hlavičce pozměňovacího návrhu, v podpisu pod ním a v názvu poslaneckého návrhu. Teď je před odesláním nahrazujeme značkou; jméno jinde v textu může zůstat. Přispěvatel změřil na 32 pozměňovacích návrzích, že skutečná jména hodnocení v průměru neměnila. Když ale stejný text „podepsal“ známý politik, vyšla závažnost asi o 0,2 bodu z 10 vyšší. Starší rozbory zůstávají, dokud se nezmění text nebo verze rozboru. Skóre se nemění.',
         [210], false],

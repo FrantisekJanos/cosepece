@@ -481,6 +481,45 @@ check('druh PN: signály a druhy', [array_keys(Hlidac\PnKind::signals('', 1, [])
     [['ma_text', 'zmena', 'nadpis_pn', 'nadpis_dodatek', 'odkaz_pn', 'lobby', 'oprava', 'zpetvzeti'],
         ['bezny', 'stopa', 'dodatek', 'oprava', 'stazeny', 'bez_textu', 'nejasny']]);
 
+// druh dokumentu se uloží s textem PN (pn_text.druh_dokumentu, druh_signaly) a skript bin/pn-kind.php ho spočítá
+// a vypíše; oba PN tisku se vloží dřív, než se uloží kterýkoli text, jinak by stopa neznala odkazovaný PN
+$kindCase = array_values(array_filter(json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-kind.json'), true),
+    fn(array $c): bool => $c['nazev'] === 'stopa'))[0];
+$kindNormal = "Pozměňovací návrh poslance Test Poslance k vládnímu návrhu zákona\n\n1. V § 5 se slovo „a“ nahrazuje slovem „b“.\n\nOdůvodnění\nTechnická úprava.";
+foreach ([9775, 9701] as $kindCislo) {
+    db()->run('INSERT INTO pn (id_dokument, cislo, ct, osoba, cas) VALUES (?, ?, 999, ?, ?)',
+        [$kindCislo, $kindCislo, 'Test Poslanec', '2026-12-01 10:00:00']);
+}
+$kindSaver = new Hlidac\PnText(db(), config());
+foreach ([9775 => $kindCase['text'], 9701 => $kindNormal] as $kindCislo => $kindText) {
+    $kindSaver->save(['id_dokument' => $kindCislo, 'ct' => 999, 'cislo' => $kindCislo], null, $kindText,
+        Hlidac\PnText::analyze($kindText, [], config()), null);
+}
+check('pn_text.druh_dokumentu po uložení', [
+    db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9775'),
+    db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9701'),
+    json_decode((string)db()->value('SELECT druh_signaly FROM pn_text WHERE id_dokument = 9775'), true)['odkaz_pn'] ?? null,
+], ['stopa', 'bezny', [9701]]);
+$kindRun = function (array $args) use ($tmp): string {
+    $env = getenv();
+    $env['HLIDAC_CONFIG'] = $tmp . '/config.php';
+    $proc = proc_open(array_merge([PHP_BINARY, APP_ROOT . '/bin/pn-kind.php'], $args), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, APP_ROOT, $env);
+    $out = (string)stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    proc_close($proc);
+    return $out;
+};
+$kindLines = preg_split('~\R~', $kindRun(['--report', '--ct', '999']));
+check('bin/pn-kind.php --report: počty po druzích', [in_array("stopa\t1", $kindLines, true), in_array("bezny\t1", $kindLines, true)], [true, true]);
+db()->run('UPDATE pn_text SET druh_dokumentu = NULL, druh_signaly = NULL WHERE ct = 999');
+$kindRun(['--save', '--ct', '999']);
+check('bin/pn-kind.php --save přepočítá druh', [db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9775'),
+    db()->value('SELECT druh_dokumentu FROM pn_text WHERE id_dokument = 9701')], ['stopa', 'bezny']);
+db()->run('DELETE FROM pn_text WHERE ct = 999');
+db()->run('DELETE FROM pn WHERE ct = 999');
+db()->run('DELETE FROM text_revize WHERE ct = 999');
+
 echo "2. běh (bez nových dat)\n";
 $r2 = Hlidac\Sync::run();
 check('žádná nová upozornění', $r2['alerts_new'], 0);

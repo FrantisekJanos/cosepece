@@ -323,6 +323,9 @@ final class Db
         $this->addColumn('pn_text', 'praxe_fails', 'INTEGER');
         // verze promptu a pojistek, ke které počitadla praxe_tries a praxe_fails patří (po zvýšení verze se nepoužijí)
         $this->addColumn('pn_text', 'praxe_try_v', 'INTEGER');
+        // druh dokumentu z textu PN (app/PnKind.php, bez pojistky shody) a signály, ze kterých vyšel (JSON)
+        $this->addColumn('pn_text', 'druh_dokumentu', 'VARCHAR(20)');
+        $this->addColumn('pn_text', 'druh_signaly', $text);
         // kontrola vysvětlení „v praxi“ nezávislým modelem (PnPractice::saveCheck): verdikt a výtky k verzi
         // praxe_kontrola_for (= praxe_at, kterou posuzovala). praxe_zobrazit = 0 skryje vysvětlení na webu, v API
         // i v MCP (verdikt „chyba“ nebo nová verze čekající na kontrolu); dosavadní vysvětlení zůstávají vidět.

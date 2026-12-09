@@ -152,3 +152,7 @@ ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS fb_exists         boolean;
 ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS ig_exists         boolean;
 ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS threads_exists    boolean;
 ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS exists_checked_at timestamptz;
+
+-- druh dokumentu PN (bezny, stopa, dodatek, oprava, stazeny, bez_textu, nejasny); zapisuje ho až claim() a inbox
+ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS druh_dokumentu text;
+ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS druh_dokumentu text;

@@ -131,6 +131,14 @@ final class PnKind
         return ['druh' => self::classify($signals), 'signaly' => $signals];
     }
 
+    /**
+     * Hlavička dokumentu (text před první formulí změny) po sjednocení bílých znaků; pro výpisy bin/pn-kind.php.
+     */
+    public static function headOf(string $text): string
+    {
+        return self::head(self::normalize($text));
+    }
+
     // sjednocení bílých znaků: konce řádků na \n, řada vodorovných bílých znaků (mezera, tabulátor, nezlomitelná
     // mezera) na jednu mezeru, bez mezer kolem konce řádku; „kterým  se“ i „kterým \r\nse“ pak lookbehind v CHANGE
     // pozná. Neplatné UTF-8 zůstane beze změny (preg_replace s u vrátí null).

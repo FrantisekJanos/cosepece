@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-09', 'Přílepky poznáme i za dlouhým výčtem novel',
+        'Pravidlo, které hledá v textu, které zákony návrh nebo pozměňovací návrh mění, četlo za číslem zákona nejvýš 400 znaků. Novelizační věta ale často vypočítává všechny dosavadní novely („ve znění zákona č. …“) a bývá dlouhá tisíce znaků. Kontrola přispěvatele to našla u tisku 216: pozměňovací návrhy 2391, 2392, 2450 a 2613 mění i zákon o rejstříku trestů, o ochraně veřejného zdraví, o soudnictví ve věcech mládeže a sazebník správních poplatků, ale web u nich žádný další zákon neuváděl. Pravidlo teď čte celou novelizační větu až po konec článku a pozná i tvar „Příloha k zákonu č. …“. Seznam měněných zákonů se doplní u 43 pozměňovacích návrhů a 98 návrhů zákonů. U pozměňovacích návrhů k tiskům 111 a 173 přibudou body za přílepek; u ostatních, včetně tisku 216, rozbor AI potvrdil, že změna s předmětem návrhu souvisí, nebo stejný zákon mění už samotný návrh, takže skóre zůstává.',
+        [], true],
     ['2026-12-09', 'Pozměňovací návrhy s odůvodněním za každým bodem posoudíme celé',
         'Některé pozměňovací návrhy mají odůvodnění za každým bodem zvlášť. Web je dělil na text změn a odůvodnění u prvního nadpisu „Odůvodnění“, takže druhý a další bod považoval za odůvodnění. Rozbor AI, vysvětlení „v praxi“ ani pravidla je neviděly. Kontrola přispěvatele to našla u tisku 47: rozbor pozměňovacího návrhu 627 nevěděl o přechodném ustanovení, podle kterého NKÚ může kontrolovat i hospodaření před účinností, a napsal, že návrh nemá zpětný účinek. Týká se to čtyř pozměňovacích návrhů (627, 1737, 2603 a 2666). Jejich rozbory a vysvětlení vzniknou znovu z celého textu, a protože rozbor AI se do skóre počítá, skóre jejich tisků se může změnit.',
         [230], true],

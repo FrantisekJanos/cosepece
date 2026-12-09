@@ -719,11 +719,8 @@ TXT;
      */
     public static function split(string $text): array
     {
-        $normative = PnText::normativePart($text);
-        $rest = (string)substr($text, strlen($normative));
-        // první řádek zbytku je nadpis odůvodnění
-        $rest = (string)preg_replace('~^[^\n]*\n?~u', '', ltrim($rest, "\n"), 1);
-        return [trim($normative), trim($rest)];
+        [$normative, $justification] = PnText::sections($text);
+        return [trim($normative), trim($justification)];
     }
 
     /**

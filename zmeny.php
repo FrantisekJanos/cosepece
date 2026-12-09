@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-09', 'Pozměňovací návrhy s odůvodněním za každým bodem posoudíme celé',
+        'Některé pozměňovací návrhy mají odůvodnění za každým bodem zvlášť. Web je dělil na text změn a odůvodnění u prvního nadpisu „Odůvodnění“, takže druhý a další bod považoval za odůvodnění. Rozbor AI, vysvětlení „v praxi“ ani pravidla je neviděly. Kontrola přispěvatele to našla u tisku 47: rozbor pozměňovacího návrhu 627 nevěděl o přechodném ustanovení, podle kterého NKÚ může kontrolovat i hospodaření před účinností, a napsal, že návrh nemá zpětný účinek. Týká se to čtyř pozměňovacích návrhů (627, 1737, 2603 a 2666). Jejich rozbory a vysvětlení vzniknou znovu z celého textu, a protože rozbor AI se do skóre počítá, skóre jejich tisků se může změnit.',
+        [230], true],
     ['2026-12-09', 'Starší rozbory AI posoudíme znovu, tentokrát bez jmen předkladatelů',
         'Od 7. 12. model nevidí jména předkladatelů ani v textu návrhu. Rozbory z doby předtím ale vznikly ještě se jmény v hlavičce, podpisu a názvu návrhu. Aby všechny zveřejněné rozbory vznikly za stejných podmínek, posoudíme znovu všechny texty rozpracovaných návrhů a jejich pozměňovacích návrhů. Závažné nálezy pak opět ověří silnější model. Dokud nový rozbor nevznikne, zůstává zobrazený ten původní; v historii rozboru je u každé verze vidět, podle jaké verze promptu vznikla. Body za rozbor AI se u jednotlivých návrhů mohou posunout, výpočet skóre zůstává stejný.',
         [224], true],

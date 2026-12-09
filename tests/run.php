@@ -433,7 +433,9 @@ check('po úklidu testovacích PN zase 55', $sc(311), 55);
 
 echo "Druh dokumentu PN\n";
 $isChange = static fn(string $s): bool => preg_match(Hlidac\PnKind::CHANGE, $s) === 1;
-check('formule změny: novelizační věty', array_map($isChange, [
+// formule změny přes signály: text se před hledáním sjednotí (bílé znaky, konce řádků)
+$hasChange = static fn(string $s): bool => Hlidac\PnKind::signals($s, 1, [])['zmena'];
+$changeYes = [
     'V čl. I bodě 1 se částka „18 362 Kč“ nahrazuje částkou „17 540 Kč“.',
     'V § 7 odst. 2 se slova „do 30 dnů“ zrušují.',
     'V § 8 se odstavce 3 až 5 vypouštějí.',
@@ -441,17 +443,34 @@ check('formule změny: novelizační věty', array_map($isChange, [
     'V příloze č. 1 se doplňují body 12 a 13, které znějí:',
     'Bod 5 zní:',
     'Zákon č. 123/2020 Sb., o zkušebních věcech, se mění takto:',
-]), array_fill(0, 7, true));
-// úvod stopy („se zákonem … doplňuji“ v 1. osobě), dodatek, hlavička opravy bez „se“, zpětvzetí a titul zákona v nadpisu
-check('formule změny: co formule není', array_map($isChange, [
-    'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji následující informaci k odůvodnění pozměňovacího návrhu č. 9701.',
+    // citované „se“ mezi „se“ a slovesem: úsek ho nepřeskočí, formuli nese citované „se“
+    'V § 5 se za slovo „se“ vkládají slova „i bez souhlasu“.',
+];
+// úvod stopy („se zákonem … doplňuji“ v 1. osobě), dodatek, hlavička opravy bez „se“, zpětvzetí, titul zákona v nadpisu;
+// předložka „se“ před titulem a úvod stopy na jednom řádku s titulem nedosáhnou na „mění“ z titulu
+$changeNo = [
+    'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701.',
     'K pozměňovacímu návrhu č. 9701 doplňuji informaci o konzultaci se zástupci odborné veřejnosti.',
     'Pozměňovací návrh – nové znění, nahrazuje pozměňovací návrh č. 9701',
     'Beru zpět pozměňovací návrh č. 9701.',
     'Pozměňovací návrh poslance Test Poslance k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb., o zkušebních věcech',
     'k návrhu vyhlášky, kterou se mění vyhláška č. 45/2021 Sb.',
     'k návrhu zákona, kterými se mění některé zákony v souvislosti se zkušebními věcmi',
-]), array_fill(0, 7, false));
+    'k vládnímu návrhu zákona o opatřeních v souvislosti se zkušebními věcmi, kterým se mění zákon č. 123/2020 Sb.',
+    'V souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701 k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb.',
+];
+check('formule změny: novelizační věty', array_map($isChange, $changeYes), array_fill(0, count($changeYes), true));
+check('formule změny: co formule není', array_map($isChange, $changeNo), array_fill(0, count($changeNo), false));
+// tytéž věty se zdvojenými mezerami, s tabulátorem a s nezlomitelnou mezerou: po sjednocení stejný výsledek
+$messy = static fn(string $s): array => array_map($hasChange, [str_replace(' ', '  ', $s), str_replace(' ', " \t", $s), str_replace(' ', "\u{00A0}", $s)]);
+check('formule změny po sjednocení bílých znaků: novelizační věty', array_map($messy, $changeYes), array_fill(0, count($changeYes), [true, true, true]));
+check('formule změny po sjednocení bílých znaků: co formule není', array_map($messy, $changeNo), array_fill(0, count($changeNo), [false, false, false]));
+check('formule změny: titul zákona zalomený na konci řádku', array_map($hasChange, [
+    "k vládnímu návrhu zákona, kterým \nse mění zákon č. 123/2020 Sb.",
+    "k vládnímu návrhu zákona, kterým\r\nse mění zákon č. 123/2020 Sb.",
+    "k návrhu vyhlášky, kterou \r\n se mění vyhláška č. 45/2021 Sb.",
+    "k návrhu zákona, kterými\t\nse mění některé zákony",
+]), [false, false, false, false]);
 // sdílený kontrakt: druh po pojistce shody a odkazované PN
 foreach (json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-kind.json'), true) as $c) {
     $k = Hlidac\PnKind::fromText($c['text'], $c['cislo'], $c['ct_pns']);

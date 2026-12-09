@@ -15,9 +15,12 @@ final class PnKind
     // formule změny (novelizační věta) podle vzoru PnText::NEXT_POINT: „se“ a do 200 znaků na témže řádku sloveso
     // změny ve 3. osobě, nebo „zní:“ / „znějí:“. Sloveso v 1. osobě („doplňuji“) formuli nesplní, jinak by ji splnil
     // úvod legislativní stopy („V souladu se zákonem … doplňuji“); „se“ za „kterým/kterou/kterými“ také ne, jinak
-    // by ji splnil každý nadpis s titulem zákona („…, kterým se mění zákon č. …“). Věta rozdělená koncem řádku
-    // mezi „se“ a slovesem se nepozná, takový PN skončí v „nejasny“.
-    public const CHANGE = '~(?<!kterým\s)(?<!kterou\s)(?<!kterými\s)\bse\b[^\n]{0,200}?\b(?:mění|doplňuj(?:e|í)|vkládá|vkládají|nahrazuj(?:e|í)|zrušuj(?:e|í)|vypouští|vypouštějí|zvyšuj(?:e|í)|snižuj(?:e|í)|označuj(?:e|í)|přečíslov(?:ává|ávají|uje|ují))\b|\b(?:zní|znějí)\s*:~iu';
+    // by ji splnil každý nadpis s titulem zákona („…, kterým se mění zákon č. …“). Úsek mezi „se“ a slovesem nesmí
+    // přeskočit další „se“: jinak by předložka „se“ před titulem („v souvislosti se …, kterým se mění“) nebo úvod
+    // stopy na jednom řádku s titulem dosáhly až na „mění“ z titulu. Lookbehind počítá s právě jedním bílým znakem,
+    // proto signals() bílé znaky nejdřív sjednotí (normalize). Věta rozdělená koncem řádku mezi „se“ a slovesem se
+    // nepozná a stejně tak věta, kde mezi „se“ a slovesem stojí citace s „kterým se“; takový PN skončí v „nejasny“.
+    public const CHANGE = '~(?<!kterým\s)(?<!kterou\s)(?<!kterými\s)\bse\b(?:(?!\bse\b)[^\n]){0,200}?\b(?:mění|doplňuj(?:e|í)|vkládá|vkládají|nahrazuj(?:e|í)|zrušuj(?:e|í)|vypouští|vypouštějí|zvyšuj(?:e|í)|snižuj(?:e|í)|označuj(?:e|í)|přečíslov(?:ává|ávají|uje|ují))\b|\b(?:zní|znějí)\s*:~iu';
 
     // hlavička dokumentu (text před první formulí změny) se čte nejvýš do této délky (znaky)
     private const HEAD_MAX = 1500;
@@ -33,6 +36,7 @@ final class PnKind
      * Signály z textu dokumentu. Formule změny se hledá jen v textu změn (bez odůvodnění), nadpisy, odkazy na jiné
      * PN, oprava a zpětvzetí jen v hlavičce (text do první formule změny), lobbing v celém textu. Odkaz na jiný PN
      * platí, jen když ten PN patří k témuž tisku ($ctPns = čísla PN tisku) a není to vlastní číslo dokumentu.
+     * Uložený text má bílé znaky tak, jak přišly z Wordu; před hledáním se sjednotí (normalize).
      *
      * @param list<int|string> $ctPns
      * @return array{ma_text: bool, zmena: bool, nadpis_pn: bool, nadpis_dodatek: bool, odkaz_pn: list<int>,
@@ -40,6 +44,7 @@ final class PnKind
      */
     public static function signals(string $text, int $cislo, array $ctPns): array
     {
+        $text = self::normalize($text);
         $head = self::head($text);
         $ctPns = array_map('intval', $ctPns);
         $refs = [];
@@ -126,7 +131,18 @@ final class PnKind
         return ['druh' => self::classify($signals), 'signaly' => $signals];
     }
 
+    // sjednocení bílých znaků: konce řádků na \n, řada vodorovných bílých znaků (mezera, tabulátor, nezlomitelná
+    // mezera) na jednu mezeru, bez mezer kolem konce řádku; „kterým  se“ i „kterým \r\nse“ pak lookbehind v CHANGE
+    // pozná. Neplatné UTF-8 zůstane beze změny (preg_replace s u vrátí null).
+    private static function normalize(string $text): string
+    {
+        $text = preg_replace('~\r\n?~', "\n", $text) ?? $text;
+        $text = preg_replace('~\h+~u', ' ', $text) ?? $text;
+        return preg_replace('~ ?\n ?~', "\n", $text) ?? $text;
+    }
+
     // hlavička: text do první formule změny, nejvýš HEAD_MAX znaků; bez formule začátek celého textu
+    // (volá se se sjednoceným textem z signals())
     private static function head(string $text): string
     {
         if (preg_match(self::CHANGE, $text, $m, PREG_OFFSET_CAPTURE)) {

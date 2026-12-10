@@ -270,7 +270,7 @@ final class ReelJobs
               WHERE p.ct = ? AND p.cislo IN ($marks) ORDER BY p.cislo",
             [$ct, ...$pns]
         );
-        return array_map(function (array $r) use ($obdobi, $outcomes): array {
+        return array_map(function (array $r) use ($obdobi, $outcomes, $ct): array {
             $ai = json_decode((string)($r['ai_json'] ?? ''), true);
             $title = is_array($ai) ? trim((string)($ai['titulek'] ?? '')) : '';
             $cas = $r['cas'] !== null ? (string)$r['cas'] : null;
@@ -287,7 +287,16 @@ final class ReelJobs
                     explode(',', (string)($r['laws'] ?? '')), is_array($ai) && isset($ai['zavaznost']) ? (int)$ai['zavaznost'] : null,
                     $signals ?? []);
             }
-            return [
+            // stopa a dodatek: údaje o PN, ke kterému se vztahují, a text dokumentu pro kontrolu citací v generátoru
+            $targetPn = null;
+            $documentText = null;
+            if (in_array($kind, ['stopa', 'dodatek'], true)) {
+                $refs = is_array($signals['odkaz_pn'] ?? null) ? array_values($signals['odkaz_pn']) : [];
+                $targetPn = $refs !== [] ? $this->targetPn($ct, (int)$refs[0], $obdobi) : null;
+                $documentText = (string)$this->db->value('SELECT SUBSTR(text, 1, 3000) FROM pn_text WHERE id_dokument = (SELECT id_dokument FROM pn WHERE ct = ? AND cislo = ?)',
+                    [$ct, (int)$r['cislo']]);
+            }
+            $item = [
                 'cislo' => (int)$r['cislo'],
                 'osoba' => $r['osoba'] !== null ? (string)$r['osoba'] : null,
                 'cas' => $cas,
@@ -302,9 +311,37 @@ final class ReelJobs
                     $r['osoba'] !== null ? (string)$r['osoba'] : null),
                 'druh_dokumentu' => $kind,
                 'druh_signaly' => $signals,
+                'k_pn' => $targetPn,
                 'vysledek' => $outcomes[(int)$r['cislo']] ?? null,
             ];
+            if ($documentText !== null) {
+                $item['text_dokumentu'] = $documentText;
+            }
+            return $item;
         }, $rows);
+    }
+
+    /**
+     * PN, ke kterému se vztahuje stopa nebo dodatek (k_pn ve focus_pn_info): číslo, stav výsledku ve 3. čtení z pn_vysledek
+     * (ceka, prijat, zamitnut, castecne; bez výsledku null) s českým textem (`stav_text`; jiný stav null), odkaz na psp.cz,
+     * zda je stažený text a `text_zmen` = normativní část textu (PnText::normativePart, bez odůvodnění) nejvýš 3000 znaků
+     * (bez textu null). Generátor podle něj ověřuje doslovnost citace.
+     */
+    private function targetPn(int $ct, int $cislo, int $obdobi): array
+    {
+        $stav = $this->db->value('SELECT stav FROM pn_vysledek WHERE ct = ? AND cislo = ?', [$ct, $cislo]);
+        $stav = $stav !== null && $stav !== false && (string)$stav !== '' ? (string)$stav : null;
+        $text = $this->db->value('SELECT x.text FROM pn p JOIN pn_text x ON x.id_dokument = p.id_dokument WHERE p.ct = ? AND p.cislo = ?', [$ct, $cislo]);
+        $text = is_string($text) && trim($text) !== '' ? $text : null;
+        $labels = ['ceka' => 'čeká na hlasování ve 3. čtení', 'prijat' => 'přijat', 'zamitnut' => 'zamítnut', 'castecne' => 'přijat zčásti'];
+        return [
+            'cislo' => $cislo,
+            'stav' => $stav,
+            'stav_text' => $labels[$stav ?? ''] ?? null,
+            'url_psp' => View::pspSdUrl($cislo, $obdobi),
+            'has_text' => $text !== null,
+            'text_zmen' => $text !== null ? mb_substr(PnText::normativePart($text), 0, 3000) : null,
+        ];
     }
 
     /**

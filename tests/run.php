@@ -2386,9 +2386,9 @@ $rjC = $jobs->claim();
 check('claim úlohy k PN: focus_pn jako pole čísel', [$rjC['job_id'] ?? null, $rjC['focus_pn'] ?? null], [$rjPnJob, [2312, 2313]]);
 check('claim úlohy k PN: údaje PN', $rjC['focus_pn_info'] ?? null, [
     ['cislo' => 2312, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:44:24', 'titulek' => null,
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'k_pn' => null, 'vysledek' => null],
     ['cislo' => 2313, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:45:15', 'titulek' => 'Titulek PN 2313',
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'k_pn' => null, 'vysledek' => null],
 ]);
 check('pole PostgreSQL → čísla', [Hlidac\ReelJobs::parsePnArray('{2376,2377}'), Hlidac\ReelJobs::parsePnArray(null), Hlidac\ReelJobs::parsePnArray('{}'), Hlidac\ReelJobs::parsePnArray('x')],
     [[2376, 2377], null, null, null]);
@@ -2471,6 +2471,11 @@ check('result: v3 s neznámým formátem → 400', $raBad($raVariant(2, ['format
 check('result: template_pn_v1 bez formátu → 400', $raBad($raVariant(2, ['template' => 'template_pn_v1', 'format' => null])), 400);
 check('result: template_pn_v1 s formátem pn → 400', $raBad($raVariant(2, ['template' => 'template_pn_v1', 'format' => 'pn'])), 400);
 check('result: v3 s formátem pribeh → 400', $raBad($raVariant(2, ['format' => 'pribeh'])), 400);
+// šablona template_pn_v2: jen formáty z PN_V2_FORMATS
+check('result: template_pn_v2 s formátem pn → 400 s textem chyby', [$raBad($raVariant(2, ['template' => 'template_pn_v2', 'format' => 'pn'])),
+    $api->handle('POST', 'result', [], $raJson(['job_id' => $raJob, 'variants' => [$raVariant(1), $raVariant(2, ['template' => 'template_pn_v2', 'format' => 'pn'])]]), $raH($raClaim))[1]['error'] ?? null],
+    [400, 'Varianta 2: template_pn_v2 má formát z stopa, predpo, priklad, prehled']);
+check('result: template_pn_v2 bez formátu → 400', $raBad($raVariant(2, ['template' => 'template_pn_v2', 'format' => null])), 400);
 check('result: odmítnuté šablony nezapíšou manifest', is_file($raDir . '/manifest.json'), false);
 check('result se špatným claim tokenem → 409', $api->handle('POST', 'result', [], $raJson(['job_id' => $raJob, 'variants' => [$raVariant(1), $raVariant(2)]]), $raH(str_repeat('0', 32)))[0], 409);
 check('GET ?action=result → 400', $api->handle('GET', 'result', [], '', $raH($raClaim))[0], 400);
@@ -2512,6 +2517,17 @@ $api->handle('PUT', 'video', ['job_id' => (string)$raJobP, 'n' => '1'], $raMp4()
 $raManifestP = json_decode((string)@file_get_contents($raInbox . '/' . $raJobP . '/manifest.json'), true);
 check('result: template_pn_v1 s formátem pribeh → 200, manifest', [$raSt, $raManifestP['variants'][0]['template'] ?? null,
     $raManifestP['variants'][0]['format'] ?? null, $raManifestP['skipped'][0]['format'] ?? null], [200, 'template_pn_v1', 'pribeh', 'pribeh']);
+
+// úloha s jedním PN: varianta template_pn_v2 ve formátu stopa se přijme
+$rjReset();
+$raJobS = $rjAdd('manual', 221);
+$raClaimS = (string)($api->handle('GET', 'claim', [], '', $raH())[1]['job']['claim_token'] ?? '');
+$api->handle('PUT', 'video', ['job_id' => (string)$raJobS, 'n' => '1'], $raMp4(), $raH($raClaimS));
+[$raSt, $raRes] = $api->handle('POST', 'result', [], $raJson(['job_id' => $raJobS,
+    'variants' => [$raVariant(1, ['template' => 'template_pn_v2', 'format' => 'stopa'])]]), $raH($raClaimS));
+$raManifestS = json_decode((string)@file_get_contents($raInbox . '/' . $raJobS . '/manifest.json'), true);
+check('result: template_pn_v2 s formátem stopa → 200, manifest', [$raSt, $raManifestS['variants'][0]['template'] ?? null,
+    $raManifestS['variants'][0]['format'] ?? null], [200, 'template_pn_v2', 'stopa']);
 
 // výsledek po vypršení claimu: úloha se vrátila do fronty a vydala jinému claimu → 409, nic se nezapíše
 $rjReset();
@@ -3238,6 +3254,43 @@ check('jobKind: první druh různý od bezny, jinak bezny, bez PN null', [
     Hlidac\ReelJobs::jobKind([['druh_dokumentu' => 'oprava']]),
     Hlidac\ReelJobs::jobKind([]),
 ], ['stopa', 'stopa', 'bezny', 'oprava', null]);
+// formát stopa: PN 9775 (stopa) odkazuje na PN 9701, jehož výsledek čeká na 3. čtení; claim nese k_pn a text_dokumentu
+$f2Stopa = "Doplňující informace k pozměňovacímu návrhu č. 9701 k vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb., o zkušebních věcech\n\nV souladu se zákonem č. 168/2025 Sb., o regulaci lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701.\n\nNávrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, s.r.o., a to prostřednictvím Jana Vzorového, který jednal v zájmu společnosti Vzor k.s.";
+$f2Quote = 'V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.';
+$f2Target = "Pozměňovací návrh poslance Test Poslance\nk vládnímu návrhu zákona, kterým se mění zákon č. 123/2020 Sb., o zkušebních věcech (sněmovní tisk 999)\n\n$f2Quote\n\nOdůvodnění\nZdůvodnění pozměňovacího návrhu 9701 je tajné.";
+db()->run("INSERT INTO pn (id_dokument, cislo, ct, id_osoba, osoba, cas, klub) VALUES (99701, 9701, 311, 6150, 'Test Poslanec', '2026-03-10 10:00:00', 'ANO2011'), (99775, 9775, 311, 6150, 'Test Poslanec', '2026-03-17 10:00:00', 'ANO2011')");
+db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, rule_score, ai_json, druh_dokumentu, druh_signaly) VALUES (99701, 311, 9701, ?, 100, 0, ?, 'bezny', ?), (99775, 311, 9775, ?, 100, 0, ?, 'stopa', ?)",
+    [$f2Target, json_encode(['zavaznost' => 0]), json_encode(['ma_text' => true, 'odkaz_pn' => []]),
+     $f2Stopa, json_encode(['zavaznost' => 0]), json_encode(['ma_text' => true, 'odkaz_pn' => [9701]])]);
+db()->run('INSERT INTO pn_vysledek (ct, cislo, pismena, stav, hlasovani, stanovisko, updated_at) VALUES (311, 9701, NULL, ?, ?, NULL, ?)', ['ceka', '[]', '2026-04-20 12:00:00']);
+$rjReset();
+$f2Job = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9775}', $f2Job]);
+$f2Item = $jobs->claim()['focus_pn_info'][0] ?? [];
+$f2K = $f2Item['k_pn'] ?? null;
+check('claim stopy: druh stopa a k_pn bez textu zmen a odůvodnění', [$f2Item['druh_dokumentu'] ?? null, array_diff_key($f2K ?? [], ['text_zmen' => 1])],
+    ['stopa', ['cislo' => 9701, 'stav' => 'ceka', 'stav_text' => 'čeká na hlasování ve 3. čtení',
+        'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=9701&o=10', 'has_text' => true]]);
+check('claim stopy: text_zmen s citací a bez odůvodnění', [str_contains((string)($f2K['text_zmen'] ?? ''), $f2Quote), str_contains((string)($f2K['text_zmen'] ?? ''), 'tajné')], [true, false]);
+check('claim stopy: text_dokumentu je celý text stopy', [str_starts_with((string)($f2Item['text_dokumentu'] ?? ''), 'Doplňující informace'), mb_strlen((string)($f2Item['text_dokumentu'] ?? '')) <= 3000], [true, true]);
+// text změn i dokument se ořezávají na 3000 znaků
+db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99701', [$f2Quote . str_repeat(' dlouhý text', 600)]);
+db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99775', [$f2Stopa . str_repeat(' dlouhý text', 600)]);
+$rjReset();
+$f2Job2 = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9775}', $f2Job2]);
+$f2Long = $jobs->claim()['focus_pn_info'][0] ?? [];
+check('claim stopy: text_zmen a text_dokumentu nejvýš 3000 znaků', [mb_strlen((string)($f2Long['k_pn']['text_zmen'] ?? '')), mb_strlen((string)($f2Long['text_dokumentu'] ?? ''))], [3000, 3000]);
+// cílový PN bez textu a bez výsledku
+db()->run('UPDATE pn_text SET text = NULL WHERE id_dokument = 99701');
+db()->run('DELETE FROM pn_vysledek WHERE ct = 311 AND cislo = 9701');
+$rjReset();
+$f2Job3 = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9775}', $f2Job3]);
+check('claim stopy: cíl bez textu a bez výsledku', array_diff_key($jobs->claim()['focus_pn_info'][0]['k_pn'] ?? [], ['url_psp' => 1]),
+    ['cislo' => 9701, 'stav' => null, 'stav_text' => null, 'has_text' => false, 'text_zmen' => null]);
+db()->run('DELETE FROM pn_text WHERE id_dokument IN (99701, 99775)');
+db()->run('DELETE FROM pn WHERE id_dokument IN (99701, 99775)');
 db()->run('DELETE FROM pn_text WHERE id_dokument IN (99801, 99802)');
 db()->run('DELETE FROM pn WHERE id_dokument IN (99801, 99802)');
 db()->run('DELETE FROM pn_vysledek WHERE ct = 311 AND cislo = 9801');

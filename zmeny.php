@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-10', 'Zpětné použití poznáme i ve tvaru „vztahuje se i na … přede dnem nabytí účinnosti“',
+        'Pravidlo pro zpětné použití znalo jen obraty jako „i tehdy, pokud …“ nebo „i na případy, řízení, nároky …“ před účinností. Kontrola přispěvatele u tisku 47 našla pozměňovací návrh 627, podle kterého se kontrola NKÚ „vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti“, a web u něj zpětné použití neuvedl. Pravidlo teď pozná i „vztahuje se, použije se nebo uplatní se i na …“ před účinností. V dostupných textech se to týká dvou pozměňovacích návrhů (627 a 2181). Body za zpětné použití u lhůty nebo kontroly se počítají jen tehdy, když zpětnost potvrdí i rozbor AI.',
+        [], true],
     ['2026-12-09', 'Pozměňovací návrhy s odůvodněním za každým bodem posoudíme celé',
         'Některé pozměňovací návrhy mají odůvodnění za každým bodem zvlášť. Web je dělil na text změn a odůvodnění u prvního nadpisu „Odůvodnění“, takže druhý a další bod považoval za odůvodnění. Rozbor AI, vysvětlení „v praxi“ ani pravidla je neviděly. Kontrola přispěvatele to našla u tisku 47: rozbor pozměňovacího návrhu 627 nevěděl o přechodném ustanovení, podle kterého NKÚ může kontrolovat i hospodaření před účinností, a napsal, že návrh nemá zpětný účinek. Týká se to čtyř pozměňovacích návrhů (627, 1737, 2603 a 2666). Jejich rozbory a vysvětlení vzniknou znovu z celého textu, a protože rozbor AI se do skóre počítá, skóre jejich tisků se může změnit.',
         [230], true],

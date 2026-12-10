@@ -285,6 +285,68 @@ def test_texts_of_card_vynecha_data_a_citace():
     assert paths == {"title": "Titulek", "pribeh.co.popis": "Popis", "zmena.body[0].co": "Co", "pn.top[0].titulek": "T"}
 
 
+# ---------- blok stopa ----------
+
+def _stopa_card(**change) -> dict:
+    card = json.loads((FIXTURES / "stopa-pn-9775.json").read_text(encoding="utf-8"))
+    card.update(change)
+    return card
+
+
+# popisek podle návrhu (oddíl 3.1) se syntetickými hodnotami z fixture
+STOPA_CAPTION = (
+    "Dokument vedený jako PN 9775 ke zkušebnímu zákonu není nový pozměňovací návrh. Doplňuje legislativní stopu "
+    "k PN 9701 a text zákona nemění. Podala ho Test Poslankyně (KDU-ČSL, podle evidence psp.cz) 7. prosince 2026.\n\n"
+    "PN 9701 podle shrnutí AI prodlužuje lhůtu v § 5 odst. 2. V jeho textu stojí: „V § 5 odst. 2 se slova "
+    "„do 30 dnů“ nahrazují slovy „do 60 dnů“.“ Čeká na hlasování.\n\n"
+    "V textu doplnění stojí: „Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, "
+    "s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti Vzor k.s.“ Jméno fyzické osoby vynecháváme.\n\n"
+    "Zákon o regulaci lobbování ukládá poslanci uvést v odůvodnění pozměňovacího návrhu, kdo k němu lobboval.\n\n"
+    f"{CLOSING}\n\n#snemovna #zakony #cosepece"
+)
+
+
+def test_stopa_ai_bez_oznaceni():
+    card = _stopa_card()
+    first = "Dokument PN 9775 doplňuje PN 9701 a text zákona nemění."
+    errs = at.public_text_errors(card, _caption(first), 9775)
+    assert any("AI" in e for e in errs), errs
+    # stejná chyba jako u karty pribeh s dopadem AI
+    story = {"pribeh": {"znaky": [{"typ": "ai", "ai": True, "zdroj": "AI"}]}}
+    ref = [e for e in at.public_text_errors(story, _caption(first), 9775) if "AI" in e]
+    assert ref and ref[0] in errs
+    ok = at.public_text_errors(card, _caption(first.replace("PN 9701", "PN 9701 (shrnutí AI)")), 9775)
+    assert not any("AI" in e for e in ok), ok
+
+
+def test_stopa_autor_bez_dalsich():
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 2}])
+    first = "PN 9775 podala Test Poslankyně (KDU-ČSL, podle AI) a doplňuje PN 9701."
+    errs = at.public_text_errors(card, _caption(first), 9775)
+    assert any("další" in e for e in errs), errs
+    ok = at.public_text_errors(card, _caption(first.replace("(KDU-ČSL, podle AI)", "(KDU-ČSL) a 2 další poslanci, podle AI,")),
+                               9775)
+    assert not any("další" in e for e in ok), ok
+
+
+def test_stopa_citace_firmy_neni_vyrok():
+    # autora jmenuje systém (pn_autor ze serveru); firmy stojí jen v doslovné citaci s „[…]“ za fyzickou osobu
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+    assert at.public_text_errors(card, STOPA_CAPTION, 9775) == []
+
+
+def test_stopa_vynechani_neprojde_s_vymyslenou_casti():
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+    fake = STOPA_CAPTION.replace("který jednal v zájmu společnosti Vzor k.s.", "který vymyslel úplně jiný text věty")
+    assert any(e.startswith("R4") for e in at.public_text_errors(card, fake, 9775))
+
+
+def test_stopa_veta_o_zakonu_neni_volny_text():
+    paths = dict(at.texts_of_card(_stopa_card()))
+    assert not any(p.startswith("stopa.zakon.veta") or p.startswith("stopa.podnet.casti") for p in paths), paths
+    assert "stopa.k_pn.co_meni" in paths
+
+
 # ---------- regresní běh nad vzory ----------
 
 def _cards(folder: Path, pattern: str) -> list[Path]:
@@ -292,7 +354,8 @@ def _cards(folder: Path, pattern: str) -> list[Path]:
 
 
 @pytest.mark.parametrize("path", _cards(EXAMPLES, "*.json") + _cards(FIXTURES, "v3-*.json")
-                         + _cards(FIXTURES, "pribeh-pn-*.json") + _cards(FIXTURES, "card-*.json"),
+                         + _cards(FIXTURES, "pribeh-pn-*.json") + _cards(FIXTURES, "stopa-pn-*.json")
+                         + _cards(FIXTURES, "card-*.json"),
                          ids=lambda p: p.name)
 def test_vzory_bez_nalezu(path):
     card = json.loads(path.read_text(encoding="utf-8"))

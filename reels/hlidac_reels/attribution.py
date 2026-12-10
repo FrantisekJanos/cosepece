@@ -164,7 +164,9 @@ SKIP_KEYS = {"url", "url_psp", "klic", "key", "quote", "citace", "reasons", "pre
              "citace_projevu", "ct", "format", "faze", "score", "verified", "data_date", "quote_source",
              "typ_navrhu", "predlozeno", "kdo", "autor", "jmeno", "klub", "kluby", "recnik", "datum", "date",
              "cislo", "podano", "stav", "typ", "zdroj", "hlasovani", "spolu", "count", "ai", "pn",
-             "own", "hot", "prijmeni_osob"}
+             "own", "hot", "prijmeni_osob",
+             # blok stopa: konstanty šablony a doslovné části dokumentu (viz _doc_quotes), druh a režim podnětu
+             "veta", "veta_oduvodneni", "casti", "druh", "rezim"}
 # blok `pn` (formát pn): volný text jen tyto položky; pn.top[].autor a pruhy autorů jsou jména
 PN_TEXT_KEYS = {"top", "titulek", "note", "sub", "pozn", "popis", "lab", "text"}
 
@@ -515,6 +517,14 @@ def _subject_ok(sent: str, say: re.Match) -> bool:
     return after is not None and after.start() - say.end() <= 2 and DOC.match(after.group()) is not None
 
 
+def _in_docs(inner: str, norm_docs: list[str]) -> bool:
+    """Doslovná citace stojí v některém dokumentu; vynechání „[…]“ rozdělí citaci na části, každá musí
+    stát v dokumentu zvlášť (vynechává se např. jméno fyzické osoby)."""
+    parts = [_norm(x) for x in re.split(r"\[\s*(?:…|\.{3})\s*\]", inner)]
+    parts = [x for x in parts if x]
+    return bool(parts) and all(any(x in d for d in norm_docs) for x in parts)
+
+
 def attribution_errors(text: str, *, where: str, people: list[str], docs: list[str],
                        speeches: list[dict], mentions: list[dict] | None = None,
                        surnames: re.Pattern | None = None) -> list[str]:
@@ -551,6 +561,10 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
             bad_spans.append((m.start(), m.end()))
             errs.append(f"R8 {where}: příjmení „{m.group()}“ ve volném textu. Osoby uvádí jen systém (autor PN nebo "
                         "předkladatel ze serveru, citace projevu přes citace_projevu).")
+    norm_docs = [_norm(d) for d in docs if isinstance(d, str) and d.strip()]
+    doc_spans = [m.span() for m in QUOTE.finditer(text)
+                 if len((m.group(1) if m.group(1) is not None else m.group(2)).split()) >= MIN_QUOTE_WORDS
+                 and _in_docs(m.group(1) if m.group(1) is not None else m.group(2), norm_docs)]
     for start, sent in _sentences(text):
         local_skip = [(s - start, e - start) for s, e in name_spans + lead_spans if e > start and s < start + len(sent)]
         candidates = _name_candidates(sent, local_skip)
@@ -586,8 +600,10 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
                             f"„{say.group()}“). Piš, co stojí v dokumentu („Návrh uvádí…“, „Důvodová zpráva "
                             "uvádí…“); text z projevu jen přes citace_projevu.")
                 break
-        # R2: „podle X“ u osoby nebo role
+        # R2: „podle X“ u osoby nebo role (slova uvnitř doslovné citace dokumentu se nehodnotí: „nahrazují slovy …“)
         for m in PODLE.finditer(sent):
+            if any(s <= start + m.start() < e for s, e in doc_spans):
+                continue
             w1 = m["w1"].strip("„“\"(),.;:")
             w2 = (m["w2"] or "").strip("„“\"(),.;:")
             low1, low2 = w1.lower(), w2.lower()
@@ -640,14 +656,13 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
             errs.append(f"R7 {where}: připisuje motiv („{word}“ v „{_snippet(sent)}“). Popisuj, co se stalo "
                         "a kdy, ne proč to kdo chce.")
     # R4: uvozovky bez zdroje
-    norm_docs = [_norm(d) for d in docs if isinstance(d, str) and d.strip()]
     for m in QUOTE.finditer(text):
         inner = m.group(1) if m.group(1) is not None else m.group(2)
         if len(inner.split()) < MIN_QUOTE_WORDS:
             continue
         if any(s <= m.start() < e for s, e in lead_spans):
             continue
-        if any(_norm(inner) in d for d in norm_docs):
+        if _in_docs(inner, norm_docs):
             continue
         errs.append(f"R4 {where}: uvozovky bez zdroje („{_snippet(inner, 60)}“). Uvozovky jen pro doslovný text "
                     "zákona, návrhu nebo PN z pole citace/quote, název tisku, nebo za úvodem „V projevu … zaznělo:“.")
@@ -691,7 +706,8 @@ def texts_of_card(card: dict) -> list[tuple[str, str]]:
 
 
 def _doc_quotes(card: dict) -> list[str]:
-    """Doslovné citace dokumentů z karty (quote, všechna pole citace mimo predkladatel, název tisku)."""
+    """Doslovné citace dokumentů z karty (quote, všechna pole citace mimo predkladatel, název tisku,
+    u bloku stopa i doslovné části podnětu `casti`)."""
     out: list[str] = []
 
     def walk(value, key: str | None) -> None:
@@ -703,7 +719,8 @@ def _doc_quotes(card: dict) -> list[str]:
         elif isinstance(value, list):
             for v in value:
                 walk(v, key)
-        elif isinstance(value, str) and key in ("quote", "citace", "nazev", "pred", "po", "bez_pred") and value.strip():
+        elif isinstance(value, str) and key in ("quote", "citace", "nazev", "pred", "po", "bez_pred", "casti") \
+                and value.strip():
             out.append(value)
 
     walk(card, None)
@@ -711,7 +728,7 @@ def _doc_quotes(card: dict) -> list[str]:
 
 
 def known_people(card: dict) -> list[str]:
-    """Jména osob z karty: autoři PN, předkladatel, autoři v pn.top a pn.autori, pribeh.autor, řečníci."""
+    """Jména osob z karty: autoři PN, předkladatel, autoři v pn.top a pn.autori, pribeh.autor, stopa.autor, řečníci."""
     names: list[str] = []
 
     def add(value) -> None:
@@ -739,6 +756,9 @@ def known_people(card: dict) -> list[str]:
     story = card.get("pribeh") if isinstance(card.get("pribeh"), dict) else {}
     if isinstance(story.get("autor"), dict):
         add(story["autor"].get("jmeno"))
+    footprint = card.get("stopa") if isinstance(card.get("stopa"), dict) else {}
+    if isinstance(footprint.get("autor"), dict):
+        add(footprint["autor"].get("jmeno"))
     for sp in card.get("citace_projevu") or []:
         if isinstance(sp, dict):
             add(sp.get("recnik"))
@@ -763,7 +783,11 @@ def _needs_ai(card: dict) -> bool:
     if any(isinstance(z, dict) and (z.get("typ") == "ai" or z.get("ai") is True) for z in story.get("znaky") or []):
         return True
     dopad = story.get("dopad")
-    return isinstance(dopad, dict) and dopad.get("ai") is True
+    if isinstance(dopad, dict) and dopad.get("ai") is True:
+        return True
+    footprint = card.get("stopa") if isinstance(card.get("stopa"), dict) else {}
+    k_pn = footprint.get("k_pn") if isinstance(footprint.get("k_pn"), dict) else {}
+    return k_pn.get("ai") is True
 
 
 def _has_ai(text: str) -> bool:

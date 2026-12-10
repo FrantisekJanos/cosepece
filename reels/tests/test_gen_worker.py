@@ -478,8 +478,10 @@ def test_api_pozadavky(server, tmp_path):
     api.heartbeat()
 
     reqs = server.requests
+    # claim hlásí scénáře, které worker umí (formats.WORKER_SCENARIOS); starší server parametr ignoruje
+    claim = "/reels_api.php?action=claim&scenare=predpo,priklad"
     assert [(r["method"], r["path"]) for r in reqs] == [
-        ("GET", "/reels_api.php?action=claim"), ("GET", "/reels_api.php?action=claim"),
+        ("GET", claim), ("GET", claim),
         ("PUT", "/reels_api.php?action=video&job_id=7&n=2"),
         ("PUT", "/reels_api.php?action=video&job_id=7&n=2&orientation=landscape"),
         ("POST", "/reels_api.php?action=result"),
@@ -1217,3 +1219,42 @@ def test_heartbeat_bezi(tmp_path):
     api = FakeApi(job=None)
     worker.run(api, root=tmp_path, mcp_config=tmp_path / "m.json", model="m", sleep=lambda s: None, once=True)
     assert api.heartbeats == [{"state": "running"}]
+
+
+# --- scénář úlohy s jedním PN ze serveru (F3): scenar_data jen se scénářem predpo, priklad, stopa a chybami dat ---
+
+def _gen_data_only(data_only: bool, seen: dict):
+    """Falešný generate(): žádná platná varianta; data_only = zbyly jen chyby dat („data:“)."""
+    def gen(**kw):
+        seen["scenar"] = kw.get("scenar")
+        res = fake_generate(set())(**kw)
+        res.data_only = data_only
+        return res
+    return gen
+
+
+@pytest.mark.parametrize("scenar, data_only, kind", [
+    ("predpo", True, "scenar_data"), ("priklad", True, "scenar_data"), ("stopa", True, "scenar_data"),
+    ("predpo", False, "content"),
+    # příběh je záloha všech scénářů: server by úlohu uzavřel, worker hlásí obsah jako dřív
+    ("pribeh", True, "content"),
+    # starší server scénář neposílá: nový worker nesmí poslat druh, který server nezná
+    (None, True, "content")])
+def test_worker_scenar_data(tmp_path, scenar, data_only, kind):
+    api = FakeApi()
+    job = dict(JOB, focus_pn=[1796])
+    if scenar is not None:
+        job["scenar"] = scenar
+    seen: dict = {}
+    assert worker.process(api, job, root=tmp_path, mcp_config=tmp_path / "mcp.json", model="m",
+                          generate=_gen_data_only(data_only, seen)) is False
+    assert seen["scenar"] == scenar
+    fails = [c for c in api.calls if c[0] == "fail"]
+    assert len(fails) == 1 and fails[0][4]["kind"] == kind, fails
+    assert "result" not in api.names()
+
+
+def test_api_claim_hlasi_scenare(server):
+    server.response = (200, "application/json", b'{"job": null}')
+    assert _api(server).claim() is None
+    assert server.requests[0]["path"] == "/reels_api.php?action=claim&scenare=predpo,priklad"

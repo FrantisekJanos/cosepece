@@ -9,10 +9,10 @@ import copy
 import re
 
 from .. import attribution
-from .formats import STOPA
+from .formats import PN_V2_FORMATS, PREDPO, PRIKLAD, STOPA
 from .validate import (CAPTION_LIMIT, CLOSING, LEGAL_FORMS, STOPA_GAP, STOPA_QUOTE_MAX, STOPA_SUBJECT,  # noqa: F401
-                       ZAKON_VETA, caption_authors, club_before, find_name, fold, name_in_paren, stopa_firm_texts,
-                       stopa_firms, stopa_info, stopa_subjects)
+                       ZAKON_VETA, caption_authors, club_before, find_name, fold, name_in_paren, practice_of,
+                       stopa_firm_texts, stopa_firms, stopa_info, stopa_subjects, verified_quote)
 
 # „800 mil. Kč“, „1,5 mld. Kč“, „2 000 mil. Kč“: číslo (tisíce oddělené mezerou, desetinná čárka) + jednotka
 # začínající písmenem a bez číslic; „10 → 4“, „10 z 12“, „4 roky místo 10“ ani samotné „2 000“ se nerozdělí
@@ -488,7 +488,7 @@ def _server_outcome(story: dict, focus_info: list[dict]) -> tuple[bool, dict | N
     return True, vysledek if isinstance(vysledek, dict) else None
 
 
-def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str]) -> None:
+def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str], where: str = "pribeh") -> None:
     """Výsledek PN platí ze serveru (pn_vysledek): stav, hlasování s počty, kluby a odkazem na psp.cz.
 
     Od modelu zůstane jen popis (`text`, `o_cem` u stejného čísla hlasování, `dal`); text ke stavu, který server
@@ -497,11 +497,12 @@ def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str]) -> None:
 
     `stanoviska` od modelu zmizí vždy (výrok ministra ze stenozáznamu do videa nepatří); když server posílá
     stanovisko garančního výboru (`vysledek.stanovisko`), pole bude „garanční výbor: <stanovisko>“.
+    where = blok karty v poznámkách (pribeh, predpo, priklad); blok má `cislo` a `vysledek` jako `pribeh`.
     """
     model = story.get("vysledek") if isinstance(story.get("vysledek"), dict) else None
     if model is not None and "stanoviska" in model:
         del model["stanoviska"]
-        notes.append("pribeh: stanoviska od modelu odstraněna (výrok se osobě nepřisuzuje)")
+        notes.append(f"{where}: stanoviska od modelu odstraněna (výrok se osobě nepřisuzuje)")
     known, srv = _server_outcome(story, focus_info)
     if not known:
         return
@@ -509,17 +510,17 @@ def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str]) -> None:
     if stav not in PN_STATES:
         if model is not None and (stav == "neurceno" or model.get("stav") != "ceka"):
             del story["vysledek"]
-            notes.append(f"pribeh: výsledek {_quoted(model.get('stav'))} vynechán (server výsledek "
+            notes.append(f"{where}: výsledek {_quoted(model.get('stav'))} vynechán (server výsledek "
                          f"{'neurčil' if stav == 'neurceno' else 'neuvádí'})")
         elif model is not None and model.get("hlasovani"):
             model.pop("hlasovani")
-            notes.append("pribeh: hlasování vynecháno (server výsledek neuvádí)")
+            notes.append(f"{where}: hlasování vynecháno (server výsledek neuvádí)")
         return
     new = dict(model or {})
     if model is None:
-        notes.append(f"pribeh: výsledek doplněn ze serveru („{stav}“)")
+        notes.append(f"{where}: výsledek doplněn ze serveru („{stav}“)")
     elif model.get("stav") != stav:
-        notes.append(f"pribeh: stav výsledku {_quoted(model.get('stav'))} → „{stav}“ (server)")
+        notes.append(f"{where}: stav výsledku {_quoted(model.get('stav'))} → „{stav}“ (server)")
         new.pop("text", None)
     new["stav"] = stav
     described = {_as_int(h.get("cislo")): h.get("o_cem") for h in (model or {}).get("hlasovani") or []
@@ -535,7 +536,7 @@ def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str]) -> None:
                 "kluby": h.get("kluby") or [], "url": h.get("url_psp")}
         votes.append({k: v for k, v in vote.items() if v is not None})
     if (model or {}).get("hlasovani") != votes:
-        notes.append(f"pribeh: hlasování ze serveru ({len(votes)})")
+        notes.append(f"{where}: hlasování ze serveru ({len(votes)})")
     new["hlasovani"] = votes
     stanovisko = srv.get("stanovisko")
     if isinstance(stanovisko, str) and stanovisko.strip():
@@ -604,9 +605,10 @@ def _stopa_card_fields(card: dict, server_card: dict | None, notes: list[str]) -
         notes.append(f"stopa: pole {', '.join(dropped)} odstraněna (schéma stopy je nemá)")
 
 
-def _stopa_author(block: dict, server: dict[int, dict], cislo: int | None, notes: list[str]) -> None:
-    """`stopa.autor` jen ze serveru (jméno, klub ke dni podání, počet spolupodepsaných, když ho server uvádí);
-    bez autora ze serveru pole zmizí."""
+def _stopa_author(block: dict, server: dict[int, dict], cislo: int | None, notes: list[str],
+                  where: str = "stopa") -> None:
+    """`stopa.autor` (i `predpo.autor`, `priklad.autor`; where = blok v poznámkách) jen ze serveru (jméno, klub ke
+    dni podání, počet spolupodepsaných, když ho server uvádí); bez autora ze serveru pole zmizí."""
     pn = server.get(cislo) if cislo is not None else None
     autor = None
     if pn is not None and pn["jmeno"]:
@@ -619,10 +621,10 @@ def _stopa_author(block: dict, server: dict[int, dict], cislo: int | None, notes
         return
     if autor is None:
         block.pop("autor", None)
-        notes.append("stopa: autor odstraněn (server autora neuvádí)")
+        notes.append(f"{where}: autor odstraněn (server autora neuvádí)")
         return
     old = block.get("autor") if isinstance(block.get("autor"), dict) else {}
-    notes.append(f"stopa: autor {_quoted(old.get('jmeno'))} → „{autor['jmeno']}“ (server, klub ke dni podání)")
+    notes.append(f"{where}: autor {_quoted(old.get('jmeno'))} → „{autor['jmeno']}“ (server, klub ke dni podání)")
     block["autor"] = autor
 
 
@@ -733,6 +735,213 @@ def _fix_stopa(card: dict, caption: str, focus_info: list[dict], server_card: di
     return _stopa_hashtags(caption, firms, notes)
 
 
+# --- predpo a priklad (návrh reels-iterace-2026-12, oddíly 3.2 a 3.3, tabulky „Blok karty“) ---
+# Model píše titulek, perex, zdroje a texty z vysvětlení v praxi; číslo, autora, čas a odkaz PN, výsledek, štítky
+# „koho se týká“, popisek řádku „před“, znak a skóre doplní systém ze serveru. Pole mimo schéma zmizí: citace z bloků
+# opsaných z jiných vzorů by kontrola atribuce brala jako doslovný text (stejně jako u stopa, nález 4).
+
+PRACTICE_CARD_KEYS = ("format", "ct", "nazev", "faze", "score", "title", "perex", "quote", "quote_source", "verified",
+                      "reasons", "url", "data_date", "zdroje", "pn_autor", "prijmeni_osob")
+PREDPO_BLOCK_KEYS = {"": ("cislo", "autor", "podano", "url", "zmena", "praxe", "znak", "ferove", "vysledek",
+                          "faze_text"),
+                     "autor": ("jmeno", "klub", "spolu"),
+                     "zmena": ("pred_lab", "pred", "po_lab", "po", "rozdil", "citace", "zdroj"),
+                     "praxe": ("text", "ai", "koho"),
+                     "vysledek": ("stav", "text", "hlasovani", "stanoviska")}
+PRIKLAD_BLOCK_KEYS = {"": ("cislo", "autor", "podano", "url", "koho", "priklad", "doklad", "vysledek", "stav_text"),
+                      "autor": ("jmeno", "klub", "spolu"),
+                      "koho": ("stitky", "veta", "ai"),
+                      "priklad": ("kroky", "ai"),
+                      "doklad": ("citace", "zdroj"),
+                      "vysledek": ("stav", "hlasovani")}
+TAGS_MAX = 3  # štítků „koho se týká“
+PO_LABEL = "Po PN"
+FAZE_TEXT_MAX = 40
+# štítek stavu v priklad (stav_text), když chybí doložené hlasování; neurceno a bez výsledku štítek nemají
+PRIKLAD_STATE_TEXT = {"prijat": "přijat ve 3. čtení", "castecne": "přijat zčásti ve 3. čtení",
+                      "zamitnut": "zamítnut ve 3. čtení", "ceka": "čeká na hlasování ve 3. čtení",
+                      "nehlasovatelny": "nehlasovalo se o něm", "nezaznel": "nezazněl ve 2. čtení"}
+
+
+def _government(server_card: dict | None) -> bool:
+    """Je tisk vládní návrh (card_v2: typ_navrhu „vládní“, nebo předkladatel typu „Vládní návrh“)?"""
+    if not isinstance(server_card, dict):
+        return False
+    who = server_card.get("predkladatel") if isinstance(server_card.get("predkladatel"), dict) else {}
+    return (str(server_card.get("typ_navrhu") or "").lower().startswith("vládní")
+            or str(who.get("typ") or "").startswith("Vládní"))
+
+
+def _pred_label(vp: dict | None, server_card: dict | None) -> str:
+    """Popisek řádku „před“ určuje server, ne model (návrh 3.2, rizika): stav podle návrhu zákona = „Vládní návrh“
+    (vládní tisk) nebo „Návrh“, stav podle dnešního zákona = „Dnes platí“. Bez údaje o zdroji (`pred_zdroj` null)
+    „Bez PN“: `pred` je podle vysvětlení stav bez tohoto PN a nic víc se netvrdí."""
+    src = vp.get("pred_zdroj") if isinstance(vp, dict) else None
+    if src == "zakon":
+        return "Dnes platí"
+    if src == "navrh":
+        return "Vládní návrh" if _government(server_card) else "Návrh"
+    return "Bez PN"
+
+
+def _other_laws_sign(info: dict, cislo: int | None) -> dict | None:
+    """Procedurální znak predpo jen z příznaků tohoto PN (`priznaky.other_laws`, pravidlo z textu PN); důvody skóre
+    tisku bez vazby na PN se do karty nekopírují. None = PN jiný zákon nemění."""
+    signals = info.get("priznaky") if isinstance(info.get("priznaky"), dict) else {}
+    raw = signals.get("other_laws")
+    laws = [x.strip() for x in raw if isinstance(x, str) and x.strip()] if isinstance(raw, list) else []
+    if not laws or cislo is None:
+        return None
+    lead = "Mění i jiný zákon" if len(laws) == 1 else "Mění i jiné zákony"
+    return {"typ": "jiny_zakon", "text": f"{lead}: {', '.join(f'{x} Sb.' for x in laws)}", "zdroj": f"text PN {cislo}"}
+
+
+def _practice_card_fields(card: dict, fmt: str, server_card: dict | None, notes: list[str]) -> None:
+    """Pole karty predpo a priklad ze serveru: formát, bez důvodů skóre (znak nese blok karty), skóre a tisk z karty
+    webu (`card_v2`)."""
+    if card.get("reasons"):
+        notes.append(f"{fmt}: reasons odstraněny ({len(card['reasons'])}; znak PN je v bloku karty)")
+    card.update(format=fmt, reasons=[])
+    changed = []
+    srv = server_card if isinstance(server_card, dict) else {}
+    for key in CARD_FROM_SERVER + ("score",):
+        if key in srv and card.get(key) != srv[key]:
+            card[key] = srv[key]
+            changed.append(key)
+    if changed:
+        notes.append(f"{fmt}: {', '.join(changed)} z karty tisku ze serveru")
+
+
+def _practice_schema(card: dict, fmt: str, block_keys: dict[str, tuple[str, ...]], notes: list[str]) -> None:
+    """Zůstanou jen pole schématu karty a bloku formátu, ostatní zmizí s poznámkou."""
+    dropped = [key for key in card if key not in PRACTICE_CARD_KEYS + (fmt,)]
+    for key in dropped:
+        del card[key]
+    block = card.get(fmt)
+    if isinstance(block, dict):
+        for name, keys in block_keys.items():
+            where = block if not name else block.get(name)
+            if not isinstance(where, dict):
+                continue
+            extra = [key for key in where if key not in keys]
+            for key in extra:
+                del where[key]
+            dropped += [f"{fmt}.{name + '.' if name else ''}{key}" for key in extra]
+    if dropped:
+        notes.append(f"{fmt}: pole {', '.join(dropped)} odstraněna (schéma formátu je nemá)")
+
+
+def _practice_block(card: dict, fmt: str, focus_info: list[dict], notes: list[str]) -> tuple[dict, dict | None]:
+    """Blok predpo nebo priklad s údaji PN ze serveru (číslo, čas podání, odkaz, autor). Vrací (blok, údaje PN
+    z claimu); bez údajů serveru (None) se blok nedoplní a kontrola ohlásí chybějící data."""
+    block = card.get(fmt) if isinstance(card.get(fmt), dict) else {}
+    card[fmt] = block
+    info = stopa_info(block, focus_info)
+    if info is None:
+        return block, None
+    cislo = _as_int(info.get("cislo"))
+    old = {k: block.get(k) for k in ("cislo", "podano", "url")}
+    cas = str(info.get("cas") or "")
+    block.update(cislo=cislo, podano=cas[:16] if re.match(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", cas) else None,
+                 url=info.get("url_psp") or f"https://www.psp.cz/sqw/sd.sqw?cd={cislo}&o=10")
+    if block.get("podano") is None:
+        del block["podano"]
+    changed = [k for k in old if old[k] is not None and old[k] != block.get(k)]
+    if changed:
+        notes.append(f"{fmt}: {', '.join(changed)} ze serveru")
+    _stopa_author(block, _server_pn(focus_info), cislo, notes, where=fmt)
+    return block, info
+
+
+def _practice_tags(vp: dict | None) -> list[str]:
+    """Štítky „koho se týká“: prvních TAGS_MAX z `v_praxi.koho_se_tyka` beze změny."""
+    raw = vp.get("koho_se_tyka") if isinstance(vp, dict) else None
+    return [x for x in raw if isinstance(x, str) and x.strip()][:TAGS_MAX] if isinstance(raw, list) else []
+
+
+def _practice_quote(card: dict, part: dict, cislo: int | None, vp: dict | None, fmt: str, where: str,
+                    notes: list[str]) -> None:
+    """Prázdný zdroj citace = „PN <číslo>“; `quote` a `quote_source` karty z citace bloku, `verified` = citace je mezi
+    ověřenými citacemi vysvětlení v praxi."""
+    if cislo is not None and not (isinstance(part.get("zdroj"), str) and part["zdroj"].strip()):
+        part["zdroj"] = f"PN {cislo}"
+        notes.append(f"{fmt}: {where}.zdroj doplněn („PN {cislo}“)")
+    quote = part.get("citace") if isinstance(part.get("citace"), str) else ""
+    card.update(quote=quote, quote_source=part.get("zdroj") if quote and isinstance(part.get("zdroj"), str) else "",
+                verified=verified_quote(quote, vp))
+
+
+def _fix_predpo(card: dict, focus_info: list[dict], server_card: dict | None, notes: list[str]) -> None:
+    """Formát predpo (návrh 3.2, tabulka „Blok karty predpo“): model píše `title`, `perex`, `zdroje`, ve `zmena`
+    stav před a po, rozdíl, citaci a zdroj, `praxe.text` se štítkem AI, `vysledek.text` a `ferove`. Systém doplní
+    údaje PN a autora, popisky řádků (`pred_lab` podle `v_praxi.pred_zdroj`, `po_lab`), štítky `praxe.koho`, znak
+    jen z příznaků PN (`ferove` jen k němu), výsledek ze serveru, `faze_text` z fáze tisku a citaci karty."""
+    _practice_card_fields(card, PREDPO, server_card, notes)
+    block, info = _practice_block(card, PREDPO, focus_info, notes)
+    if info is not None:
+        vp = practice_of(info)
+        cislo = block.get("cislo")
+        zmena = block.get("zmena") if isinstance(block.get("zmena"), dict) else {}
+        block["zmena"] = zmena
+        label = _pred_label(vp, server_card)
+        if zmena.get("pred_lab") not in (None, label):
+            notes.append(f"predpo: zmena.pred_lab {_quoted(zmena.get('pred_lab'))} → „{label}“ (podle v_praxi)")
+        zmena.update(pred_lab=label, po_lab=PO_LABEL)
+        praxe = block.get("praxe") if isinstance(block.get("praxe"), dict) else {}
+        block["praxe"] = praxe
+        tags = _practice_tags(vp)
+        if praxe.get("koho") != tags:
+            notes.append("predpo: praxe.koho z v_praxi.koho_se_tyka ze serveru")
+        praxe["koho"] = tags
+        sign = _other_laws_sign(info, cislo)
+        if sign is None:
+            for key in ("znak", "ferove"):
+                if key in block:
+                    del block[key]
+                    notes.append(f"predpo: {key} odstraněn (PN podle příznaků ze serveru jiný zákon nemění)")
+        elif block.get("znak") != sign:
+            block["znak"] = sign
+            notes.append("predpo: znak z příznaků PN (mění i jiný zákon)")
+        _fix_outcome(block, focus_info, notes, where=PREDPO)
+        faze = server_card.get("faze") if isinstance(server_card, dict) else None
+        faze_text = f"Fáze tisku: {faze.strip()}" if isinstance(faze, str) and faze.strip() else None
+        if faze_text is not None and len(faze_text) <= FAZE_TEXT_MAX:
+            block["faze_text"] = faze_text
+        else:
+            block.pop("faze_text", None)
+        _practice_quote(card, zmena, cislo, vp, PREDPO, "zmena", notes)
+    _practice_schema(card, PREDPO, PREDPO_BLOCK_KEYS, notes)
+
+
+def _fix_priklad(card: dict, focus_info: list[dict], server_card: dict | None, notes: list[str]) -> None:
+    """Formát priklad (návrh 3.3, tabulka „Blok karty priklad“): model píše `title`, `perex`, `zdroje`, `koho.veta`
+    a kroky modelového příkladu se štítky AI a doklad (citace, zdroj). Systém doplní údaje PN a autora, štítky
+    `koho.stitky`, výsledek ze serveru (jen stav a hlasování), `stav_text` a citaci karty."""
+    _practice_card_fields(card, PRIKLAD, server_card, notes)
+    block, info = _practice_block(card, PRIKLAD, focus_info, notes)
+    if info is not None:
+        vp = practice_of(info)
+        koho = block.get("koho") if isinstance(block.get("koho"), dict) else {}
+        block["koho"] = koho
+        tags = _practice_tags(vp)
+        if koho.get("stitky") != tags:
+            notes.append("priklad: koho.stitky z v_praxi.koho_se_tyka ze serveru")
+        koho["stitky"] = tags
+        _fix_outcome(block, focus_info, notes, where=PRIKLAD)
+        vysledek = block.get("vysledek")
+        if isinstance(vysledek, dict):  # štítek stavu ukazuje jen stav a hlasování (text a stanovisko ne)
+            vysledek = block["vysledek"] = {k: vysledek[k] for k in PRIKLAD_BLOCK_KEYS["vysledek"] if k in vysledek}
+        state = vysledek.get("stav") if isinstance(vysledek, dict) else None
+        if state in PRIKLAD_STATE_TEXT:
+            block["stav_text"] = PRIKLAD_STATE_TEXT[state]
+        else:
+            block.pop("stav_text", None)
+        doklad = block.get("doklad") if isinstance(block.get("doklad"), dict) else {}
+        block["doklad"] = doklad
+        _practice_quote(card, doklad, block.get("cislo"), vp, PRIKLAD, "doklad", notes)
+    _practice_schema(card, PRIKLAD, PRIKLAD_BLOCK_KEYS, notes)
+
+
 def normalize(card: dict, caption: str, *, fmt: str | None,
               focus_info: list[dict], server_card: dict | None = None,
               autopilot: bool = False) -> tuple[dict, str, list[str]]:
@@ -741,7 +950,8 @@ def normalize(card: dict, caption: str, *, fmt: str | None,
     focus_info = údaje o zadaných PN z claimu serveru (/pn): autor a klub ke dni podání jdou do
     `pn_autor` (každá varianta, v2 i v3), do `pn.top`, do pruhů `pn.autori` a do popisku; u formátu `pribeh`
     platí výsledek hlasování ze serveru (`pribeh.vysledek`), u formátu `stopa` údaje serveru a konstanty bloku
-    `stopa` (_fix_stopa).
+    `stopa` (_fix_stopa), u `predpo` a `priklad` údaje PN, výsledek a vysvětlení v praxi ze serveru (_fix_predpo,
+    _fix_priklad).
     server_card = karta tisku ze serveru (`card_v2` z claimu). Ve variantě v2 (`fmt` None) z ní platí
     `predkladatel` a bez zadaných PN i `pn_autor` (autor PN, ze kterého je titulek, s klubem ke dni podání);
     model je nemůže přepsat. Bez server_card (starší volání) se předkladatel nekontroluje. V3 a příběh PN z ní
@@ -768,13 +978,18 @@ def normalize(card: dict, caption: str, *, fmt: str | None,
         _drop_uncited(card, notes)
     if fmt == "rozprava":
         _rozprava_sources(card, notes)
-    if fmt is not None and fmt != STOPA:  # stopa předkladatele tisku neukazuje (kotva: autor dokumentu a tisk)
+    # template_pn_v2 předkladatele tisku neukazuje (kotva: autor PN nebo dokumentu a tisk)
+    if fmt is not None and fmt not in PN_V2_FORMATS:
         _set_kdo(card, server_card, notes)
     if fmt == "pribeh" and isinstance(card.get("pribeh"), dict):
         _fix_signs(card["pribeh"], notes)
         _fix_outcome(card["pribeh"], focus_info, notes)
     if fmt == STOPA:
         caption = _fix_stopa(card, caption, focus_info, server_card, notes)
+    if fmt == PREDPO:
+        _fix_predpo(card, focus_info, server_card, notes)
+    if fmt == PRIKLAD:
+        _fix_priklad(card, focus_info, server_card, notes)
     if CLOSING not in caption:
         caption = f"{caption.rstrip()}\n\n{CLOSING}" if caption.strip() else CLOSING
         notes.append(f"popisek: doplněna věta „{CLOSING}“")

@@ -1,7 +1,7 @@
 """Výběr formátů v3 pro sadu (obvykle dva, u autopilota a /pn bez textu jeden): pravidlo podle klíčů důvodů skóre, ne úsudek modelu.
 
 Úloha s jedním PN dostane místo toho jedinou variantu (story_variant): `pribeh` (template_pn_v1), nebo formát
-šablony template_pn_v2 (od F2 `stopa` pro legislativní stopu).
+šablony template_pn_v2 (od F2 `stopa` pro legislativní stopu, od F3 `predpo` a `priklad` podle scénáře ze serveru).
 """
 from __future__ import annotations
 
@@ -22,12 +22,23 @@ PRIBEH = "pribeh"
 PRIBEH_TEMPLATE = "template_pn_v1"
 
 
-# šablona „kotva a panel“ (template_pn_v2, návrh reels-iterace-2026-12): formáty k jednomu PN; F2 = stopa
+# šablona „kotva a panel“ (template_pn_v2, návrh reels-iterace-2026-12): formáty k jednomu PN; F2 = stopa,
+# F3 = predpo („Co by se změnilo“) a priklad („Pozměňovák na příkladu“)
 PN_V2_TEMPLATE = "template_pn_v2"
 STOPA = "stopa"
+PREDPO = "predpo"
+PRIKLAD = "priklad"
 PN_V2_FORMATS = ("stopa", "predpo", "priklad", "prehled")
 # formáty úlohy s jedním PN (jediná varianta, vlastní návod prompts/<formát>.md)
 STORY_FORMATS = (PRIBEH,) + PN_V2_FORMATS
+# scénáře, které worker hlásí v claim (?scenare=…): má pro ně návod a vzor; server je jinak nenabídne (pribeh a stopa
+# umí každý worker). F4 přidá prehled.
+WORKER_SCENARIOS = (PREDPO, PRIKLAD)
+# formáty postavené na vysvětlení v praxi (v_praxi ze serveru)
+PRACTICE_FORMATS = (PREDPO, PRIKLAD)
+# formáty, u kterých generování skončí po chybách dat („data:“) a worker je hlásí jako scenar_data (server pak zkusí
+# další scénář); pribeh je záloha všech scénářů a chyby dat nemá
+SCENAR_DATA_FORMATS = (STOPA, PREDPO, PRIKLAD)
 
 
 def story_variant(focus_pn: list[int] | None, focus_info: list[dict] | None,

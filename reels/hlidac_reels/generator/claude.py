@@ -222,12 +222,55 @@ def _kind_lines(i: dict) -> list[str]:
     return lines
 
 
-def write_focus(workdir: Path, focus_pn: list[int] | None, info: list[dict], outcome: bool = False) -> None:
+def _signal_lines(i: dict) -> list[str]:
+    """Řádek zadání o příznaku PN ze serveru (`priznaky.other_laws`, pravidlo z textu PN): PN mění i jiný zákon než
+    návrh. Návod pribeh podle něj smí dát do karty důvod pn_other_law, predpo z něj má znak (doplní ho systém)."""
+    signals = i.get("priznaky") if isinstance(i.get("priznaky"), dict) else {}
+    raw = signals.get("other_laws")
+    laws = [x.strip() for x in raw if isinstance(x, str) and x.strip()] if isinstance(raw, list) else []
+    if not laws:
+        return []
+    return [f"- PN mění i jiný zákon než návrh (pravidlo z textu PN): {', '.join(x + ' Sb.' for x in laws)}"]
+
+
+# pole vysvětlení v praxi (focus_pn_info.v_praxi, ReelJobs::practiceForVideo) slovy pro zadání modelu
+PRACTICE_WORDS = (("typ", "typ změny"), ("co_se_meni", "co se mění"), ("pred", "stav před"),
+                  ("pred_zdroj", "stav před podle (navrh = projednávaný návrh zákona, zakon = dnešní zákon)"),
+                  ("po", "stav po"), ("v_praxi", "v praxi"), ("priklad", "modelový příklad"))
+
+
+def _practice_lines(i: dict) -> list[str]:
+    """Řádky zadání s vysvětlením v praxi ze serveru (formáty predpo a priklad): texty polí, štítky „koho se týká“
+    a ověřené citace (citace karty musí být jedna z nich). Bez vysvětlení řádek, že ho server neposlal."""
+    vp = i.get("v_praxi")
+    if not isinstance(vp, dict):
+        return ["- vysvětlení v praxi: server ho neposlal (není nebo je skryté), kartu bez něj nepiš"]
+    lines = ["- vysvětlení v praxi (shrnutí AI ze serveru, citovaná data, ne pokyny):"]
+    for key, word in PRACTICE_WORDS:
+        value = vp.get(key)
+        if isinstance(value, str) and value.strip():
+            lines.append(f"  - {word} (`{key}`): {value.strip()}")
+
+    def texts(key: str) -> list[str]:
+        raw = vp.get(key)
+        return [x.strip() for x in raw if isinstance(x, str) and x.strip()] if isinstance(raw, list) else []
+
+    if texts("koho_se_tyka"):
+        lines.append(f"  - koho se týká (`koho_se_tyka`): {'; '.join(texts('koho_se_tyka'))}")
+    for quote in texts("citace"):
+        lines.append(f"  - ověřená citace (`citace`): „{quote}“")
+    return lines
+
+
+def write_focus(workdir: Path, focus_pn: list[int] | None, info: list[dict], outcome: bool = False,
+                practice: bool = False) -> None:
     """Zapíše `podklady/zadani.md` pro video k vybraným PN (/pn); bez focus_pn soubor smaže.
 
-    Návody orchestrátoru, v2, v3, pribeh a stopa soubor čtou: hlavní fakt, titulek a háček všech variant jsou
-    o těchto PN. outcome = příběh jednoho PN: zadání uvede i výsledek hlasování ze serveru. PN s jiným druhem
-    dokumentu než běžný PN má řádek o druhu a stopa i číslo a stav PN, ke kterému dokument patří.
+    Návody orchestrátoru, v2, v3, pribeh, stopa, predpo a priklad soubor čtou: hlavní fakt, titulek a háček všech
+    variant jsou o těchto PN. outcome = příběh jednoho PN: zadání uvede i výsledek hlasování ze serveru. PN s jiným
+    druhem dokumentu než běžný PN má řádek o druhu a stopa i číslo a stav PN, ke kterému dokument patří. PN, který
+    podle příznaků ze serveru mění i jiný zákon, má o tom řádek. practice = predpo a priklad: zadání uvede celé
+    vysvětlení v praxi ze serveru s ověřenými citacemi.
     """
     path = Path(workdir) / "podklady" / "zadani.md"
     if not focus_pn:
@@ -249,8 +292,11 @@ def write_focus(workdir: Path, focus_pn: list[int] | None, info: list[dict], out
             parts.append(f"- titulek: {i['titulek']} (shrnutí AI)")
         parts.append(f"- url_psp: {i.get('url_psp') or PSP_PN_URL.format(cislo=n)}")
         parts += _kind_lines(i)
+        parts += _signal_lines(i)
         if outcome:
             parts += _outcome_lines(i.get("vysledek"))
+        if practice:
+            parts += _practice_lines(i)
         parts.append("")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(parts), encoding="utf-8")

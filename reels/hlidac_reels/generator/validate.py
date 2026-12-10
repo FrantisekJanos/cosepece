@@ -7,7 +7,7 @@ import unicodedata
 from .. import attribution
 from ..card import Card
 from ..enqueue import CAPTION_LIMIT
-from .formats import PN_V2_FORMATS, PN_V2_TEMPLATE, STOPA
+from .formats import PN_V2_FORMATS, PN_V2_TEMPLATE, PRACTICE_FORMATS, PREDPO, PRIKLAD, STOPA
 
 CLOSING = "Hodnotíme postup, ne politický obsah."
 V2_REQUIRED = ("ct", "nazev", "faze", "score", "title", "perex", "quote", "quote_source", "reasons")
@@ -589,6 +589,271 @@ def _stopa_block(card: dict, caption: str, focus_info: list[dict] | None) -> lis
     return list(dict.fromkeys(errs))
 
 
+# --- predpo a priklad (šablona template_pn_v2; návrh reels-iterace-2026-12, oddíly 3.2 a 3.3, posudek D12 a D13) ---
+# Obě karty stojí na vysvětlení v praxi ze serveru (focus_pn_info.v_praxi). Chyby, které znamenají „pro tento scénář
+# chybí data“ (vysvětlení chybí, citace mimo ověřené, stav před nebo po nad limitem, přetečení po fit()), mají
+# předponu „data:“: generování po nich skončí a worker pošle fail scenar_data (server zkusí jiný scénář).
+
+PREDPO_REQUIRED = PRIBEH_REQUIRED[:6] + ("reasons", "format", PREDPO)
+PRIKLAD_REQUIRED = PRIBEH_REQUIRED[:6] + ("reasons", "format", PRIKLAD)
+# pole vysvětlení v praxi, bez kterých scénář nevznikne (seznamy aspoň s jednou položkou)
+PRACTICE_NEEDS = {PREDPO: ("pred", "po", "citace"), PRIKLAD: ("priklad", "koho_se_tyka", "citace")}
+PN_V2_TITLE_MAX = 70
+PREDPO_VALUE_MAX = 90  # zmena.pred, zmena.po
+PREDPO_DIFF_MAX = 40  # zmena.rozdil
+PREDPO_PRAXE_MAX = 200  # praxe.text
+PRIKLAD_VETA_MAX = 140  # koho.veta
+PRIKLAD_STEP_MAX = 110  # jeden krok modelového příkladu
+PRIKLAD_STEPS = (2, 3)
+# číslo v textu: číslice, uvnitř smí být mezery jako oddělovač tisíců („18 362“); porovnává se bez mezer
+_NUMBER = re.compile(r"\d[\d   ]*")
+_FOR_EXAMPLE = re.compile(r"(?<!\w)například(?!\w)", re.IGNORECASE)
+# označení modelového příkladu v popisku („Modelový příklad od AI, ne skutečný případ: …“); „například“ ho nezačíná
+_NOT_REAL = re.compile(r"(?<!\w)(?:ne|není|nejde\s+o)\s+skutečn\w*\s+případ", re.IGNORECASE)
+_EXAMPLE_MARK = re.compile(rf"(?<!\w)příklad\w*|{_NOT_REAL.pattern}", re.IGNORECASE)
+# zdroj citace: „PN <číslo>“ a nejvýš krátké určení místa za čárkou („, bod 1“, „, čl. I bod 3“, „, § 12 odst. 1“,
+# „, písm. c)“); slova jen malými písmeny, čísla, římské číslice a §, nic jiného (žádná jména)
+_LOCATOR_TOKEN = r"(?:[a-záčďéěíňóřšťúůýž]+\.?|\d+[a-z]?\)?|[a-z]\)|[IVXLC]+|§)"
+_LOCATOR = rf",\s{_LOCATOR_TOKEN}(?:\s{_LOCATOR_TOKEN}){{0,4}}"
+SOURCE_MAX = 40
+
+
+def numbers_in(text) -> set[str]:
+    """Čísla v textu bez oddělovačů tisíců („18 362 Kč“ → „18362“); bez textu prázdná množina."""
+    if not isinstance(text, str):
+        return set()
+    return {re.sub(r"\D", "", m) for m in _NUMBER.findall(text)}
+
+
+def _texts(value) -> list[str]:
+    """Texty z hodnoty: řetězec, nebo neprázdné řetězce ze seznamu."""
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, list):
+        return [v for v in value if isinstance(v, str) and v.strip()]
+    return []
+
+
+def practice_of(info: dict | None) -> dict | None:
+    """Vysvětlení v praxi PN z claimu (`v_praxi`); None = server ho neposlal (není nebo je skryté)."""
+    vp = info.get("v_praxi") if isinstance(info, dict) else None
+    return vp if isinstance(vp, dict) else None
+
+
+def practice_data_error(fmt: str, info: dict | None) -> str | None:
+    """Chyba dat scénáře predpo nebo priklad, se kterou karta nevznikne (model by ji nespravil): vysvětlení v praxi
+    chybí, nebo mu chybí pole, na kterých scénář stojí (PRACTICE_NEEDS). None = data jsou."""
+    if not isinstance(info, dict):
+        return f"data: {fmt}: server neposlal údaje PN, scénář {fmt} bez nich nevznikne"
+    vp = practice_of(info)
+    if vp is None:
+        return f"data: {fmt}: PN nemá zobrazené vysvětlení v praxi (v_praxi), scénář {fmt} bez něj nevznikne"
+    missing = [key for key in PRACTICE_NEEDS[fmt] if not _texts(vp.get(key))]
+    if missing:
+        return f"data: {fmt}: vysvětlení v praxi nemá {', '.join(missing)}, scénář {fmt} bez toho nevznikne"
+    return None
+
+
+def quote_key(text) -> str:
+    """Citace k porovnání s ověřenými (D12): bez uvozovek, mezery po jedné, bez okrajové interpunkce."""
+    if not isinstance(text, str):
+        return ""
+    return re.sub(r"\s+", " ", attribution.QUOTE_CHARS.sub("", text)).strip(" .,;:…")
+
+
+def verified_quote(text, vp: dict | None) -> bool:
+    """Je citace jednou z ověřených citací vysvětlení v praxi (`v_praxi.citace`, AiReviewer::verifyQuotes)?"""
+    key = quote_key(text)
+    return bool(key) and vp is not None and key in {quote_key(c) for c in _texts(vp.get("citace"))}
+
+
+def _practice_numbers(vp: dict, cislo) -> set[str]:
+    """Čísla, která smí stát v textech karty od modelu: z polí vysvětlení v praxi, jeho citací a číslo PN. Navíc
+    každá skupina číslic zvlášť: dvě čísla vedle sebe v datech („v roce 2027 500 Kč“) by se jinak slila v jedno."""
+    found = {str(cislo)} if cislo is not None else set()
+    for value in vp.values():
+        for text in _texts(value):
+            found |= numbers_in(text) | set(re.findall(r"\d+", text))
+    return found
+
+
+def _number_errors(fmt: str, fields: list[tuple[str, object]], allowed: set[str]) -> list[str]:
+    """Čísla v textech modelu, která ve vysvětlení v praxi ani v citaci nejsou (vymyšlená nebo dopočítaná)."""
+    errs = []
+    for where, text in fields:
+        extra = sorted(numbers_in(text) - allowed)
+        if extra:
+            errs.append(f"{fmt}: {where} uvádí číslo {', '.join(extra)}, které ve vysvětlení v praxi ani v citaci "
+                        "není (čísla jen z dat, žádná nová ani dopočítaná)")
+    return errs
+
+
+def _source_error(fmt: str, where: str, zdroj, cislo) -> str | None:
+    """Zdroj citace: „PN <číslo>“ tohoto PN, nanejvýš s krátkým určením místa (normalizace doplní prázdný)."""
+    text = zdroj.strip() if isinstance(zdroj, str) else ""
+    if cislo is not None and len(text) <= SOURCE_MAX and re.fullmatch(rf"PN {re.escape(str(cislo))}(?:{_LOCATOR})?",
+                                                                       text):
+        return None
+    return (f"{fmt}: {where} {text!r} musí být „PN {cislo}“, nanejvýš s krátkým určením místa za čárkou "
+            f"(„PN {cislo}, bod 1“), bez jmen a dalších slov")
+
+
+def _quote_errors(fmt: str, part: dict, where: str, vp: dict | None, cislo) -> list[str]:
+    """Citace bloku (zmena, doklad): povinná, jen jedna z ověřených citací v_praxi (jinak chyba dat), zdroj PN."""
+    errs = []
+    if _empty(part.get("citace")):
+        errs.append(f"{fmt}: chybí {where}.citace (jedna z ověřených citací ze zadání)")
+    elif vp is not None and not verified_quote(part.get("citace"), vp):
+        errs.append(f"data: {fmt}: citace není mezi ověřenými citacemi v_praxi")
+    err = _source_error(fmt, f"{where}.zdroj", part.get("zdroj"), cislo)
+    if err:
+        errs.append(err)
+    return errs
+
+
+def _length_errors(fmt: str, fields: list[tuple[str, object, int]], data: bool = False) -> list[str]:
+    prefix = "data: " if data else ""
+    return [f"{prefix}{fmt}: {where} má {len(text)} znaků, limit je {limit}"
+            for where, text, limit in fields if isinstance(text, str) and len(text) > limit]
+
+
+def _ai_error(fmt: str, part: dict, where: str) -> str | None:
+    """Text AI musí mít štítek `ai: true` (šablona ho ukáže, kontrola atribuce podle něj hlídá označení AI)."""
+    return None if part.get("ai") is True else f"{fmt}: {where} je text AI a nemá štítek (ai: true)"
+
+
+def _story_common(fmt: str, card: dict, d: dict, info: dict | None) -> list[str]:
+    """Společná pravidla predpo a priklad: číslo PN ze zadání, bez důvodů skóre, délka titulku, data ze serveru."""
+    errs = []
+    if info is not None and str(d.get("cislo")) != str(info.get("cislo")):
+        errs.append(f"{fmt}: cislo {d.get('cislo')!r}, zadání PN {info.get('cislo')}")
+    if card.get("reasons"):
+        errs.append(f"{fmt}: reasons musí být prázdné (znak PN je v bloku karty, razítka tisku sem nepatří)")
+    errs += _length_errors(fmt, [("titulek", card.get("title"), PN_V2_TITLE_MAX)])
+    err = practice_data_error(fmt, info)
+    if err:
+        errs.append(err)
+    return errs
+
+
+def _predpo_block(card: dict, caption: str, focus_info: list[dict] | None) -> list[str]:
+    """Pravidla formátu predpo (návrh 3.2): stav před a po v limitu (jinak chyba dat), čísla jen z vysvětlení
+    v praxi a citace, citace jen ověřená (D12), zdroj PN, shrnutí v praxi se štítkem AI."""
+    d = card.get(PREDPO)
+    if not isinstance(d, dict) or not d:
+        return []  # chybějící blok hlásí kontrola povinných polí
+    info = stopa_info(d, focus_info)
+    vp = practice_of(info)
+    errs = _story_common(PREDPO, card, d, info)
+    z = d.get("zmena") if isinstance(d.get("zmena"), dict) else {}
+    pr = d.get("praxe") if isinstance(d.get("praxe"), dict) else {}
+    for key, what in (("pred", "stav před"), ("po", "stav po")):
+        if _empty(z.get(key)):
+            errs.append(f"{PREDPO}: chybí zmena.{key} ({what})")
+    # stav před a po se nevejde ani zkrácený: chyba dat (návrh, oddíl 4)
+    errs += _length_errors(PREDPO, [("zmena.pred", z.get("pred"), PREDPO_VALUE_MAX),
+                                    ("zmena.po", z.get("po"), PREDPO_VALUE_MAX)], data=True)
+    errs += _length_errors(PREDPO, [("zmena.rozdil", z.get("rozdil"), PREDPO_DIFF_MAX),
+                                    ("praxe.text", pr.get("text"), PREDPO_PRAXE_MAX)])
+    errs += _quote_errors(PREDPO, z, "zmena", vp, d.get("cislo"))
+    if _empty(pr.get("text")):
+        errs.append(f"{PREDPO}: chybí praxe.text (shrnutí v praxi z vysvětlení)")
+    else:
+        err = _ai_error(PREDPO, pr, "praxe")
+        if err:
+            errs.append(err)
+    if vp is not None:
+        allowed = _practice_numbers(vp, d.get("cislo"))
+        errs += _number_errors(PREDPO, [(f"zmena.{k}", z.get(k)) for k in ("pred", "po", "rozdil")]
+                               + [("praxe.text", pr.get("text"))], allowed)
+    return list(dict.fromkeys(errs))
+
+
+def _caps_inside(text: str) -> str | None:
+    """První slovo s velkým písmenem uvnitř věty, které není zkratka („Kč“, „DPH“, „I“); None = žádné."""
+    for _, sentence in attribution._sentences(text):
+        for word in attribution.WORD.findall(sentence)[1:]:
+            if word[0].isupper() and not (word.isupper() or word.lower() in attribution.ABBREV):
+                return word
+    return None
+
+
+def _example_caption_errors(caption: str, steps: list[str]) -> list[str]:
+    """Popisek priklad: modelový příklad označený jako příklad, ne skutečný případ; čísla z příkladu v textu příkladu
+    (od označení „příklad…“ do konce odstavce) jen se slovem „například“. Doslovné citace a věty před příkladem
+    (shrnutí AI s čísly z textu PN) se nepočítají."""
+    errs = []
+    if not _NOT_REAL.search(caption or ""):
+        errs.append(f"{PRIKLAD}: popisek musí modelový příklad označit („Modelový příklad od AI, ne skutečný "
+                    "případ: …“)")
+    example = set().union(*(numbers_in(s) for s in steps)) if steps else set()
+    if example and caption:
+        free = attribution.QUOTE.sub(" ", caption)
+        for para in re.split(r"\n[ \t\r]*\n", free):
+            mark = _EXAMPLE_MARK.search(para)
+            part = para[mark.start():] if mark else ""
+            if numbers_in(part) & example and not _FOR_EXAMPLE.search(part):
+                errs.append(f"{PRIKLAD}: popisek uvádí čísla z modelového příkladu bez slova „například“ "
+                            "(čísla příkladu jsou ilustrační)")
+                break
+    return errs
+
+
+def _priklad_block(card: dict, caption: str, focus_info: list[dict] | None) -> list[str]:
+    """Pravidla formátu priklad (návrh 3.3): věta „koho se týká“ a 2–3 kroky modelového příkladu se štítkem AI
+    a v limitech, v krocích bez jmen (slovo s velkým písmenem uvnitř věty jen zkratka), čísla jen z vysvětlení
+    v praxi a uvedená slovem „například“, citace jen ověřená (D12), zdroj PN, popisek s označením příkladu."""
+    d = card.get(PRIKLAD)
+    if not isinstance(d, dict) or not d:
+        return []  # chybějící blok hlásí kontrola povinných polí
+    info = stopa_info(d, focus_info)
+    vp = practice_of(info)
+    errs = _story_common(PRIKLAD, card, d, info)
+    koho = d.get("koho") if isinstance(d.get("koho"), dict) else {}
+    model = d.get("priklad") if isinstance(d.get("priklad"), dict) else {}
+    doklad = d.get("doklad") if isinstance(d.get("doklad"), dict) else {}
+    if _empty(koho.get("veta")):
+        errs.append(f"{PRIKLAD}: chybí koho.veta (věta, co se mění, z vysvětlení)")
+    else:
+        err = _ai_error(PRIKLAD, koho, "koho")
+        if err:
+            errs.append(err)
+    raw = model.get("kroky") if isinstance(model.get("kroky"), list) else []
+    steps = [s for s in raw if isinstance(s, str) and s.strip()]
+    if not PRIKLAD_STEPS[0] <= len(steps) <= PRIKLAD_STEPS[1]:
+        word = "krok" if len(steps) == 1 else "kroky" if 2 <= len(steps) <= 4 else "kroků"
+        errs.append(f"{PRIKLAD}: modelový příklad má {len(steps)} {word}, má mít "
+                    f"{PRIKLAD_STEPS[0]}–{PRIKLAD_STEPS[1]} věty")
+    if steps:
+        err = _ai_error(PRIKLAD, model, "priklad")
+        if err:
+            errs.append(err)
+    errs += _length_errors(PRIKLAD, [("koho.veta", koho.get("veta"), PRIKLAD_VETA_MAX)]
+                           + [(f"krok {i}", s, PRIKLAD_STEP_MAX) for i, s in enumerate(steps, 1)])
+    for i, step in enumerate(steps, 1):
+        word = _caps_inside(step)
+        if word:
+            errs.append(f"{PRIKLAD}: krok {i} obsahuje slovo s velkým písmenem uvnitř věty („{word}“): modelový "
+                        "příklad bez názvu firmy, osoby a místa")
+    if any(numbers_in(s) for s in steps) and not any(_FOR_EXAMPLE.search(s) for s in steps):
+        errs.append(f"{PRIKLAD}: čísla v modelovém příkladu musí uvádět slovo „například“ (jsou ilustrační)")
+    errs += _quote_errors(PRIKLAD, doklad, "doklad", vp, d.get("cislo"))
+    if vp is not None:
+        allowed = _practice_numbers(vp, d.get("cislo"))
+        errs += _number_errors(PRIKLAD, [("koho.veta", koho.get("veta"))]
+                               + [(f"krok {i}", s) for i, s in enumerate(steps, 1)], allowed)
+    errs += _example_caption_errors(caption, steps)
+    return list(dict.fromkeys(errs))
+
+
+def as_data_errors(fmt: str | None, errors: list[str]) -> list[str]:
+    """Chyby rozvržení (přetečení po fit(), bezpečná zóna) jsou ve formátech predpo a priklad chybou dat: texty karty
+    stojí na vysvětlení ze serveru a do panelu se nevejdou (návrh, oddíl 4). Ostatní formáty beze změny."""
+    if fmt not in PRACTICE_FORMATS:
+        return errors
+    return [e if e.startswith("data:") else f"data: {fmt}: rozvržení: {e}" for e in errors]
+
+
 def _mentions(value, nums: set[int]) -> bool:
     """Zmiňuje hodnota (i vnořená) některé z čísel PN: pole s číslem, nebo samostatné číslo v textu?"""
     if isinstance(value, dict):
@@ -796,7 +1061,7 @@ def validate_variant(card: dict, caption: str, *, template: str, ct: int, reason
     is_pribeh = template == "template_pn_v1"
     is_pn_v2 = template == PN_V2_TEMPLATE
     if is_pn_v2:
-        required = STOPA_REQUIRED if fmt == STOPA else PN_V2_REQUIRED
+        required = {STOPA: STOPA_REQUIRED, PREDPO: PREDPO_REQUIRED, PRIKLAD: PRIKLAD_REQUIRED}.get(fmt, PN_V2_REQUIRED)
     else:
         required = V3_REQUIRED if is_v3 else PRIBEH_REQUIRED if is_pribeh else V2_REQUIRED
     for key in required:
@@ -822,6 +1087,10 @@ def validate_variant(card: dict, caption: str, *, template: str, ct: int, reason
                 errs.append(f"šablona {PN_V2_TEMPLATE} potřebuje formát z {', '.join(PN_V2_FORMATS)}, ne {fmt!r}")
             elif fmt == STOPA:
                 errs += _stopa_block(card, caption, focus_info)
+            elif fmt == PREDPO:
+                errs += _predpo_block(card, caption, focus_info)
+            elif fmt == PRIKLAD:
+                errs += _priklad_block(card, caption, focus_info)
         elif fmt:
             errs += _v3_block(card, fmt)
     if len(caption) > CAPTION_LIMIT:

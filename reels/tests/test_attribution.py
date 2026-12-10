@@ -341,6 +341,44 @@ def test_stopa_vynechani_neprojde_s_vymyslenou_casti():
     assert any(e.startswith("R4") for e in at.public_text_errors(card, fake, 9775))
 
 
+def _r4_or_r2(errs: list[str]) -> bool:
+    return any(e.startswith(("R4", "R2")) for e in errs)
+
+
+def test_vynechavka_obracene_poradi_casti():
+    card = {"format": "pribeh", "pribeh": {"co": {"citace": "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“."}}}
+    ok = _caption("V textu PN stojí: „V § 5 odst. 2 se slova […] nahrazují slovy „do 60 dnů“.“")
+    assert not _r4_or_r2(at.public_text_errors(card, ok, 1))
+    bad = _caption("V textu PN stojí: „V § 5 odst. 2 se slova […] do 60 dnů […] nahrazují slovy […] do 30 dnů“.")
+    assert _r4_or_r2(at.public_text_errors(card, bad, 1))
+
+
+def test_vynechavka_prohozene_firmy_ve_stope():
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+    swapped = STOPA_CAPTION.replace(
+        "připravila a předala společnost Příklad, s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti "
+        "Vzor k.s.", "připravila a předala společnost […] Vzor k.s.")
+    assert swapped != STOPA_CAPTION
+    assert any(e.startswith("R4") for e in at.public_text_errors(card, swapped, 9775))
+
+
+def test_vynechavka_useky_z_ruznych_dokumentu_a_jednoslovne():
+    card = {"nazev": "Zákon o dani z příjmů", "quote": "Lhůta se mění z 30 dnů na 60 dnů a nahrazuje slovy"}
+    mixed = _caption("PN stojí: „zákon […] se […] mění […] do 30 dnů […] slovy“.")
+    assert any(e.startswith("R4") for e in at.public_text_errors(card, mixed, 1))
+    cross = _caption("PN stojí: „Zákon o dani […] nahrazuje slovy“ a tím končí věta.")
+    assert any(e.startswith("R4") for e in at.public_text_errors(card, cross, 1))
+    fine = _caption("PN stojí: „Lhůta se mění […] na 60 dnů a nahrazuje“ slovy.")
+    assert not any(e.startswith("R4") for e in at.public_text_errors(card, fine, 1))
+
+
+def test_r2_plati_v_citaci_mimo_dokument():
+    card = {"quote": "Něco úplně jiného v dokumentu stojí zde"}
+    errs = at.public_text_errors(card, _caption("V textu stojí: „podle slov ministryně jde o nutnost“."), 1)
+    assert any(e.startswith(("R2", "R4")) for e in errs)
+    assert any(e.startswith("R2") for e in errs), errs
+
+
 def test_stopa_veta_o_zakonu_neni_volny_text():
     paths = dict(at.texts_of_card(_stopa_card()))
     assert not any(p.startswith("stopa.zakon.veta") or p.startswith("stopa.podnet.casti") for p in paths), paths

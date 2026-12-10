@@ -517,12 +517,53 @@ def _subject_ok(sent: str, say: re.Match) -> bool:
     return after is not None and after.start() - say.end() <= 2 and DOC.match(after.group()) is not None
 
 
-def _in_docs(inner: str, norm_docs: list[str]) -> bool:
-    """Doslovná citace stojí v některém dokumentu; vynechání „[…]“ rozdělí citaci na části, každá musí
-    stát v dokumentu zvlášť (vynechává se např. jméno fyzické osoby)."""
-    parts = [_norm(x) for x in re.split(r"\[\s*(?:…|\.{3})\s*\]", inner)]
+ELISION = re.compile(r"\[\s*(?:…|\.{3})\s*\]")
+MIN_PART_WORDS = 3  # nejkratší část citace s vynechávkou (nebo celá položka `casti`)
+
+
+def _split_docs(docs: list[str]) -> list[list[str]]:
+    """Dokumenty pro porovnání citací: každý je seznam normalizovaných úseků. Úseky vznikají dělením podle „[…]“;
+    _doc_quotes tak spojí sousední položky `casti` (jen mezi nimi smí citace přeskočit do jiného úseku)."""
+    out = []
+    for d in docs:
+        if isinstance(d, str) and d.strip():
+            segs = [_norm(x) for x in ELISION.split(d)]
+            out.append([x for x in segs if x])
+    return out
+
+
+def _place(parts: list[str], segs: list[str], k: int, j: int, pos: int, at_end: bool) -> bool:
+    """Rekurzivně umístí části citace od indexu k do úseků jednoho dokumentu: v témž úseku za konec předchozí
+    části, nebo do následujícího úseku, když předchozí část končí koncem úseku a tato začíná jeho začátkem."""
+    if k == len(parts):
+        return True
+    part = parts[k]
+    short = len(part.split()) < MIN_PART_WORDS
+    for jj in ((j, j + 1) if k else range(len(segs))):
+        if jj >= len(segs) or (k and jj != j and not at_end):
+            continue
+        seg = segs[jj]
+        if short and part != seg:
+            continue
+        start = pos if (k and jj == j) else 0
+        while True:
+            idx = seg.find(part, start)
+            if idx < 0:
+                break
+            if not k or jj == j or idx == 0:
+                if _place(parts, segs, k + 1, jj, idx + len(part), idx + len(part) == len(seg)):
+                    return True
+            start = idx + 1
+    return False
+
+
+def _in_docs(inner: str, docs: list[list[str]]) -> bool:
+    """Doslovná citace stojí v dokumentu. Vynechání „[…]“ rozdělí citaci na části, které musí v dokumentu
+    následovat za sebou (každá za koncem předchozí); do jiného úseku (další položky `casti`) se přechází jen
+    od konce úseku k začátku následujícího. Každá část má aspoň MIN_PART_WORDS slov, nebo je celým úsekem."""
+    parts = [_norm(x) for x in ELISION.split(inner)]
     parts = [x for x in parts if x]
-    return bool(parts) and all(any(x in d for d in norm_docs) for x in parts)
+    return bool(parts) and any(_place(parts, segs, 0, 0, 0, False) for segs in docs)
 
 
 def attribution_errors(text: str, *, where: str, people: list[str], docs: list[str],
@@ -561,7 +602,7 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
             bad_spans.append((m.start(), m.end()))
             errs.append(f"R8 {where}: příjmení „{m.group()}“ ve volném textu. Osoby uvádí jen systém (autor PN nebo "
                         "předkladatel ze serveru, citace projevu přes citace_projevu).")
-    norm_docs = [_norm(d) for d in docs if isinstance(d, str) and d.strip()]
+    norm_docs = _split_docs(docs)
     doc_spans = [m.span() for m in QUOTE.finditer(text)
                  if len((m.group(1) if m.group(1) is not None else m.group(2)).split()) >= MIN_QUOTE_WORDS
                  and _in_docs(m.group(1) if m.group(1) is not None else m.group(2), norm_docs)]
@@ -717,6 +758,9 @@ def _doc_quotes(card: dict) -> list[str]:
                     continue
                 walk(v, k)
         elif isinstance(value, list):
+            if key == "casti" and all(isinstance(v, str) and v.strip() for v in value) and value:
+                out.append(" […] ".join(value))  # sousední části podnětu: citace smí přeskočit jen mezi nimi
+                return
             for v in value:
                 walk(v, key)
         elif isinstance(value, str) and key in ("quote", "citace", "nazev", "pred", "po", "bez_pred", "casti") \
@@ -771,7 +815,8 @@ def known_people(card: dict) -> list[str]:
 
 
 def _needs_ai(card: dict) -> bool:
-    """Karta stojí na hodnocení AI: v2 (titulek a perex z rozboru AI), pn.top s titulky AI, znak nebo dopad AI."""
+    """Karta stojí na hodnocení AI: v2 (titulek a perex z rozboru AI), pn.top s titulky AI, znak nebo dopad AI
+    v příběhu, shrnutí AI k PN ve stopě (stopa.k_pn.ai)."""
     if not isinstance(card, dict) or not card:
         return False
     if not card.get("format") and card.get("title"):

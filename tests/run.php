@@ -604,6 +604,11 @@ $ba = Hlidac\TiskText::analyze($billSample);
 check('důvodová zpráva se nepočítá', count($ba['signals']['retro'] ?? []), 1);
 check('zpětné použití rozpoznáno', str_contains($ba['signals']['retro'][0] ?? '', 'i tehdy, pokud byla neoprávněná platba'), true);
 check('změna lhůty rozpoznána', str_contains($ba['signals']['deadline'][0] ?? '', 'nejpozději do 4 let'), true);
+// „se vztahuje / použije i na … přede dnem nabytí účinnosti“ (PN 627 k tisku 47: kontrola NKÚ i za dobu před účinností)
+$retroNa = Hlidac\PnText::procedureSignals("Kontrola podle čl. 97 ústavního zákona č. 1/1993 Sb., ve znění účinném ode dne nabytí účinnosti tohoto ústavního zákona, se vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti tohoto ústavního zákona.");
+check('„se vztahuje i na … přede dnem nabytí účinnosti“ je zpětné použití', [isset($retroNa['retro']), isset($retroNa['retro_deadline'])], [true, true]);
+check('„použije se i na … před účinností“ je zpětné použití', isset(Hlidac\PnText::procedureSignals('Ustanovení § 5 se použije i na smlouvy uzavřené před účinností tohoto zákona.')['retro']), true);
+check('„nevztahuje se na … přede dnem“ zpětné není', Hlidac\PnText::procedureSignals('Toto ustanovení se nevztahuje na smlouvy uzavřené přede dnem nabytí účinnosti tohoto zákona.'), []);
 check('běžné přechodné ustanovení není zpětné', Hlidac\PnText::procedureSignals("Řízení zahájená přede dnem nabytí účinnosti tohoto zákona se dokončí podle dosavadních právních předpisů."), []);
 // jeden dlouhý odstavec z Wordu se dvěma nesouvisejícími větami nesmí dát „lhůtu i zpětně“ (PN 2056 k tisku 174)
 $paragraph = "15. V § 28c se vkládá věta „Úřad nařídí péči i tehdy, pokud k týrání došlo přede dnem nabytí účinnosti tohoto zákona.“. "

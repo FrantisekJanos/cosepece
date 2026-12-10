@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-10', 'Zpětné použití poznáme i ve tvaru „vztahuje se i na … přede dnem nabytí účinnosti“',
+        'Pravidlo pro zpětné použití znalo jen obraty jako „i tehdy, pokud …“ nebo „i na případy, řízení, nároky …“ před účinností. Kontrola přispěvatele u tisku 47 našla pozměňovací návrh 627, podle kterého se kontrola NKÚ „vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti“, a web u něj zpětné použití neuvedl. Pravidlo teď pozná i „vztahuje se, použije se nebo uplatní se i na …“ před účinností. V dostupných textech se to týká dvou pozměňovacích návrhů (627 a 2181). Body za zpětné použití u lhůty nebo kontroly se počítají jen tehdy, když zpětnost potvrdí i rozbor AI.',
+        [238], true],
     ['2026-12-09', 'Přílepky poznáme i za dlouhým výčtem novel',
         'Pravidlo, které hledá v textu, které zákony návrh nebo pozměňovací návrh mění, četlo za číslem zákona nejvýš 400 znaků. Novelizační věta ale často vypočítává všechny dosavadní novely („ve znění zákona č. …“) a bývá dlouhá tisíce znaků. Kontrola přispěvatele to našla u tisku 216: pozměňovací návrhy 2391, 2392, 2450 a 2613 mění i zákon o rejstříku trestů, o ochraně veřejného zdraví, o soudnictví ve věcech mládeže a sazebník správních poplatků, ale web u nich žádný další zákon neuváděl. Pravidlo teď čte celou novelizační větu až po konec článku a pozná i tvar „Příloha k zákonu č. …“. Seznam měněných zákonů se doplní u 43 pozměňovacích návrhů a 98 návrhů zákonů. U pozměňovacích návrhů k tiskům 111 a 173 přibudou body za přílepek; u ostatních, včetně tisku 216, rozbor AI potvrdil, že změna s předmětem návrhu souvisí, nebo stejný zákon mění už samotný návrh, takže skóre zůstává.',
         [236], true],

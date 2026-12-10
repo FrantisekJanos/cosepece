@@ -190,6 +190,8 @@ final class PnText
             }
             // nové pravidlo se výslovně použije i na situace vzniklé před účinností
             $isRetro = preg_match('~\bi\s+(?:tehdy|v\s+případech?|na\s+(?:případy|řízení|nároky|platby|dotace|práva|povinnosti))\b[^.]{0,300}?(?:před(?:e)?\s+dnem\s+nabytí\s+účinnosti|před\s+účinností)~ui', $sentence)
+                // „… se vztahuje / použije / uplatní i na hospodaření (jednání, období …) přede dnem nabytí účinnosti“ (PN 627)
+                || preg_match('~\b(?:vztahuj|použij|uplatn|aplikuj)\w*\s+(?:se\s+)?i\s+na\b[^.]{0,300}?(?:před(?:e)?\s+dnem\s+nabytí\s+účinnosti|před\s+účinností)~ui', $sentence)
                 || (preg_match('~\bzpětn(?:ě|á|é|ou)\s+(?:účinnost|použi)~ui', $sentence) && !self::negatesRetro($sentence));
             // změna lhůty pro vymáhání, kontrolu, promlčení nebo prekluzi (počet let/měsíců ve stejné větě)
             $isDeadline = preg_match('~(?:lhůt|promlč|preklu|nejpozději\s+do|zanik(?:á|ne)\s+(?:nárok|právo|odpovědnost))~ui', $sentence)

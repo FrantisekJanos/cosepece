@@ -291,6 +291,70 @@ def test_stopa_zakazy_firma_s_malymi_slovy(field, text):
     assert any(e.startswith("stopa: název firmy") for e in _errors(card, caption, info)), _errors(card, caption, info)
 
 
+# firmy jen z věty podnětu (věta s odkazem na cílový PN a s právní formou) a z částí citace, ne z nadpisu
+# (nález 9): „SE“ v řádku psaném velkými písmeny není právní forma, zkratka státu sama firmu netvoří
+HEADING_CAPS = ("DOPLNĚNÍ ODŮVODNĚNÍ POZMĚŇOVACÍHO NÁVRHU Č. 9701 K NÁVRHU ZÁKONA, KTERÝM SE MĚNÍ ZÁKON "
+                "Č. 123/2020 SB., O ZKUŠEBNÍM POSTUPU")
+# syntetický název s malými spojovacími slovy a zkratkou státu před právní formou
+SVAZ = "Svaz výrobců a dovozců vzorků ČR, z.s."
+DOC_TEXT_SVAZ = DOC_TEXT.replace("předala společnost Příklad, s.r.o.", f"předal {SVAZ}")
+PARTS_SVAZ = [f"Návrh textu pozměňovacího návrhu č. 9701 připravila a předal {SVAZ}, a to prostřednictvím",
+              "který jednal v zájmu společnosti Vzor k.s."]
+
+
+def _firms(info: dict, parts: list[str] | None = None) -> list[str]:
+    from hlidac_reels.generator.validate import stopa_firm_texts, stopa_firms
+    return stopa_firms(stopa_firm_texts(parts or [], info))
+
+
+def test_stopa_firmy_jen_z_vety_podnetu():
+    assert _firms(_info()) == ["Příklad", "Vzor"]
+    # nadpis velkými písmeny s „KTERÝM SE“ firmu nedá
+    caps = _info(text_dokumentu=f"{HEADING_CAPS}\n\n{DOC_TEXT}")
+    assert _firms(caps) == ["Příklad", "Vzor"]
+    card, caption = _with("perex", "Dokument PN 9775, kterým se doplňuje odůvodnění PN 9701, text zákona nemění.")
+    assert not any("název firmy" in e for e in _errors(card, caption, caps)), _errors(card, caption, caps)
+    _, new, notes = _normalize(_card(), CAPTION.replace("#legislativnistopa", "#kterymsemeni"), caps)
+    assert "#kterymsemeni" in new, notes
+    # subjekt mimo větu podnětu (bez odkazu na cílový PN) se za firmu nebere
+    extra = _info(text_dokumentu=DOC_TEXT.replace("\n\nV souladu", "\n\nKonzultováno se sdružením Třetí strana, z.s."
+                                                                     "\n\nV souladu"))
+    assert _firms(extra) == ["Příklad", "Vzor"]
+    # bez odkazu na cílový PN ve větě: věta se dvěma subjekty s právní formou (věta podnětu je jmenuje oba)
+    other = _info(text_dokumentu=DOC_TEXT.replace("Návrh textu pozměňovacího návrhu č. 9701", "Návrh textu"))
+    assert _firms(other) == ["Příklad", "Vzor"]
+    # části citace od modelu se berou vždy
+    assert _firms(_info(text_dokumentu="Bez věty o podnětu."), ["připravila společnost Příklad, s.r.o."]) == ["Příklad"]
+
+
+def test_stopa_se_jen_za_nazvem_mimo_verzalky():
+    from hlidac_reels.generator.validate import stopa_subjects
+    assert stopa_subjects(["Text připravila společnost Vzor SE, a to prostřednictvím […]."]) == ["Vzor SE"]
+    assert stopa_subjects([HEADING_CAPS]) == []
+    assert stopa_subjects(["ZÁKON, KTERÝM SE MĚNÍ ZÁKON\ntext připravila Vzor SE"]) == ["Vzor SE"]
+
+
+def test_stopa_firma_se_zkratkou_statu():
+    from hlidac_reels.generator.validate import stopa_subjects
+    assert stopa_subjects([DOC_TEXT_SVAZ]) == [SVAZ, "Vzor k.s."]
+    info = _info(text_dokumentu=DOC_TEXT_SVAZ)
+    assert _firms(info) == ["Svaz výrobců a dovozců vzorků", "Vzor"]
+    # zkratka státu sama firmou není: „v ČR“ v prvním odstavci popisku projde
+    card = _card()
+    card["stopa"]["podnet"]["casti"] = list(PARTS_SVAZ)
+    caption = CAPTION.replace("ke zkušebnímu zákonu", "ke zkušebnímu zákonu platnému v ČR")
+    caption = caption.replace("Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, "
+                              "s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti Vzor k.s.",
+                              f"{PARTS_SVAZ[0]} […], {PARTS_SVAZ[1]}")
+    errs = _errors(card, caption, info)
+    assert not any("název firmy" in e for e in errs), errs
+    # celý název (bez zkratky státu a právní formy) v titulku je chyba
+    card["title"] = "Svaz výrobců a dovozců vzorků dal podnět k PN 9701"
+    assert any(e.startswith("stopa: název firmy „Svaz výrobců a dovozců vzorků“ (titulek)") for e in _errors(card, caption, info))
+    # zkratka státu na začátku jednoslovnou firmu nevytvoří
+    assert stopa_subjects(["Text předala ČR, z.s. v zájmu jiného subjektu."]) == []
+
+
 def test_stopa_firma_s_malymi_slovy_v_hashtagu():
     info = _info(text_dokumentu=DOC_TEXT_2)
     caption = CAPTION_2.replace("#legislativnistopa", "#prikladstavebni")

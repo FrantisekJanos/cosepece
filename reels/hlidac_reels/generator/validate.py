@@ -179,14 +179,23 @@ _NAME_STOP = (r"(?:prostřednictvím|zájmu|to|kter\w*|jenž|jež|společnost\w*
               r"dal[aiy]?|byl\w*|je|jsou|lobb\w*)(?![\w-])")
 _CAP_WORD = rf"[{_UP}0-9][^\s,„“]*"
 _LOW_WORD = rf"(?:&|(?!{_NAME_STOP})[{_LOW}][^\s,„“]*)"
+# zkratka státu: smí zakončit název („Svaz výrobců a dovozců vzorků ČR, z.s.“), sama firmu netvoří
+_STATE = r"(?:ČR|SR|ČSR|ČSSR|ČSFR|CZ)(?![\w-])"
 # subjekt s právní formou za názvem: název začíná slovem s velkým písmenem (nebo číslicí), za ním další taková
-# slova a pak nejvýš 4 slova s malým písmenem („Příklad stavební“, „Asociace zkušebních výrobců“, „PŘÍKLAD a syn“);
-# slovo s velkým písmenem po malém nový název nezačne v témže (tak se název neprotáhne na začátek věty). Čárka
-# smí stát jen těsně před právní formou. Skupina 1 = název i s právní formou („Příklad, s.r.o.“, „Vzor k.s.“),
-# „společnost“ před názvem do ní nepatří.
-STOPA_SUBJECT = (rf"(?:(?i:společnost)\w*\s+)?((?<![\w-]){_CAP_WORD}(?:\s+{_CAP_WORD})*(?:\s+{_LOW_WORD}){{0,4}}"
-                 rf",?\s+(?:{_SUFFIX_FORMS}))(?!\w)")
+# slova, pak nejvýš 4 slova s malým písmenem („Příklad stavební“, „Asociace zkušebních výrobců“, „PŘÍKLAD a syn“)
+# a nakonec smí stát zkratka státu; jiné slovo s velkým písmenem po malém nový název nezačne v témže (tak se název
+# neprotáhne na začátek věty). Zkratkou státu název nezačíná. Čárka smí stát jen těsně před právní formou.
+# Skupina 1 = název i s právní formou („Příklad, s.r.o.“, „Vzor k.s.“), „společnost“ před názvem do ní nepatří.
+# Právní formu „SE“ v řádku psaném celý velkými písmeny vyřadí až _subject_matches („…, KTERÝM SE MĚNÍ…“).
+STOPA_SUBJECT = (rf"(?:(?i:společnost)\w*\s+)?((?<![\w-])(?!{_STATE}){_CAP_WORD}(?:\s+{_CAP_WORD})*"
+                 rf"(?:\s+{_LOW_WORD}){{0,4}}(?:\s+{_STATE})?,?\s+(?:{_SUFFIX_FORMS}))(?!\w)")
 _SUBJECT_TAIL = re.compile(rf",?\s+(?:{_SUFFIX_FORMS})$")
+_STATE_TAIL = re.compile(rf"\s+{_STATE}$")
+_SE_FORM = re.compile(r"\sSE$")
+# akademické tituly: tečka za nimi (stejně jako za zkratkou) větu v textu dokumentu nekončí
+_TITLES = {"ing", "mgr", "judr", "phdr", "mudr", "rndr", "paeddr", "thdr", "mvdr", "bc", "doc", "prof", "dr", "arch",
+           "csc", "phd"}
+_LEGAL_END = re.compile(rf"(?<![\w-])(?:{_SUFFIX_FORMS})$")
 STOPA_QUOTE_MAX = 260  # nejdelší citace podnětu (jinak režim obecne)
 STOPA_TITLE_MAX = 60
 STOPA_CO_MENI_MAX = 110
@@ -208,24 +217,77 @@ _CAPS_PAIR = re.compile(rf"(?<![\w-])(?=([{_UP}][\w-]*\s+[{_UP}][\w-]*))")
 _HASHTAG = re.compile(r"#(\w+)")
 
 
+def _subject_matches(text: str) -> list[re.Match]:
+    """Shody STOPA_SUBJECT v textu; právní forma „SE“ platí jen v řádku, který není psaný celý velkými písmeny
+    (nadpis „…ZÁKONA, KTERÝM SE MĚNÍ…“ subjekt nemá)."""
+    out: list[re.Match] = []
+    for m in re.finditer(STOPA_SUBJECT, text if isinstance(text, str) else ""):
+        if _SE_FORM.search(m.group(1)):
+            end = text.find("\n", m.end())
+            line = text[text.rfind("\n", 0, m.start()) + 1:end if end >= 0 else len(text)]
+            if not re.search(f"[{_LOW}]", line):
+                continue
+        out.append(m)
+    return out
+
+
 def stopa_subjects(texts: list[str]) -> list[str]:
-    """Subjekty s právní formou za názvem (STOPA_SUBJECT) v textech, bez opakování, v pořadí výskytu."""
+    """Subjekty s právní formou za názvem (STOPA_SUBJECT, _subject_matches) v textech, bez opakování, v pořadí
+    výskytu."""
     found: list[str] = []
     for text in texts:
-        for m in re.finditer(STOPA_SUBJECT, text if isinstance(text, str) else ""):
+        for m in _subject_matches(text):
             if m.group(1) not in found:
                 found.append(m.group(1))
     return found
 
 
 def stopa_firms(texts: list[str]) -> list[str]:
-    """Názvy firem bez právní formy („Příklad“, „Vzor“) ze subjektů v textech (části citace, text dokumentu)."""
+    """Názvy firem bez právní formy a bez zkratky státu na konci („Příklad“, „Vzor“, „Svaz výrobců a dovozců
+    vzorků“) ze subjektů v textech (části citace, věta podnětu z textu dokumentu, viz stopa_firm_texts)."""
     out: list[str] = []
     for subject in stopa_subjects(texts):
-        core = _SUBJECT_TAIL.sub("", subject).strip()
-        if core and core not in out:
+        core = _STATE_TAIL.sub("", _SUBJECT_TAIL.sub("", subject).strip()).strip()
+        if core and not re.fullmatch(_STATE, core) and core not in out:
             out.append(core)
     return out
+
+
+def doc_sentences(text: str) -> list[str]:
+    """Věty textu dokumentu: konec věty je . ! ? před mezerou a velkým písmenem (nebo „) a nový řádek; ne za
+    zkratkou, titulem ani jedním písmenem („č. 9701“, „Ing. Jana“, „J. Vzorového“), za právní formou ano
+    („…Příklad, s.r.o. Tento postup…“)."""
+    out: list[str] = []
+    start = 0
+    for m in re.finditer(rf"(?<=[.!?])\s+(?=[{_UP}„])|\n+", text if isinstance(text, str) else ""):
+        before = text[start:m.start()]
+        if not m.group().startswith("\n") and not _LEGAL_END.search(before):
+            word = re.search(r"(\w+)\.$", before)
+            if word and not word.group(1).isdigit() and (len(word.group(1)) == 1 or word.group(1).lower()
+                                                          in attribution.ABBREV | _TITLES):
+                continue
+        if before.strip():
+            out.append(before)
+        start = m.end()
+    if isinstance(text, str) and text[start:].strip():
+        out.append(text[start:])
+    return out
+
+
+def stopa_firm_texts(parts: list[str], info: dict | None) -> list[str]:
+    """Texty, ze kterých se berou názvy firem (rozhodnutí 1, nález 9): části citace podnětu od modelu a věta
+    podnětu z textu dokumentu, tj. věta s odkazem na cílový PN (`k_pn.cislo` ze serveru) a se subjektem
+    s právní formou. Když taková věta není, věty se dvěma subjekty s právní formou (věta podnětu jmenuje
+    oba). Nadpis ani jiné věty dokumentu se neberou."""
+    text = info.get("text_dokumentu") if isinstance(info, dict) else None
+    target = info.get("k_pn") if isinstance(info, dict) else None
+    cislo = target.get("cislo") if isinstance(target, dict) else None
+    sentences = doc_sentences(text) if isinstance(text, str) else []
+    hits = [s for s in sentences if cislo is not None and re.search(rf"(?<!\d){re.escape(str(cislo))}(?!\d)", s)
+            and stopa_subjects([s])]
+    if not hits:
+        hits = [s for s in sentences if len(stopa_subjects([s])) >= 2]
+    return [p for p in parts if isinstance(p, str)] + hits
 
 
 def fold(text: str) -> str:
@@ -289,7 +351,7 @@ def _stopa_quote_errors(parts: list[str], info: dict | None) -> list[str]:
         if address:
             errs.append(f"stopa: část citace {i} obsahuje oslovení nebo titul („{address.group()}“): jméno fyzické "
                         "osoby vynech, citaci rozděl na části před ním a za ním")
-        spans = [m.span(1) for m in re.finditer(STOPA_SUBJECT, part)]
+        spans = [m.span(1) for m in _subject_matches(part)]
         for m in _CAPS_PAIR.finditer(part):
             start, end = m.span(1)
             if not any(s <= start and end <= e for s, e in spans):
@@ -323,8 +385,7 @@ def _stopa_word_errors(card: dict, caption: str, block: dict, info: dict | None)
         elif _LOBBY.search(tag):
             errs.append(f"stopa: hashtag #{tag} obsahuje „lobb…“: u legislativní stopy se nepoužívá")
     # firma jen v doslovné citaci, nikdy v titulku, kotvě, hashtagu ani v prvním odstavci popisku (rozhodnutí 1)
-    text = info.get("text_dokumentu") if isinstance(info, dict) else None
-    firms = stopa_firms(_stopa_parts(block) + ([text] if isinstance(text, str) else []))
+    firms = stopa_firms(stopa_firm_texts(_stopa_parts(block), info))
     paras = re.split(r"\n[ \t\r]*\n", caption, maxsplit=1) if caption else [""]
     places = [("titulek", card.get("title")), ("perex", card.get("perex")), ("k_pn.co_meni", k.get("co_meni")),
               ("první odstavec popisku", paras[0]),

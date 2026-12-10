@@ -11,8 +11,8 @@ import re
 from .. import attribution
 from .formats import STOPA
 from .validate import (CAPTION_LIMIT, CLOSING, LEGAL_FORMS, STOPA_GAP, STOPA_QUOTE_MAX, STOPA_SUBJECT,  # noqa: F401
-                       ZAKON_VETA, caption_authors, club_before, find_name, fold, name_in_paren, stopa_firms,
-                       stopa_info, stopa_subjects)
+                       ZAKON_VETA, caption_authors, club_before, find_name, fold, name_in_paren, stopa_firm_texts,
+                       stopa_firms, stopa_info, stopa_subjects)
 
 # „800 mil. Kč“, „1,5 mld. Kč“, „2 000 mil. Kč“: číslo (tisíce oddělené mezerou, desetinná čárka) + jednotka
 # začínající písmenem a bez číslic; „10 → 4“, „10 z 12“, „4 roky místo 10“ ani samotné „2 000“ se nerozdělí
@@ -697,11 +697,11 @@ def _fix_stopa(card: dict, caption: str, focus_info: list[dict], server_card: di
     _stopa_author(block, _server_pn(focus_info), cislo, notes)
     target = info.get("k_pn")
     _stopa_target(block, target, notes)
-    # firmy z textu dokumentu a z citace od modelu (před pojistkou, která v režimu obecne části vyprázdní)
-    text = info.get("text_dokumentu")
+    # firmy z věty podnětu v textu dokumentu a z citace od modelu (před pojistkou, která v režimu obecne části
+    # vyprázdní)
     raw = block["podnet"].get("casti") if isinstance(block.get("podnet"), dict) else None
     parts = [x for x in raw if isinstance(x, str)] if isinstance(raw, list) else []
-    firms = stopa_firms(parts + ([text] if isinstance(text, str) else []))
+    firms = stopa_firms(stopa_firm_texts(parts, info))
     _stopa_podnet(block, notes)
     zakon = None
     if druh != "dodatek":  # dodatek se na zákon neodvolává: krok o zákonu vypadne (šablona)

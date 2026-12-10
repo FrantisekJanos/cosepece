@@ -571,6 +571,114 @@ def test_stopa_veta_o_zakonu_neni_volny_text():
     assert "stopa.k_pn.co_meni" in paths
 
 
+# ---------- bloky predpo a priklad (F3, posudek B2) ----------
+
+AI_ERR = "popisek musí zmínit"
+
+
+def _f3_card(name: str, **change) -> dict:
+    card = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+    card.update(change)
+    return card
+
+
+def _ai_err(card: dict, caption: str, ct: int) -> bool:
+    return any(e.startswith(AI_ERR) for e in at.public_text_errors(card, caption, ct))
+
+
+def test_known_people_predpo_priklad():
+    assert "Test Poslanec" in at.known_people(_f3_card("predpo-pn-1796.json"))
+    assert "Test Poslankyně" in at.known_people(_f3_card("priklad-pn-9702.json"))
+
+
+def test_predpo_ai_bez_oznaceni():
+    card = _f3_card("predpo-pn-1796.json")
+    first = "PN 1796 mění ve vládním návrhu jednu částku."
+    assert _ai_err(card, _caption(first), 235)
+    assert not _ai_err(card, _caption(first.replace("částku.", "částku (shrnutí AI).")), 235)
+    # štítek AI v šabloně chybí jen u výslovného ai: false; bez klíče ai je shrnutí od AI
+    del card["predpo"]["praxe"]["ai"]
+    assert _ai_err(card, _caption(first), 235)
+    card["predpo"]["praxe"]["ai"] = False
+    assert not _ai_err(card, _caption(first), 235)
+
+
+def test_priklad_ai_bez_oznaceni():
+    card = _f3_card("priklad-pn-9702.json")
+    first = "PN 9702 snižuje poplatek za zkoušku."
+    assert _ai_err(card, _caption(first), 999)
+    assert not _ai_err(card, _caption(first.replace("zkoušku.", "zkoušku (shrnutí AI).")), 999)
+    # modelový příklad má v šabloně štítek AI vždy, i s ai: false
+    card["priklad"]["koho"]["ai"] = False
+    card["priklad"]["priklad"]["ai"] = False
+    assert _ai_err(card, _caption(first), 999)
+    # bez kroků příkladu rozhoduje věta „koho se týká“: s ai: true označení AI potřebuje, s ai: false ne
+    card["priklad"]["priklad"]["kroky"] = []
+    card["priklad"]["koho"]["ai"] = True
+    assert _ai_err(card, _caption(first), 999)
+    card["priklad"]["koho"]["ai"] = False
+    assert not _ai_err(card, _caption(first), 999)
+
+
+@pytest.mark.parametrize("name,jmeno,klub,first", [
+    ("predpo-pn-1796.json", "Test Poslanec", "Motoristé",
+     "PN 1796 podle shrnutí AI mění jednu částku. Podal ho Test Poslanec (Motoristé) 22. září 2026."),
+    ("priklad-pn-9702.json", "Test Poslankyně", "STAN",
+     "PN 9702 podle shrnutí AI snižuje poplatek. Podala ho Test Poslankyně (STAN) 1. prosince 2026."),
+])
+def test_predpo_autor_bez_dalsich(name, jmeno, klub, first):
+    # autor bloku má ze serveru i pn_autor (normalizace ho píše do každé varianty); spolu 3 → „a 3 další“
+    card = _f3_card(name)
+    block = card[card["format"]]
+    card["pn_autor"] = [{"cislo": block["cislo"], "jmeno": jmeno, "klub": klub, "spolu": 3}]
+    block["autor"]["spolu"] = 3
+    errs = at.public_text_errors(card, _caption(first), card["ct"])
+    assert any("a 3 další" in e for e in errs), errs
+    ok = at.public_text_errors(card, _caption(first.replace(f"({klub})", f"({klub}) a 3 další poslanci")), card["ct"])
+    assert ok == [], ok
+
+
+@pytest.mark.parametrize("name,block,key", [("predpo-pn-1796.json", "predpo", "zmena"),
+                                            ("priklad-pn-9702.json", "priklad", "doklad")])
+def test_predpo_priklad_citace_z_bloku(name, block, key):
+    # citace bloku (zmena.citace, doklad.citace) je doslovný text PN i bez pole quote na kartě
+    card = _f3_card(name, quote="", quote_source="")
+    citace = card[block][key]["citace"]
+    assert citace in at._doc_quotes(card)
+    first = f"PN podle shrnutí AI mění částku. V textu PN stojí: „{citace}“"
+    assert not _has(at.public_text_errors(card, _caption(first), 999), "R4")
+    changed = first.replace("nahrazuje částkou", "nahrazuje vyšší částkou")
+    assert _has(at.public_text_errors(card, _caption(changed), 999), "R4")
+
+
+def test_predpo_priklad_volne_texty():
+    # model píše title, perex, zmena.pred/po/rozdil, praxe.text, znak.text, ferove, koho.veta a kroky příkladu;
+    # štítky, popisky řádků, stav a fáze ze serveru se kontrolují taky (nevadí); citace, zdroje, autor, odkazy
+    # a příznaky ai se přeskočí
+    predpo = dict(at.texts_of_card(_f3_card("predpo-pn-9702.json")))
+    for path in ("title", "perex", "predpo.zmena.pred", "predpo.zmena.po", "predpo.zmena.rozdil", "predpo.praxe.text",
+                 "predpo.praxe.koho[0]", "predpo.znak.text", "predpo.ferove", "predpo.faze_text",
+                 "predpo.vysledek.text", "predpo.vysledek.stanoviska", "predpo.zmena.pred_lab"):
+        assert path in predpo, (path, predpo)
+    assert not any(p.endswith((".citace", ".zdroj", ".url", ".typ", ".stav")) or ".autor" in p for p in predpo), predpo
+    priklad = dict(at.texts_of_card(_f3_card("priklad-pn-9702.json")))
+    for path in ("title", "perex", "priklad.koho.veta", "priklad.koho.stitky[0]", "priklad.priklad.kroky[0]",
+                 "priklad.priklad.kroky[2]", "priklad.stav_text"):
+        assert path in priklad, (path, priklad)
+    assert not any(p.endswith((".citace", ".zdroj", ".url")) or ".autor" in p for p in priklad), priklad
+
+
+def test_priklad_veta_je_volny_text():
+    # klíč veta se přeskakuje jen jako konstanta bloku stopa (stopa.zakon.veta); koho.veta v priklad píše model
+    card = _f3_card("priklad-pn-9702.json")
+    card["priklad"]["koho"]["veta"] = "Ministryně tvrdí, že poplatek klesne."
+    errs = at.public_text_errors(card, "", 999)
+    assert any(e.startswith("R1 priklad.koho.veta") for e in errs), errs
+    card["priklad"]["koho"]["veta"] = "Podle Vzorové by poplatek klesl."
+    errs = at.public_text_errors(card, "", 999)
+    assert any(e.startswith(("R2 priklad.koho.veta", "R8 priklad.koho.veta")) for e in errs), errs
+
+
 # ---------- regresní běh nad vzory ----------
 
 def _cards(folder: Path, pattern: str) -> list[Path]:
@@ -579,6 +687,7 @@ def _cards(folder: Path, pattern: str) -> list[Path]:
 
 @pytest.mark.parametrize("path", _cards(EXAMPLES, "*.json") + _cards(FIXTURES, "v3-*.json")
                          + _cards(FIXTURES, "pribeh-pn-*.json") + _cards(FIXTURES, "stopa-pn-*.json")
+                         + _cards(FIXTURES, "predpo-pn-*.json") + _cards(FIXTURES, "priklad-pn-*.json")
                          + _cards(FIXTURES, "card-*.json"),
                          ids=lambda p: p.name)
 def test_vzory_bez_nalezu(path):

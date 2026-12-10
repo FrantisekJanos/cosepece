@@ -328,9 +328,99 @@ def _stopa_free(card: dict, text: str) -> str:
     return _HASHTAG.sub(" ", attribution.QUOTE.sub(cut, text))
 
 
+# vynechané místo mezi částmi citace podnětu (jméno fyzické osoby): nejvýš tolik slov a bez záporu
+STOPA_GAP_WORDS = 6
+_NEGATIONS = ("ne", "nikoli", "nikoliv", "není", "nejde", "bez")
+
+
+def _norm_map(text: str) -> tuple[str, list[int]]:
+    """Text sjednocený jako attribution._norm (bez uvozovek, mezery po jedné, malá písmena; konce se neořezávají)
+    a ke každému znaku výsledku jeho pozice v původním textu."""
+    out: list[str] = []
+    pos: list[int] = []
+    space = False
+    for i, ch in enumerate(text):
+        if attribution.QUOTE_CHARS.match(ch):
+            continue
+        if ch.isspace():
+            space = bool(out)
+            continue
+        if space:
+            out.append(" ")
+            pos.append(i)
+            space = False
+        for c in ch.casefold():
+            out.append(c)
+            pos.append(i)
+    return "".join(out), pos
+
+
+def _legal_form_in(text: str) -> str | None:
+    """Subjekt s právní formou nebo samotná právní forma za názvem v textu (pro vynechané místo citace)."""
+    subject = next(iter(_subject_matches(text)), None)
+    if subject is not None:
+        return subject.group(1)
+    bare = re.search(rf"(?<![\w-])(?:{_SUFFIX_FORMS})(?!\w)", text)
+    if bare and not (bare.group() == "SE" and not re.search(f"[{_LOW}]", text)):
+        return bare.group()
+    return None
+
+
+def _gap_problem(gap: str, original: str) -> str | None:
+    """Proč vynechané místo mezi dvěma částmi citace neprojde (gap sjednocený, original jako v textu); None = projde.
+    Vynechat smí jen jméno fyzické osoby: krátký úsek bez záporu a bez firmy (konec věty vyloučí už dělení na věty)."""
+    words = [w for w in gap.split() if re.search(r"\w", w)]
+    if len(words) > STOPA_GAP_WORDS:
+        return f"vynechané místo má {len(words)} slov, nejvýš {STOPA_GAP_WORDS}"
+    negation = next((w for w in re.findall(r"\w+", gap) if w in _NEGATIONS), None)
+    if negation:
+        return f"ve vynechaném místě stojí zápor „{negation}“"
+    firm = _legal_form_in(original)
+    if firm:
+        return f"ve vynechaném místě stojí firma s právní formou („{firm}“)"
+    return None
+
+
+def _parts_order_problem(parts: list[str], text: str) -> str | None:
+    """Stojí části citace podnětu v textu dokumentu v daném pořadí v téže větě (doc_sentences) a vynechané místo
+    mezi sousedními částmi projde _gap_problem? None = ano, jinak důvod pro chybu (nejdál dosažená dvojice částí)."""
+    targets = [attribution._norm(p) for p in parts]
+    best = [0, "části nestojí v téže větě textu dokumentu"]  # [dvojice částí, důvod]
+
+    def note(k: int, reason: str) -> None:
+        if k > best[0]:
+            best[:] = [k, reason]
+
+    for sentence in doc_sentences(text):
+        norm, pos = _norm_map(sentence)
+        found = [[s for s in attribution._occurrences(norm, t) if t and attribution._bounded(norm, s, s + len(t))]
+                 for t in targets]
+
+        def place(k: int, end: int) -> bool:
+            if k == len(targets):
+                return True
+            later = [s for s in found[k] if k == 0 or s >= end]
+            if k > 0 and not later:
+                note(k, f"část {k + 1} nestojí v téže větě za částí {k}")
+            for s in later:
+                if k > 0:
+                    reason = _gap_problem(norm[end:s], sentence[pos[end - 1] + 1:pos[s]])
+                    if reason:
+                        note(k, f"mezi částí {k} a {k + 1}: {reason}")
+                        continue
+                if place(k + 1, s + len(targets[k])):
+                    return True
+            return False
+
+        if place(0, 0):
+            return None
+    return best[1]
+
+
 def _stopa_quote_errors(parts: list[str], info: dict | None) -> list[str]:
     """Části citace podnětu: oba subjekty s právní formou, strop délky, doslovnost proti textu dokumentu ze serveru
-    (bez textu = chybí data), aspoň 3 slova, bez oslovení, titulu a jména fyzické osoby."""
+    (bez textu = chybí data), aspoň 3 slova, bez oslovení, titulu a jména fyzické osoby. Části stojí v textu po sobě
+    v téže větě a vynechat smí jen krátké místo bez záporu a firmy (jméno fyzické osoby, nález 3)."""
     errs: list[str] = []
     if len(stopa_subjects(parts)) < 2:
         errs.append("stopa: režim citace potřebuje v částech citace aspoň 2 subjekty s právní formou "
@@ -342,10 +432,12 @@ def _stopa_quote_errors(parts: list[str], info: dict | None) -> list[str]:
     docs = attribution._split_docs([text]) if isinstance(text, str) and text.strip() else None
     if docs is None:
         errs.append("data: stopa: text dokumentu chybí, části citace nejde ověřit")
+    missing = False
     for i, part in enumerate(parts, 1):
         if len(part.split()) < attribution.MIN_PART_WORDS:
             errs.append(f"stopa: část citace {i} má méně než {attribution.MIN_PART_WORDS} slova")
         if docs is not None and not attribution._in_docs(part, docs):
+            missing = True
             errs.append(f"stopa: část citace {i} není doslova v textu dokumentu")
         address = _ADDRESS.search(part)
         if address:
@@ -358,6 +450,12 @@ def _stopa_quote_errors(parts: list[str], info: dict | None) -> list[str]:
                 errs.append(f"stopa: část citace {i} obsahuje jméno bez právní formy („{m.group(1)}“): fyzickou "
                             "osobu vynech, citaci rozděl na části před ní a za ní")
                 break
+    if docs is not None and not missing and len(parts) > 1:
+        problem = _parts_order_problem(parts, text)
+        if problem:
+            errs.append(f"stopa: části citace podnětu nestojí v textu dokumentu po sobě v jedné větě ({problem}): "
+                        "části piš v pořadí textu, vynechat smí jen jméno fyzické osoby (nejvýš "
+                        f"{STOPA_GAP_WORDS} slov, bez záporu a bez firmy)")
     return errs
 
 

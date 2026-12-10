@@ -387,6 +387,47 @@ def test_stopa_cast_mimo_text():
     assert any(e.startswith("data: stopa:") for e in _errors(_card(), info=info))
 
 
+# části citace podnětu: v textu dokumentu po sobě, v téže větě, mezera mezi nimi (vynechaná fyzická osoba) nejvýš
+# 6 slov, bez konce věty, záporu a firmy (nález 3)
+PART_A = "Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, s.r.o., a to prostřednictvím"
+PART_B = "který jednal v zájmu společnosti Vzor k.s."
+
+
+def _order_errors(doc: str, parts: list[str]) -> list[str]:
+    card = _card()
+    card["stopa"]["podnet"]["casti"] = list(parts)
+    caption = CAPTION.replace(f"{PART_A} […], {PART_B}", " […], ".join(parts))
+    errs = _errors(card, caption, _info(text_dokumentu=doc))
+    assert not any("není doslova" in e for e in errs), errs  # každá část v textu stojí
+    return [e for e in errs if e.startswith("stopa: části citace")]
+
+
+def test_stopa_casti_po_sobe_v_jedne_vete():
+    assert _order_errors(DOC_TEXT, [PART_A, PART_B]) == []
+    # pořadí obrácené
+    assert _order_errors(DOC_TEXT, [PART_B, PART_A])
+    # dlouhá mezera (víc než 6 slov) místo jména osoby
+    long_gap = DOC_TEXT.replace("Jana Vzorového,", "Jana Vzorového, bytem ve zkušební obci u Vzorova,")
+    assert any("slov" in e for e in _order_errors(long_gap, [PART_A, PART_B]))
+    # zápor ve vynechaném místě
+    negation = DOC_TEXT.replace("a to prostřednictvím Jana Vzorového, který jednal", "nikoli v zájmu nikoho, který jednal")
+    first = PART_A.replace(" a to prostřednictvím", "")
+    errs = _order_errors(negation, [first, PART_B])
+    assert any("nikoli" in e for e in errs), errs
+    for word in ("ne", "nikoliv", "není", "nejde", "bez"):
+        doc = DOC_TEXT.replace("Jana Vzorového,", f"{word} Jana Vzorového,")
+        assert any(f"„{word}“" in e for e in _order_errors(doc, [PART_A, PART_B])), word
+    # konec věty ve vynechaném místě: části z různých vět
+    split = DOC_TEXT.replace("Jana Vzorového, který jednal", "Jana Vzorového. Ten jednal")
+    assert _order_errors(split, [PART_A, "jednal v zájmu společnosti Vzor k.s."])
+    # firma ve vynechaném místě
+    firm = DOC_TEXT.replace("Jana Vzorového,", "Jana Vzorového z Třetí a.s.,")
+    assert any("firm" in e for e in _order_errors(firm, [PART_A, PART_B]))
+    # zkratka a titul větu nekončí: mezera s titulem projde
+    title = DOC_TEXT.replace("Jana Vzorového,", "Ing. Jana Vzorového, Ph.D.,")
+    assert _order_errors(title, [PART_A, PART_B]) == []
+
+
 def test_stopa_kpn_citace_mimo_text():
     card = _card()
     card["stopa"]["k_pn"]["citace"] = "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 90 dnů“."

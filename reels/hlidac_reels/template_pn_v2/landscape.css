@@ -24,6 +24,12 @@ html.landscape .pt { font-size: 44px; }
 html.landscape .pn { font-size: 28px; }
 html.landscape .q { font-size: 34px; }
 html.landscape .state { font-size: 36px; }
+html.landscape .pt.sm { font-size: 38px; }
+html.landscape .cval { font-size: 52px; }
+html.landscape .cdiff { font-size: 30px; }
+html.landscape .tag { font-size: 26px; }
+html.landscape .vres { font-size: 54px; }
+html.landscape .vn b { font-size: 60px; }
 html.landscape .logo { font-size: 150px; }
 html.landscape .motto { font-size: 48px; }
 

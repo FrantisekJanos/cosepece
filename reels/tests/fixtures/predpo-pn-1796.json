@@ -1,0 +1,63 @@
+{
+  "format": "predpo",
+  "ct": 235,
+  "nazev": "Novela zákona o pojistném na veřejné zdravotní pojištění",
+  "faze": "V Senátu",
+  "score": 45,
+  "title": "Stát má platit pojistné z nižšího základu, než navrhla vláda",
+  "perex": "PN 1796 mění ve vládním návrhu jednu částku: 17 540 Kč místo 18 362 Kč.",
+  "quote": "V čl. I bodě 1 se částka „18 362 Kč“ nahrazuje částkou „17 540 Kč“.",
+  "quote_source": "PN 1796",
+  "verified": true,
+  "reasons": [],
+  "url": "https://cosepece.cz/tisk/235",
+  "data_date": "2026-11-26",
+  "predpo": {
+    "cislo": 1796,
+    "autor": {
+      "jmeno": "Test Poslanec",
+      "klub": "MS",
+      "spolu": 0
+    },
+    "podano": "2026-09-22 09:56",
+    "url": "https://www.psp.cz/sqw/sd.sqw?cd=1796&o=10",
+    "zmena": {
+      "pred_lab": "Vládní návrh",
+      "pred": "18 362 Kč",
+      "po_lab": "Po PN",
+      "po": "17 540 Kč",
+      "rozdil": "o 822 Kč měsíčně méně",
+      "citace": "V čl. I bodě 1 se částka „18 362 Kč“ nahrazuje částkou „17 540 Kč“.",
+      "zdroj": "PN 1796"
+    },
+    "praxe": {
+      "text": "Stát by za své pojištěnce platil pojistné ze základu 17 540 Kč měsíčně. Dnes je to 14 074 Kč.",
+      "ai": true,
+      "koho": [
+        "státní pojištěnci",
+        "státní rozpočet",
+        "zdravotní pojišťovny"
+      ]
+    },
+    "vysledek": {
+      "stav": "prijat",
+      "text": "Sněmovna ho přijala ve 3. čtení 4. 11. 2026.",
+      "hlasovani": [
+        {
+          "o_cem": "pozměňovací návrh A",
+          "cislo": 399,
+          "schuze": 34,
+          "datum": "2026-11-04",
+          "vysledek": "přijato",
+          "pro": 113,
+          "proti": 17,
+          "zdrzel": 1,
+          "nehlasoval": 15,
+          "prihlaseno": 146,
+          "url": "https://www.psp.cz/sqw/hlasy.sqw?g=88988"
+        }
+      ]
+    }
+  },
+  "zdroje": "Zdroj: psp.cz, sněmovní dokument 1796, hlasování č. 399 na 34. schůzi; data k 26. 11. 2026"
+}

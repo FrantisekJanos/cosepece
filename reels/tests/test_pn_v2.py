@@ -1,6 +1,10 @@
 """Šablona template_pn_v2: kotva, panel a průběh; formát `stopa` (dokument vedený jako PN, který jen doplňuje
 odůvodnění jiného PN údajem, od koho přišel podnět). Kotva od 4. s stojí, panely se mění bez stěrky přes celou
-obrazovku, délka panelu podle vzorce, ve formátu stopa žádná červená ani razítko. Fixtures jsou syntetické."""
+obrazovku, délka panelu podle vzorce, ve formátu stopa žádná červená ani razítko. Fixtures jsou syntetické.
+
+F3: formáty `predpo` („Co by se změnilo“: změna, v praxi, jak dopadl) a `priklad` („Pozměňovák na příkladu“: koho
+se týká, modelový příklad AI, kde to v textu je). Fixture PN 1796 nese veřejná čísla, hlasování a citaci z fixture
+pribeh-pn-1796.json, PN 9702 je syntetický; autoři vždy „Test Poslanec“ / „Test Poslankyně“."""
 from __future__ import annotations
 
 import copy
@@ -81,14 +85,15 @@ COLORS_JS = """([times, props]) => {
 }"""
 
 
-def _raw(name: str = NAMES[0], **stopa_change) -> dict:
-    """Karta jako dict se změněnými poli bloku stopa (None = pole odebrat)."""
+def _raw(name: str = NAMES[0], **block_change) -> dict:
+    """Karta jako dict se změněnými poli bloku formátu (karta.stopa, karta.predpo…; None = pole odebrat)."""
     raw = copy.deepcopy(load_fixture(name))
-    for key, value in stopa_change.items():
+    block = raw[raw["format"]]
+    for key, value in block_change.items():
         if value is None:
-            raw["stopa"].pop(key, None)
+            block.pop(key, None)
         else:
-            raw["stopa"][key] = value
+            block[key] = value
     return raw
 
 
@@ -308,3 +313,401 @@ def test_stopa_fixed_texts():
     with _page(Card.from_json(raw), V2) as page:
         coje = page.evaluate(PANEL_JS, "s2-st-coje")
     assert coje["steps"] == 2 and NOT_NEW in coje["text"] and "lobbování" not in coje["text"], coje
+
+
+# ---------- F3: formáty predpo a priklad ----------
+
+PREDPO = ["predpo-pn-1796.json", "predpo-pn-9702.json"]
+PRIKLAD = ["priklad-pn-9702.json"]
+F3 = PREDPO + PRIKLAD
+ORDER_PP = ["s2-kotva", "s2-pp-zmena", "s2-pp-praxe", "s2-pp-stav", "s2-end"]
+ORDER_PR = ["s2-kotva", "s2-pr-koho", "s2-pr-priklad", "s2-pr-doklad", "s2-end"]
+RUBRIKA = {"predpo": "Co by se změnilo", "priklad": "Pozměňovák na příkladu"}
+WAITING = "Čeká na hlasování ve 3. čtení"
+EXAMPLE_AI = "příklad AI, ne skutečný případ"
+CARD_FIELDS = {"ct", "nazev", "faze", "score", "title", "perex", "quote", "quote_source", "verified", "format", "reasons",
+               "url", "data_date", "zdroje"}
+# maxima textů z tabulek bloků karty (návrh 3.2 a 3.3); text z běžných slov
+FILL = ("Návrh mění podmínky pro přiznání příspěvku a přidává žadatelům i úřadům nové povinnosti při podání žádosti, "
+        "její kontrole a výplatě. ")
+
+# panel v ustáleném stavu: posun na konec panelu (počty v pruhu doběhly), pak text a slova
+PANEL_END_JS = """(id) => {
+  const p = window.panelTimes().find(x => x.id === id);
+  window.seek(p.start + p.dur - 0.1);
+}"""
+COUNT_JS = """([id, sel]) => document.querySelectorAll('[data-panel="' + id + '"] ' + sel).length"""
+BAR_JS = """(id) => {
+  const b = document.querySelector('[data-panel="' + id + '"] .vbar');
+  return b ? {seats: b.dataset.seats, widths: [...b.children].map(c => [c.className, c.style.width])} : null;
+}"""
+# počet zvýrazněných bloků v každém kroku panelu
+HL_JS = """(id) => [...document.querySelectorAll('[data-panel="' + id + '"] .step')].map(s => s.querySelectorAll('.hl').length)"""
+# červená: kde se objeví a zda leží v úseku „proti“ pruhu hlasování
+RED_JS = """([times, props]) => {
+  const found = new Map();
+  for (const t of times) {
+    window.seek(t);
+    for (const el of document.querySelectorAll('*')) {
+      if (el.offsetParent === null && !['HTML', 'BODY'].includes(el.tagName) && getComputedStyle(el).position !== 'fixed') continue;
+      const cs = getComputedStyle(el);
+      for (const p of props) if (String(cs[p]).includes('228, 0, 43'))
+        found.set((el.id || el.className || el.tagName) + ' ' + p, el.closest('.vbar .vproti') !== null);
+    }
+  }
+  return [...found.entries()];
+}"""
+
+
+def _fmt(name: str) -> str:
+    return name.split("-")[0]
+
+
+def _order(name: str) -> list[str]:
+    return ORDER_PP if _fmt(name) == "predpo" else ORDER_PR
+
+
+def _text(n: int) -> str:
+    """Text z běžných slov o délce přesně n znaků."""
+    t = (FILL * (n // len(FILL) + 2))[:n]
+    return t[:-1] + "." if t.endswith(" ") else t
+
+
+def _panel(page, pid: str) -> dict:
+    page.evaluate(PANEL_END_JS, pid)
+    return page.evaluate(PANEL_JS, pid)
+
+
+def test_f3_fixtures():
+    for name in F3:
+        raw = load_fixture(name)
+        fmt = _fmt(name)
+        assert CARD_FIELDS <= raw.keys(), name
+        assert raw["format"] == fmt and raw["reasons"] == [] and isinstance(raw["score"], int), name
+        b = raw[fmt]
+        assert b["autor"]["jmeno"] in ("Test Poslanec", "Test Poslankyně"), name
+        # citace karty = citace bloku (predpo: zmena, priklad: doklad), ověřená
+        src = b["zmena"] if fmt == "predpo" else b["doklad"]
+        assert (raw["quote"], raw["quote_source"], raw["verified"]) == (src["citace"], src["zdroj"], True), name
+        assert len(raw["title"]) <= 70, name
+        if fmt == "predpo":
+            z = b["zmena"]
+            assert len(z["pred"]) <= 90 and len(z["po"]) <= 90 and len(z.get("rozdil", "")) <= 40
+            assert len(b["praxe"]["text"]) <= 200 and len(b["praxe"]["koho"]) <= 3 and len(b.get("faze_text", "")) <= 40
+            assert "ferove" not in b or "znak" in b
+        else:
+            assert len(b["koho"]["stitky"]) <= 3 and len(b["koho"]["veta"]) <= 140 and len(b["stav_text"]) <= 50
+            assert 2 <= len(b["priklad"]["kroky"]) <= 3 and all(len(k) <= 110 for k in b["priklad"]["kroky"])
+    # PN 1796: částky, hlasování a citace shodné s fixture pribeh (veřejná data, která už v repu jsou)
+    pp, pr = load_fixture(PREDPO[0])["predpo"], load_fixture("pribeh-pn-1796.json")["pribeh"]
+    assert (pp["zmena"]["pred"], pp["zmena"]["po"], pp["zmena"]["citace"]) == (pr["co"]["pred"], pr["co"]["po"], pr["co"]["citace"])
+    h, g = pp["vysledek"]["hlasovani"][0], pr["vysledek"]["hlasovani"][0]
+    assert all(h[k] == g[k] for k in ("cislo", "schuze", "datum", "vysledek", "pro", "proti", "zdrzel", "nehlasoval", "url"))
+    assert pp["vysledek"]["stav"] == "prijat"
+    # syntetický PN 9702: čeká (predpo) a přijat 120 : 30 v hlasování č. 97 (priklad)
+    assert load_fixture(PREDPO[1])["predpo"]["vysledek"]["stav"] == "ceka"
+    v = load_fixture(PRIKLAD[0])["priklad"]["vysledek"]
+    assert v["stav"] == "prijat" and [(x["pro"], x["proti"], x["cislo"]) for x in v["hlasovani"]] == [(120, 30, 97)]
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", F3)
+def test_f3_scene_order(name):
+    assert scene_ids(_card(name), V2) == _order(name)
+    assert scene_ids(_card(name), V2, "landscape") == _order(name)
+
+
+@pytest.mark.render
+def test_f3_without_data_only_anchor_and_end():
+    # predpo bez změny (před a po) ani priklad bez kroků příkladu se nestaví
+    assert scene_ids(_card(PREDPO[0], zmena=None), V2) == ["s2-kotva", "s2-end"]
+    assert scene_ids(_card(PREDPO[0], cislo=None), V2) == ["s2-kotva", "s2-end"]
+    assert scene_ids(_card(PRIKLAD[0], priklad={"kroky": [], "ai": True}), V2) == ["s2-kotva", "s2-end"]
+    assert scene_ids(_card(PRIKLAD[0], cislo=None), V2) == ["s2-kotva", "s2-end"]
+
+
+@pytest.mark.render
+def test_pp_zmena_steps():
+    with _page(_card(PREDPO[0]), V2) as page:
+        zmena = _panel(page, "s2-pp-zmena")
+    # krok 1 před, krok 2 rozdíl a po, krok 3 doslovná citace se zdrojem
+    assert zmena["steps"] == 3, zmena
+    text = zmena["text"]
+    assert text.index("Vládní návrh") < text.index("18 362 Kč") < text.index("o 822 Kč měsíčně méně") < text.index("Po PN")
+    assert text.index("Po PN") < text.index("17 540 Kč") < text.index("V čl. I bodě 1")
+    assert "zdroj: PN 1796" in text
+
+
+@pytest.mark.render
+def test_pp_praxe_tags_only_with_koho():
+    with _page(_card(PREDPO[0]), V2) as page:
+        praxe = _panel(page, "s2-pp-praxe")
+        tags = page.evaluate(COUNT_JS, ["s2-pp-praxe", ".tag"])
+    assert tags == 3 and "shrnutí AI" in praxe["text"] and "státní rozpočet" in praxe["text"], praxe
+    raw = _raw(PREDPO[0])
+    raw["predpo"]["praxe"]["koho"] = []
+    with _page(Card.from_json(raw), V2) as page:
+        praxe = _panel(page, "s2-pp-praxe")
+        tags = page.evaluate(COUNT_JS, ["s2-pp-praxe", ".tag"])
+    assert tags == 0 and praxe["steps"] == 1 and "Koho se týká" not in praxe["text"], praxe
+    assert "shrnutí AI" in praxe["text"] and "14 074 Kč" in praxe["text"]
+    # štítek AI zmizí, jen když karta výslovně řekne, že text není od AI
+    raw["predpo"]["praxe"]["ai"] = False
+    with _page(Card.from_json(raw), V2) as page:
+        assert "shrnutí AI" not in _panel(page, "s2-pp-praxe")["text"]
+
+
+@pytest.mark.render
+def test_pp_stav_waiting_without_bar():
+    with _page(_card(PREDPO[1]), V2) as page:
+        stav = _panel(page, "s2-pp-stav")
+        bars = page.evaluate(COUNT_JS, ["s2-pp-stav", ".vbar"])
+    assert bars == 0 and stav["steps"] == 3, stav
+    text = stav["text"]
+    # čeká, pak stanovisko a fáze, znak jako poslední řádek a k němu férová věta
+    assert text.index(WAITING) < text.index("garanční výbor: doporučující") < text.index("Tisk je po 2. čtení.")
+    assert text.index("Tisk je po 2. čtení.") < text.index("Mění i jiný zákon: 998/2026 Sb.") < text.index("není sama o sobě")
+    assert "PŘIJAT" not in text and "hlasování č." not in text
+    # férová věta jen se znakem
+    with _page(_card(PREDPO[1], znak=None), V2) as page:
+        stav = _panel(page, "s2-pp-stav")
+    assert stav["steps"] == 2 and "není sama o sobě" not in stav["text"] and "998/2026" not in stav["text"], stav
+
+
+@pytest.mark.render
+def test_pp_stav_accepted_vote_bar():
+    with _page(_card(PREDPO[0]), V2) as page:
+        stav = _panel(page, "s2-pp-stav")
+        bar = page.evaluate(BAR_JS, "s2-pp-stav")
+    text = stav["text"]
+    assert "PŘIJAT" in text and "hlasování č. 399, 4. 11. 2026" in text, stav
+    assert "113 pro" in text and "17 proti" in text and "1 zdržel se" in text, stav
+    # pruh 200 poslanců: úseky pro, proti, zdrželi se v poměru k 200
+    assert bar == {"seats": "200", "widths": [["vpro", "56.5%"], ["vproti", "8.5%"], ["vzdr", "0.5%"]]}, bar
+    assert stav["steps"] == 1, stav
+    # přijat bez doloženého hlasování: verdikt ani pruh se neukážou, fáze zůstane
+    raw = _raw(PREDPO[0], faze_text="Návrh je v Senátu.")
+    raw["predpo"]["vysledek"]["hlasovani"] = []
+    with _page(Card.from_json(raw), V2) as page:
+        stav = _panel(page, "s2-pp-stav")
+        assert page.evaluate(COUNT_JS, ["s2-pp-stav", ".vbar"]) == 0
+    assert "PŘIJAT" not in stav["text"] and "Návrh je v Senátu." in stav["text"] and stav["steps"] == 1, stav
+    # bez hlasování, stanoviska, fáze i znaku nemá panel co ukázat a vypadne
+    raw["predpo"].pop("faze_text")
+    assert scene_ids(Card.from_json(raw), V2) == ["s2-kotva", "s2-pp-zmena", "s2-pp-praxe", "s2-end"]
+
+
+@pytest.mark.render
+def test_pr_koho_ai_label():
+    with _page(_card(PRIKLAD[0]), V2) as page:
+        koho = _panel(page, "s2-pr-koho")
+        tags = page.evaluate(COUNT_JS, ["s2-pr-koho", ".tag"])
+    assert tags == 2 and "shrnutí AI" in koho["text"] and koho["steps"] == 2, koho
+    assert koho["text"].index("zkušební místa") < koho["text"].index("Poplatek za zkoušku by byl nižší.")
+    with _page(_card(PRIKLAD[0], koho={"stitky": ["uchazeči o zkoušku"], "veta": "Věta bez AI.", "ai": False}), V2) as page:
+        assert "shrnutí AI" not in _panel(page, "s2-pr-koho")["text"]
+
+
+@pytest.mark.render
+def test_pr_priklad_label_and_last_step_highlighted():
+    with _page(_card(PRIKLAD[0]), V2) as page:
+        pr = _panel(page, "s2-pr-priklad")
+        hl = page.evaluate(HL_JS, "s2-pr-priklad")
+    assert EXAMPLE_AI in pr["text"] and pr["steps"] == 3, pr
+    assert hl == [0, 0, 1], hl
+    # štítek příkladu platí vždy, i když karta ai neuvádí
+    with _page(_card(PRIKLAD[0], priklad={"kroky": ["První krok.", "Druhý krok."]}), V2) as page:
+        pr = _panel(page, "s2-pr-priklad")
+        hl = page.evaluate(HL_JS, "s2-pr-priklad")
+    assert EXAMPLE_AI in pr["text"] and hl == [0, 1], (pr, hl)
+
+
+@pytest.mark.render
+def test_pr_doklad_state_label():
+    with _page(_card(PRIKLAD[0]), V2) as page:
+        dok = _panel(page, "s2-pr-doklad")
+        bars = page.evaluate(COUNT_JS, ["s2-pr-doklad", ".vbar"])
+    assert "přijat 120 : 30, hlasování č. 97" in dok["text"] and bars == 0, dok
+    assert "V § 12 odst. 1" in dok["text"] and "zdroj: PN 9702, bod 1" in dok["text"] and dok["steps"] == 2
+    # čeká: stav_text ze serveru
+    with _page(_card(PRIKLAD[0], vysledek={"stav": "ceka", "hlasovani": []}, stav_text="čeká na hlasování ve 3. čtení"), V2) as page:
+        dok = _panel(page, "s2-pr-doklad")
+    assert "čeká na hlasování ve 3. čtení" in dok["text"] and "přijat" not in dok["text"], dok
+    # neurčeno: štítek stavu vypadne
+    with _page(_card(PRIKLAD[0], vysledek={"stav": "neurceno", "hlasovani": []}, stav_text="neurčeno"), V2) as page:
+        dok = _panel(page, "s2-pr-doklad")
+        states = page.evaluate(COUNT_JS, ["s2-pr-doklad", ".state"])
+    assert states == 0 and dok["steps"] == 1 and "neurčeno" not in dok["text"], dok
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", [PREDPO[0], PRIKLAD[0]])
+@pytest.mark.parametrize("orientation", ["portrait", "landscape"])
+def test_f3_anchor_stable_from_4s(name, orientation):
+    with _page(_card(name), V2, orientation) as page:
+        total = page.evaluate("window.duration()")
+        states = []
+        for t in (4.0, 12.0, 20.0, total - 0.1):
+            page.evaluate("t => window.seek(t)", t)
+            states.append(page.evaluate(ANCHOR_JS))
+    assert states[0] == states[1] == states[2] == states[3], states
+    text = re.sub(r"\s+", " ", states[0]["text"])
+    raw = load_fixture(name)
+    b = raw[_fmt(name)]
+    assert RUBRIKA[_fmt(name)] in text and raw["title"] in text, text
+    assert f"PN {b['cislo']} · {b['autor']['jmeno']}" in text and f"tisk {raw['ct']}" in text, text
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", F3)
+@pytest.mark.parametrize("orientation,safe", ORIENTATIONS)
+def test_f3_safe_zone(name, orientation, safe):
+    boxes = measure_blocks(_card(name), V2, orientation)
+    assert sorted(k for k in boxes if k.startswith("scene:")) == sorted("scene:" + s for s in _order(name))
+    _assert_safe(boxes, safe)
+    assert not any(b.get("truncated") for k, b in boxes.items() if not k.startswith("scene:")), boxes
+
+
+def _long_f3(name: str, filler: str) -> Card:
+    raw = _raw(name)
+    raw.update(title=filler[:170], nazev=filler[:140], url="https://cosepece.cz/" + "x" * 80)
+    b = raw[raw["format"]]
+    b["autor"] = {"jmeno": "Jméno Velmidlouhépříjmení Dvojitépříjmení-Ještědelšípříjmení", "klub": "Nezařazení", "spolu": 123}
+    if raw["format"] == "predpo":
+        b["zmena"].update(pred_lab=filler[:40], pred=filler, po_lab=filler[:40], po=filler, rozdil=filler[:80],
+                          citace=filler, zdroj=filler[:120])
+        b["praxe"].update(text=filler, koho=[filler[:80]] * 3)
+        b["vysledek"]["stanoviska"] = filler[:120]
+        b["faze_text"] = filler[:80]
+        b["znak"] = {"typ": "jiny_zakon", "text": filler[:200], "zdroj": filler[:120]}
+        b["ferove"] = filler[:200]
+    else:
+        b["koho"].update(stitky=[filler[:80]] * 3, veta=filler)
+        b["priklad"]["kroky"] = [filler[:200]] * 3
+        b["doklad"].update(citace=filler, zdroj=filler[:120])
+        b["vysledek"] = {"stav": "ceka", "hlasovani": []}
+        b["stav_text"] = filler[:120]
+    return Card.from_json(raw)
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", [PREDPO[0], PRIKLAD[0]])
+@pytest.mark.parametrize("orientation,safe", ORIENTATIONS)
+@pytest.mark.parametrize("filler", [LONG, (WORD + " ") * 12], ids=["dlouhe-vety", "dlouha-slova"])
+def test_f3_long_texts_stay_in_safe_zone(name, filler, orientation, safe):
+    card = _long_f3(name, filler)
+    assert scene_ids(card, V2, orientation) == _order(name)
+    boxes = measure_blocks(card, V2, orientation)
+    if filler is LONG:
+        _assert_safe(boxes, safe)
+    else:
+        for key, b in boxes.items():
+            if key.startswith("scene:"):
+                assert not b["overflow"] and b["overflow_px"] == 0, (key, b)
+                assert b["top"] >= safe["top"] and b["bottom"] <= safe["bottom"], (key, b)
+                assert b["left"] >= safe["left"] and b["right"] <= safe["right"], (key, b)
+
+
+def _max_f3(name: str) -> Card:
+    """Všechny texty na maximální délce z tabulek bloků (title 70, před/po 90, v praxi 200, věta 140, krok 110)."""
+    raw = _raw(name)
+    raw.update(title=_text(70), nazev=_text(140))
+    b = raw[raw["format"]]
+    b["autor"] = {"jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 3}
+    if raw["format"] == "predpo":
+        b["zmena"].update(pred=_text(90), po=_text(90), rozdil=_text(40), citace=_text(200), zdroj=_text(30))
+        b["praxe"].update(text=_text(200), koho=[_text(40)] * 3)
+        b["vysledek"]["stanoviska"] = "garanční výbor: nedoporučující"
+        b["faze_text"] = _text(40)
+        b["znak"] = {"typ": "jiny_zakon", "text": _text(90), "zdroj": _text(30)}
+        b["ferove"] = _text(140)
+    else:
+        b["koho"].update(stitky=[_text(40)] * 3, veta=_text(140))
+        b["priklad"]["kroky"] = [_text(110)] * 3
+        b["doklad"].update(citace=_text(200), zdroj=_text(30))
+        b["vysledek"] = {"stav": "ceka", "hlasovani": []}
+        b["stav_text"] = _text(50)
+    return Card.from_json(raw)
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", [PREDPO[0], PRIKLAD[0]])
+@pytest.mark.parametrize("orientation,safe", ORIENTATIONS)
+def test_f3_max_lengths_fit(name, orientation, safe):
+    card = _max_f3(name)
+    with _page(card, V2, orientation) as page:
+        assert page.evaluate("window.sceneIds()") == _order(name)
+        assert page.evaluate("window.duration()") <= 45
+        boxes = page.evaluate("window.measureBlocks()")
+    _assert_safe(boxes, safe)
+    assert not any(b.get("truncated") for k, b in boxes.items() if not k.startswith("scene:")), boxes
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", F3)
+def test_f3_duration_bounds(name):
+    card = _card(name)
+    with _page(card, V2) as page:
+        total = page.evaluate("window.duration()")
+        panels = page.evaluate("window.panelTimes()")
+        dom = {p["id"]: page.evaluate(PANEL_JS, p["id"]) for p in panels}
+    assert 28 <= total <= 40, total
+    assert [p["id"] for p in panels] == _order(name)[1:-1]
+    assert panels[0]["start"] == 4.0
+    for p in panels:
+        assert p["words"] == dom[p["id"]]["words"] and p["steps"] == dom[p["id"]]["steps"], (p, dom[p["id"]])
+        assert 1 <= p["steps"] <= 3
+        assert p["dur"] == pytest.approx(min(12, max(7, 1.5 + p["words"] / 2.8 + 0.6 * p["steps"]))), p
+    assert total == pytest.approx(4 + sum(p["dur"] for p in panels) + 3, abs=1 / 30)
+    with _page(card, V2, "landscape") as page:
+        assert page.evaluate("window.duration()") == total
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", F3)
+def test_f3_red_only_in_votes_against(name):
+    with _page(_card(name), V2) as page:
+        total = page.evaluate("window.duration()")
+        found = page.evaluate(RED_JS, [_times(total, 0.25), COLOR_PROPS])
+    # #E4002B jen v úseku „proti“ pruhu hlasování (predpo s doloženým hlasováním), jinde nikde
+    assert all(in_bar for _, in_bar in found), found
+    if name == PREDPO[0]:
+        assert found, "pruh hlasování bez úseku proti"
+    else:
+        assert found == [], found
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", F3)
+def test_f3_cues_without_stamp(name):
+    card = _card(name)
+    cues = audio_cues(card, V2)
+    types = [c["type"] for c in cues]
+    assert "stamp" not in types and set(types) <= CUE_TYPES
+    assert types.count("outro") == 1
+    times = [c["t"] for c in cues]
+    assert times == sorted(times) and times[0] >= 0
+    assert audio_cues(card, V2, "landscape") == cues
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", [PREDPO[0], PRIKLAD[0]])
+def test_f3_no_full_screen_wipe(name):
+    with _page(_card(name), V2) as page:
+        total = page.evaluate("window.duration()")
+        assert page.evaluate(WIPE_JS, _times(total, 0.1)) == []
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", [PREDPO[0], PRIKLAD[0]])
+def test_f3_seek_is_deterministic(name):
+    with _page(_card(name), V2) as page:
+        times = _times(page.evaluate("window.duration()"), 0.5)
+        shots = {}
+        for t in times:
+            page.evaluate("t => window.seek(t)", t)
+            shots[t] = page.screenshot(type="png")
+        # druhý průchod pozpátku: snímek závisí jen na t, ne na předchozím stavu
+        for t in reversed(times):
+            page.evaluate("t => window.seek(t)", t)
+            assert page.screenshot(type="png") == shots[t], t

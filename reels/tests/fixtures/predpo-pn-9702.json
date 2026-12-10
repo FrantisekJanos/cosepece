@@ -1,0 +1,56 @@
+{
+  "format": "predpo",
+  "ct": 999,
+  "nazev": "Vládní návrh zákona, kterým se mění zákon o zkušebních věcech",
+  "faze": "2. čtení",
+  "score": 20,
+  "title": "Poplatek za zkoušku má klesnout z 500 na 300 Kč",
+  "perex": "PN 9702 mění ve vládním návrhu výši poplatku za zkoušku.",
+  "quote": "V § 12 odst. 1 se částka „500 Kč“ nahrazuje částkou „300 Kč“.",
+  "quote_source": "PN 9702, bod 1",
+  "verified": true,
+  "reasons": [],
+  "url": "https://cosepece.cz/tisk/999",
+  "data_date": "2026-12-08",
+  "predpo": {
+    "cislo": 9702,
+    "autor": {
+      "jmeno": "Test Poslankyně",
+      "klub": "STAN",
+      "spolu": 2
+    },
+    "podano": "2026-12-01 14:20",
+    "url": "https://www.psp.cz/sqw/sd.sqw?cd=9702&o=10",
+    "zmena": {
+      "pred_lab": "Vládní návrh",
+      "pred": "poplatek 500 Kč",
+      "po_lab": "Po PN",
+      "po": "poplatek 300 Kč",
+      "rozdil": "o 200 Kč méně",
+      "citace": "V § 12 odst. 1 se částka „500 Kč“ nahrazuje částkou „300 Kč“.",
+      "zdroj": "PN 9702, bod 1"
+    },
+    "praxe": {
+      "text": "Zkouška by stála 300 Kč.",
+      "ai": true,
+      "koho": [
+        "uchazeči o zkoušku",
+        "zkušební místa"
+      ]
+    },
+    "vysledek": {
+      "stav": "ceka",
+      "text": "O návrhu se zatím nehlasovalo.",
+      "hlasovani": [],
+      "stanoviska": "garanční výbor: doporučující"
+    },
+    "faze_text": "Tisk je po 2. čtení.",
+    "znak": {
+      "typ": "jiny_zakon",
+      "text": "Mění i jiný zákon: 998/2026 Sb.",
+      "zdroj": "text PN 9702"
+    },
+    "ferove": "Změna jiného zákona v PN není sama o sobě zakázaná."
+  },
+  "zdroje": "Zdroj: psp.cz, sněmovní dokument 9702 k tisku 999; data k 8. 12. 2026"
+}

@@ -188,6 +188,42 @@ def test_normalize_doplni_kartu_od_modelu():
     assert _errors(new, caption) == []
 
 
+# pole mimo schéma stopy (bloky opsané z jiných vzorů) normalizace smaže: jejich citace nesmí sloužit jako doslovný
+# text dokumentu pro R4 a pro vyříznutí citací před zákazy slov (nález 4)
+FAKE = "za tuto změnu lobbovali zástupci průmyslu dlouhé měsíce"
+
+
+@pytest.mark.parametrize("path", [("zmena", "pred"), ("zmena", "po"), ("pribeh", "citace"), ("pn", "citace"),
+                                  ("stopa", "citace"), ("stopa", "podnet", "citace"), ("stopa", "k_pn", "pred")])
+def test_normalize_stopa_jen_pole_schematu(path):
+    card = _card()
+    where = card
+    for key in path[:-1]:
+        where = where.setdefault(key, {})
+    where[path[-1]] = FAKE
+    caption = CAPTION.replace("Jméno fyzické osoby vynecháváme.", f"Jméno fyzické osoby vynecháváme. Dále: „{FAKE}“.")
+    new, new_caption, notes = _normalize(card, caption, _info(k_pn=None) if path[1:2] == ("k_pn",) else None)
+    assert FAKE not in json.dumps(new, ensure_ascii=False), new
+    assert any("schéma stopy" in n for n in notes), notes
+    errs = _errors(new, new_caption)
+    assert any(e.startswith("stopa:") and "lobb" in e for e in errs), errs
+    assert any(e.startswith("R4") for e in errs), errs
+
+
+def test_normalize_stopa_zachova_pole_serveru():
+    card = _card()
+    card["ai_note"] = "Shrnutí AI"
+    card["citace_projevu"] = []
+    server = _server_card() | {"prijmeni_osob": ["Poslankyně"]}
+    new, _, notes = normalize(card, CAPTION, fmt="stopa", focus_info=[_info()], server_card=server)
+    assert new["prijmeni_osob"] == ["Poslankyně"] and new["pn_autor"][0]["jmeno"] == "Test Poslankyně"
+    assert "ai_note" not in new and "citace_projevu" not in new
+    allowed = {"format", "ct", "nazev", "faze", "score", "title", "perex", "quote", "quote_source", "verified",
+               "reasons", "url", "data_date", "stopa", "zdroje", "pn_autor", "prijmeni_osob"}
+    assert set(new) <= allowed
+    assert set(new["stopa"]) <= {"cislo", "druh", "autor", "podano", "url", "k_pn", "podnet", "zakon"}
+
+
 def test_normalize_zachova_pn_autor_se_spolu():
     # kontrola „a N dalších“ (attribution.mentions_of_card) čte jen pn_autor, ne stopa.autor
     new, _, _ = _normalize(_card())

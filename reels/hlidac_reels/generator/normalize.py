@@ -547,8 +547,16 @@ def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str]) -> None:
 # (05-zakon-168-2025.md); řádek platí, jen když text dokumentu doslova říká, k odůvodnění kterého PN údaj doplňuje
 STOPA_LAW = {"cislo": "168/2025 Sb.", "nazev": "zákon o regulaci lobbování"}
 JUSTIFICATION = "Tento dokument podle svého textu doplňuje odůvodnění PN {cislo}."
-# pole, která stopa nenese (návrh 3.1: bez znaků, férovosti a dopadu); model je mohl opsat z jiného vzoru
-STOPA_DROP = ("ferove", "znaky", "dopad")
+# pole karty stopa (návrh 3.1, vzor examples/stopa-9775.json) a pole, která doplní normalizace ze serveru
+# (`pn_autor`, `prijmeni_osob` pro kontrolu atribuce); ostatní mohl model opsat z jiného vzoru (bloky `zmena`,
+# `pribeh`, `pn`, `ferove`…) a jejich citace by kontrola brala jako doslovný text dokumentu (nález 4)
+STOPA_CARD_KEYS = ("format", "ct", "nazev", "faze", "score", "title", "perex", "quote", "quote_source", "verified",
+                   "reasons", "url", "data_date", "stopa", "zdroje", "pn_autor", "prijmeni_osob")
+STOPA_BLOCK_KEYS = {"": ("cislo", "druh", "autor", "podano", "url", "k_pn", "podnet", "zakon"),
+                    "k_pn": ("cislo", "co_meni", "ai", "citace", "zdroj", "stav", "stav_text", "url"),
+                    "podnet": ("rezim", "casti", "zdroj"),
+                    "autor": ("jmeno", "klub", "spolu"),
+                    "zakon": ("cislo", "nazev", "veta", "veta_oduvodneni")}
 CARD_FROM_SERVER = ("ct", "nazev", "faze", "url", "data_date")
 
 
@@ -562,7 +570,8 @@ def _justification(text, cislo: int | None) -> str | None:
 
 def _stopa_card_fields(card: dict, server_card: dict | None, notes: list[str]) -> None:
     """Pole karty, která stopa bere ze serveru a z konstant: tisk z karty webu (`card_v2`), bez důvodů skóre, skóre 0,
-    bez citace v kartě; pole, která stopa nenese, zmizí."""
+    bez citace v kartě. Zůstanou jen pole schématu stopy (STOPA_CARD_KEYS, v bloku `stopa` STOPA_BLOCK_KEYS),
+    ostatní zmizí s poznámkou."""
     if card.get("reasons"):
         notes.append(f"stopa: reasons odstraněny ({len(card['reasons'])}; legislativní stopa je informace, ne nález)")
     if "score" in card and card["score"] != 0:
@@ -578,11 +587,21 @@ def _stopa_card_fields(card: dict, server_card: dict | None, notes: list[str]) -
             changed.append(key)
     if changed:
         notes.append(f"stopa: {', '.join(changed)} z karty tisku ze serveru")
-    for where in (card, card.get("stopa")):
-        for key in STOPA_DROP:
-            if isinstance(where, dict) and key in where:
+    dropped = [key for key in card if key not in STOPA_CARD_KEYS]
+    for key in dropped:
+        del card[key]
+    block = card.get("stopa")
+    if isinstance(block, dict):
+        for name, keys in STOPA_BLOCK_KEYS.items():
+            where = block if not name else block.get(name)
+            if not isinstance(where, dict):
+                continue
+            extra = [key for key in where if key not in keys]
+            for key in extra:
                 del where[key]
-                notes.append(f"stopa: pole {key} odstraněno (legislativní stopa ho nenese)")
+            dropped += [f"stopa.{name + '.' if name else ''}{key}" for key in extra]
+    if dropped:
+        notes.append(f"stopa: pole {', '.join(dropped)} odstraněna (schéma stopy je nemá)")
 
 
 def _stopa_author(block: dict, server: dict[int, dict], cislo: int | None, notes: list[str]) -> None:

@@ -1,7 +1,8 @@
 """Příkaz reels-generate: sada 3 variant k tisku (1× v2 z karty webu, 2× v3 z MCP) přes claude -p.
 
 Úloha s jedním PN (/pn 2376, „Všechny zvlášť“, /pnnew) od serveru, který posílá výsledek PN: jediná varianta
-`pribeh` (šablona template_pn_v1, příběh jednoho PN), formats.wants_pribeh.
+(formats.story_variant), `pribeh` (šablona template_pn_v1, příběh jednoho PN), u legislativní stopy `stopa`
+(šablona template_pn_v2).
 
 Každá platná varianta dostane i video na šířku 16:9 (pro Threads), když ho šablona umí (landscape.css).
 Selhání šířky variantu nevyřadí: zůstane jen na výšku a důvod je ve warnings.
@@ -23,7 +24,7 @@ from ..media import validate as media_validate
 from ..render import has_landscape, render_reel
 from .claude import (DEFAULT_MODEL, EnvError, build_prompt, prepare_workdir, rotate_log, run_claude, write_focus,
                      write_published)
-from .formats import PRIBEH, PRIBEH_TEMPLATE, pick_formats, wants_pribeh
+from .formats import STOPA, STORY_FORMATS, pick_formats, story_variant
 from .normalize import normalize
 from .validate import check_layout, validate_variant
 
@@ -182,24 +183,40 @@ def _prompt_versions() -> dict[str, str]:
     return {name: hashlib.sha256((d / name).read_bytes()).hexdigest() for name in PROMPTS}
 
 
-def _story_prompt_version() -> str:
-    """sha256 návodu pribeh.md (jen v otisku úloh příběhu PN, ostatní úlohy jeho změna nerestartuje)."""
-    return hashlib.sha256((Path(__file__).parent / "prompts" / f"{PRIBEH}.md").read_bytes()).hexdigest()
+def _story_prompt_version(fmt: str) -> str | None:
+    """sha256 návodu `prompts/<fmt>.md` úlohy s jedním PN (pribeh.md, stopa.md…; jen v otisku úloh toho formátu,
+    ostatní úlohy jeho změna nerestartuje). Návod, který ještě neexistuje (formát F3 nebo F4), = None."""
+    try:
+        return hashlib.sha256((Path(__file__).parent / "prompts" / f"{fmt}.md").read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def _story_outcome(fmt: str, focus_info: list[dict] | None) -> list:
+    """Údaje serveru, ze kterých karta úlohy s jedním PN bere stav (do otisku vstupu): výsledek PN, u stopy navíc
+    PN, ke kterému dokument patří (stav a text pro kontrolu citace), a text dokumentu (kontrola částí citace).
+    Po změně (hlasování, nové znění) úloha nepoužije kartu se starými údaji."""
+    items = [i for i in focus_info or [] if isinstance(i, dict)]
+    if fmt == STOPA:
+        return [{"vysledek": i.get("vysledek"), "k_pn": i.get("k_pn"), "text_dokumentu": i.get("text_dokumentu")}
+                for i in items]
+    return [i.get("vysledek") for i in items]
 
 
 def _input_hash(card_v2: dict, focus_pn: list[int] | None, formats: list[str],
                 outcome: list | None = None) -> str:
     """Otisk vstupu úlohy: karta webu, zadané PN, formáty a verze návodů (kanonický JSON).
 
-    Příběh PN (formats == ["pribeh"]): v otisku je i návod pribeh.md a výsledek PN ze serveru (`outcome`),
-    po hlasování tak úloha nepoužije kartu se starým výsledkem. Ostatní úlohy mají otisk jako dřív.
+    Úloha s jedním PN (formats == ["pribeh"], ["stopa"]…): v otisku je i návod formátu (`<formát>.md`) a údaje
+    serveru, ze kterých karta bere stav (`outcome`, _story_outcome); po hlasování tak úloha nepoužije kartu se
+    starým výsledkem. Ostatní úlohy mají otisk jako dřív.
     """
     # data_date server přepočítá při každém claimu (dnešní datum): do otisku nepatří, jinak by půlnoc smazala rozdělanou práci
     card = {k: v for k, v in card_v2.items() if k != "data_date"}
-    story = formats == [PRIBEH]
+    story = len(formats) == 1 and formats[0] in STORY_FORMATS
     data = {"card_v2": card, "focus_pn": focus_pn, "formats": formats, "prompts": _prompt_versions()}
     if story:
-        data["prompts"] = {**data["prompts"], f"{PRIBEH}.md": _story_prompt_version()}
+        data["prompts"] = {**data["prompts"], f"{formats[0]}.md": _story_prompt_version(formats[0])}
         data["outcome"] = outcome
     raw = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -301,10 +318,12 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
              published: list[dict] | None = None, focus_pn: list[int] | None = None,
              focus_info: list[dict] | None = None, autopilot: bool = False,
              on_stage: Callable[[str, str | None], None] | None = None,
-             should_stop: Callable[[], bool] | None = None) -> GenResult:
+             should_stop: Callable[[], bool] | None = None, scenar: str | None = None) -> GenResult:
     """Sada variant k tisku: 1 = v2, další = v3 podle `formats` (obvykle 3, u /pn bez textu PN a u autopilota 2).
 
-    focus_pn = video jen o těchto PN (/pn), focus_info = jejich údaje z claimu.
+    focus_pn = video jen o těchto PN (/pn), focus_info = jejich údaje z claimu. Úloha s jedním PN má jedinou
+    variantu podle formats.story_variant (`pribeh`, u legislativní stopy `stopa`); scenar = scénář ze serveru
+    (claim `scenar`, F3; starší server ho neposílá).
     Stav úlohy je v `out/state.json`. Další vydání se stejným otiskem vstupu pokračuje: hotová videa
     se nerenderují znovu (jen ke stejné kartě), platné varianty se jen vyrenderují (nejvýš RENDER_TRIES pokusů
     na kartu, pak render_selhal), vadné jdou do cíleného běhu se svými chybami.
@@ -321,10 +340,10 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     focus_pn = sorted({int(n) for n in focus_pn}) if focus_pn else None
     # server pole has_text posílá u každého zadaného PN (F4); chybějící pole (starší server) = text je k dispozici
     has_text = all(i.get("has_text", True) for i in focus_info or [] if isinstance(i, dict))
-    story = wants_pribeh(focus_pn, focus_info)
+    story = story_variant(focus_pn, focus_info, scenar)  # (šablona, formát) jediné varianty, nebo None
     # formáty jsou v otisku vstupu: přepnutí autopilota úlohu správně začne znovu
-    if story:  # příběh jednoho PN: jediná varianta, ručně i s autopilotem
-        formats = [PRIBEH]
+    if story:  # úloha s jedním PN: jediná varianta, ručně i s autopilotem
+        formats = [story[1]]
     else:
         formats = pick_formats(reason_keys, has_amendments, hint, focus=focus_pn is not None, has_text=has_text,
                                autopilot=autopilot)
@@ -334,12 +353,12 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
         # video se nevyrobí a model se vůbec nespouští (rozhodnutí majitele 2026-11-28)
         why = (f"autopilot: autor PN {', '.join(map(str, no_author))} v evidenci psp.cz chybí, "
                "video se nevyrobí")
-        planned = ([Variant(1, PRIBEH_TEMPLATE, PRIBEH)] if story else
+        planned = ([Variant(1, *story)] if story else
                    [Variant(1, "template_v2", None)] + [Variant(n, "template_v3", f) for n, f in enumerate(formats, 2)])
         for v in planned:
             v.errors = [why]
         return GenResult(ct=ct, formats=formats, variants=planned, ok=False)
-    outcome = [i.get("vysledek") for i in focus_info or [] if isinstance(i, dict)] if story else None
+    outcome = _story_outcome(story[1], focus_info) if story else None
     input_hash = _input_hash(card_v2, focus_pn, formats, outcome)
     st = _load_state(out, input_hash)
     if st is None:  # nový vstup: výstup minulého běhu se nesmí vydávat za nový (smaže i normalize.json)
@@ -352,9 +371,10 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     (out / "card_v2.json").write_text(json.dumps(card_v2, ensure_ascii=False, indent=1), encoding="utf-8")
     prepare_workdir(out, ct)
     write_published(out, published or [])
-    write_focus(out, focus_pn, focus_info or [], outcome=story)
+    # výsledek hlasování v zadání jen u příběhu PN: dokument stopa se nehlasuje (stav cílového PN uvádí _kind_lines)
+    write_focus(out, focus_pn, focus_info or [], outcome=bool(story) and story[1] != STOPA)
     if story:
-        variants = [Variant(1, PRIBEH_TEMPLATE, PRIBEH)]
+        variants = [Variant(1, *story)]
     else:
         variants = ([Variant(1, "template_v2", None)]
                     + [Variant(n, "template_v3", f) for n, f in enumerate(formats, 2)])

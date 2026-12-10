@@ -216,10 +216,10 @@ def _window_text(hours: int) -> str:
 # autopilota). Druh je po pojistce shody jako v claimu serveru (pn_kind.verified_kind = ReelJobs::pnInfo): text
 # bez uloženého druhu je nejasny. PN bez stažené řádky pn_text druh nemá (None) a chová se jako dřív (čeká na
 # shrnutí AI).
-# `stopa` je ve SKIP jen do nasazení F2: bez formátu `stopa` by dokument dostal video `pribeh` s rámováním
-# k jinému druhu dokumentu (případ #168); potom se přesune do MANUAL.
-PN_SKIP_KINDS = ("bez_textu", "stazeny", "dodatek", "stopa")
-PN_MANUAL_KINDS = ("oprava", "nejasny")
+# `stopa` je od F2 v MANUAL: generátor k ní vyrobí formát `stopa` (šablona template_pn_v2, rámování „informace, ne
+# nález“), vždy ke schválení člověkem (návrh 3.1). `dodatek` zůstává ve SKIP do prvního skutečného případu (posudek D4).
+PN_SKIP_KINDS = ("bez_textu", "stazeny", "dodatek")
+PN_MANUAL_KINDS = ("oprava", "nejasny", "stopa")
 # sloupce řádky pn_text pro verified_kind (před nimi v dotazu ai_json); text se kvůli nim celý nestahuje
 _PN_KIND_COLUMNS = ("x.id_dokument IS NOT NULL, (x.text IS NOT NULL AND x.text <> ''), x.druh_dokumentu, "
                     "x.druh_signaly, x.laws, x.praxe_json, x.praxe_zobrazit")
@@ -227,7 +227,6 @@ _PN_SKIP_TEXT = {
     "stazeny": "je stažený, video nedělám.",
     "bez_textu": "je bez textu, video nedělám.",
     "dodatek": "je doplnění k jinému PN, video nedělám.",
-    "stopa": "je legislativní stopa, video zatím nedělám.",
 }
 
 
@@ -1073,7 +1072,7 @@ class Bot:
             notes.append(f"Na shrnutí AI čeká ještě PN bez videa: {waiting}.")
         if no_video:
             notes.append("Bez videa zůstávají PN, ke kterým se video nedělá "
-                         f"(stažené, bez textu, doplnění, legislativní stopa): {no_video}.")
+                         f"(stažené, bez textu, doplnění): {no_video}.")
         tail = "\n\n" + "\n".join(notes) if notes else ""
         if not rows:
             window = _window_text(hours)

@@ -19,14 +19,14 @@ from pathlib import Path
 
 from . import attribution, media, queue
 from .enqueue import CAPTION_LIMIT
-from .generator.formats import FORMATS, PRIBEH, PRIBEH_TEMPLATE
+from .generator.formats import FORMATS, PN_V2_FORMATS, PN_V2_TEMPLATE, PRIBEH, PRIBEH_TEMPLATE
 
 log = logging.getLogger(__name__)
 
 MAX_VIDEO_BYTES = 30 * 1024 * 1024
 MIN_VALID = 1  # sada s jedinou platnou variantou se převezme (stejně jako MIN_OK workeru)
 _SOURCES = ("manual", "auto_pick", "fresh")
-_TEMPLATES = ("template_v2", "template_v3", PRIBEH_TEMPLATE)
+_TEMPLATES = ("template_v2", "template_v3", PRIBEH_TEMPLATE, PN_V2_TEMPLATE)
 _ERROR_LIMIT = 500
 AUTOPILOT_KINDS = ("bezny",)  # druhy dokumentu, které smí autopilot zveřejnit bez člověka
 
@@ -163,6 +163,9 @@ def _check_variant(conn, folder: Path, v: dict, seen_sha: set[str]) -> tuple[lis
     elif v["template"] == PRIBEH_TEMPLATE:
         if fmt != PRIBEH:
             errs.append(f"šablona {PRIBEH_TEMPLATE} potřebuje formát {PRIBEH}, ne {fmt!r}")
+    elif v["template"] == PN_V2_TEMPLATE:  # kotva a panel (F2 stopa, F3 a F4 další formáty), jako ReelsApi
+        if fmt not in PN_V2_FORMATS:
+            errs.append(f"šablona {PN_V2_TEMPLATE} potřebuje formát z {', '.join(PN_V2_FORMATS)}, ne {fmt!r}")
     elif fmt is not None:
         errs.append("template_v2 nesmí mít formát")
     if not caption:

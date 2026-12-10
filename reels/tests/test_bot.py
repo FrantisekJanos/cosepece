@@ -3067,9 +3067,9 @@ def test_pn_tlacitko_vsechny_zvlast(bot, conn, api):
 
 def _story(job) -> bool:
     """Vyrobí generátor k úloze příběh jednoho PN (template_pn_v1)? Údaje PN jako v claimu nového serveru."""
-    from hlidac_reels.generator.formats import wants_pribeh
+    from hlidac_reels.generator.formats import story_variant
     info = [{"cislo": n, "has_text": True, "vysledek": None} for n in job.focus_pn or []]
-    return wants_pribeh(job.focus_pn, info)
+    return story_variant(job.focus_pn, info) == ("template_pn_v1", "pribeh")
 
 
 @pg
@@ -3610,7 +3610,6 @@ def test_pn_nejasny_bez_autopilota(bot, conn, api):
     ("stazeny", "PN 9790 je stažený, video nedělám."),
     ("bez_textu", "PN 9790 je bez textu, video nedělám."),
     ("dodatek", "PN 9790 je doplnění k jinému PN, video nedělám."),
-    ("stopa", "PN 9790 je legislativní stopa, video zatím nedělám."),
 ])
 def test_pn_stazeny_nezalozi(bot, conn, api, druh, text):
     from hlidac_reels import jobs
@@ -3646,9 +3645,23 @@ def test_pn_stopa_s_vysvetlenim_ke_schvaleni(bot, conn, api):
     assert job.autopilot is False and job.focus_pn == [9775]
     assert "PN 9775 – nejasný druh dokumentu: půjde ke schválení" in api.texts()[-1]
     assert "Autopilot: po vygenerování" not in api.texts()[-1]
+    # stopa bez vysvětlení zůstane stopou: od F2 se vyrábí formát stopa, vždy ke schválení
     bot.handle(_msg("/pn 9776"))
-    assert api.texts()[-1] == "PN 9776 je legislativní stopa, video zatím nedělám."
-    assert len(jobs.pending(conn)) == 1
+    assert "PN 9776 – legislativní stopa: půjde ke schválení" in api.texts()[-1]
+    assert len(jobs.pending(conn)) == 2 and not any(j.autopilot for j in jobs.pending(conn))
+
+
+@pg
+def test_pn_stopa_bez_autopilota(bot, conn, api):
+    # legislativní stopa (bez vysvětlení, zákonů a závažnosti AI) jde vždy ke schválení, i se zapnutým autopilotem
+    from hlidac_reels import jobs
+    _pn(conn, 9775, 300, druh="stopa", signaly=_STOPA)
+    bot.handle(_msg("/autopilot on"))
+    bot.handle(_msg("/pn 9775"))
+    (job,) = jobs.pending(conn)
+    assert job.autopilot is False and job.focus_pn == [9775]
+    assert "PN 9775 – legislativní stopa: půjde ke schválení" in api.texts()[-1]
+    assert "Autopilot: po vygenerování" not in api.texts()[-1]
 
 
 @pg
@@ -3693,7 +3706,7 @@ def test_pnnew_oznaci_netypicky(bot, conn, api):
     # PN, ke kterému se video nedělá, /pnnew nevypíše, jen ho započítá na konci (R2: /pn ho ukáže bez tlačítka)
     assert "PN 9803" not in body["text"] and "video se nedělá)" not in body["text"]
     assert body["text"].endswith("Bez videa zůstávají PN, ke kterým se video nedělá "
-                                 "(stažené, bez textu, doplnění, legislativní stopa): 1.")
+                                 "(stažené, bez textu, doplnění): 1.")
     assert _buttons(body) == ["pn:9804", "pn:9802", "pn:9801", "pnall:9804,9802,9801"]
     bot.handle(_msg("/pn"))
     body = api.sent()[-1]
@@ -3721,7 +3734,7 @@ def test_pnnew_pn_bez_videa_nezaberou_misto(bot, conn, api):
     assert _buttons(body) == [f"pn:{n}" for n in newest_first] + ["pnall:" + ",".join(newest_first)]
     assert all(f"PN {n} " not in body["text"] for n in (9790, 9791, 9792, 2420))
     assert body["text"].endswith("\n\nNa shrnutí AI čeká ještě PN bez videa: 1.\nBez videa zůstávají PN, ke kterým "
-                                 "se video nedělá (stažené, bez textu, doplnění, legislativní stopa): 3.")
+                                 "se video nedělá (stažené, bez textu, doplnění): 3.")
 
 
 @pg

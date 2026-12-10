@@ -439,10 +439,12 @@ def process(api, job: dict, *, root: Path, mcp_config: Path, model: str, generat
                            # video k vybraným PN (/pn); starší server pole neposílá = celý tisk
                            focus_pn=[int(n) for n in job.get("focus_pn") or []] or None,
                            focus_info=list(job.get("focus_pn_info") or []),
-                           # úloha autopilota: jen 2 varianty (v2 + v3 pn), u jednoho PN jediná varianta pribeh;
-                           # starší server pole neposílá
+                           # úloha autopilota: jen 2 varianty (v2 + v3 pn), u jednoho PN jediná varianta pribeh
+                           # nebo stopa; starší server pole neposílá
                            autopilot=job.get("autopilot") is True,
-                           on_stage=prog.set, should_stop=gone)
+                           on_stage=prog.set, should_stop=gone,
+                           # scénář úlohy s jedním PN ze serveru (F3); starší server pole neposílá = podle druhu PN
+                           scenar=job.get("scenar") if isinstance(job.get("scenar"), str) else None)
             if gone():
                 return _gone(job_id)
             good = []
@@ -473,7 +475,8 @@ def process(api, job: dict, *, root: Path, mcp_config: Path, model: str, generat
                 card = json.loads((workdir / f"variant-{v.n}" / "card.json").read_text(encoding="utf-8"))
                 variants.append({"n": v.n, "template": v.template,
                                  # template_v2 formát nemá (inbox jiný než null odmítne), template_v3 ho nese,
-                                 # template_pn_v1 má formát pribeh
+                                 # template_pn_v1 má formát pribeh, template_pn_v2 formát stopa (F3 a F4 další
+                                 # z formats.PN_V2_FORMATS; server i inbox jiný formát u této šablony odmítnou)
                                  "format": v.format if v.template != "template_v2" else None,
                                  "caption": v.caption, "card": card})
             prog.set("upload")

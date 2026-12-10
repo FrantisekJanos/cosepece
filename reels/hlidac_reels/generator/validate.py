@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from .. import attribution
 from ..card import Card
 from ..enqueue import CAPTION_LIMIT
+from .formats import PN_V2_FORMATS, PN_V2_TEMPLATE, STOPA
 
 CLOSING = "Hodnotíme postup, ne politický obsah."
 V2_REQUIRED = ("ct", "nazev", "faze", "score", "title", "perex", "quote", "quote_source", "reasons")
@@ -155,6 +157,227 @@ def _pribeh_block(card: dict, focus_pn: list[int] | None, focus_info: list[dict]
     if isinstance(d, dict) and not _empty(d.get("text")) and d.get("ai") is False and _empty(d.get("zdroj")):
         errs.append("pribeh: dopad bez štítku AI nemá zdroj")
     return errs
+
+
+# --- legislativní stopa (formát stopa, šablona template_pn_v2; návrh reels-iterace-2026-12, oddíl 3.1) ---
+# Pevné texty a pojistky sdílí normalizace (normalize.py je importuje odtud, validate normalize neimportuje).
+
+# věta o zákonu 168/2025 Sb. (05-zakon-168-2025.md, „Věta pro video“): konstanta, model ji nepíše
+ZAKON_VETA = "Zákon o regulaci lobbování ukládá poslanci uvést v odůvodnění pozměňovacího návrhu, kdo k němu lobboval."
+# právní formy subjektů v citaci podnětu (rozhodnutí 1); nadace, komora a svaz stojí před názvem
+LEGAL_FORMS = ("s.r.o.", "a.s.", "k.s.", "v.o.s.", "z.s.", "z.ú.", "o.p.s.", "s.p.", "SE", "družstvo", "nadace",
+               "komora", "svaz")
+_SUFFIX_FORMS = "|".join(re.escape(f) for f in LEGAL_FORMS[:10])
+_UP = attribution.UPPER
+# subjekt s právní formou za názvem: slova s velkým písmenem (nebo číslicí) těsně před „, s.r.o.“, „k.s.“…;
+# skupina 1 = název i s právní formou („Příklad, s.r.o.“, „Vzor k.s.“), „společnost“ před názvem do ní nepatří
+STOPA_SUBJECT = (rf"(?:(?i:společnost)\w*\s+)?((?:[{_UP}0-9][^\s,„“]*\s+)*[{_UP}0-9][^\s,„“]*,?\s(?:{_SUFFIX_FORMS}))"
+                 r"(?!\w)")
+_SUBJECT_TAIL = re.compile(rf",?\s(?:{_SUFFIX_FORMS})$")
+STOPA_QUOTE_MAX = 260  # nejdelší citace podnětu (jinak režim obecne)
+STOPA_TITLE_MAX = 60
+STOPA_CO_MENI_MAX = 110
+STOPA_GAP = " […], "  # vynechaná fyzická osoba mezi částmi citace (jako GAP v reel.js)
+STOPA_REQUIRED = ("ct", "nazev", "faze", "score", "title", "perex", "reasons", "format", "stopa", "zdroje")
+PN_V2_REQUIRED = V2_REQUIRED[:6] + ("reasons", "format")
+# odstup dnů a zpoždění: zákon lhůtu nestanoví, video ji neuvádí (05-zakon-168-2025.md, posudek D5)
+_DELAY = re.compile(r"\d+\s*(?:dn|dní|dnech|dny)\w*|(?<!\w)(?:pozdě|opožděn|dodatečn)\w*|(?<!\w)až\s+po(?!\w)",
+                    re.IGNORECASE)
+# „lobbista“, „lobboval“ o subjektu z textu: registr lobbistů nikdo neověřil, jen pevná věta o zákonu
+_LOBBY = re.compile(r"lobb\w*", re.IGNORECASE)
+# fyzická osoba v citaci podnětu: oslovení nebo akademický titul
+_ADDRESS = re.compile(r"(?<!\w)(?:pan|pana|panu|panem|paní)(?!\w)|(?<!\w)(?:Ing|Mgr|JUDr|Bc|PhDr|MUDr|doc|prof)\.",
+                      re.IGNORECASE)
+# dvě slova s velkým písmenem po sobě (jméno a příjmení); v pořádku jen uvnitř názvu subjektu s právní formou
+_CAPS_PAIR = re.compile(rf"(?<![\w-])(?=([{_UP}][\w-]*\s+[{_UP}][\w-]*))")
+_HASHTAG = re.compile(r"#(\w+)")
+
+
+def stopa_subjects(texts: list[str]) -> list[str]:
+    """Subjekty s právní formou za názvem (STOPA_SUBJECT) v textech, bez opakování, v pořadí výskytu."""
+    found: list[str] = []
+    for text in texts:
+        for m in re.finditer(STOPA_SUBJECT, text if isinstance(text, str) else ""):
+            if m.group(1) not in found:
+                found.append(m.group(1))
+    return found
+
+
+def stopa_firms(texts: list[str]) -> list[str]:
+    """Názvy firem bez právní formy („Příklad“, „Vzor“) ze subjektů v textech (části citace, text dokumentu)."""
+    out: list[str] = []
+    for subject in stopa_subjects(texts):
+        core = _SUBJECT_TAIL.sub("", subject).strip()
+        if core and core not in out:
+            out.append(core)
+    return out
+
+
+def fold(text: str) -> str:
+    """Pro porovnání s hashtagem: bez diakritiky, mezer a interpunkce, malá písmena („Příklad s.r.o.“ → „prikladsro“)."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return re.sub(r"[\W_]+", "", plain).casefold()
+
+
+def firm_in(text: str, core: str) -> bool:
+    """Stojí název firmy v textu jako samostatný výraz (bez ohledu na velikost písmen)?"""
+    name = r"\s+".join(re.escape(part) for part in core.split())
+    return bool(name) and re.search(rf"(?<!\w){name}(?!\w)", text, re.IGNORECASE) is not None
+
+
+def stopa_info(block: dict, focus_info: list[dict] | None) -> dict | None:
+    """Údaje serveru o dokumentu stopa: položka claimu se stejným číslem jako `stopa.cislo`, jinak jediná položka."""
+    items = [i for i in focus_info or [] if isinstance(i, dict)]
+    cislo = block.get("cislo") if isinstance(block, dict) else None
+    hit = next((i for i in items if cislo is not None and str(i.get("cislo")) == str(cislo)), None)
+    return hit if hit is not None else (items[0] if len(items) == 1 else None)
+
+
+def _stopa_parts(block: dict) -> list[str]:
+    podnet = block.get("podnet") if isinstance(block.get("podnet"), dict) else {}
+    casti = podnet.get("casti") if isinstance(podnet.get("casti"), list) else []
+    return [x for x in casti if isinstance(x, str) and x.strip()]
+
+
+def _stopa_free(card: dict, text: str) -> str:
+    """Text popisku bez pevné věty o zákonu, bez doslovných citací z karty (cílový PN, části podnětu; ověřené jako
+    v attribution) a bez hashtagů: zbude jen volný text modelu."""
+    text = text.replace(ZAKON_VETA, " ")
+    docs = attribution._split_docs(attribution._doc_quotes(card))
+
+    def cut(m: re.Match) -> str:
+        inner = m.group(1) if m.group(1) is not None else m.group(2)
+        return " " if attribution._in_docs(inner, docs) else m.group(0)
+    return _HASHTAG.sub(" ", attribution.QUOTE.sub(cut, text))
+
+
+def _stopa_quote_errors(parts: list[str], info: dict | None) -> list[str]:
+    """Části citace podnětu: oba subjekty s právní formou, strop délky, doslovnost proti textu dokumentu ze serveru
+    (bez textu = chybí data), aspoň 3 slova, bez oslovení, titulu a jména fyzické osoby."""
+    errs: list[str] = []
+    if len(stopa_subjects(parts)) < 2:
+        errs.append("stopa: režim citace potřebuje v částech citace aspoň 2 subjekty s právní formou "
+                    f"({', '.join(LEGAL_FORMS[:10])}); jinak režim obecne")
+    joined = STOPA_GAP.join(parts)
+    if len(joined) > STOPA_QUOTE_MAX:
+        errs.append(f"stopa: citace podnětu má {len(joined)} znaků, strop je {STOPA_QUOTE_MAX} (jinak režim obecne)")
+    text = info.get("text_dokumentu") if isinstance(info, dict) else None
+    docs = attribution._split_docs([text]) if isinstance(text, str) and text.strip() else None
+    if docs is None:
+        errs.append("data: stopa: text dokumentu chybí, části citace nejde ověřit")
+    for i, part in enumerate(parts, 1):
+        if len(part.split()) < attribution.MIN_PART_WORDS:
+            errs.append(f"stopa: část citace {i} má méně než {attribution.MIN_PART_WORDS} slova")
+        if docs is not None and not attribution._in_docs(part, docs):
+            errs.append(f"stopa: část citace {i} není doslova v textu dokumentu")
+        address = _ADDRESS.search(part)
+        if address:
+            errs.append(f"stopa: část citace {i} obsahuje oslovení nebo titul („{address.group()}“): jméno fyzické "
+                        "osoby vynech, citaci rozděl na části před ním a za ním")
+        spans = [m.span(1) for m in re.finditer(STOPA_SUBJECT, part)]
+        for m in _CAPS_PAIR.finditer(part):
+            start, end = m.span(1)
+            if not any(s <= start and end <= e for s, e in spans):
+                errs.append(f"stopa: část citace {i} obsahuje jméno bez právní formy („{m.group(1)}“): fyzickou "
+                            "osobu vynech, citaci rozděl na části před ní a za ní")
+                break
+    return errs
+
+
+def _stopa_word_errors(card: dict, caption: str, block: dict, info: dict | None) -> list[str]:
+    """Zákazy slov (posudek D5, rozhodnutí 1): odstup dnů a zpoždění, „lobb…“ mimo pevnou větu a doslovnou citaci,
+    hashtag #lobbing, název firmy mimo doslovnou citaci v dalších odstavcích popisku."""
+    errs: list[str] = []
+    k = block.get("k_pn") if isinstance(block.get("k_pn"), dict) else {}
+    texts = [("titulek", card.get("title")), ("perex", card.get("perex")), ("k_pn.co_meni", k.get("co_meni")),
+             ("popisek", _stopa_free(card, caption))]
+    texts = [(where, t) for where, t in texts if isinstance(t, str) and t.strip()]
+    for where, t in texts:
+        delay = _DELAY.search(t)
+        if delay:
+            errs.append(f"stopa: {where} uvádí odstup nebo zpoždění („{delay.group()}“): legislativní stopa lhůtu, "
+                        "počet dní ani „pozdě“ neuvádí (zákon lhůtu nestanoví)")
+        lobby = _LOBBY.search(t)
+        if lobby:
+            errs.append(f"stopa: {where} obsahuje „{lobby.group()}“: o subjektu z textu se „lobbista“ ani „lobboval“ "
+                        "nepíše, o zákonu jen pevná věta (doplní ji systém)")
+    tags = _HASHTAG.findall(caption)
+    for tag in tags:
+        if tag.casefold() == "lobbing":
+            errs.append("stopa: hashtag #lobbing se u legislativní stopy nepoužívá")
+        elif _LOBBY.search(tag):
+            errs.append(f"stopa: hashtag #{tag} obsahuje „lobb…“: u legislativní stopy se nepoužívá")
+    # firma jen v doslovné citaci, nikdy v titulku, kotvě, hashtagu ani v prvním odstavci popisku (rozhodnutí 1)
+    text = info.get("text_dokumentu") if isinstance(info, dict) else None
+    firms = stopa_firms(_stopa_parts(block) + ([text] if isinstance(text, str) else []))
+    paras = re.split(r"\n[ \t\r]*\n", caption, maxsplit=1) if caption else [""]
+    places = [("titulek", card.get("title")), ("perex", card.get("perex")), ("k_pn.co_meni", k.get("co_meni")),
+              ("první odstavec popisku", paras[0]),
+              ("popisek mimo doslovnou citaci", _stopa_free(card, paras[1]) if len(paras) > 1 else "")]
+    for core in firms:
+        for where, t in places:
+            if isinstance(t, str) and firm_in(t, core):
+                errs.append(f"stopa: název firmy „{core}“ ({where}): firma smí jen do doslovné citace s oběma "
+                            "subjekty, ne do titulku, perexu, shrnutí ani prvního odstavce popisku")
+        for tag in tags:
+            if fold(core) and fold(core) in fold(tag):
+                errs.append(f"stopa: název firmy „{core}“ (hashtag #{tag}): firma do hashtagu nepatří")
+    return errs
+
+
+def _stopa_block(card: dict, caption: str, focus_info: list[dict] | None) -> list[str]:
+    """Pravidla formátu stopa (návrh 3.1, posudek D5 a D12): informace, ne nález (bez důvodů skóre), pole modelu
+    v limitech, doslovné citace ověřené proti textům ze serveru, firma jen v citaci s oběma subjekty, fyzická osoba
+    vynechaná, věta o zákonu pevná. Chyby, které znamenají chybějící data (citaci nejde ověřit), mají předponu
+    „data:“ (Task 13 podle ní pozná scenar_data)."""
+    d = card.get("stopa")
+    if not isinstance(d, dict) or not d:
+        return []  # chybějící blok hlásí kontrola povinných polí
+    errs: list[str] = []
+    info = stopa_info(d, focus_info)
+    if card.get("reasons"):
+        errs.append("stopa: reasons musí být prázdné (legislativní stopa je informace, ne nález; bez razítek)")
+    if card.get("score") != 0:
+        errs.append(f"stopa: score {card.get('score')!r}, má být 0 (stopa skóre tisku nenese)")
+    if info is not None and str(d.get("cislo")) != str(info.get("cislo")):
+        errs.append(f"stopa: cislo {d.get('cislo')!r}, zadání PN {info.get('cislo')}")
+    title = card.get("title")
+    if isinstance(title, str) and len(title) > STOPA_TITLE_MAX:
+        errs.append(f"stopa: titulek má {len(title)} znaků, limit je {STOPA_TITLE_MAX}")
+    k = d.get("k_pn")
+    if not isinstance(k, dict):
+        errs.append("stopa: chybí k_pn (PN, ke kterému dokument patří)")
+        k = {}
+    for key, what in (("co_meni", "jedna věta, co cílový PN mění"), ("citace", "doslovná citace z textu cílového PN"),
+                      ("zdroj", "zdroj citace cílového PN")):
+        if _empty(k.get(key)):
+            errs.append(f"stopa: chybí k_pn.{key} ({what})")
+    if isinstance(k.get("co_meni"), str) and len(k["co_meni"]) > STOPA_CO_MENI_MAX:
+        errs.append(f"stopa: k_pn.co_meni má {len(k['co_meni'])} znaků, limit je {STOPA_CO_MENI_MAX}")
+    if not _empty(k.get("citace")):
+        target = info.get("k_pn") if isinstance(info, dict) else None
+        text_zmen = target.get("text_zmen") if isinstance(target, dict) else None
+        if not (isinstance(text_zmen, str) and text_zmen.strip()
+                and attribution._in_docs(str(k["citace"]), attribution._split_docs([text_zmen]))):
+            errs.append("data: stopa: citace cílového PN není doslova v jeho textu")
+    podnet = d.get("podnet") if isinstance(d.get("podnet"), dict) else {}
+    if _empty(podnet.get("zdroj")):
+        errs.append("stopa: chybí podnet.zdroj (odkud citace podnětu je)")
+    parts = _stopa_parts(d)
+    if podnet.get("rezim") == "citace":
+        errs += (_stopa_quote_errors(parts, info) if parts
+                 else ["stopa: režim citace bez částí citace (podnet.casti)"])
+    elif podnet.get("rezim") == "obecne":
+        if parts:
+            errs.append("stopa: režim obecne nesmí mít části citace (podnet.casti)")
+    else:
+        errs.append(f"stopa: podnet.rezim {podnet.get('rezim')!r}, má být citace nebo obecne (doplní ho systém)")
+    if d.get("druh") != "dodatek":
+        zakon = d.get("zakon")
+        if not isinstance(zakon, dict) or zakon.get("veta") != ZAKON_VETA:
+            errs.append("stopa: věta o zákonu musí být pevná (zakon.veta doplní systém)")
+    errs += _stopa_word_errors(card, caption, d, info)
+    return list(dict.fromkeys(errs))
 
 
 def _mentions(value, nums: set[int]) -> bool:
@@ -353,15 +576,20 @@ def validate_variant(card: dict, caption: str, *, template: str, ct: int, reason
                      fmt: str | None, focus_pn: list[int] | None = None,
                      focus_info: list[dict] | None = None, autopilot: bool = False) -> list[str]:
     """Chyby karty a popisku česky; prázdný seznam = v pořádku. focus_pn = video k vybraným PN (/pn),
-    focus_info = jejich údaje z claimu (u formátu pribeh výsledek hlasování ze serveru), autopilot = úloha
-    autopilota (zveřejní se bez schválení; citace jen autorizovaných projevů).
+    focus_info = jejich údaje z claimu (u formátu pribeh výsledek hlasování ze serveru, u stopa texty dokumentu
+    a cílového PN pro kontrolu citací), autopilot = úloha autopilota (zveřejní se bez schválení; citace jen
+    autorizovaných projevů).
 
     Na konci kontrola atribuce (attribution.public_text_errors): výrok ani motiv nepřisouzený osobě, citace
     projevu jen v kanonickém tvaru, „a N dalších“ u navrhovatelů, označení AI; i v textech pro Threads a X."""
     errs: list[str] = []
     is_v3 = template == "template_v3"
     is_pribeh = template == "template_pn_v1"
-    required = V3_REQUIRED if is_v3 else PRIBEH_REQUIRED if is_pribeh else V2_REQUIRED
+    is_pn_v2 = template == PN_V2_TEMPLATE
+    if is_pn_v2:
+        required = STOPA_REQUIRED if fmt == STOPA else PN_V2_REQUIRED
+    else:
+        required = V3_REQUIRED if is_v3 else PRIBEH_REQUIRED if is_pribeh else V2_REQUIRED
     for key in required:
         if key not in card or (key != "reasons" and _empty(card[key])):
             errs.append(f"chybí pole {key}")
@@ -375,11 +603,16 @@ def validate_variant(card: dict, caption: str, *, template: str, ct: int, reason
         key = reason.get("key", "") if isinstance(reason, dict) else ""
         if key not in allowed:
             errs.append(f"klíč důvodu {key!r} tisk nemá (razítko by nebylo doložené)")
-    if is_v3 or is_pribeh:
+    if is_v3 or is_pribeh or is_pn_v2:
         if card.get("format") != fmt:
             errs.append(f"formát karty {card.get('format')!r}, zadání {fmt!r}")
         elif is_pribeh:
             errs += _pribeh_block(card, focus_pn, focus_info)
+        elif is_pn_v2:
+            if fmt not in PN_V2_FORMATS:
+                errs.append(f"šablona {PN_V2_TEMPLATE} potřebuje formát z {', '.join(PN_V2_FORMATS)}, ne {fmt!r}")
+            elif fmt == STOPA:
+                errs += _stopa_block(card, caption, focus_info)
         elif fmt:
             errs += _v3_block(card, fmt)
     if len(caption) > CAPTION_LIMIT:

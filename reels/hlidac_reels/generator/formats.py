@@ -1,6 +1,7 @@
 """Výběr formátů v3 pro sadu (obvykle dva, u autopilota a /pn bez textu jeden): pravidlo podle klíčů důvodů skóre, ne úsudek modelu.
 
-Úloha s jedním PN dostane místo toho jedinou variantu `pribeh` (wants_pribeh).
+Úloha s jedním PN dostane místo toho jedinou variantu (story_variant): `pribeh` (template_pn_v1), nebo formát
+šablony template_pn_v2 (od F2 `stopa` pro legislativní stopu).
 """
 from __future__ import annotations
 
@@ -21,18 +22,40 @@ PRIBEH = "pribeh"
 PRIBEH_TEMPLATE = "template_pn_v1"
 
 
-def wants_pribeh(focus_pn: list[int] | None, focus_info: list[dict] | None) -> bool:
-    """Úloha s právě jedním PN (/pn 2376, tlačítka „Všechny zvlášť“ a /pnnew) dostane jednu variantu `pribeh`.
+# šablona „kotva a panel“ (template_pn_v2, návrh reels-iterace-2026-12): formáty k jednomu PN; F2 = stopa
+PN_V2_TEMPLATE = "template_pn_v2"
+STOPA = "stopa"
+PN_V2_FORMATS = ("stopa", "predpo", "priklad", "prehled")
+# formáty úlohy s jedním PN (jediná varianta, vlastní návod prompts/<formát>.md)
+STORY_FORMATS = (PRIBEH,) + PN_V2_FORMATS
 
-    Jen když server u PN posílá klíč `vysledek` (i null): ten umí přijmout šablonu template_pn_v1, starší server
-    by ji odmítl a sada jde postaru (v2 + v3). PN bez textu (has_text false) také postaru: příběh stojí na
-    doslovné citaci z textu PN. Video k víc PN zůstává v2 + v3.
+
+def story_variant(focus_pn: list[int] | None, focus_info: list[dict] | None,
+                  scenar: str | None = None) -> tuple[str, str] | None:
+    """(šablona, formát) jediné varianty úlohy s právě jedním PN (/pn 2376, „Všechny zvlášť“, /pnnew); None = sada
+    postaru (v2 + v3), i pro video k víc PN.
+
+    Pořadí: `scenar` ze serveru (F3), když je z PN_V2_FORMATS nebo `pribeh`; jinak druh `stopa` s odkazem na PN,
+    ke kterému patří (`k_pn` je objekt): formát `stopa`. Klíč `k_pn` posílá jen server, který šablonu
+    template_pn_v2 přijme (Task 8, posudek D6); starší server ho nemá a stopa jde postaru. Druh `dodatek` formát
+    `stopa` nedostane (posudek D4). Jinak `pribeh`, když server u PN posílá klíč `vysledek` (i null; ten přijme
+    template_pn_v1) a PN má text (příběh stojí na doslovné citaci z textu PN).
     """
     if not focus_pn or len(set(focus_pn)) != 1:
-        return False
+        return None
+    if scenar in PN_V2_FORMATS:
+        return PN_V2_TEMPLATE, scenar
+    if scenar == PRIBEH:
+        return PRIBEH_TEMPLATE, PRIBEH
     cislo = int(focus_pn[0])
     info = next((i for i in focus_info or [] if isinstance(i, dict) and str(i.get("cislo")) == str(cislo)), None)
-    return info is not None and "vysledek" in info and info.get("has_text", True) is not False
+    if info is None:
+        return None
+    if info.get("druh_dokumentu") == STOPA and isinstance(info.get("k_pn"), dict):
+        return PN_V2_TEMPLATE, STOPA
+    if "vysledek" in info and info.get("has_text", True) is not False:
+        return PRIBEH_TEMPLATE, PRIBEH
+    return None
 
 
 def pick_formats(reason_keys: list[str], has_amendments: bool, hint: str | None = None,

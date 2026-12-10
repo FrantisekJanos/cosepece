@@ -12,7 +12,6 @@ import pytest
 import hlidac_reels.generator.generate as gen
 from conftest import load_fixture
 from hlidac_reels import messages
-from hlidac_reels.generator import formats
 from hlidac_reels.generator.claude import ClaudeRun, build_prompt, prepare_workdir, write_focus
 from hlidac_reels.generator.normalize import normalize
 from hlidac_reels.generator.validate import validate_variant
@@ -61,22 +60,7 @@ def _check(card: dict, info: dict | None = None, caption: str = CAPTION) -> tupl
     return card, errs
 
 
-# --- výběr formátu ---
-
-def test_jeden_pn_od_noveho_serveru_je_pribeh():
-    assert formats.wants_pribeh([1813], [_info()])
-    assert formats.wants_pribeh([1813], [_info(vysledek=None)])  # výsledek zatím není: příběh i tak
-
-
-def test_ostatni_zadani_zustanou():
-    old = _info()
-    del old["vysledek"]
-    assert not formats.wants_pribeh([1813], [old])  # starší server: template_pn_v1 by odmítl
-    assert not formats.wants_pribeh([1813, 1814], [_info(), _info(cislo=1814)])  # společné video více PN
-    assert not formats.wants_pribeh(None, [])  # celý tisk
-    assert not formats.wants_pribeh([1813], [_info(has_text=False)])  # bez textu PN není z čeho citovat
-    assert not formats.wants_pribeh([1813], [])
-    assert "pribeh" not in formats.FORMATS  # /video formát pribeh nezadá
+# výběr varianty (formats.story_variant) testuje test_gen_formats.py
 
 
 # --- kontrola a normalizace karty ---

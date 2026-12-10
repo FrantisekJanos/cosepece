@@ -1,0 +1,51 @@
+{
+  "format": "stopa",
+  "ct": 999,
+  "nazev": "Vládní návrh zákona, kterým se mění zákon o zkušebních věcech",
+  "faze": "2. čtení",
+  "score": 0,
+  "title": "Ke zkušebnímu návrhu přibyla informace o původu textu",
+  "perex": "Dokument PN 9775 jen doplňuje odůvodnění PN 9701, text zákona nemění.",
+  "quote": "",
+  "quote_source": "",
+  "verified": false,
+  "reasons": [],
+  "url": "https://cosepece.cz/tisk/999",
+  "data_date": "2026-12-08",
+  "stopa": {
+    "cislo": 9775,
+    "druh": "stopa",
+    "autor": {
+      "jmeno": "Test Poslankyně",
+      "klub": "KDU-ČSL",
+      "spolu": 0
+    },
+    "podano": "2026-12-07 10:30",
+    "url": "https://www.psp.cz/sqw/sd.sqw?cd=9775&o=10",
+    "k_pn": {
+      "cislo": 9701,
+      "co_meni": "PN 9701 prodlužuje lhůtu v § 5 odst. 2.",
+      "ai": true,
+      "citace": "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.",
+      "zdroj": "PN 9701, část první",
+      "stav": "ceka",
+      "stav_text": "čeká na hlasování ve 3. čtení",
+      "url": "https://www.psp.cz/sqw/sd.sqw?cd=9701&o=10"
+    },
+    "podnet": {
+      "rezim": "citace",
+      "casti": [
+        "Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, s.r.o., a to prostřednictvím",
+        "který jednal v zájmu společnosti Vzor k.s."
+      ],
+      "zdroj": "PN 9775, doplnění odůvodnění"
+    },
+    "zakon": {
+      "cislo": "168/2025 Sb.",
+      "nazev": "zákon o regulaci lobbování",
+      "veta": "Zákon o regulaci lobbování ukládá poslanci uvést v odůvodnění pozměňovacího návrhu, kdo k němu lobboval.",
+      "veta_oduvodneni": "Tento dokument podle svého textu doplňuje odůvodnění PN 9701."
+    }
+  },
+  "zdroje": "Zdroj: psp.cz, sněmovní dokumenty k tisku 999; data k 8. 12. 2026"
+}

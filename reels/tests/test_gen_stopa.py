@@ -1,0 +1,398 @@
+"""Generátor a formát `stopa` (šablona template_pn_v2): výběr varianty, zadání, normalizace údajů serveru a kontrola
+zákazů (rozhodnutí 1, posudek D5, věta o zákonu z 05-zakon-168-2025.md). Všechno syntetické: PN 97xx, tisk 999,
+firmy „Příklad, s.r.o.“ a „Vzor k.s.“, prostředník „Jan Vzorový“, autorka „Test Poslankyně“."""
+from __future__ import annotations
+
+import copy
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+import hlidac_reels.generator.generate as gen
+from conftest import load_fixture
+from hlidac_reels.generator import formats
+from hlidac_reels.generator.claude import build_prompt, prepare_workdir, write_focus
+from hlidac_reels.generator.normalize import LEGAL_FORMS, STOPA_SUBJECT, ZAKON_VETA, normalize
+from hlidac_reels.generator.validate import CLOSING, _stopa_block, validate_variant
+
+FIXTURE = "stopa-pn-9775.json"
+CONTRACT = Path(__file__).resolve().parents[2] / "tests" / "contract" / "pn-kind.json"
+# syntetický text dokumentu stopa (kontrakt pn-kind.json, případ „stopa“) a normativní část cílového PN 9701
+DOC_TEXT = next(c for c in json.loads(CONTRACT.read_text(encoding="utf-8")) if c["nazev"] == "stopa")["text"]
+SENTENCE = DOC_TEXT.split("\n\n")[-1]
+TEXT_ZMEN = "1. V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“."
+JUSTIFICATION = "Tento dokument podle svého textu doplňuje odůvodnění PN 9701."
+
+# popisek podle návrhu 3.1 se syntetickými hodnotami a pevnou větou o zákonu
+CAPTION = (
+    "Dokument vedený jako PN 9775 ke zkušebnímu zákonu není nový pozměňovací návrh. Doplňuje legislativní stopu "
+    "k PN 9701 a text zákona nemění. Podala ho Test Poslankyně (KDU-ČSL) 7. prosince 2026.\n\n"
+    "PN 9701 podle shrnutí AI prodlužuje lhůtu v § 5 odst. 2. V jeho textu stojí: „V § 5 odst. 2 se slova "
+    "„do 30 dnů“ nahrazují slovy „do 60 dnů“.“ Čeká na hlasování ve 3. čtení.\n\n"
+    "V textu doplnění stojí: „Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, "
+    "s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti Vzor k.s.“ Jméno fyzické osoby vynecháváme.\n\n"
+    f"{ZAKON_VETA}\n\n{CLOSING}\n\n#snemovna #zakony #cosepece #legislativnistopa"
+)
+
+
+def _info(**change) -> dict:
+    """Údaje claimu nového serveru (ReelJobs::pnInfo) o dokumentu stopa 9775 k PN 9701."""
+    info = {"cislo": 9775, "osoba": "Test Poslankyně", "cas": "2026-12-07 10:30:00",
+            "titulek": "Doplňuje odůvodnění PN 9701", "url_psp": "https://www.psp.cz/sqw/sd.sqw?cd=9775&o=10",
+            "id_osoba": 1, "klub": "KDU-ČSL", "klub_ke_dni": "2026-12-07", "has_text": True, "spolu": 0,
+            "druh_dokumentu": "stopa",
+            "druh_signaly": {"ma_text": True, "zmena": False, "odkaz_pn": [9701], "lobby": True},
+            "k_pn": {"cislo": 9701, "stav": "ceka", "stav_text": "čeká na hlasování ve 3. čtení",
+                     "url_psp": "https://www.psp.cz/sqw/sd.sqw?cd=9701&o=10", "has_text": True,
+                     "text_zmen": TEXT_ZMEN},
+            "vysledek": None, "text_dokumentu": DOC_TEXT}
+    info.update(change)
+    return info
+
+
+def _server_card() -> dict:
+    """Karta tisku ze serveru (card_v2), ze které normalizace bere ct, název, fázi, odkaz a datum dat."""
+    fx = load_fixture(FIXTURE)
+    return {k: fx[k] for k in ("ct", "nazev", "faze", "url", "data_date")} | {"score": 40, "reasons": []}
+
+
+def _card() -> dict:
+    """Karta po normalizaci: fixture šablony a autor dokumentu ze serveru (`pn_autor`, kontrola autora v popisku)."""
+    card = copy.deepcopy(load_fixture(FIXTURE))
+    card["pn_autor"] = [{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}]
+    return card
+
+
+def _model_card() -> dict:
+    """Karta, jak ji píše model: jen pole M z tabulky 3.1 (bez údajů serveru)."""
+    fx = load_fixture(FIXTURE)
+    k = fx["stopa"]["k_pn"]
+    return {"title": fx["title"], "perex": fx["perex"], "zdroje": fx["zdroje"],
+            "stopa": {"k_pn": {"co_meni": k["co_meni"], "citace": k["citace"], "zdroj": k["zdroj"]},
+                      "podnet": {"casti": list(fx["stopa"]["podnet"]["casti"]),
+                                 "zdroj": fx["stopa"]["podnet"]["zdroj"]}}}
+
+
+def _normalize(card: dict, caption: str = CAPTION, info: dict | None = None):
+    return normalize(card, caption, fmt="stopa", focus_info=[info or _info()], server_card=_server_card())
+
+
+def _errors(card: dict, caption: str = CAPTION, info: dict | None = None) -> list[str]:
+    return validate_variant(card, caption, template="template_pn_v2", ct=999, reason_keys=["deadline_cut"],
+                            fmt="stopa", focus_pn=[9775], focus_info=[info or _info()])
+
+
+def _check(card: dict, caption: str = CAPTION, info: dict | None = None) -> tuple[dict, list[str]]:
+    """Normalizace a kontrola jako v generate._check."""
+    card, caption, _ = _normalize(card, caption, info)
+    return card, _errors(card, caption, info)
+
+
+# --- výběr varianty ---
+
+def test_story_variant_stopa():
+    assert formats.story_variant([9775], [_info()]) == ("template_pn_v2", "stopa")
+    # starší server klíč k_pn neposílá: stopa jako dřív podle výsledku (pribeh), bez výsledku nic
+    old = _info()
+    del old["k_pn"]
+    assert formats.story_variant([9775], [old]) == ("template_pn_v1", "pribeh")
+    del old["vysledek"]
+    assert formats.story_variant([9775], [old]) is None
+    # stopa bez odkazu na jiný PN (k_pn null): formát stopa nemá co ukázat
+    assert formats.story_variant([9775], [_info(k_pn=None)]) == ("template_pn_v1", "pribeh")
+    # dodatek formát stopa nedostane (posudek D4)
+    assert formats.story_variant([9775], [_info(druh_dokumentu="dodatek")]) == ("template_pn_v1", "pribeh")
+    assert formats.story_variant([9775], [_info(druh_dokumentu="bezny", k_pn=None)]) == ("template_pn_v1", "pribeh")
+    # scénář ze serveru má přednost
+    assert formats.story_variant([9775], [_info()], scenar="predpo") == ("template_pn_v2", "predpo")
+    assert formats.story_variant([9775], [_info()], scenar="pribeh") == ("template_pn_v1", "pribeh")
+    assert formats.story_variant([9775], [_info()], scenar="nesmysl") == ("template_pn_v2", "stopa")
+    # společné video víc PN zůstává v2 + v3
+    assert formats.story_variant([9775, 9776], [_info(), _info(cislo=9776)]) is None
+    assert formats.PN_V2_TEMPLATE == "template_pn_v2" and formats.STOPA == "stopa"
+    assert formats.PN_V2_FORMATS == ("stopa", "predpo", "priklad", "prehled")
+
+
+# --- zadání a návod ---
+
+def test_zadani_stopa(tmp_path):
+    prepare_workdir(tmp_path, 999)
+    pod = tmp_path / "podklady"
+    assert (pod / "stopa.md").is_file()
+    vzor = json.loads((pod / "vzor-stopa.json").read_text(encoding="utf-8"))
+    assert vzor["format"] == "stopa" and vzor["stopa"]["zakon"]["veta"] == ZAKON_VETA
+    write_focus(tmp_path, [9775], [_info()])
+    text = (pod / "zadani.md").read_text(encoding="utf-8")
+    assert "- druh dokumentu: legislativní stopa" in text
+    assert "- dokument doplňuje PN 9701 (stav: čeká na hlasování ve 3. čtení)" in text
+    # text dokumentu model čte přes MCP, do zadání se nepíše
+    assert "Vzorového" not in text and "Příklad" not in text
+    # běžný PN řádek o druhu nemá
+    write_focus(tmp_path, [9775], [_info(druh_dokumentu="bezny", k_pn=None)])
+    assert "druh dokumentu" not in (pod / "zadani.md").read_text(encoding="utf-8")
+
+
+def test_prompt_stopa(tmp_path):
+    task = build_prompt(ct=999, formats=["stopa"], workdir=tmp_path).split("Úkol:")[1]
+    assert "podklady/stopa.md" in task and "Varianta N = 1" in task and "variant-2" not in task
+    assert "v3.md" not in task and "tolik subagentů" in task
+    text = (Path(gen.__file__).parent / "prompts" / "stopa.md").read_text(encoding="utf-8")
+    assert "over_citaci" in text and "[…]" in text and "nekopíruj" in text
+    assert ZAKON_VETA in text and "#lobbing" in text
+
+
+def test_vzor_pro_model_projde_kontrolou():
+    # vzor karty, ze kterého model opisuje tvar, musí sám projít pravidly formátu
+    card = json.loads((Path(gen.__file__).parent / "examples" / "stopa-9775.json").read_text(encoding="utf-8"))
+    card, errs = _check(card)
+    assert errs == []
+
+
+# --- normalizace ---
+
+def test_normalize_stopa_server_fields():
+    card = _card()
+    card["reasons"] = [{"key": "deadline_cut", "label": "Zkrácená lhůta", "points": 15}]
+    card["score"] = 7
+    card["stopa"]["autor"] = {"jmeno": "Jiný Člověk", "klub": "ANO"}
+    card["stopa"]["k_pn"]["stav"] = "prijat"
+    card["stopa"]["zakon"]["veta"] = "Vlastní věta modelu o zákonu."
+    card["stopa"]["zakon"]["veta_oduvodneni"] = None
+    new, caption, notes = _normalize(card)
+    assert new["reasons"] == [] and new["score"] == 0
+    assert new["stopa"]["autor"] == {"jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}
+    assert new["stopa"]["k_pn"]["stav"] == "ceka"
+    assert new["stopa"]["k_pn"]["stav_text"] == "čeká na hlasování ve 3. čtení"
+    assert new["stopa"]["zakon"]["veta"] == ZAKON_VETA
+    assert new["stopa"]["zakon"]["veta_oduvodneni"] == JUSTIFICATION
+    assert any("reasons" in n for n in notes) and any("score" in n for n in notes)
+    assert any("zákon" in n for n in notes) and any("autor" in n for n in notes)
+    assert card["reasons"] and card["score"] == 7  # vstupní karta beze změny
+    # text bez „k odůvodnění pozměňovacího návrhu č. 9701“: druhý řádek věty o zákonu vypadne
+    other = _info(text_dokumentu=DOC_TEXT.replace("k odůvodnění pozměňovacího návrhu č. 9701", "k návrhu"))
+    new, _, _ = _normalize(_card(), info=other)
+    assert new["stopa"]["zakon"]["veta_oduvodneni"] is None
+
+
+def test_normalize_doplni_kartu_od_modelu():
+    # model píše jen pole M; zbytek karty doplní normalizace ze serveru a z konstant (= fixture šablony)
+    new, caption, notes = _normalize(_model_card())
+    fx = _card()
+    assert new["stopa"] == fx["stopa"]
+    for key in ("format", "ct", "nazev", "faze", "url", "data_date", "score", "reasons", "quote", "quote_source",
+                "verified", "title", "perex", "zdroje"):
+        assert new[key] == fx[key], key
+    assert _errors(new, caption) == []
+
+
+def test_normalize_zachova_pn_autor_se_spolu():
+    # kontrola „a N dalších“ (attribution.mentions_of_card) čte jen pn_autor, ne stopa.autor
+    new, _, _ = _normalize(_card())
+    assert new["pn_autor"] == [{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}]
+    new, _, _ = _normalize(_card(), info=_info(spolu=2))
+    assert new["pn_autor"][0]["spolu"] == 2 and new["stopa"]["autor"]["spolu"] == 2
+    new, _, _ = _normalize(_card(), info=_info(spolu=None))
+    assert new["pn_autor"][0]["spolu"] is None and "spolu" not in new["stopa"]["autor"]
+
+
+def test_normalize_rezim_podle_pravni_formy():
+    parts = _card()["stopa"]["podnet"]["casti"]
+    # oba subjekty s právní formou: citace
+    new, _, _ = _normalize(_card())
+    assert new["stopa"]["podnet"]["rezim"] == "citace" and new["stopa"]["podnet"]["casti"] == parts
+    # firma bez právní formy: jediný subjekt = obecne, bez částí
+    card = _card()
+    card["stopa"]["podnet"]["casti"] = [parts[0].replace("Příklad, s.r.o.", "Příklad"), parts[1]]
+    new, _, notes = _normalize(card)
+    assert new["stopa"]["podnet"]["rezim"] == "obecne" and new["stopa"]["podnet"]["casti"] == []
+    assert any("obecne" in n for n in notes)
+    # části s jediným subjektem s právní formou: také obecne (citace jen se 2 subjekty, rozhodnutí 1)
+    card = _card()
+    card["stopa"]["podnet"]["casti"] = [parts[0]]
+    new, _, _ = _normalize(card)
+    assert new["stopa"]["podnet"]["rezim"] == "obecne" and new["stopa"]["podnet"]["casti"] == []
+    # model režim nepřepne: bez subjektů zůstane obecne i s „citace“ od modelu
+    card = _card()
+    card["stopa"]["podnet"] = {"rezim": "citace", "casti": [], "zdroj": "PN 9775"}
+    new, _, _ = _normalize(card)
+    assert new["stopa"]["podnet"]["rezim"] == "obecne"
+    # citace delší než strop: obecne
+    card = _card()
+    card["stopa"]["podnet"]["casti"] = [parts[0], parts[1] + " " + "slovo " * 40]
+    new, _, _ = _normalize(card)
+    assert new["stopa"]["podnet"]["rezim"] == "obecne"
+
+
+def test_normalize_hashtagy_bez_lobbingu_a_firmy():
+    caption = CAPTION.replace("#legislativnistopa", "#lobbing #prikladsro #legislativnistopa")
+    _, new, notes = _normalize(_card(), caption)
+    assert new.endswith("#snemovna #zakony #cosepece #legislativnistopa")
+    assert "#lobbing" not in new and "#prikladsro" not in new
+    assert any("#lobbing" in n for n in notes)
+
+
+def test_stopa_subjekt_regex():
+    found = [m.group(1) for m in re.finditer(STOPA_SUBJECT, SENTENCE)]
+    assert found == ["Příklad, s.r.o.", "Vzor k.s."]
+    assert [m.group(1) for m in re.finditer(STOPA_SUBJECT, "Návrh připravilo Ministerstvo zkušebních věcí.")] == []
+    assert "nadace" in LEGAL_FORMS and "SE" in LEGAL_FORMS
+
+
+# --- kontrola ---
+
+def test_stopa_popisek_bez_zakazu():
+    assert _errors(_card()) == []
+    card, errs = _check(_card())
+    assert errs == []
+
+
+def test_stopa_cast_mimo_text():
+    card = _card()
+    card["stopa"]["podnet"]["casti"][0] = card["stopa"]["podnet"]["casti"][0].replace("předala", "poslala")
+    assert "stopa: část citace 1 není doslova v textu dokumentu" in _errors(card)
+    # bez textu dokumentu části nejde ověřit: chybí data
+    info = _info()
+    del info["text_dokumentu"]
+    assert any(e.startswith("data: stopa:") for e in _errors(_card(), info=info))
+
+
+def test_stopa_kpn_citace_mimo_text():
+    card = _card()
+    card["stopa"]["k_pn"]["citace"] = "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 90 dnů“."
+    caption = CAPTION.replace("„do 60 dnů“.“", "„do 90 dnů“.“")
+    assert "data: stopa: citace cílového PN není doslova v jeho textu" in _errors(card, caption)
+    # cílový PN bez textu: citaci nejde ověřit
+    info = _info()
+    info["k_pn"] = dict(info["k_pn"], text_zmen=None, has_text=False)
+    assert "data: stopa: citace cílového PN není doslova v jeho textu" in _errors(_card(), info=info)
+
+
+def _with(field: str, text: str) -> tuple[dict, str]:
+    """Karta a popisek se změněným polem (title, perex, co_meni) nebo s větou navíc v prvním odstavci popisku."""
+    card, caption = _card(), CAPTION
+    if field == "co_meni":
+        card["stopa"]["k_pn"]["co_meni"] = text
+    elif field == "popisek":
+        caption = f"{text} {CAPTION}"
+    else:
+        card[field] = text
+    return card, caption
+
+
+@pytest.mark.parametrize("field, text, word", [
+    ("title", "Údaj o původu PN 9701 přibyl po 12 dnech", "12 dn"),
+    ("perex", "Dokument PN 9775 přišel pozdě, text zákona nemění.", "pozdě"),
+    ("co_meni", "PN 9701 opožděně mění lhůtu v § 5.", "opožděn"),
+    ("popisek", "Údaj k PN 9701 přibyl dodatečně.", "dodatečn"),
+    ("popisek", "Údaj přibyl až po podání PN 9701.", "až po"),
+    ("popisek", "Doplnění přišlo 12 dní po PN 9701.", "12 dn"),
+])
+def test_stopa_zakazy_lhuty(field, text, word):
+    card, caption = _with(field, text)
+    assert any(e.startswith("stopa:") and word in e for e in _errors(card, caption)), _errors(card, caption)
+
+
+def test_stopa_zakazy_reasons():
+    card = _card()
+    card["reasons"] = [{"key": "deadline_cut", "label": "Zkrácená lhůta", "points": 15}]
+    assert any(e.startswith("stopa: reasons") for e in _errors(card))
+
+
+def test_stopa_zakazy_hashtag_lobbing():
+    errs = _errors(_card(), CAPTION.replace("#legislativnistopa", "#lobbing"))
+    assert any("#lobbing" in e for e in errs), errs
+
+
+@pytest.mark.parametrize("field, text", [
+    ("title", "Lobbista doplnil údaj k PN 9701"),
+    ("perex", "Dokument PN 9775 uvádí, kdo lobboval, text zákona nemění."),
+    ("co_meni", "PN 9701 je lobbující úprava § 5."),
+    ("popisek", "Společnost lobbovala za PN 9701."),
+])
+def test_stopa_zakazy_lobb(field, text):
+    card, caption = _with(field, text)
+    assert any(e.startswith("stopa:") and "lobb" in e.lower() for e in _errors(card, caption))
+
+
+def test_stopa_lobb_v_hashtagu():
+    errs = _errors(_card(), CAPTION.replace("#legislativnistopa", "#lobby"))
+    assert any(e.startswith("stopa:") and "#lobby" in e for e in errs), errs
+
+
+@pytest.mark.parametrize("part", ["a to prostřednictvím pana", "a to prostřednictvím paní",
+                                  "Ing. Jana", "doc. Jana", "prof. Vzorového"])
+def test_stopa_zakazy_osoba_v_citaci(part):
+    card = _card()
+    card["stopa"]["podnet"]["casti"][1] = f"{part} který jednal v zájmu společnosti Vzor k.s."
+    assert any("část citace 2" in e and "oslovení nebo titul" in e for e in _errors(card))
+
+
+def test_stopa_zakazy_jmeno_bez_titulu():
+    # „prostřednictvím Jana Vzorového“ stojí v textu doslova, ale je to fyzická osoba (dvě slova s velkým písmenem)
+    card = _card()
+    card["stopa"]["podnet"]["casti"][1] = "prostřednictvím Jana Vzorového, který jednal v zájmu společnosti Vzor k.s."
+    errs = _errors(card)
+    assert any("část citace 2" in e and "Jana Vzorového" in e for e in errs), errs
+    assert not any("není doslova" in e for e in errs)
+
+
+@pytest.mark.parametrize("field, text", [
+    ("title", "Příklad dal podnět k PN 9701"),
+    ("perex", "Dokument PN 9775 uvádí firmu Vzor, text zákona nemění."),
+    ("popisek", "Podnět dala společnost Příklad."),
+])
+def test_stopa_zakazy_firma(field, text):
+    card, caption = _with(field, text)
+    assert any(e.startswith("stopa: název firmy") for e in _errors(card, caption))
+
+
+def test_stopa_zakazy_firma_v_hashtagu():
+    errs = _errors(_card(), CAPTION.replace("#legislativnistopa", "#prikladsro"))
+    assert any(e.startswith("stopa: název firmy") and "hashtag" in e for e in errs), errs
+
+
+def test_stopa_zakazy_firma_v_citaci_prvniho_odstavce():
+    # firma smí jen do doslovné citace v dalších odstavcích (první odstavec jde zkrácený na Threads a X)
+    lines = CAPTION.split("\n\n")
+    caption = "\n\n".join([lines[0] + " " + lines[2]] + lines[1:2] + lines[3:])
+    assert any(e.startswith("stopa: název firmy") and "první odstavec" in e for e in _errors(_card(), caption))
+
+
+def test_stopa_zakazy_dlouha_citace():
+    card = _card()
+    card["stopa"]["podnet"]["casti"][1] += " " + "slovo " * 40
+    assert any(e.startswith("stopa: citace podnětu má") for e in _errors(card))
+
+
+def test_stopa_delky_titulku_a_shrnuti():
+    card = _card()
+    card["title"] = "Ke zkušebnímu návrhu přibyla informace o původu textu a ještě něco"
+    assert any(e.startswith("stopa: titulek má") for e in _errors(card))
+    card = _card()
+    card["stopa"]["k_pn"]["co_meni"] = "PN 9701 prodlužuje lhůtu v § 5 odst. 2 " + "a upravuje další drobnosti " * 4
+    assert any(e.startswith("stopa: k_pn.co_meni má") for e in _errors(card))
+
+
+def test_stopa_block_primo():
+    assert _stopa_block(_card(), CAPTION, [_info()]) == []
+    card = _card()
+    del card["stopa"]["k_pn"]["citace"]
+    assert any("k_pn.citace" in e for e in _stopa_block(card, CAPTION, [_info()]))
+    # režim citace s jediným subjektem
+    card = _card()
+    card["stopa"]["podnet"]["casti"] = [card["stopa"]["podnet"]["casti"][0]]
+    assert any("2 subjekty" in e for e in _stopa_block(card, CAPTION, [_info()]))
+    # věta o zákonu jen konstanta
+    card = _card()
+    card["stopa"]["zakon"]["veta"] = "Jiná věta."
+    assert any("věta o zákonu" in e for e in _stopa_block(card, CAPTION, [_info()]))
+
+
+def test_sablona_pn_v2_jiny_format():
+    card = _card()
+    card["format"] = "pn"
+    assert any("formát karty" in e for e in validate_variant(card, CAPTION, template="template_pn_v2", ct=999,
+                                                             reason_keys=[], fmt="stopa", focus_pn=[9775],
+                                                             focus_info=[_info()]))

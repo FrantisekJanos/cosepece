@@ -24,12 +24,12 @@
     "url": "https://www.psp.cz/sqw/sd.sqw?cd=9775&o=10",
     "k_pn": {
       "cislo": 9701,
-      "co_meni": "PN 9701 prodlužuje lhůtu v § 5 odst. 2 z 30 na 60 dnů.",
+      "co_meni": "PN 9701 prodlužuje lhůtu v § 5 odst. 2.",
       "ai": true,
       "citace": "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.",
       "zdroj": "PN 9701, část první",
       "stav": "ceka",
-      "stav_text": "zatím se o něm nehlasovalo",
+      "stav_text": "čeká na hlasování ve 3. čtení",
       "url": "https://www.psp.cz/sqw/sd.sqw?cd=9701&o=10"
     },
     "podnet": {

@@ -9,7 +9,10 @@ import copy
 import re
 
 from .. import attribution
-from .validate import CAPTION_LIMIT, CLOSING, caption_authors, club_before, find_name, name_in_paren
+from .formats import STOPA
+from .validate import (CAPTION_LIMIT, CLOSING, LEGAL_FORMS, STOPA_GAP, STOPA_QUOTE_MAX, STOPA_SUBJECT,  # noqa: F401
+                       ZAKON_VETA, caption_authors, club_before, find_name, fold, name_in_paren, stopa_firms,
+                       stopa_info, stopa_subjects)
 
 # „800 mil. Kč“, „1,5 mld. Kč“, „2 000 mil. Kč“: číslo (tisíce oddělené mezerou, desetinná čárka) + jednotka
 # začínající písmenem a bez číslic; „10 → 4“, „10 z 12“, „4 roky místo 10“ ani samotné „2 000“ se nerozdělí
@@ -540,6 +543,177 @@ def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str]) -> None:
     story["vysledek"] = new
 
 
+# legislativní stopa (formát stopa, návrh 3.1): zákon, na který se dokument odvolává, a druhý řádek věty o zákonu
+# (05-zakon-168-2025.md); řádek platí, jen když text dokumentu doslova říká, k odůvodnění kterého PN údaj doplňuje
+STOPA_LAW = {"cislo": "168/2025 Sb.", "nazev": "zákon o regulaci lobbování"}
+JUSTIFICATION = "Tento dokument podle svého textu doplňuje odůvodnění PN {cislo}."
+# pole, která stopa nenese (návrh 3.1: bez znaků, férovosti a dopadu); model je mohl opsat z jiného vzoru
+STOPA_DROP = ("ferove", "znaky", "dopad")
+CARD_FROM_SERVER = ("ct", "nazev", "faze", "url", "data_date")
+
+
+def _justification(text, cislo: int | None) -> str | None:
+    """Druhý řádek věty o zákonu, když text dokumentu obsahuje „k odůvodnění pozměňovacího návrhu č. <cislo>“."""
+    if not isinstance(text, str) or cislo is None:
+        return None
+    found = re.search(rf"k\s+odůvodnění\s+pozměňovacího\s+návrhu\s+č\.\s*{cislo}(?!\d)", text)
+    return JUSTIFICATION.format(cislo=cislo) if found else None
+
+
+def _stopa_card_fields(card: dict, server_card: dict | None, notes: list[str]) -> None:
+    """Pole karty, která stopa bere ze serveru a z konstant: tisk z karty webu (`card_v2`), bez důvodů skóre, skóre 0,
+    bez citace v kartě; pole, která stopa nenese, zmizí."""
+    if card.get("reasons"):
+        notes.append(f"stopa: reasons odstraněny ({len(card['reasons'])}; legislativní stopa je informace, ne nález)")
+    if "score" in card and card["score"] != 0:
+        notes.append(f"stopa: score {_quoted(card['score'])} → 0")
+    card.update(format=STOPA, reasons=[], score=0)
+    for key, value in (("quote", ""), ("quote_source", ""), ("verified", False)):
+        if card.get(key) != value:
+            card[key] = value
+    changed = []
+    for key in CARD_FROM_SERVER if isinstance(server_card, dict) else ():
+        if key in server_card and card.get(key) != server_card[key]:
+            card[key] = server_card[key]
+            changed.append(key)
+    if changed:
+        notes.append(f"stopa: {', '.join(changed)} z karty tisku ze serveru")
+    for where in (card, card.get("stopa")):
+        for key in STOPA_DROP:
+            if isinstance(where, dict) and key in where:
+                del where[key]
+                notes.append(f"stopa: pole {key} odstraněno (legislativní stopa ho nenese)")
+
+
+def _stopa_author(block: dict, server: dict[int, dict], cislo: int | None, notes: list[str]) -> None:
+    """`stopa.autor` jen ze serveru (jméno, klub ke dni podání, počet spolupodepsaných, když ho server uvádí);
+    bez autora ze serveru pole zmizí."""
+    pn = server.get(cislo) if cislo is not None else None
+    autor = None
+    if pn is not None and pn["jmeno"]:
+        autor = {"jmeno": pn["jmeno"]}
+        if pn["klub"]:
+            autor["klub"] = pn["klub"]
+        if pn.get("spolu") is not None:
+            autor["spolu"] = pn["spolu"]
+    if block.get("autor") == autor:
+        return
+    if autor is None:
+        block.pop("autor", None)
+        notes.append("stopa: autor odstraněn (server autora neuvádí)")
+        return
+    old = block.get("autor") if isinstance(block.get("autor"), dict) else {}
+    notes.append(f"stopa: autor {_quoted(old.get('jmeno'))} → „{autor['jmeno']}“ (server, klub ke dni podání)")
+    block["autor"] = autor
+
+
+def _stopa_target(block: dict, target, notes: list[str]) -> None:
+    """`stopa.k_pn`: číslo, stav, text stavu a odkaz cílového PN ze serveru, shrnutí označené AI; od modelu zůstane
+    `co_meni`, `citace` a `zdroj`. Bez údajů serveru (k_pn null) se blok nemění, kontrola ohlásí chybějící data."""
+    if not isinstance(target, dict) or _as_int(target.get("cislo")) is None:
+        return
+    model = block.get("k_pn") if isinstance(block.get("k_pn"), dict) else {}
+    cislo = _as_int(target["cislo"])
+    new = {"cislo": cislo}
+    new.update({key: model[key] for key in ("co_meni",) if key in model})
+    new["ai"] = True
+    new.update({key: model[key] for key in ("citace", "zdroj") if key in model})
+    new.update(stav=target.get("stav"), stav_text=target.get("stav_text"),
+               url=target.get("url_psp") or f"https://www.psp.cz/sqw/sd.sqw?cd={cislo}&o=10")
+    if "stav" in model and model["stav"] != new["stav"]:
+        notes.append(f"stopa: stav PN {cislo} {_quoted(model['stav'])} → {_quoted(new['stav'])} (server)")
+    if model.get("cislo") is not None and _as_int(model.get("cislo")) != cislo:
+        notes.append(f"stopa: k_pn.cislo {_quoted(model.get('cislo'))} → {cislo} (server)")
+    block["k_pn"] = new
+
+
+def _stopa_podnet(block: dict, notes: list[str]) -> None:
+    """Režim citace podnětu podle pojistky právní formy (rozhodnutí 1): `citace` jen když části obsahují aspoň dva
+    subjekty s právní formou za názvem a celá citace se vejde do STOPA_QUOTE_MAX znaků; jinak `obecne` bez částí
+    (šablona ukáže obecný text bez jmen). Režim od modelu se nebere."""
+    podnet = block.get("podnet") if isinstance(block.get("podnet"), dict) else {}
+    raw = podnet.get("casti") if isinstance(podnet.get("casti"), list) else []
+    parts = [x for x in raw if isinstance(x, str) and x.strip()]
+    subjects = stopa_subjects(parts)
+    length = len(STOPA_GAP.join(parts))
+    if len(subjects) >= 2 and length <= STOPA_QUOTE_MAX:
+        rezim = "citace"
+    else:
+        rezim = "obecne"
+        if parts:
+            why = (f"citace má {length} znaků, strop {STOPA_QUOTE_MAX}" if len(subjects) >= 2
+                   else f"subjektů s právní formou v citaci: {len(subjects)}, potřeba 2")
+            notes.append(f"stopa: podnět v režimu obecne bez citace ({why})")
+        parts = []
+    if "rezim" in podnet and podnet["rezim"] != rezim:
+        notes.append(f"stopa: režim podnětu {_quoted(podnet['rezim'])} → „{rezim}“")
+    podnet.update(rezim=rezim, casti=parts)
+    block["podnet"] = podnet
+
+
+def _stopa_hashtags(caption: str, firms: list[str], notes: list[str]) -> str:
+    """Z popisku zmizí hashtagy s „lobb…“ (#lobbing) a s názvem firmy z textu dokumentu (rozhodnutí 1)."""
+    dropped: list[str] = []
+
+    def drop(m: re.Match) -> str:
+        tag = m.group(1)
+        if re.search(r"lobb", tag, re.IGNORECASE) or any(fold(f) and fold(f) in fold(tag) for f in firms):
+            dropped.append(tag)
+            return ""
+        return m.group(0)
+    new = re.sub(r"#(\w+)[ \t]*", drop, caption)
+    if not dropped:
+        return caption
+    notes.append(f"popisek: hashtagy {', '.join('#' + t for t in dropped)} odstraněny (stopa: bez #lobbing a bez "
+                 "názvu firmy)")
+    return re.sub(r"[ \t]+$", "", new, flags=re.M)
+
+
+def _fix_stopa(card: dict, caption: str, focus_info: list[dict], server_card: dict | None,
+               notes: list[str]) -> str:
+    """Legislativní stopa (návrh 3.1, tabulka „Blok karty stopa“): model píše jen titulek, perex, `zdroje`,
+    `k_pn.co_meni`, `k_pn.citace`, `k_pn.zdroj`, části a zdroj citace podnětu a popisek. Ostatní doplní systém:
+    tisk z karty webu, číslo, druh, autor, čas podání a odkaz dokumentu z claimu, cílový PN se stavem, režim
+    podnětu podle pojistky právní formy, zákon s pevnou větou (`ZAKON_VETA`) a druhým řádkem podle textu dokumentu.
+    Z popisku zmizí hashtag #lobbing a hashtag s názvem firmy. Vrací nový popisek."""
+    _stopa_card_fields(card, server_card, notes)
+    block = card.get("stopa") if isinstance(card.get("stopa"), dict) else {}
+    card["stopa"] = block
+    info = stopa_info(block, focus_info)
+    if info is None:  # bez údajů serveru se blok nedoplní (kontrola ohlásí chybějící pole)
+        return caption
+    cislo = _as_int(info.get("cislo"))
+    old = {k: block.get(k) for k in ("cislo", "druh", "podano", "url")}
+    druh = info.get("druh_dokumentu") if info.get("druh_dokumentu") in (STOPA, "dodatek") else STOPA
+    cas = str(info.get("cas") or "")
+    block.update(cislo=cislo, druh=druh,
+                 podano=cas[:16] if re.match(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", cas) else None,
+                 url=info.get("url_psp") or f"https://www.psp.cz/sqw/sd.sqw?cd={cislo}&o=10")
+    if block.get("podano") is None:
+        del block["podano"]
+    changed = [k for k in old if old[k] is not None and old[k] != block.get(k)]
+    if changed:
+        notes.append(f"stopa: {', '.join(changed)} ze serveru")
+    _stopa_author(block, _server_pn(focus_info), cislo, notes)
+    target = info.get("k_pn")
+    _stopa_target(block, target, notes)
+    # firmy z textu dokumentu a z citace od modelu (před pojistkou, která v režimu obecne části vyprázdní)
+    text = info.get("text_dokumentu")
+    raw = block["podnet"].get("casti") if isinstance(block.get("podnet"), dict) else None
+    parts = [x for x in raw if isinstance(x, str)] if isinstance(raw, list) else []
+    firms = stopa_firms(parts + ([text] if isinstance(text, str) else []))
+    _stopa_podnet(block, notes)
+    zakon = None
+    if druh != "dodatek":  # dodatek se na zákon neodvolává: krok o zákonu vypadne (šablona)
+        target_no = _as_int(target.get("cislo")) if isinstance(target, dict) else None
+        zakon = {**STOPA_LAW, "veta": ZAKON_VETA,
+                 "veta_oduvodneni": _justification(info.get("text_dokumentu"), target_no)}
+    if block.get("zakon") != zakon:
+        notes.append("stopa: věta o zákonu a údaje zákona 168/2025 Sb. ze systému (pevné texty)")
+        block["zakon"] = zakon
+    return _stopa_hashtags(caption, firms, notes)
+
+
 def normalize(card: dict, caption: str, *, fmt: str | None,
               focus_info: list[dict], server_card: dict | None = None,
               autopilot: bool = False) -> tuple[dict, str, list[str]]:
@@ -547,7 +721,8 @@ def normalize(card: dict, caption: str, *, fmt: str | None,
 
     focus_info = údaje o zadaných PN z claimu serveru (/pn): autor a klub ke dni podání jdou do
     `pn_autor` (každá varianta, v2 i v3), do `pn.top`, do pruhů `pn.autori` a do popisku; u formátu `pribeh`
-    platí výsledek hlasování ze serveru (`pribeh.vysledek`).
+    platí výsledek hlasování ze serveru (`pribeh.vysledek`), u formátu `stopa` údaje serveru a konstanty bloku
+    `stopa` (_fix_stopa).
     server_card = karta tisku ze serveru (`card_v2` z claimu). Ve variantě v2 (`fmt` None) z ní platí
     `predkladatel` a bez zadaných PN i `pn_autor` (autor PN, ze kterého je titulek, s klubem ke dni podání);
     model je nemůže přepsat. Bez server_card (starší volání) se předkladatel nekontroluje. V3 a příběh PN z ní
@@ -574,11 +749,13 @@ def normalize(card: dict, caption: str, *, fmt: str | None,
         _drop_uncited(card, notes)
     if fmt == "rozprava":
         _rozprava_sources(card, notes)
-    if fmt is not None:
+    if fmt is not None and fmt != STOPA:  # stopa předkladatele tisku neukazuje (kotva: autor dokumentu a tisk)
         _set_kdo(card, server_card, notes)
     if fmt == "pribeh" and isinstance(card.get("pribeh"), dict):
         _fix_signs(card["pribeh"], notes)
         _fix_outcome(card["pribeh"], focus_info, notes)
+    if fmt == STOPA:
+        caption = _fix_stopa(card, caption, focus_info, server_card, notes)
     if CLOSING not in caption:
         caption = f"{caption.rstrip()}\n\n{CLOSING}" if caption.strip() else CLOSING
         notes.append(f"popisek: doplněna věta „{CLOSING}“")

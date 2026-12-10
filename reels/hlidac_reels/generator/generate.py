@@ -149,6 +149,22 @@ def _missing_authors(focus_pn: list[int] | None, focus_info: list[dict] | None) 
             if not (isinstance(by_num.get(str(n), {}).get("osoba"), str) and by_num[str(n)]["osoba"].strip())]
 
 
+def _stopa_data_error(focus_pn: list[int] | None, focus_info: list[dict] | None) -> str | None:
+    """Chyba dat stopy, se kterou video nevznikne a model se nespouští (nález 10): server neposlal cílový PN (`k_pn`
+    není objekt), nebo cílový PN nemá text změn (`text_zmen` chybí nebo je prázdný), takže citaci nejde ověřit.
+    None = data jsou v pořádku. Předpona „data:“ jako u chyb kontroly (validate._stopa_block)."""
+    cislo = str(focus_pn[0]) if focus_pn else None
+    info = next((i for i in focus_info or [] if isinstance(i, dict) and str(i.get("cislo")) == cislo), None)
+    target = info.get("k_pn") if isinstance(info, dict) else None
+    if not isinstance(target, dict):
+        return "data: stopa: server neposlal cílový PN (k_pn), video ke stopě bez něj nevznikne"
+    text = target.get("text_zmen")
+    if not isinstance(text, str) or not text.strip():
+        return (f"data: stopa: PN {target.get('cislo')}, ke kterému dokument patří, nemá v datech text změn; "
+                "citaci z něj nejde ověřit, video ke stopě nevznikne")
+    return None
+
+
 def _render_landscape(v: Variant, card: dict, portrait: Path) -> None:
     """Video na šířku k platné variantě; chyba jde do v.warnings, varianta zůstane platná na výšku.
 
@@ -348,11 +364,17 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
         formats = pick_formats(reason_keys, has_amendments, hint, focus=focus_pn is not None, has_text=has_text,
                                autopilot=autopilot)
     no_author = _missing_authors(focus_pn, focus_info) if autopilot else []
+    why = None
     if no_author:
         # autopilot (bez lidské kontroly): PN bez autora v evidenci psp.cz nejde podepsat ani „podle evidence“;
         # video se nevyrobí a model se vůbec nespouští (rozhodnutí majitele 2026-11-28)
         why = (f"autopilot: autor PN {', '.join(map(str, no_author))} v evidenci psp.cz chybí, "
                "video se nevyrobí")
+    elif story and story[1] == STOPA:
+        # stopa bez cílového PN nebo bez jeho textu: kontrola by vrátila jen chybu „data:“ a opravné běhy by ji
+        # nespravily; úloha skončí hned (chyba dat), model se nespouští
+        why = _stopa_data_error(focus_pn, focus_info)
+    if why:
         planned = ([Variant(1, *story)] if story else
                    [Variant(1, "template_v2", None)] + [Variant(n, "template_v3", f) for n, f in enumerate(formats, 2)])
         for v in planned:

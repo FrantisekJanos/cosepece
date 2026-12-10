@@ -887,3 +887,31 @@ def test_otisk_stopa_a_pribeh_maji_vlastni_navod(monkeypatch):
     monkeypatch.setattr(gen, "_story_prompt_version", lambda fmt: "jina" if fmt == "stopa" else orig(fmt))
     assert gen._input_hash(card, [9775], ["stopa"], [None]) != stopa
     assert gen._input_hash(card, [9775], ["pribeh"], [None]) == pribeh
+
+
+@pytest.mark.parametrize("change", [
+    {"k_pn": None},
+    {"k_pn": {"cislo": 9701, "stav": "ceka", "stav_text": "čeká na hlasování ve 3. čtení", "has_text": False,
+              "text_zmen": None}},
+    {"k_pn": {"cislo": 9701, "stav": None, "stav_text": None, "has_text": True, "text_zmen": "  "}},
+])
+def test_stopa_bez_ciloveho_pn_nespusti_model(tmp_path, fake, change):
+    # stopa bez cílového PN nebo bez jeho textu: citaci nejde ověřit, úloha skončí hned bez běhu modelu (nález 10)
+    from test_gen_stopa import _info, _server_card
+    r = _run(tmp_path, ct=999, card_v2=_server_card(), reason_keys=[], focus_pn=[9775], focus_info=[_info(**change)],
+             render=False)
+    assert not r.ok and fake["calls"] == [] and r.model_runs == 0 and r.runs == []
+    assert [(v.n, v.template, v.format) for v in r.variants] == [(1, "template_pn_v2", "stopa")]
+    assert r.variants[0].errors and r.variants[0].errors[0].startswith("data: stopa:"), r.variants[0].errors
+
+
+def test_stopa_bez_textu_ciloveho_pn_fake_claude(tmp_path, monkeypatch):
+    # totéž se skutečným procesem fake_claude.py: claude -p se vůbec nespustí (nezapíše fake_args.txt)
+    from test_gen_stopa import _info, _server_card
+    _fake_bin(monkeypatch)
+    info = _info(k_pn={"cislo": 9701, "stav": "ceka", "stav_text": "čeká na hlasování ve 3. čtení",
+                       "has_text": False, "text_zmen": None})
+    r = _run(tmp_path, ct=999, card_v2=_server_card(), reason_keys=[], focus_pn=[9775], focus_info=[info],
+             render=False)
+    assert not r.ok and r.runs == [] and not (tmp_path / "out" / "fake_args.txt").exists()
+    assert "PN 9701" in r.variants[0].errors[0]

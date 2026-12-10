@@ -345,31 +345,67 @@ def _r4_or_r2(errs: list[str]) -> bool:
     return any(e.startswith(("R4", "R2")) for e in errs)
 
 
+def _has(errs: list[str], code: str) -> bool:
+    return any(e.startswith(code) for e in errs)
+
+
 def test_vynechavka_obracene_poradi_casti():
     card = {"format": "pribeh", "pribeh": {"co": {"citace": "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“."}}}
-    ok = _caption("V textu PN stojí: „V § 5 odst. 2 se slova […] nahrazují slovy „do 60 dnů“.“")
-    assert not _r4_or_r2(at.public_text_errors(card, ok, 1))
+    # vynechávka uvnitř jednoho úseku dokumentu už neprojde (dokument v tom místě přerušený není)
+    inside = _caption("V textu PN stojí: „V § 5 odst. 2 se slova […] nahrazují slovy „do 60 dnů“.“")
+    assert _r4_or_r2(at.public_text_errors(card, inside, 1))
     bad = _caption("V textu PN stojí: „V § 5 odst. 2 se slova […] do 60 dnů […] nahrazují slovy […] do 30 dnů“.")
     assert _r4_or_r2(at.public_text_errors(card, bad, 1))
 
 
-def test_vynechavka_prohozene_firmy_ve_stope():
+def test_vynechavka_negace_a_cislice():
+    card = {"format": "pribeh", "pribeh": {"co": {"citace": "Podle návrhu se lhůta neprodlužuje z 30 na 60 dnů."}}}
+    cap = _caption("Text PN uvádí: „Podle návrhu se lhůta […] prodlužuje z 30 na 60 dnů“.")
+    assert _has(at.public_text_errors(card, cap, 1), "R4")
+    cap = _caption("Text PN uvádí: „prodlužuje z 30 na 60 dnů“.")
+    assert _has(at.public_text_errors(card, cap, 1), "R4")
+    card = {"quote": "Lhůta se prodlužuje na 600 dnů od podání."}
+    assert _has(at.public_text_errors(card, _caption("PN uvádí: „Lhůta se prodlužuje na 60“."), 1), "R4")
+    ok = _caption("PN uvádí: „Lhůta se prodlužuje na 600 dnů“.")
+    assert not _has(at.public_text_errors(card, ok, 1), "R4")
+
+
+def test_vynechavka_odstraneny_kvalifikator():
+    card = {"quote": "Pokuta se ukládá nejméně ve výši 1000 Kč a nejvýše 5000 Kč."}
+    cap = _caption("PN uvádí: „Pokuta se ukládá […] ve výši 1000 Kč“.")
+    assert _has(at.public_text_errors(card, cap, 1), "R4")
+
+
+def test_vynechavka_prostredni_cast_jen_kus_useku():
     card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
-    swapped = STOPA_CAPTION.replace(
-        "připravila a předala společnost Příklad, s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti "
-        "Vzor k.s.", "připravila a předala společnost […] Vzor k.s.")
-    assert swapped != STOPA_CAPTION
-    assert any(e.startswith("R4") for e in at.public_text_errors(card, swapped, 9775))
+    card["stopa"]["podnet"]["casti"] = ["Návrh textu připravila a předala společnost Příklad, s.r.o., a to",
+                                        "prostřednictvím osoby, která jednala v zájmu", "společnosti Vzor k.s. ve věci"]
+    ok = _caption("Stojí: „připravila a předala společnost Příklad, s.r.o., a to […] prostřednictvím osoby, která "
+                  "jednala v zájmu […] společnosti Vzor k.s. ve věci“.")
+    assert not _has(at.public_text_errors(card, ok, 9775), "R4")
+    bad = _caption("Stojí: „připravila a předala společnost Příklad, s.r.o., a to […] osoby, která jednala v zájmu "
+                   "[…] společnosti Vzor k.s. ve věci“.")
+    assert _has(at.public_text_errors(card, bad, 9775), "R4")
 
 
-def test_vynechavka_useky_z_ruznych_dokumentu_a_jednoslovne():
-    card = {"nazev": "Zákon o dani z příjmů", "quote": "Lhůta se mění z 30 dnů na 60 dnů a nahrazuje slovy"}
+def test_vynechavka_useky_z_ruznych_dokumentu():
+    card = {"nazev": "Zákon o dani z příjmů fyzických osob a dalších", "quote": "Lhůta se mění z 30 dnů na 60 dnů a také"}
     mixed = _caption("PN stojí: „zákon […] se […] mění […] do 30 dnů […] slovy“.")
-    assert any(e.startswith("R4") for e in at.public_text_errors(card, mixed, 1))
-    cross = _caption("PN stojí: „Zákon o dani […] nahrazuje slovy“ a tím končí věta.")
-    assert any(e.startswith("R4") for e in at.public_text_errors(card, cross, 1))
-    fine = _caption("PN stojí: „Lhůta se mění […] na 60 dnů a nahrazuje“ slovy.")
-    assert not any(e.startswith("R4") for e in at.public_text_errors(card, fine, 1))
+    assert _has(at.public_text_errors(card, mixed, 1), "R4")
+    # dlouhé části, každá zvlášť v jiném dokumentu: pravidlo o jednom dokumentu
+    cross = _caption("PN stojí: „Zákon o dani z příjmů fyzických […] Lhůta se mění z 30 dnů“ a tím končí věta.")
+    assert _has(at.public_text_errors(card, cross, 1), "R4")
+
+
+def test_vynechavka_nezdrzuje_opakujici_se_dokument():
+    import time
+    doc = " ".join(["se slova do"] * 80)
+    card = {"quote": doc}
+    cap = _caption("PN stojí: „se slova do […] se slova […] do se […] slova do se […] slova do se slova […] "
+                   "do se slova do […] x y z“.")
+    t0 = time.perf_counter()
+    assert _has(at.public_text_errors(card, cap, 1), "R4")
+    assert time.perf_counter() - t0 < 1.0
 
 
 def test_r2_plati_v_citaci_mimo_dokument():

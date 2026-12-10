@@ -532,38 +532,51 @@ def _split_docs(docs: list[str]) -> list[list[str]]:
     return out
 
 
-def _place(parts: list[str], segs: list[str], k: int, j: int, pos: int, at_end: bool) -> bool:
-    """Rekurzivně umístí části citace od indexu k do úseků jednoho dokumentu: v témž úseku za konec předchozí
-    části, nebo do následujícího úseku, když předchozí část končí koncem úseku a tato začíná jeho začátkem."""
-    if k == len(parts):
+def _bounded(seg: str, start: int, end: int) -> bool:
+    """Úsek [start, end) v `seg` začíná i končí na hranici slova (okraj úseku nebo nealfanumerický znak)."""
+    return ((start == 0 or not seg[start - 1].isalnum())
+            and (end == len(seg) or not seg[end].isalnum()))
+
+
+def _edge_ok(part: str, seg: str, suffix: bool) -> bool:
+    """Krajní část citace s vynechávkou: přípona (první část) nebo předpona (poslední část) úseku na hranici
+    slova, aspoň MIN_PART_WORDS celých slov, nebo celý úsek."""
+    if part == seg:
         return True
-    part = parts[k]
-    short = len(part.split()) < MIN_PART_WORDS
-    for jj in ((j, j + 1) if k else range(len(segs))):
-        if jj >= len(segs) or (k and jj != j and not at_end):
-            continue
-        seg = segs[jj]
-        if short and part != seg:
-            continue
-        start = pos if (k and jj == j) else 0
-        while True:
-            idx = seg.find(part, start)
-            if idx < 0:
-                break
-            if not k or jj == j or idx == 0:
-                if _place(parts, segs, k + 1, jj, idx + len(part), idx + len(part) == len(seg)):
-                    return True
-            start = idx + 1
+    if len(part.split()) < MIN_PART_WORDS:
+        return False
+    if suffix:
+        return seg.endswith(part) and _bounded(seg, len(seg) - len(part), len(seg))
+    return seg.startswith(part) and _bounded(seg, 0, len(part))
+
+
+def _in_segments(parts: list[str], segs: list[str]) -> bool:
+    """Deterministické přiřazení částí k úsekům jednoho dokumentu (bez zpětného prohledávání)."""
+    if len(parts) == 1:
+        return any(parts[0] in seg and any(_bounded(seg, m, m + len(parts[0]))
+                                           for m in _occurrences(seg, parts[0])) for seg in segs)
+    n = len(parts) - 1
+    for j in range(len(segs) - n):
+        if (_edge_ok(parts[0], segs[j], True) and _edge_ok(parts[n], segs[j + n], False)
+                and all(parts[k] == segs[j + k] for k in range(1, n))):
+            return True
     return False
 
 
+def _occurrences(seg: str, part: str):
+    pos = seg.find(part)
+    while pos >= 0:
+        yield pos
+        pos = seg.find(part, pos + 1)
+
+
 def _in_docs(inner: str, docs: list[list[str]]) -> bool:
-    """Doslovná citace stojí v dokumentu. Vynechání „[…]“ rozdělí citaci na části, které musí v dokumentu
-    následovat za sebou (každá za koncem předchozí); do jiného úseku (další položky `casti`) se přechází jen
-    od konce úseku k začátku následujícího. Každá část má aspoň MIN_PART_WORDS slov, nebo je celým úsekem."""
+    """Doslovná citace stojí v dokumentu na hranicích slov. Vynechávka „[…]“ je povolená jen na předělu
+    dokumentu (úseky vzniklé dělením podle „[…]“, např. sousední položky `casti`): první část je přípona
+    úseku, prostřední části jsou celé následující úseky, poslední část je předpona dalšího úseku."""
     parts = [_norm(x) for x in ELISION.split(inner)]
     parts = [x for x in parts if x]
-    return bool(parts) and any(_place(parts, segs, 0, 0, 0, False) for segs in docs)
+    return bool(parts) and any(_in_segments(parts, segs) for segs in docs)
 
 
 def attribution_errors(text: str, *, where: str, people: list[str], docs: list[str],

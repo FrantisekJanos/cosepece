@@ -298,18 +298,24 @@ ve `focus_pn_info` klíč `vysledek` (i `null`; starší server ho nemá a `temp
 titulkem a autorem je v úvodu velká uprostřed, ve 3. s se zmenší nahoru a od 4. s se nemění; pod ní se střídají
 panely (nadpis a nejvýš 3 kroky, délka `max(7, 1,5 + slova / 2,8 + 0,6 × kroky)` s, strop 12 s), průběh a patka.
 Video 15–45 s, na výšku i na šířku, rozhraní šablony stejné jako u ostatních (`loadCard`, `fit`, `seek`, …).
-Server přijme `template_pn_v2` jen s formátem z tohoto výčtu (`ReelsApi`, `inbox._check_variant`).
+Server přijme `template_pn_v2` jen s formátem z tohoto výčtu (`ReelsApi`, `inbox._check_variant`); úloha druhu
+`stopa` (`reel_jobs.druh_dokumentu`) přijme jen `template_pn_v2` ve formátu `stopa` (starší worker by ke stopě
+vyrobil příběh PN).
 - **`stopa` (legislativní stopa):** dokument vedený jako PN, který text zákona nemění, jen doplňuje odůvodnění jiného
   PN údajem, od koho přišel podnět. Úloha s jedním PN druhu `stopa` dostane formát `stopa`, když server u PN pošle
-  klíč `k_pn` (cílový PN: číslo, stav, text změn) a `text_dokumentu`; `k_pn` null = chyba dat, video nevznikne (nikdy
+  klíč `k_pn` (cílový PN: číslo, stav, text změn) a `text_dokumentu` (oba texty nejvýš 20 000 znaků,
+  `ReelJobs::TEXT_MAX`); `k_pn` null nebo cílový PN bez textu změn = chyba dat, úloha skončí bez běhu modelu (nikdy
   `pribeh`), starší server bez klíče = postaru. Panely: co je to za dokument (pevné věty a věta o zákonu o regulaci
   lobbování), ke kterému návrhu patří (shrnutí AI, doslovná citace cílového PN, stav), co dokument uvádí (doslovné
   části věty o podnětu, fyzická osoba vynechaná „[…]“; bez dvou subjektů s právní formou obecný text bez jmen).
   Video nic nehodnotí: `reasons = []`, `score = 0`, bez razítek a červené. Návod `generator/prompts/stopa.md`,
   vzor `generator/examples/stopa-9775.json` (syntetický), fixtures `tests/fixtures/stopa-pn-9775*.json`.
-  Kontrola (`validate._stopa_block`): titulek ≤ 60 znaků, `k_pn.co_meni` ≤ 110, citace doslova proti textu, firma
-  jen v doslovné citaci (ne v titulku, perexu, `co_meni`, prvním odstavci popisku ani hashtagu), bez lhůt, počtu dní
-  a slov „lobb…“ mimo pevnou větu o zákonu. Vynechávka „[…]“ v citaci popisku projde jen na předělu dokumentu.
+  Kontrola (`validate._stopa_block`): titulek ≤ 60 znaků, `k_pn.co_meni` ≤ 110, citace doslova proti textu, části
+  citace podnětu v textu po sobě v téže větě (vynechané místo nejvýš 6 slov, bez záporu a firmy), firma jen
+  v doslovné citaci s oběma subjekty (ne v titulku, perexu, `co_meni`, prvním odstavci popisku ani hashtagu; názvy
+  firem z částí citace a z věty podnětu, ne z nadpisu), bez počtu dní, „pozdě“, „dodatečně“ a slov „lobb…“ mimo
+  pevnou větu o zákonu. Normalizace ponechá v kartě jen pole schématu stopy. Vynechávka „[…]“ v citaci popisku
+  projde, když citace i s ní stojí v dokumentu celá, jinak jen na předělu dokumentu.
 - Telegram píše formáty česky (`messages.FORMAT_NAMES`: „legislativní stopa“, „co by se změnilo“, „pozměňovák
   na příkladu“, „přehled PN s kotvou“). Zprávy o položce nového formátu (`messages.NEW_FORMATS`) nesou řádek
   „🆕 NOVÝ FORMÁT: <název>“: zpráva sady, popisky videí, hlášení autopilota a hlášení, proč autopilot sadu

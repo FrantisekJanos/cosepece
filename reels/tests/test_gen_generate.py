@@ -848,3 +848,70 @@ def test_autopilot_pn_bez_autora_nevyrobi(tmp_path, fake):
     r = _run(tmp_path, render=False, autopilot=True, focus_pn=[2376], focus_info=info)
     assert not r.ok and fake["calls"] == []
     assert all("v evidenci psp.cz chybí" in v.errors[0] for v in r.variants)
+
+
+def _stopa_prepare(wd: Path) -> None:
+    """Model zapíše variantu 1 formátu stopa (karta a popisek ze syntetické fixture)."""
+    from test_gen_stopa import CAPTION
+    d = wd / "variant-1"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "card.json").write_text(json.dumps(load_fixture("stopa-pn-9775.json"), ensure_ascii=False), encoding="utf-8")
+    (d / "caption.txt").write_text(CAPTION, encoding="utf-8")
+
+
+def test_stopa_jedna_varianta_pn_v2(tmp_path, fake, monkeypatch):
+    from test_gen_stopa import _info, _server_card
+    fake["skip"] = {"variant-1", "variant-2", "variant-3"}
+    fake["prepare"] = _stopa_prepare
+    kw = dict(ct=999, card_v2=_server_card(), reason_keys=[], focus_pn=[9775], focus_info=[_info()], render=False)
+    r = _run(tmp_path, **kw)
+    assert r.formats == ["stopa"]
+    assert [(v.n, v.template, v.format) for v in r.variants] == [(1, "template_pn_v2", "stopa")]
+    assert r.ok, r.variants[0].errors
+    task = fake["calls"][0].split("Úkol:")[1]
+    assert "podklady/stopa.md" in task and "variant-2" not in task
+    saved = json.loads((tmp_path / "out" / "variant-1" / "card.json").read_text(encoding="utf-8"))
+    assert saved["pn_autor"][0]["jmeno"] == "Test Poslankyně" and saved["reasons"] == []
+    # otisk vstupu obsahuje verzi návodu stopa.md: nová verze = úloha začne znovu
+    orig = gen._story_prompt_version
+    monkeypatch.setattr(gen, "_story_prompt_version", lambda fmt: "jina" if fmt == "stopa" else orig(fmt))
+    _run(tmp_path, **kw)
+    assert len(fake["calls"]) == 2 and "OPRAVA:" not in fake["calls"][1]
+
+
+def test_otisk_stopa_a_pribeh_maji_vlastni_navod(monkeypatch):
+    card = load_fixture("card-1-v2.json")
+    stopa = gen._input_hash(card, [9775], ["stopa"], [None])
+    pribeh = gen._input_hash(card, [9775], ["pribeh"], [None])
+    orig = gen._story_prompt_version
+    monkeypatch.setattr(gen, "_story_prompt_version", lambda fmt: "jina" if fmt == "stopa" else orig(fmt))
+    assert gen._input_hash(card, [9775], ["stopa"], [None]) != stopa
+    assert gen._input_hash(card, [9775], ["pribeh"], [None]) == pribeh
+
+
+@pytest.mark.parametrize("change", [
+    {"k_pn": None},
+    {"k_pn": {"cislo": 9701, "stav": "ceka", "stav_text": "čeká na hlasování ve 3. čtení", "has_text": False,
+              "text_zmen": None}},
+    {"k_pn": {"cislo": 9701, "stav": None, "stav_text": None, "has_text": True, "text_zmen": "  "}},
+])
+def test_stopa_bez_ciloveho_pn_nespusti_model(tmp_path, fake, change):
+    # stopa bez cílového PN nebo bez jeho textu: citaci nejde ověřit, úloha skončí hned bez běhu modelu (nález 10)
+    from test_gen_stopa import _info, _server_card
+    r = _run(tmp_path, ct=999, card_v2=_server_card(), reason_keys=[], focus_pn=[9775], focus_info=[_info(**change)],
+             render=False)
+    assert not r.ok and fake["calls"] == [] and r.model_runs == 0 and r.runs == []
+    assert [(v.n, v.template, v.format) for v in r.variants] == [(1, "template_pn_v2", "stopa")]
+    assert r.variants[0].errors and r.variants[0].errors[0].startswith("data: stopa:"), r.variants[0].errors
+
+
+def test_stopa_bez_textu_ciloveho_pn_fake_claude(tmp_path, monkeypatch):
+    # totéž se skutečným procesem fake_claude.py: claude -p se vůbec nespustí (nezapíše fake_args.txt)
+    from test_gen_stopa import _info, _server_card
+    _fake_bin(monkeypatch)
+    info = _info(k_pn={"cislo": 9701, "stav": "ceka", "stav_text": "čeká na hlasování ve 3. čtení",
+                       "has_text": False, "text_zmen": None})
+    r = _run(tmp_path, ct=999, card_v2=_server_card(), reason_keys=[], focus_pn=[9775], focus_info=[info],
+             render=False)
+    assert not r.ok and r.runs == [] and not (tmp_path / "out" / "fake_args.txt").exists()
+    assert "PN 9701" in r.variants[0].errors[0]

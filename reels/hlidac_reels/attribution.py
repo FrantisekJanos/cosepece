@@ -164,7 +164,9 @@ SKIP_KEYS = {"url", "url_psp", "klic", "key", "quote", "citace", "reasons", "pre
              "citace_projevu", "ct", "format", "faze", "score", "verified", "data_date", "quote_source",
              "typ_navrhu", "predlozeno", "kdo", "autor", "jmeno", "klub", "kluby", "recnik", "datum", "date",
              "cislo", "podano", "stav", "typ", "zdroj", "hlasovani", "spolu", "count", "ai", "pn",
-             "own", "hot", "prijmeni_osob"}
+             "own", "hot", "prijmeni_osob",
+             # blok stopa: konstanty šablony a doslovné části dokumentu (viz _doc_quotes), druh a režim podnětu
+             "veta", "veta_oduvodneni", "casti", "druh", "rezim"}
 # blok `pn` (formát pn): volný text jen tyto položky; pn.top[].autor a pruhy autorů jsou jména
 PN_TEXT_KEYS = {"top", "titulek", "note", "sub", "pozn", "popis", "lab", "text"}
 
@@ -515,6 +517,103 @@ def _subject_ok(sent: str, say: re.Match) -> bool:
     return after is not None and after.start() - say.end() <= 2 and DOC.match(after.group()) is not None
 
 
+ELISION = re.compile(r"\[\s*(?:…|\.{3})\s*\]")
+MIN_PART_WORDS = 3  # nejkratší část citace s vynechávkou (nebo celá položka `casti`)
+
+
+def _split_docs(docs: list[str]) -> list[list[str]]:
+    """Dokumenty pro porovnání citací: každý je seznam normalizovaných úseků. Úseky vznikají dělením podle „[…]“;
+    _doc_quotes tak spojí sousední položky `casti` (jen mezi nimi smí citace přeskočit do jiného úseku)."""
+    out = []
+    for d in docs:
+        if isinstance(d, str) and d.strip():
+            segs = [_norm(x) for x in ELISION.split(d)]
+            out.append([x for x in segs if x])
+    return out
+
+
+NUMBER_SEPARATORS = " \u00a0\u202f,."  # oddělovače tisíců a desetinná čárka či tečka mezi číslicemi
+NUMBER_JOINERS = "–-/"  # rozsah („1–5 let“, „1-5 let“) a číslo předpisu („586/1992 Sb.“) mezi číslicemi
+
+
+def _is_boundary(seg: str, pos: int) -> bool:
+    """Pozice `pos` v `seg` je hranice slova: mezi znaky není alfanumerický pár, a nejde o řez uvnitř čísla
+    („1 000 000“, „1,5“), rozsahu („1–5“), čísla předpisu („586/1992“) ani slova se spojovníkem („nejde-li“)."""
+    if pos <= 0 or pos >= len(seg):
+        return True
+    left, right = seg[pos - 1], seg[pos]
+    if left.isalnum() and right.isalnum():
+        return False
+    after = seg[pos + 1] if pos + 1 < len(seg) else ""
+    before = seg[pos - 2] if pos >= 2 else ""
+    joined = NUMBER_SEPARATORS + NUMBER_JOINERS
+    if right in joined and left.isdigit() and after.isdigit():
+        return False  # řez před oddělovačem uvnitř čísla, rozsahu nebo čísla předpisu
+    if left in joined and before.isdigit() and right.isdigit():
+        return False  # řez za oddělovačem uvnitř čísla, rozsahu nebo čísla předpisu
+    if right == "-" and left.isalpha() and after.isalpha():
+        return False  # řez před spojovníkem uvnitř slova
+    if left == "-" and before.isalpha() and right.isalpha():
+        return False  # řez za spojovníkem uvnitř slova
+    return True
+
+
+def _bounded(seg: str, start: int, end: int) -> bool:
+    """Úsek [start, end) v `seg` začíná i končí na hranici slova."""
+    return _is_boundary(seg, start) and _is_boundary(seg, end)
+
+
+def _edge_ok(part: str, seg: str, suffix: bool) -> bool:
+    """Krajní část citace s vynechávkou: přípona (první část) nebo předpona (poslední část) úseku na hranici
+    slova, aspoň MIN_PART_WORDS celých slov, nebo celý úsek."""
+    if part == seg:
+        return True
+    if len(part.split()) < MIN_PART_WORDS:
+        return False
+    if suffix:
+        return seg.endswith(part) and _bounded(seg, len(seg) - len(part), len(seg))
+    return seg.startswith(part) and _bounded(seg, 0, len(part))
+
+
+def _in_segments(parts: list[str], segs: list[str]) -> bool:
+    """Deterministické přiřazení částí k úsekům jednoho dokumentu (bez zpětného prohledávání)."""
+    if len(parts) == 1:
+        return any(parts[0] in seg and any(_bounded(seg, m, m + len(parts[0]))
+                                           for m in _occurrences(seg, parts[0])) for seg in segs)
+    n = len(parts) - 1
+    for j in range(len(segs) - n):
+        if (_edge_ok(parts[0], segs[j], True) and _edge_ok(parts[n], segs[j + n], False)
+                and all(parts[k] == segs[j + k] for k in range(1, n))):
+            return True
+    return False
+
+
+def _occurrences(seg: str, part: str):
+    pos = seg.find(part)
+    while pos >= 0:
+        yield pos
+        pos = seg.find(part, pos + 1)
+
+
+def _in_docs(inner: str, docs: list[list[str]]) -> bool:
+    """Doslovná citace stojí v dokumentu na hranicích slov. Vynechávka „[…]“ je povolená jen na předělu
+    dokumentu (úseky vzniklé dělením podle „[…]“, např. sousední položky `casti`).
+
+    Nejdřív se citace i se svými „[…]“ hledá jako celek v nerozděleném dokumentu (úseky spojené zpět „[…]“):
+    citace, která opíše kus dokumentu i s jeho vynechávkou, projde i s krátkou krajní částí (citace karty
+    s „[…]“ prošla takhle i před větví F2). Jinak platí pravidlo úseků (R9): první část je přípona úseku
+    (aspoň MIN_PART_WORDS slov), prostřední části jsou celé následující úseky, poslední část je předpona
+    dalšího úseku."""
+    parts = [_norm(x) for x in ELISION.split(inner)]
+    parts = [x for x in parts if x]
+    if not parts:
+        return False
+    whole = " […] ".join(parts)
+    if any(_in_segments([whole], [" […] ".join(segs)]) for segs in docs):
+        return True
+    return any(_in_segments(parts, segs) for segs in docs)
+
+
 def attribution_errors(text: str, *, where: str, people: list[str], docs: list[str],
                        speeches: list[dict], mentions: list[dict] | None = None,
                        surnames: re.Pattern | None = None) -> list[str]:
@@ -551,6 +650,10 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
             bad_spans.append((m.start(), m.end()))
             errs.append(f"R8 {where}: příjmení „{m.group()}“ ve volném textu. Osoby uvádí jen systém (autor PN nebo "
                         "předkladatel ze serveru, citace projevu přes citace_projevu).")
+    norm_docs = _split_docs(docs)
+    doc_spans = [m.span() for m in QUOTE.finditer(text)
+                 if len((m.group(1) if m.group(1) is not None else m.group(2)).split()) >= MIN_QUOTE_WORDS
+                 and _in_docs(m.group(1) if m.group(1) is not None else m.group(2), norm_docs)]
     for start, sent in _sentences(text):
         local_skip = [(s - start, e - start) for s, e in name_spans + lead_spans if e > start and s < start + len(sent)]
         candidates = _name_candidates(sent, local_skip)
@@ -586,8 +689,10 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
                             f"„{say.group()}“). Piš, co stojí v dokumentu („Návrh uvádí…“, „Důvodová zpráva "
                             "uvádí…“); text z projevu jen přes citace_projevu.")
                 break
-        # R2: „podle X“ u osoby nebo role
+        # R2: „podle X“ u osoby nebo role (slova uvnitř doslovné citace dokumentu se nehodnotí: „nahrazují slovy …“)
         for m in PODLE.finditer(sent):
+            if any(s <= start + m.start() < e for s, e in doc_spans):
+                continue
             w1 = m["w1"].strip("„“\"(),.;:")
             w2 = (m["w2"] or "").strip("„“\"(),.;:")
             low1, low2 = w1.lower(), w2.lower()
@@ -640,14 +745,13 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
             errs.append(f"R7 {where}: připisuje motiv („{word}“ v „{_snippet(sent)}“). Popisuj, co se stalo "
                         "a kdy, ne proč to kdo chce.")
     # R4: uvozovky bez zdroje
-    norm_docs = [_norm(d) for d in docs if isinstance(d, str) and d.strip()]
     for m in QUOTE.finditer(text):
         inner = m.group(1) if m.group(1) is not None else m.group(2)
         if len(inner.split()) < MIN_QUOTE_WORDS:
             continue
         if any(s <= m.start() < e for s, e in lead_spans):
             continue
-        if any(_norm(inner) in d for d in norm_docs):
+        if _in_docs(inner, norm_docs):
             continue
         errs.append(f"R4 {where}: uvozovky bez zdroje („{_snippet(inner, 60)}“). Uvozovky jen pro doslovný text "
                     "zákona, návrhu nebo PN z pole citace/quote, název tisku, nebo za úvodem „V projevu … zaznělo:“.")
@@ -691,7 +795,8 @@ def texts_of_card(card: dict) -> list[tuple[str, str]]:
 
 
 def _doc_quotes(card: dict) -> list[str]:
-    """Doslovné citace dokumentů z karty (quote, všechna pole citace mimo predkladatel, název tisku)."""
+    """Doslovné citace dokumentů z karty (quote, všechna pole citace mimo predkladatel, název tisku,
+    u bloku stopa i doslovné části podnětu `casti`)."""
     out: list[str] = []
 
     def walk(value, key: str | None) -> None:
@@ -701,9 +806,13 @@ def _doc_quotes(card: dict) -> list[str]:
                     continue
                 walk(v, k)
         elif isinstance(value, list):
+            if key == "casti" and all(isinstance(v, str) and v.strip() for v in value) and value:
+                out.append(" […] ".join(value))  # sousední části podnětu: citace smí přeskočit jen mezi nimi
+                return
             for v in value:
                 walk(v, key)
-        elif isinstance(value, str) and key in ("quote", "citace", "nazev", "pred", "po", "bez_pred") and value.strip():
+        elif isinstance(value, str) and key in ("quote", "citace", "nazev", "pred", "po", "bez_pred", "casti") \
+                and value.strip():
             out.append(value)
 
     walk(card, None)
@@ -711,7 +820,7 @@ def _doc_quotes(card: dict) -> list[str]:
 
 
 def known_people(card: dict) -> list[str]:
-    """Jména osob z karty: autoři PN, předkladatel, autoři v pn.top a pn.autori, pribeh.autor, řečníci."""
+    """Jména osob z karty: autoři PN, předkladatel, autoři v pn.top a pn.autori, pribeh.autor, stopa.autor, řečníci."""
     names: list[str] = []
 
     def add(value) -> None:
@@ -739,6 +848,9 @@ def known_people(card: dict) -> list[str]:
     story = card.get("pribeh") if isinstance(card.get("pribeh"), dict) else {}
     if isinstance(story.get("autor"), dict):
         add(story["autor"].get("jmeno"))
+    footprint = card.get("stopa") if isinstance(card.get("stopa"), dict) else {}
+    if isinstance(footprint.get("autor"), dict):
+        add(footprint["autor"].get("jmeno"))
     for sp in card.get("citace_projevu") or []:
         if isinstance(sp, dict):
             add(sp.get("recnik"))
@@ -751,7 +863,8 @@ def known_people(card: dict) -> list[str]:
 
 
 def _needs_ai(card: dict) -> bool:
-    """Karta stojí na hodnocení AI: v2 (titulek a perex z rozboru AI), pn.top s titulky AI, znak nebo dopad AI."""
+    """Karta stojí na hodnocení AI: v2 (titulek a perex z rozboru AI), pn.top s titulky AI, znak nebo dopad AI
+    v příběhu, shrnutí AI k PN ve stopě (stopa.k_pn.ai)."""
     if not isinstance(card, dict) or not card:
         return False
     if not card.get("format") and card.get("title"):
@@ -763,7 +876,11 @@ def _needs_ai(card: dict) -> bool:
     if any(isinstance(z, dict) and (z.get("typ") == "ai" or z.get("ai") is True) for z in story.get("znaky") or []):
         return True
     dopad = story.get("dopad")
-    return isinstance(dopad, dict) and dopad.get("ai") is True
+    if isinstance(dopad, dict) and dopad.get("ai") is True:
+        return True
+    footprint = card.get("stopa") if isinstance(card.get("stopa"), dict) else {}
+    k_pn = footprint.get("k_pn") if isinstance(footprint.get("k_pn"), dict) else {}
+    return k_pn.get("ai") is True
 
 
 def _has_ai(text: str) -> bool:

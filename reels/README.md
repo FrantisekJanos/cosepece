@@ -261,9 +261,10 @@ Mezisložka je volume `reelsinbox`: web do něj zapisuje, služba `reels` ho čt
 - `/pn 2376`: úloha k jednomu PN; `/pn 2376 2377 2378`: tři samostatné úlohy (každá vlastní sada),
 - `/pn 2376+2377`: jedno video o obou PN; všechny musí patřit k jednomu tisku, nejvýš 5,
 - neznámý PN (ještě nedorazil synchronizací) i kombinaci PN z různých tisků bot odmítne s vysvětlením,
-- druh dokumentu PN (po pojistce, `hlidac_reels/pn_kind.py`, port `PnKind::verify`): stažený, bez textu, doplnění
-  a (do F2) legislativní stopa → `/pn` video nedělá (`PN_SKIP_KINDS`, odmítne se celé zadání, dřív než chybějící
-  shrnutí AI); oprava a nejasný → úloha bez autopilota s poznámkou „PN N – <druh>: půjde ke schválení“ (`PN_MANUAL_KINDS`).
+- druh dokumentu PN (po pojistce, `hlidac_reels/pn_kind.py`, port `PnKind::verify`): stažený, bez textu a doplnění
+  → `/pn` video nedělá (`PN_SKIP_KINDS`, odmítne se celé zadání, dřív než chybějící shrnutí AI); oprava, nejasný
+  a legislativní stopa → úloha bez autopilota s poznámkou „PN N – <druh>: půjde ke schválení“ (`PN_MANUAL_KINDS`).
+  Stopa jen samostatně (`PN_ALONE_KINDS`): `/pn` se stopou spolu s jinými PN se odmítne celé.
   `/pnnew` PN bez videa nevypisuje, ukáže jen jejich počet; `/pn` bez čísla je vypíše se štítkem a bez tlačítka.
   Zpráva sady má řádek „Druh: …“.
 
@@ -292,6 +293,33 @@ ve `focus_pn_info` klíč `vysledek` (i `null`; starší server ho nemá a `temp
   (důvody skóre, číslo PN v kartě i popisku, autor a klub v popisku, závěrečná věta, rozvržení).
 - V otisku vstupu úlohy je i `pribeh.md` a výsledek ze serveru: po hlasování úloha začne znovu. Telegram formát
   píše jako „příběh PN“, autopilot hlásí „varianta pribeh (příběh PN)“.
+
+**Kotva a panel (šablona `template_pn_v2`, formáty `stopa`, `predpo`, `priklad`, `prehled`):** kotva s číslem PN,
+titulkem a autorem je v úvodu velká uprostřed, ve 3. s se zmenší nahoru a od 4. s se nemění; pod ní se střídají
+panely (nadpis a nejvýš 3 kroky, délka `max(7, 1,5 + slova / 2,8 + 0,6 × kroky)` s, strop 12 s), průběh a patka.
+Video 15–45 s, na výšku i na šířku, rozhraní šablony stejné jako u ostatních (`loadCard`, `fit`, `seek`, …).
+Server přijme `template_pn_v2` jen s formátem z tohoto výčtu (`ReelsApi`, `inbox._check_variant`); úloha druhu
+`stopa` (`reel_jobs.druh_dokumentu`) přijme jen `template_pn_v2` ve formátu `stopa` (starší worker by ke stopě
+vyrobil příběh PN).
+- **`stopa` (legislativní stopa):** dokument vedený jako PN, který text zákona nemění, jen doplňuje odůvodnění jiného
+  PN údajem, od koho přišel podnět. Úloha s jedním PN druhu `stopa` dostane formát `stopa`, když server u PN pošle
+  klíč `k_pn` (cílový PN: číslo, stav, text změn) a `text_dokumentu` (oba texty nejvýš 20 000 znaků,
+  `ReelJobs::TEXT_MAX`); `k_pn` null nebo cílový PN bez textu změn = chyba dat, úloha skončí bez běhu modelu (nikdy
+  `pribeh`), starší server bez klíče = postaru. Panely: co je to za dokument (pevné věty a věta o zákonu o regulaci
+  lobbování), ke kterému návrhu patří (shrnutí AI, doslovná citace cílového PN, stav), co dokument uvádí (doslovné
+  části věty o podnětu, fyzická osoba vynechaná „[…]“; bez dvou subjektů s právní formou obecný text bez jmen).
+  Video nic nehodnotí: `reasons = []`, `score = 0`, bez razítek a červené. Návod `generator/prompts/stopa.md`,
+  vzor `generator/examples/stopa-9775.json` (syntetický), fixtures `tests/fixtures/stopa-pn-9775*.json`.
+  Kontrola (`validate._stopa_block`): titulek ≤ 60 znaků, `k_pn.co_meni` ≤ 110, citace doslova proti textu, části
+  citace podnětu v textu po sobě v téže větě (vynechané místo nejvýš 6 slov, bez záporu a firmy), firma jen
+  v doslovné citaci s oběma subjekty (ne v titulku, perexu, `co_meni`, prvním odstavci popisku ani hashtagu; názvy
+  firem z částí citace a z věty podnětu, ne z nadpisu), bez počtu dní, „pozdě“, „dodatečně“ a slov „lobb…“ mimo
+  pevnou větu o zákonu. Normalizace ponechá v kartě jen pole schématu stopy. Vynechávka „[…]“ v citaci popisku
+  projde, když citace i s ní stojí v dokumentu celá, jinak jen na předělu dokumentu.
+- Telegram píše formáty česky (`messages.FORMAT_NAMES`: „legislativní stopa“, „co by se změnilo“, „pozměňovák
+  na příkladu“, „přehled PN s kotvou“). Zprávy o položce nového formátu (`messages.NEW_FORMATS`) nesou řádek
+  „🆕 NOVÝ FORMÁT: <název>“: zpráva sady, popisky videí, hlášení autopilota a hlášení, proč autopilot sadu
+  nezveřejnil. Náhled popisku, výsledek zveřejnění a zpráva o neodeslané jednotce ho nemají.
 
 Ze sady pošle bot všechny varianty a pod ně jednu zprávu s tlačítky Vybrat N a Hotovo, zbytek zamítnout. Vybrat N
 pošle variantě vlastní náhled se Schválit / Upravit popisek / Zamítnout (jako samostatné video) a zpráva sady přijde
@@ -376,7 +404,12 @@ jedinou variantu `pribeh`. Sada smí mít u všech
 - Při převzetí sady bot založí položky rovnou jako `approved` s `reel_queue.autopilot` jen tehdy, když má úloha příznak
   a přepínač je zapnutý a úloha má druh dokumentu `bezny` (`reel_jobs.druh_dokumentu`). Jinak jde sada ke schválení
   jako obvykle; když brzdil jen druh (i NULL u úlohy převzaté před F1), bot pošle „⚠️ Sada #N: autopilot nezveřejnil, …“
-  (`messages.kind_hold_text`).
+  (`messages.kind_hold_text`, u nového formátu s řádkem příznaku).
+- První video každého nového formátu (`inbox.FIRST_MANUAL_FORMATS`: `stopa`, `predpo`, `priklad`, `prehled`) jde
+  ke schválení i se zapnutým autopilotem, dokud v `reel_queue` není žádné video toho formátu ve stavu `published`
+  (`inbox._format_published`; zamítnuté ani nezveřejněné se nepočítá, drží se i další sady). Bot pošle
+  „🆕 Sada #N: první video formátu „…“, autopilot ho nezveřejnil. Jde ke schválení.“
+  (`messages.first_format_hold_text`, `IngestResult.first_format_hold`). Brzda druhu má přednost.
 - Bot zveřejní v jednom cyklu nejvýš jednu položku autopilota a pošle odkazy na FB, IG a Threads. Selhání dostane
   tlačítko Zkusit znovu.
 - `/autopilot off` zastaví zveřejňování hned a ještě nezveřejněné položky autopilota přesune do běžného schvalování.
@@ -493,9 +526,10 @@ Ke každému zveřejněnému videu se ukládá snímek do tabulky `reel_predklad
 videa (`reel_jobs.focus_pn`), typ předkladatele (`vlada`, `poslanci`, `senat`, `kraj`, `neurceno`) a klub ke dni
 předložení (`napric_kluby` u skupiny z více klubů). Zapisuje ho `publish.py` při přechodu do `published`
 (`predkladatele.snapshot_safe`; chyba se jen zaloguje do `reel_events` jako `predkladatele_chyba`). Co nejde určit,
-je `neurceno`.
+je `neurceno`. Video formátu `stopa` snímek nemá (`predkladatele.MIMO_SOUCTY`): do součtů klubů nevstupuje.
 
 Kontrola na vyžádání: příkaz bota `/prepocet [nanecisto]` nebo `reels-prepocet [--nanecisto]`. Ověří přes API, zda
 příspěvky na FB, IG a Threads ještě existují (`reel_queue.fb_exists`, `ig_exists`, `threads_exists`,
-`exists_checked_at`; `false` jen při odpovědi „neexistuje“), a doplní chybějící snímky (`zdroj = backfill`).
+`exists_checked_at`; `false` jen při odpovědi „neexistuje“), a doplní chybějící snímky (`zdroj = backfill`; video
+`stopa` se bere jako video se snímkem a nedoplňuje se).
 Limit Meta kontrolu zastaví. X se nekontroluje (příspěvky jdou ručně).

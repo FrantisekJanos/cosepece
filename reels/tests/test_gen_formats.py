@@ -1,6 +1,7 @@
-"""Výběr dvou formátů v3 pro sadu generátoru (spec: Výběr formátů v3)."""
+"""Výběr dvou formátů v3 pro sadu generátoru (spec: Výběr formátů v3) a varianty úlohy s jedním PN (story_variant)."""
 import pytest
 
+from hlidac_reels.generator import formats
 from hlidac_reels.generator.formats import pick_formats
 
 
@@ -59,3 +60,30 @@ def test_rozprava_jen_z_hintu():
 def test_neznamy_hint_vyhodi_valueerror():
     with pytest.raises(ValueError):
         pick_formats([], False, hint="video")
+
+
+# --- úloha s jedním PN: jediná varianta (story_variant) ---
+
+def _info(**change) -> dict:
+    """Údaje PN z claimu nového serveru (klíč `vysledek` i null = server přijme šablonu template_pn_v1)."""
+    info = {"cislo": 9801, "osoba": "Test Poslanec", "has_text": True, "druh_dokumentu": "bezny", "k_pn": None,
+            "vysledek": {"stav": "ceka", "hlasovani": []}}
+    info.update(change)
+    return info
+
+
+def test_jeden_pn_od_noveho_serveru_je_pribeh():
+    assert formats.story_variant([9801], [_info()]) == ("template_pn_v1", "pribeh")
+    # výsledek zatím není: příběh i tak
+    assert formats.story_variant([9801], [_info(vysledek=None)]) == ("template_pn_v1", "pribeh")
+
+
+def test_ostatni_zadani_zustanou():
+    old = _info()
+    del old["vysledek"]
+    assert formats.story_variant([9801], [old]) is None  # starší server: template_pn_v1 by odmítl
+    assert formats.story_variant([9801, 9802], [_info(), _info(cislo=9802)]) is None  # společné video více PN
+    assert formats.story_variant(None, []) is None  # celý tisk
+    assert formats.story_variant([9801], [_info(has_text=False)]) is None  # bez textu PN není z čeho citovat
+    assert formats.story_variant([9801], []) is None
+    assert "pribeh" not in formats.FORMATS and "stopa" not in formats.FORMATS  # /video je nezadá

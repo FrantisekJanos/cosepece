@@ -23,7 +23,10 @@ LANDSCAPE_NOTE = "na šířku (Threads)"
 
 
 def video_caption(reel: Reel, landscape: bool = False) -> str:
-    """Popisek videa v Telegramu; landscape=True u videa na šířku (dostane ho jen Threads)."""
+    """Popisek videa v Telegramu; landscape=True u videa na šířku (dostane ho jen Threads).
+
+    Nový formát (NEW_FORMATS) má na konci za „ · “ příznak, který se při zkrácení na limit neuřízne.
+    """
     parts = [f"#{reel.id}"]
     if reel.ct is not None:
         parts.append(f"tisk {reel.ct}")
@@ -31,24 +34,57 @@ def video_caption(reel: Reel, landscape: bool = False) -> str:
         parts.append(FORMAT_NAMES.get(reel.format, reel.format))
     if landscape:
         parts.append(LANDSCAPE_NOTE)
-    return " · ".join(parts)[:VIDEO_CAPTION_LIMIT]
+    return _with_flag(" · ".join(parts), reel.format)
 
 
-# formáty, jejichž jméno v kódu člověku nic neřekne (příběh jednoho PN, šablona template_pn_v1)
-FORMAT_NAMES = {"pribeh": "příběh PN"}
+# formáty, jejichž jméno v kódu člověku nic neřekne (příběh jednoho PN, šablona template_pn_v1; formáty
+# šablony template_pn_v2 „kotva a panel“)
+FORMAT_NAMES = {
+    "pribeh": "příběh PN",
+    "stopa": "legislativní stopa",
+    "predpo": "co by se změnilo",
+    "priklad": "pozměňovák na příkladu",
+    "prehled": "přehled PN s kotvou",
+}
+# nové formáty (rozhodnutí majitele 4 a 6, reels-iterace-2026-12): zprávy o nich nesou příznak, aby si jich
+# vlastník všiml; první video každého z nich jde ke schválení i s autopilotem (inbox.FIRST_MANUAL_FORMATS)
+NEW_FORMATS = ("stopa", "predpo", "priklad", "prehled")
+
+
+def new_format_line(fmt: str | None) -> str:
+    """Řádek příznaku „🆕 NOVÝ FORMÁT: <název>“ u nového formátu, jinak ""."""
+    if fmt not in NEW_FORMATS:
+        return ""
+    return f"🆕 NOVÝ FORMÁT: {FORMAT_NAMES.get(fmt, fmt)}"
+
+
+def _with_flag(text: str, fmt: str | None) -> str:
+    """Popisek videa s příznakem nového formátu za „ · “; do VIDEO_CAPTION_LIMIT se zkrátí text před příznakem."""
+    flag = new_format_line(fmt)
+    if not flag:
+        return text[:VIDEO_CAPTION_LIMIT]
+    tail = f" · {flag}"
+    if len(tail) >= VIDEO_CAPTION_LIMIT:
+        # pojistka (název formátu přes limit nevznikne): celý popisek jen oříznout
+        return (text + tail)[:VIDEO_CAPTION_LIMIT]
+    return text[:VIDEO_CAPTION_LIMIT - len(tail)] + tail
 
 
 def _variant_label(reel: Reel) -> str:
-    """v2, v3 s formátem (template_v3), nebo „příběh PN“ (template_pn_v1)."""
+    """v2, v3 s formátem (template_v3), „příběh PN“ (template_pn_v1), nebo název formátu (template_pn_v2)."""
     if reel.template == "template_pn_v1":
         return FORMAT_NAMES["pribeh"]
+    if reel.template == "template_pn_v2":
+        # formát bez názvu (inbox ho nepustí) zůstane, jak je
+        return FORMAT_NAMES.get(reel.format or "", reel.format or reel.template)
     if reel.template == "template_v3":
         return f"v3 {reel.format}" if reel.format else "v3"
     return "v2"
 
 
 def set_video_caption(reel: Reel) -> str:
-    return f"#{reel.set_id} · varianta {reel.variant} · {_variant_label(reel)}"[:VIDEO_CAPTION_LIMIT]
+    """Popisek videa v sadě; nový formát s příznakem na konci (jako video_caption)."""
+    return _with_flag(f"#{reel.set_id} · varianta {reel.variant} · {_variant_label(reel)}", reel.format)
 
 
 def remaining_text(set_id: int, variants: list[int]) -> str:
@@ -86,10 +122,21 @@ KIND_NAMES = {
 }
 
 
-def kind_hold_text(set_id: int, druh: str | None) -> str:
-    """Sada autopilota šla ke schválení, protože dokument není běžný PN (nebo jeho druh není určený)."""
+def kind_hold_text(set_id: int, druh: str | None, fmt: str | None = None) -> str:
+    """Sada autopilota šla ke schválení, protože dokument není běžný PN (nebo jeho druh není určený).
+
+    fmt = formát sady; u nového formátu (NEW_FORMATS) přibude řádek s příznakem, jinak je text beze změny.
+    """
     what = f"dokument je {KIND_NAMES.get(druh, druh)}" if druh else "druh dokumentu není určený"
-    return f"⚠️ Sada #{set_id}: autopilot nezveřejnil, {what}. Jde ke schválení."
+    text = f"⚠️ Sada #{set_id}: autopilot nezveřejnil, {what}. Jde ke schválení."
+    flag = new_format_line(fmt)
+    return f"{text}\n{flag}" if flag else text
+
+
+def first_format_hold_text(set_id: int, fmt: str) -> str:
+    """Sada autopilota šla ke schválení, protože nese první video nového formátu (rozhodnutí 6)."""
+    return (f"🆕 Sada #{set_id}: první video formátu „{FORMAT_NAMES.get(fmt, fmt)}“, autopilot ho nezveřejnil. "
+            "Jde ke schválení.")
 
 
 def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | None = None,
@@ -103,6 +150,8 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     warnings = varianty bez videa na šířku (reel_state set_warnings:): na konci řádky „Varianta 2: video
     na šířku vynecháno: …“, jen v první zprávě sady (ne u remaining ani reminder) a jen u variant v `items`
     (vyřazená nebo už vybraná varianta tlačítko nemá, zpráva ji nejmenuje).
+    Varianty nového formátu (NEW_FORMATS): v hlavičce řádek „🆕 NOVÝ FORMÁT: …“ za každý takový formát jednou
+    (hlavička se nezkracuje, příznak tak zůstane i u dlouhých popisků).
     """
     first = items[0]
     if remaining or reminder:
@@ -116,6 +165,13 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     if first.druh_dokumentu and first.druh_dokumentu != "bezny":
         # jiný než běžný PN: vlastník při schvalování vidí, o jaký dokument jde
         head += f"\nDruh: {KIND_NAMES.get(first.druh_dokumentu, first.druh_dokumentu)}"
+    flags: list[str] = []
+    for r in items:
+        flag = new_format_line(r.format)
+        if flag and flag not in flags:
+            flags.append(flag)
+    if flags:
+        head += "\n" + "\n".join(flags)
     blocks = []
     for r in items:
         lines = "\n".join(r.caption.strip().splitlines()[:2])
@@ -528,7 +584,10 @@ AUTOPILOT_PN_LIST_HEADER = "Autopilot zapnut: vybrané PN se zveřejní bez schv
 
 
 def autopilot_done(reel: Reel, focus_pn: list[int] | None) -> str:
-    """Hlášení o zveřejnění položky autopilota s odkazy; síť bez odkazu se vynechá."""
+    """Hlášení o zveřejnění položky autopilota s odkazy; síť bez odkazu se vynechá.
+
+    Nový formát (NEW_FORMATS) má na konci samostatný řádek s příznakem, který se při zkrácení neuřízne.
+    """
     what = []
     if focus_pn:
         what.append("PN " + "+".join(str(n) for n in focus_pn))
@@ -539,7 +598,11 @@ def autopilot_done(reel: Reel, focus_pn: list[int] | None) -> str:
     links = [f"{name} {link}" for name, link in (("FB", reel.fb_permalink), ("IG", reel.ig_permalink),
                                                 ("Threads", reel.threads_permalink)) if link]
     head = f"Autopilot zveřejnil #{reel.id} ({', '.join(what)})"
-    return (f"{head}: {' · '.join(links)}" if links else head)[:TEXT_LIMIT]
+    text = f"{head}: {' · '.join(links)}" if links else head
+    flag = new_format_line(reel.format)
+    if not flag:
+        return text[:TEXT_LIMIT]
+    return f"{text[:TEXT_LIMIT - len(flag) - 1]}\n{flag}"
 
 
 def autopilot_skipped(skipped: list[dict]) -> str:

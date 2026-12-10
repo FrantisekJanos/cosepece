@@ -39,10 +39,12 @@ def _eval(card: Card, template: str, js: str, arg):
 
 @pytest.mark.render
 @pytest.mark.parametrize("template,name", [("template_v3", "v3-pn-311.json"), ("template_pn_v1", "pribeh-pn-1813.json"),
+                                           ("template_pn_v2", "stopa-pn-9775.json"),
                                            ("template_v2", "card-1-v2.json")])
 def test_hook_autor_a_n_dalsich(template, name):
     sel = "#title-pn" if template == "template_v2" else "#hk-pn"
-    cislo = load_fixture(name).get("pribeh", {}).get("cislo", 2376)
+    raw = load_fixture(name)
+    cislo = raw.get("pribeh", {}).get("cislo") or raw.get("stopa", {}).get("cislo") or 2376
     author = [dict(AUTHOR[0], cislo=cislo)]
     text = " ".join(_eval(_card(name, pn_autor=author), template, TEXTS_JS, sel))
     assert f"PN {cislo} · Jan Novák a 3 další" in text, text

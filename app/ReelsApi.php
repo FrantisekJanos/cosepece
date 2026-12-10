@@ -36,10 +36,14 @@ final class ReelsApi
     /** nejdelší popisek (limit Instagramu 2200 znaků s rezervou na odkaz) */
     public const CAPTION_LIMIT = 2120;
     /** šablony videa a formáty šablony v3 (reels/hlidac_reels/generator/formats.py FORMATS) */
-    public const TEMPLATES = ['template_v2', 'template_v3', 'template_pn_v1'];
+    public const TEMPLATES = ['template_v2', 'template_v3', 'template_pn_v1', 'template_pn_v2'];
     public const FORMATS = ['cesta', 'pn', 'zmena', 'rozprava'];
     /** příběh jednoho PN (šablona template_pn_v1) má jediný formát (formats.py PRIBEH) */
     public const PN_FORMAT = 'pribeh';
+    /** formáty šablony template_pn_v2 (reels/hlidac_reels/generator/formats.py) */
+    public const PN_V2_FORMATS = ['stopa', 'predpo', 'priklad', 'prehled'];
+    /** druh dokumentu i formát legislativní stopy: úloha tohoto druhu přijme jen template_pn_v2 ve formátu stopa */
+    public const STOPA_KIND = 'stopa';
     private const CHUNK = 1024 * 1024;
 
     private ReelJobs $jobs;
@@ -172,12 +176,13 @@ final class ReelsApi
         $jobDir = $inbox . '/' . $jobId;
 
         // result
-        $variants = $this->validVariants($data['variants'] ?? null, $jobDir);
+        $job = $this->db->one('SELECT ct, source, druh_dokumentu FROM reel_jobs WHERE id = ?', [$jobId]);
+        $kind = $job !== null && $job['druh_dokumentu'] !== null ? (string)$job['druh_dokumentu'] : null;
+        $variants = $this->validVariants($data['variants'] ?? null, $jobDir, $kind);
         if (is_string($variants)) {
             return [400, ['error' => $variants]];
         }
         $skipped = self::skippedVariants($data['skipped'] ?? null);
-        $job = $this->db->one('SELECT ct, source FROM reel_jobs WHERE id = ?', [$jobId]);
         $manifest = [
             'job_id' => $jobId,
             'ct' => $job !== null && $job['ct'] !== null ? (int)$job['ct'] : null,
@@ -330,9 +335,11 @@ final class ReelsApi
 
     /**
      * Kontrola variant výsledku: 1–3 různá n 1–3, každé s videem na disku, šablonou (v2 bez formátu,
-     * v3 s formátem z FORMATS, template_pn_v1 s formátem pribeh), popiskem do CAPTION_LIMIT a kartou; příznak landscape podle videa na šířku. Vrací pročištěné varianty (seřazené podle n), nebo text chyby.
+     * v3 s formátem z FORMATS, template_pn_v1 s formátem pribeh, template_pn_v2 s formátem z PN_V2_FORMATS), popiskem do CAPTION_LIMIT a kartou; příznak landscape podle videa na šířku. Vrací pročištěné varianty (seřazené podle n), nebo text chyby.
+     * Úloha druhu stopa ($kind = reel_jobs.druh_dokumentu) přijme jen template_pn_v2 ve formátu stopa: starší worker
+     * by ke stopě vyrobil příběh PN (template_pn_v1/pribeh) s rámováním případu #168 (stejně hlídá inbox bota).
      */
-    private function validVariants(mixed $variants, string $jobDir): array|string
+    private function validVariants(mixed $variants, string $jobDir, ?string $kind = null): array|string
     {
         if (!is_array($variants) || !array_is_list($variants) || count($variants) < 1 || count($variants) > 3) {
             return 'Sada musí mít 1 až 3 varianty';
@@ -358,6 +365,13 @@ final class ReelsApi
             }
             if ($template === 'template_pn_v1' && $format !== self::PN_FORMAT) {
                 return "Varianta $n: template_pn_v1 potřebuje formát " . self::PN_FORMAT;
+            }
+            if ($template === 'template_pn_v2' && !in_array($format, self::PN_V2_FORMATS, true)) {
+                return "Varianta $n: template_pn_v2 má formát z " . implode(', ', self::PN_V2_FORMATS);
+            }
+            if ($kind === self::STOPA_KIND && ($template !== 'template_pn_v2' || $format !== self::STOPA_KIND)) {
+                return "Varianta $n: úloha k legislativní stopě potřebuje šablonu template_pn_v2 s formátem stopa, ne "
+                    . $template . '/' . ($format ?? 'bez formátu');
             }
             $caption = $v['caption'] ?? null;
             if (!is_string($caption) || trim($caption) === '' || mb_strlen($caption) > self::CAPTION_LIMIT) {

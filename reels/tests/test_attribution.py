@@ -285,6 +285,292 @@ def test_texts_of_card_vynecha_data_a_citace():
     assert paths == {"title": "Titulek", "pribeh.co.popis": "Popis", "zmena.body[0].co": "Co", "pn.top[0].titulek": "T"}
 
 
+# ---------- blok stopa ----------
+
+def _stopa_card(**change) -> dict:
+    card = json.loads((FIXTURES / "stopa-pn-9775.json").read_text(encoding="utf-8"))
+    card.update(change)
+    return card
+
+
+# popisek podle návrhu (oddíl 3.1) se syntetickými hodnotami z fixture
+STOPA_CAPTION = (
+    "Dokument vedený jako PN 9775 ke zkušebnímu zákonu není nový pozměňovací návrh. Doplňuje legislativní stopu "
+    "k PN 9701 a text zákona nemění. Podala ho Test Poslankyně (KDU-ČSL, podle evidence psp.cz) 7. prosince 2026.\n\n"
+    "PN 9701 podle shrnutí AI prodlužuje lhůtu v § 5 odst. 2. V jeho textu stojí: „V § 5 odst. 2 se slova "
+    "„do 30 dnů“ nahrazují slovy „do 60 dnů“.“ Čeká na hlasování.\n\n"
+    "V textu doplnění stojí: „Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, "
+    "s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti Vzor k.s.“ Jméno fyzické osoby vynecháváme.\n\n"
+    "Zákon o regulaci lobbování ukládá poslanci uvést v odůvodnění pozměňovacího návrhu, kdo k němu lobboval.\n\n"
+    f"{CLOSING}\n\n#snemovna #zakony #cosepece"
+)
+
+
+def test_stopa_ai_bez_oznaceni():
+    card = _stopa_card()
+    first = "Dokument PN 9775 doplňuje PN 9701 a text zákona nemění."
+    errs = at.public_text_errors(card, _caption(first), 9775)
+    assert any("AI" in e for e in errs), errs
+    # stejná chyba jako u karty pribeh s dopadem AI
+    story = {"pribeh": {"znaky": [{"typ": "ai", "ai": True, "zdroj": "AI"}]}}
+    ref = [e for e in at.public_text_errors(story, _caption(first), 9775) if "AI" in e]
+    assert ref and ref[0] in errs
+    ok = at.public_text_errors(card, _caption(first.replace("PN 9701", "PN 9701 (shrnutí AI)")), 9775)
+    assert not any("AI" in e for e in ok), ok
+
+
+def test_stopa_autor_bez_dalsich():
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 2}])
+    first = "PN 9775 podala Test Poslankyně (KDU-ČSL, podle AI) a doplňuje PN 9701."
+    errs = at.public_text_errors(card, _caption(first), 9775)
+    assert any("další" in e for e in errs), errs
+    ok = at.public_text_errors(card, _caption(first.replace("(KDU-ČSL, podle AI)", "(KDU-ČSL) a 2 další poslanci, podle AI,")),
+                               9775)
+    assert not any("další" in e for e in ok), ok
+
+
+def test_stopa_citace_firmy_neni_vyrok():
+    # autora jmenuje systém (pn_autor ze serveru); firmy stojí jen v doslovné citaci s „[…]“ za fyzickou osobu
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+    assert at.public_text_errors(card, STOPA_CAPTION, 9775) == []
+
+
+def test_stopa_vynechani_neprojde_s_vymyslenou_casti():
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+    fake = STOPA_CAPTION.replace("který jednal v zájmu společnosti Vzor k.s.", "který vymyslel úplně jiný text věty")
+    assert any(e.startswith("R4") for e in at.public_text_errors(card, fake, 9775))
+
+
+def _r4_or_r2(errs: list[str]) -> bool:
+    return any(e.startswith(("R4", "R2")) for e in errs)
+
+
+def _has(errs: list[str], code: str) -> bool:
+    return any(e.startswith(code) for e in errs)
+
+
+def test_vynechavka_obracene_poradi_casti():
+    card = {"format": "pribeh", "pribeh": {"co": {"citace": "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“."}}}
+    # vynechávka uvnitř jednoho úseku dokumentu už neprojde (dokument v tom místě přerušený není)
+    inside = _caption("V textu PN stojí: „V § 5 odst. 2 se slova […] nahrazují slovy „do 60 dnů“.“")
+    assert _r4_or_r2(at.public_text_errors(card, inside, 1))
+    bad = _caption("V textu PN stojí: „V § 5 odst. 2 se slova […] do 60 dnů […] nahrazují slovy […] do 30 dnů“.")
+    assert _r4_or_r2(at.public_text_errors(card, bad, 1))
+
+
+def test_vynechavka_negace_a_cislice():
+    card = {"format": "pribeh", "pribeh": {"co": {"citace": "Podle návrhu se lhůta neprodlužuje z 30 na 60 dnů."}}}
+    cap = _caption("Text PN uvádí: „Podle návrhu se lhůta […] prodlužuje z 30 na 60 dnů“.")
+    assert _has(at.public_text_errors(card, cap, 1), "R4")
+    cap = _caption("Text PN uvádí: „prodlužuje z 30 na 60 dnů“.")
+    assert _has(at.public_text_errors(card, cap, 1), "R4")
+    card = {"quote": "Lhůta se prodlužuje na 600 dnů od podání."}
+    assert _has(at.public_text_errors(card, _caption("PN uvádí: „Lhůta se prodlužuje na 60“."), 1), "R4")
+    ok = _caption("PN uvádí: „Lhůta se prodlužuje na 600 dnů“.")
+    assert not _has(at.public_text_errors(card, ok, 1), "R4")
+
+
+def test_vynechavka_odstraneny_kvalifikator():
+    card = {"quote": "Pokuta se ukládá nejméně ve výši 1000 Kč a nejvýše 5000 Kč."}
+    cap = _caption("PN uvádí: „Pokuta se ukládá […] ve výši 1000 Kč“.")
+    assert _has(at.public_text_errors(card, cap, 1), "R4")
+
+
+def test_vynechavka_prostredni_cast_jen_kus_useku():
+    card = _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+    card["stopa"]["podnet"]["casti"] = ["Návrh textu připravila a předala společnost Příklad, s.r.o., a to",
+                                        "prostřednictvím osoby, která jednala v zájmu", "společnosti Vzor k.s. ve věci"]
+    ok = _caption("Stojí: „připravila a předala společnost Příklad, s.r.o., a to […] prostřednictvím osoby, která "
+                  "jednala v zájmu […] společnosti Vzor k.s. ve věci“.")
+    assert not _has(at.public_text_errors(card, ok, 9775), "R4")
+    bad = _caption("Stojí: „připravila a předala společnost Příklad, s.r.o., a to […] osoby, která jednala v zájmu "
+                   "[…] společnosti Vzor k.s. ve věci“.")
+    assert _has(at.public_text_errors(card, bad, 9775), "R4")
+
+
+def _stopa_s_autorem() -> dict:
+    return _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+
+
+def test_vynechavka_prohozene_firmy_ve_stope():
+    card = _stopa_s_autorem()
+    swapped = STOPA_CAPTION.replace(
+        "připravila a předala společnost Příklad, s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti "
+        "Vzor k.s.", "připravila a předala společnost […] Vzor k.s.")
+    assert swapped != STOPA_CAPTION
+    assert _has(at.public_text_errors(card, swapped, 9775), "R4")
+
+
+def test_vynechavka_prvni_cast_neni_pripona_useku():
+    card = _stopa_s_autorem()
+    # první část je předpona (ne přípona) položky casti[0], druhá je platná předpona casti[1]
+    bad = _caption("Stojí: „Návrh textu pozměňovacího návrhu č. 9701 […] který jednal v zájmu“.")
+    assert _has(at.public_text_errors(card, bad, 9775), "R4")
+    ok = _caption("Stojí: „a to prostřednictvím […] který jednal v zájmu“.")  # 3 slova: přípona i předpona
+    assert not _has(at.public_text_errors(card, ok, 9775), "R4")
+
+
+def test_vynechavka_posledni_cast_neni_predpona_useku():
+    card = _stopa_s_autorem()
+    # první část je platná přípona casti[0], poslední část leží uprostřed casti[1]
+    bad = _caption("Stojí: „předala společnost Příklad, s.r.o., a to prostřednictvím […] jednal v zájmu společnosti Vzor“.")
+    assert _has(at.public_text_errors(card, bad, 9775), "R4")
+    ok = _caption("Stojí: „předala společnost Příklad, s.r.o., a to prostřednictvím […] který jednal v zájmu společnosti Vzor“.")
+    assert not _has(at.public_text_errors(card, ok, 9775), "R4")
+
+
+def test_vynechavka_useky_z_ruznych_dokumentu():
+    card = {"nazev": "Zákon o dani z příjmů fyzických osob a dalších", "quote": "Lhůta se mění z 30 dnů na 60 dnů a také"}
+    mixed = _caption("PN stojí: „zákon […] se […] mění […] do 30 dnů […] slovy“.")
+    assert _has(at.public_text_errors(card, mixed, 1), "R4")
+    # přípona jednoho dokumentu a předpona druhého, jinak vše splněno: jen pravidlo „jeden dokument“
+    cross = _caption("PN stojí: „z příjmů fyzických osob a dalších […] Lhůta se mění z 30 dnů“ a tím končí věta.")
+    assert _has(at.public_text_errors(card, cross, 1), "R4")
+    # stejná citace přes předěl téhož dokumentu projde
+    card = {"quote": "Zákon o dani z příjmů fyzických osob a dalších […] Lhůta se mění z 30 dnů na 60 dnů"}
+    same = _caption("PN stojí: „z příjmů fyzických osob a dalších […] Lhůta se mění z 30 dnů“ a tím končí věta.")
+    assert not _has(at.public_text_errors(card, same, 1), "R4")
+
+
+def test_vynechavka_nezdrzuje_opakujici_se_dokument():
+    import time
+    # více úseků (casti) i jeden dlouhý dokument; všechny části mají aspoň 3 slova a poslední nikde nestojí
+    quote = ("„se slova do […] slova do se […] do se slova […] se slova do […] slova do se […] do se slova […] "
+             "ne se nahrazuje“")
+    cap = _caption("PN stojí: " + quote + ".")
+    segments = _stopa_s_autorem()
+    segments["stopa"]["podnet"]["casti"] = ["se slova do se slova do"] * 80
+    plain = {"quote": " ".join(["se slova do"] * 80)}
+    for card in (segments, plain):
+        t0 = time.perf_counter()
+        assert _has(at.public_text_errors(card, cap, 1), "R4")
+        assert time.perf_counter() - t0 < 1.0
+
+
+NBSP = "\u00a0"
+
+
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta se ukládá ve výši 1 000 000 Kč.", "Pokuta se ukládá ve výši 1 000"),
+    ("Pokuta se ukládá ve výši 1 000 000 Kč.", "Pokuta se ukládá ve výši 1"),
+    (f"Pokuta se ukládá ve výši 1{NBSP}000{NBSP}000 Kč.", f"Pokuta se ukládá ve výši 1{NBSP}000"),
+    (f"Pokuta se ukládá ve výši 1{NBSP}000{NBSP}000 Kč.", "Pokuta se ukládá ve výši 1"),
+    ("Pokuta se ukládá ve výši 1\u202f000\u202f000 Kč.", "Pokuta se ukládá ve výši 1\u202f000"),
+    ("Správní pokuta činí 1.000.000 Kč podle návrhu.", "Správní pokuta činí 1.000"),
+    ("Sazba daně se zvyšuje na 1,5 % základu.", "Sazba daně se zvyšuje na 1"),
+    ("Lhůta neběží ani se neprodlouží, nejde-li o případ.", "Lhůta neběží ani se neprodlouží, nejde"),
+    ("Lhůta neběží, nejde-li o případ podle zákona.", "li o případ podle zákona"),
+    ("Pokuta činí 1 000 000 Kč ročně podle návrhu.", "000 000 Kč ročně podle návrhu"),
+    # R13: rozsah a číslo předpisu („1 až 5 let“ se zkrácením na „1“ mění význam)
+    ("Trest odnětí svobody na 1–5 let.", "Trest odnětí svobody na 1"),
+    ("Trest odnětí svobody na 1-5 let.", "Trest odnětí svobody na 1"),
+    ("Trest odnětí svobody na 1–5 let podle zákona.", "5 let podle zákona"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů.", "Podle zákona č. 586"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů.", "1992 Sb., o daních z příjmů"),
+])
+def test_citace_neriznuta_uvnitr_cisla_ani_slova_se_spojovnikem(doc, quote):
+    errs = at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1)
+    assert _has(errs, "R4"), errs
+
+
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta se ukládá ve výši 1 000 000 Kč.", "Pokuta se ukládá ve výši 1 000 000 Kč"),
+    ("Sazba daně se zvyšuje na 1,5 % základu.", "Sazba daně se zvyšuje na 1,5 %"),
+    ("Lhůta neběží, nejde-li o případ podle zákona.", "Lhůta neběží, nejde-li o případ"),
+    ("Trest odnětí svobody na 1–5 let.", "Trest odnětí svobody na 1–5 let"),
+    ("Trest odnětí svobody na 1-5 let.", "Trest odnětí svobody na 1-5 let"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů.", "Podle zákona č. 586/1992 Sb."),
+    # konec věty za číslem, další věta začíná číslem nebo rozsahem: hranice slova zůstává
+    ("Výše pokuty je uvedena v příloze 2. 3 měsíce po účinnosti se přezkoumá.", "Výše pokuty je uvedena v příloze 2."),
+    ("Lhůta se počítá podle § 5. 1–3 dny se nezapočítávají.", "Lhůta se počítá podle § 5."),
+])
+def test_citace_cela_cisla_a_slova_projdou(doc, quote):
+    assert not _has(at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1), "R4")
+
+
+# Krajní části citace s vynechávkou: první část nesmí začínat a poslední končit uvnitř čísla, rozsahu, čísla
+# předpisu ani slova se spojovníkem (všechny části mají aspoň MIN_PART_WORDS slov, rozhoduje jen hranice slova)
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta činí 1 000 000 Kč […] Lhůta pro zaplacení činí 30 dnů", "000 000 Kč […] Lhůta pro zaplacení činí"),
+    ("Text na konci úseku […] Lhůta činí 1 000 000 Kč", "Text na konci úseku […] Lhůta činí 1 000"),
+    ("Text na konci úseku […] Lhůta činí 1 000 000 Kč", "Text na konci úseku […] Lhůta činí 1"),
+    ("Sazba se zvyšuje na 1,5 % základu daně […] dalšího textu tady a dál", "5 % základu daně […] dalšího textu tady"),
+    ("Lhůta neběží, nejde-li o případ […] dalšího textu tady a dál", "li o případ […] dalšího textu tady"),
+    ("úvodní text je zde […] Lhůta neběží, nejde-li o případ", "úvodní text je zde […] Lhůta neběží, nejde"),
+    ("Trest na 1–5 let odnětí svobody […] dalšího textu tady a dál", "5 let odnětí svobody […] dalšího textu tady"),
+    ("úvodní text je zde […] Trest odnětí svobody na 1–5 let", "úvodní text je zde […] Trest odnětí svobody na 1"),
+    ("úvodní text je zde […] Trest odnětí svobody na 1-5 let", "úvodní text je zde […] Trest odnětí svobody na 1"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů […] dalšího textu tady a dál",
+     "1992 Sb., o daních z příjmů […] dalšího textu tady"),
+    ("úvodní text je zde […] Podle zákona č. 586/1992 Sb., o daních z příjmů",
+     "úvodní text je zde […] Podle zákona č. 586"),
+])
+def test_vynechavka_kraj_neriznuty_uvnitr_cisla_ani_slova(doc, quote):
+    errs = at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1)
+    assert _has(errs, "R4"), errs
+
+
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta činí 1 000 000 Kč […] Lhůta pro zaplacení činí 30 dnů", "1 000 000 Kč […] Lhůta pro zaplacení činí"),
+    ("Text na konci úseku […] Lhůta činí 1 000 000 Kč ročně", "Text na konci úseku […] Lhůta činí 1 000 000"),
+    ("Sazba se zvyšuje na 1,5 % základu daně […] dalšího textu tady a dál",
+     "1,5 % základu daně […] dalšího textu tady"),
+    ("Lhůta neběží, nejde-li o případ […] dalšího textu tady a dál", "nejde-li o případ […] dalšího textu tady"),
+    ("úvodní text je zde […] Lhůta neběží, nejde-li o případ", "úvodní text je zde […] Lhůta neběží, nejde-li"),
+    ("Trest na 1–5 let odnětí svobody […] dalšího textu tady a dál", "1–5 let odnětí svobody […] dalšího textu tady"),
+    ("úvodní text je zde […] Trest odnětí svobody na 1–5 let podle zákona",
+     "úvodní text je zde […] Trest odnětí svobody na 1–5 let"),
+    ("úvodní text je zde […] Podle zákona č. 586/1992 Sb., o daních z příjmů",
+     "úvodní text je zde […] Podle zákona č. 586/1992 Sb."),
+    # poslední část končí s větou za číslem, další věta začíná rozsahem
+    ("úvodní text je zde […] Lhůta se počítá podle § 5. 1–3 dny se nezapočítávají",
+     "úvodní text je zde […] Lhůta se počítá podle § 5."),
+])
+def test_vynechavka_kraj_s_celym_cislem_projde(doc, quote):
+    assert not _has(at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1), "R4")
+
+
+# Citace karty sama obsahuje „[…]“ (v3 zmena): popisek, který ji opíše i s vynechávkou na stejném místě, projde
+# jako celek, i když má krajní část méně než MIN_PART_WORDS slov (tak to bylo před větví F2). Řez uvnitř slova
+# a vynechávka jinde než v dokumentu dál neprojdou.
+V3_QUOTE = "Lhůta pro zahájení řízení […] se zkracuje na 4 roky od poskytnutí dotace."
+
+
+@pytest.mark.parametrize("quote", [
+    "Lhůta pro zahájení řízení […] se zkracuje",
+    "zahájení řízení […] se zkracuje na 4 roky",
+    "Lhůta pro zahájení řízení […] se zkracuje na 4",
+    "Lhůta pro zahájení řízení […] se zkracuje na 4 roky od poskytnutí dotace",
+])
+def test_vynechavka_z_citace_karty_projde_cela(quote):
+    card = {"format": "zmena", "quote": V3_QUOTE}
+    assert not _has(at.public_text_errors(card, _caption(f"Návrh uvádí: „{quote}“."), 1), "R4")
+
+
+@pytest.mark.parametrize("quote", [
+    "hůta pro zahájení řízení […] se zkracuje na 4",  # řez uvnitř slova
+    "Lhůta pro zahájení řízení se zkracuje na 4 roky",  # vynechávka zmizela: text v dokumentu takhle nestojí
+    "Lhůta pro zahájení […] se zkracuje na 4 roky",  # vynechávka jinde než v dokumentu
+    "Lhůta pro zahájení řízení […] se zkracuje na 40",  # číslo, které dokument nemá
+])
+def test_vynechavka_z_citace_karty_jinak_neprojde(quote):
+    card = {"format": "zmena", "quote": V3_QUOTE}
+    assert _has(at.public_text_errors(card, _caption(f"Návrh uvádí: „{quote}“."), 1), "R4")
+
+
+def test_r2_plati_v_citaci_mimo_dokument():
+    card = {"quote": "Něco úplně jiného v dokumentu stojí zde"}
+    errs = at.public_text_errors(card, _caption("V textu stojí: „podle slov ministryně jde o nutnost“."), 1)
+    assert any(e.startswith(("R2", "R4")) for e in errs)
+    assert any(e.startswith("R2") for e in errs), errs
+
+
+def test_stopa_veta_o_zakonu_neni_volny_text():
+    paths = dict(at.texts_of_card(_stopa_card()))
+    assert not any(p.startswith("stopa.zakon.veta") or p.startswith("stopa.podnet.casti") for p in paths), paths
+    assert "stopa.k_pn.co_meni" in paths
+
+
 # ---------- regresní běh nad vzory ----------
 
 def _cards(folder: Path, pattern: str) -> list[Path]:
@@ -292,7 +578,8 @@ def _cards(folder: Path, pattern: str) -> list[Path]:
 
 
 @pytest.mark.parametrize("path", _cards(EXAMPLES, "*.json") + _cards(FIXTURES, "v3-*.json")
-                         + _cards(FIXTURES, "pribeh-pn-*.json") + _cards(FIXTURES, "card-*.json"),
+                         + _cards(FIXTURES, "pribeh-pn-*.json") + _cards(FIXTURES, "stopa-pn-*.json")
+                         + _cards(FIXTURES, "card-*.json"),
                          ids=lambda p: p.name)
 def test_vzory_bez_nalezu(path):
     card = json.loads(path.read_text(encoding="utf-8"))

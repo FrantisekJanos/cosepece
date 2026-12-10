@@ -17,3 +17,11 @@
 - Férovost: když je postup legální, video to řekne (`ferove`, „jednací řád dovoluje…“). Když je lhůta delší než běžná, ukáže se to stejně poctivě.
 - Konec videa: „Hodnotíme postup, ne politický obsah.“
 
+
+## Legislativní stopa (formát `stopa`)
+
+- Dokument, který jen doplňuje odůvodnění jiného PN údajem, od koho přišel podnět, je **informace, ne nález**: bez důvodů skóre, razítek, hodnocení a vět o férovosti.
+- Žádný odstup dnů mezi PN a doplněním, žádná lhůta, „pozdě“, „opožděně“, „dodatečně“ ani „až po“ (zákon lhůtu nestanoví). Slovo „lobbista“ ani „lobboval“ o subjektu z textu nepiš (registr lobbistů nikdo neověřil) a hashtag #lobbing nepoužívej.
+- Název firmy jen v doslovné citaci z textu dokumentu, která obsahuje **oba subjekty** (kdo podnět předal i v čím zájmu); nikdy v titulku, perexu, shrnutí, prvním odstavci popisku ani v hashtagu. Subjekt v citaci musí mít právní formu (s.r.o., a.s., k.s. …), jinak video ukáže obecný text bez jmen.
+- Jméno fyzické osoby se vynechá: citace se rozdělí na části před jménem a za ním a mezi nimi stojí „[…]“. Části nesmí obsahovat jméno, oslovení ani titul.
+- Věta o zákonu je pevná a píše ji systém: „Zákon o regulaci lobbování ukládá poslanci uvést v odůvodnění pozměňovacího návrhu, kdo k němu lobboval.“ V popisku ji uveď doslova, jinak o zákonu nic netvrď.

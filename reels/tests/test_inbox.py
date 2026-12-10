@@ -241,6 +241,64 @@ def test_pribeh_jedna_varianta(conn, tmp_path):
     assert [(r.variant, r.template, r.format) for r in items] == [(1, "template_pn_v1", "pribeh")]
 
 
+def test_pn_v2_jen_s_formatem_noveho_scenare(conn, tmp_path):
+    # šablona template_pn_v2 (F2: legislativní stopa) jen s formátem stopa, predpo, priklad nebo prehled
+    from hlidac_reels import inbox, queue
+    jid = _job(conn)
+    folder = _set(tmp_path, jid, ["ok", "ok"], templates={1: "template_pn_v2", 2: "template_pn_v2"})
+
+    def mut(m):
+        m["variants"][0]["format"] = "stopa"
+        m["variants"][1]["format"] = "pn"
+    _rewrite(folder, jid, mut)
+    res = inbox.ingest_all(conn, tmp_path / "inbox", tmp_path / "media")
+    assert res[0].ok and list(res[0].rejected) == [2]
+    assert any("template_pn_v2" in e for e in res[0].rejected[2])
+    items = queue.set_items(conn, jid)
+    assert [(r.variant, r.template, r.format) for r in items] == [(1, "template_pn_v2", "stopa")]
+
+
+def test_uloha_stopa_jen_pn_v2_stopa(conn, tmp_path):
+    # úloha druhu stopa: jen template_pn_v2 ve formátu stopa (jako ReelsApi::validVariants); příběh PN od staršího
+    # workeru (template_pn_v1/pribeh) ani jiný formát šablony v2 se nepřevezme (rámování případu #168)
+    from hlidac_reels import inbox, queue
+    jid = _job(conn)
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_jobs SET druh_dokumentu='stopa' WHERE id=%s", (jid,))
+    conn.commit()
+    folder = _set(tmp_path, jid, ["ok", "ok", "ok"],
+                  templates={1: "template_pn_v1", 2: "template_pn_v2", 3: "template_pn_v2"})
+
+    def mut(m):
+        m["variants"][0]["format"] = "pribeh"
+        m["variants"][1]["format"] = "predpo"
+        m["variants"][2]["format"] = "stopa"
+    _rewrite(folder, jid, mut)
+    res = inbox.ingest_all(conn, tmp_path / "inbox", tmp_path / "media")
+    assert res[0].ok and sorted(res[0].rejected) == [1, 2], res[0].rejected
+    assert res[0].rejected[1] == ["úloha k legislativní stopě potřebuje šablonu template_pn_v2 s formátem stopa, "
+                                  "ne template_pn_v1/pribeh"]
+    items = queue.set_items(conn, jid)
+    assert [(r.variant, r.template, r.format) for r in items] == [(3, "template_pn_v2", "stopa")]
+
+
+def test_uloha_stopa_jen_s_pribehem_neprojde(conn, tmp_path):
+    from hlidac_reels import inbox, queue
+    jid = _job(conn)
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_jobs SET druh_dokumentu='stopa' WHERE id=%s", (jid,))
+    conn.commit()
+    folder = _set(tmp_path, jid, ["ok"], templates={1: "template_pn_v1"})
+    _rewrite(folder, jid, lambda m: m["variants"][0].update(format="pribeh"))
+    res = inbox.ingest_all(conn, tmp_path / "inbox", tmp_path / "media")
+    assert not res[0].ok and queue.set_items(conn, jid) == []
+    with conn.cursor() as cur:
+        cur.execute("SELECT status, error FROM reel_jobs WHERE id=%s", (jid,))
+        status, error = cur.fetchone()
+    conn.commit()
+    assert status == "failed" and "legislativní stopě" in error
+
+
 def test_job_id_musi_odpovidat_slozce(conn, tmp_path):
     from hlidac_reels import inbox, queue
     jid = _job(conn)

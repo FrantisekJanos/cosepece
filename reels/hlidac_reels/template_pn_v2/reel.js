@@ -1,0 +1,677 @@
+// Šablona Reelu „kotva a panel“ (template_pn_v2) pro nové formáty k jednomu PN (návrh reels-iterace-2026-12, oddíl 2).
+// Kotva (rubrika, číslo PN, titulek, autor, tisk) je v úvodu velká uprostřed, po 3 s se jedním pohybem zmenší nahoru
+// a od 4. s se nemění ani nehýbe. Mění se jen panel (nejvýš 3 kroky, kroky se odhalují a zůstávají); přechod panelu
+// = starý obsah zeslábne (0,2 s), nový vyjede o 24 px zdola (0,3 s). Pod panelem průběh (tečky a nadpisy panelů),
+// dole stálá patka. Stěrka přes celou obrazovku se nepoužívá.
+// Rozhraní shodné s v1–v3: loadCard(card, orientation), fit(), seek(t), duration(), sceneIds(), measureBlocks(),
+// audioCues(), coverTime(); navíc panelTimes() (délky panelů pro test). Stav obrazu závisí jen na t.
+// Formáty (FORMATS): F2 = stopa; F3 a F4 přidají jen další položku s vlastními panely.
+// Karta stopa: format = "stopa", reasons = [], score = 0, data v karta.stopa:
+//   cislo, druh (stopa | dodatek), autor {jmeno, klub, spolu}, podano ("RRRR-MM-DD HH:MM"), url
+//   k_pn {cislo, co_meni, ai, citace, zdroj, stav, stav_text, url}
+//   podnet {rezim: citace | obecne, casti: [doslovné části bez jména fyzické osoby], zdroj}
+//   zakon {cislo, nazev, veta, veta_oduvodneni}   (null u dodatku: krok o zákonu vypadne)
+// Kotva: volitelně karta.pn_autor = [{cislo, jmeno, klub, spolu}] ze serveru (klub ke dni podání) má přednost.
+(function () {
+  'use strict';
+
+  // záloha pro zkratky psp.cz; server posílá už popisek z Clubs::label() (PHP), páry se musí shodovat
+  var KLUBY = { ANO2011: 'ANO', TOP09: 'TOP 09', MS: 'Motoristé', 'Nezařaz': 'nezařazení', 'Nezařazení': 'nezařazení' };
+  var KOTVA = 4;          // úvodní scéna s2-kotva (s)
+  var SHRINK_AT = 3;      // velká kotva do 3. s, pak zmenšení nahoru
+  var SHRINK = 0.5;
+  var COVER = 2.8;        // obálka (snímek 0): velká kotva po náběhu, před zmenšením
+  var END = 3;            // závěr s2-end
+  var MIN_TOTAL = 15;
+  var FADE = 0.2;         // starý obsah panelu zeslábne
+  var SLIDE = 0.3;        // nový obsah vyjede
+  var RISE = 24;          // o kolik px zdola
+  var MAX_STEPS = 3;
+  // délka panelu = max(7, 1,5 + slova / 2,8 + 0,6 × kroky) s, strop 12 s (slova = všechna slova panelu i s citací)
+  var PANEL_MIN = 7, PANEL_MAX = 12;
+  // kotva: k = měřítko po zmenšení (v úvodu 1), x a y = levý horní roh po zmenšení (na šířku svisle na střed mid),
+  // safe = bezpečná zóna [vlevo, nahoře, vpravo, dole], do jejíhož středu se kotva v úvodu postaví
+  var GEO = {
+    portrait: { k: 0.8, x: 60, y: 150, safe: [60, 150, 1020, 1580] },
+    landscape: { k: 0.8, x: 80, mid: 520, safe: [60, 60, 1860, 1020] }
+  };
+  var BANNER_GAP = 24;    // mezera mezi velkou kotvou a štítkem AI pod ní
+
+  // pevné texty formátu stopa (model ani karta je nepíší; {cislo} = číslo dokumentu)
+  var STOPA = {
+    notNew: 'Není to nový pozměňovací návrh. Text zákona nemění.',
+    registered: 'Sněmovna ho eviduje mezi pozměňovacími návrhy pod číslem {cislo}.',
+    lead: 'V textu stojí:',
+    omitted: 'Jméno fyzické osoby vynecháváme.',
+    general: 'Text uvádí, že podnět a návrh znění poskytl subjekt mimo Sněmovnu.',
+    fullText: 'Celé znění: psp.cz, dokument {cislo}.'
+  };
+  var GAP = ' […], ';     // místo vynechané fyzické osoby mezi doslovnými částmi citace
+
+  var FORMATS = { stopa: { rubrika: stopaRubrika, data: stopaData, anchor: stopaAnchor, panels: stopaPanels } };
+
+  var scenes = [];        // [{id, kind: kotva | panel | end, el, start, end, dur, words, steps}]
+  var SC = {};            // id scény -> {beats: [fn(L)], cues: []}
+  var total = 0;
+  var LAND = false;
+  var geo = null;         // spočtená poloha kotvy a štítku AI (layoutAnchor)
+
+  function $(id) { return document.getElementById(id); }
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function P(local, t0, d) { return clamp((local - t0) / d); }
+  function out3(x) { return 1 - Math.pow(1 - x, 3); }
+  function inOut(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+  function mk(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+    return parent;
+  }
+
+  function has(x) { return x != null && String(x).trim() !== ''; }
+  function isNum(x) { return has(x) && isFinite(+x); }
+  function fmt(s, cislo) { return s.replace('{cislo}', String(cislo)); }
+
+  function czDate(iso) {
+    var p = String(iso || '').slice(0, 10).split('-');
+    return p.length === 3 ? (+p[2]) + '. ' + (+p[1]) + '. ' + p[0] : '';
+  }
+
+  function cutWords(text, max) {
+    // zkrátí na celé slovo a přidá „…“
+    if (text.length <= max) return text;
+    var cut = text.slice(0, max);
+    var sp = cut.lastIndexOf(' ');
+    if (sp > max * 0.5) cut = cut.slice(0, sp);
+    return cut.replace(/[\s,;:–-]+$/, '') + '…';
+  }
+
+  function countWords(el) {
+    // slova po textových uzlech (sousední bloky se neslijí): úsek bez mezer s písmenem nebo číslicí
+    var n = 0;
+    var walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      n += walk.currentNode.nodeValue.split(/\s+/).filter(function (w) { return /[\p{L}\p{N}]/u.test(w); }).length;
+    }
+    return n;
+  }
+
+  // ---------- autoři a kluby (stejně jako template_pn_v1) ----------
+
+  function klubLabel(k) { return KLUBY[k] || String(k || ''); }
+
+  function klubChip(k, small) {
+    // kluby jen šedým štítkem, žádné stranické barvy
+    return mk('span', 'klub' + (small ? ' sm' : ''), klubLabel(k));
+  }
+
+  function pnAuthors(list) {
+    // autoři PN (karta.pn_autor = [{cislo, jmeno, klub, spolu}] ze serveru) seskupení podle jména a klubu;
+    // záznam bez jména nebo čísla se vynechá, spolu = nejvyšší počet spolupodepsaných ve skupině
+    var groups = [];
+    (Array.isArray(list) ? list : []).forEach(function (x) {
+      if (!x || !x.jmeno || x.cislo == null || String(x.cislo) === '') return;
+      var jmeno = String(x.jmeno), klub = x.klub ? String(x.klub) : '';
+      var g = groups.filter(function (y) { return y.jmeno === jmeno && y.klub === klub; })[0];
+      if (!g) groups.push(g = { jmeno: jmeno, klub: klub, cisla: [], spolu: 0 });
+      g.cisla.push(String(x.cislo));
+      g.spolu = Math.max(g.spolu, +x.spolu || 0);
+    });
+    return groups;
+  }
+
+  function othersSuffix(n) {
+    // „ a 2 další“, „ a 5 dalších“: spolupodepsaní PN; jméno se nezkracuje
+    n = +n || 0;
+    return n > 0 ? ' a ' + n + (n <= 4 ? ' další' : ' dalších') : '';
+  }
+
+  function fillPnAuthors(row, list) {
+    // „PN 9775 · Jan Novák“ a za ním šedý štítek klubu; text a štítek jednoho autora drží jeden obal
+    var groups = pnAuthors(list);
+    row.innerHTML = '';
+    groups.slice(0, 2).forEach(function (g) {
+      var nums = g.cisla.slice(0, 2).join(', ') + (g.cisla.length > 2 ? ' a další' : '');
+      var pna = add(mk('span', 'pna'), mk('span', 'm', 'PN ' + nums + ' · ' + g.jmeno + othersSuffix(g.spolu)));
+      if (g.klub) add(pna, document.createTextNode(' '), klubChip(g.klub, true));
+      row.appendChild(pna);
+    });
+    if (groups.length > 2) row.appendChild(mk('span', 'm', 'a další'));
+    row.style.display = groups.length ? '' : 'none';
+    return groups.length > 0;
+  }
+
+  // ---------- texty: plnění a vměstnání ----------
+
+  function fill(el, text, setter) {
+    el._set = setter;
+    el.dataset.fit = '1';
+    el.dataset.full = text;
+    delete el.dataset.truncated;
+    el.style.fontSize = '';
+    setter(text);
+    return el;
+  }
+
+  function glue(text) {
+    // jednopísmenné předložky a spojky (v, z, k, s, o, u, a, i) drží nezlomitelnou mezerou u dalšího slova;
+    // doslovné citace se tak neupravují (setParts)
+    return String(text).replace(/(^|\s)([A-Za-zÀ-ž]) +(?=\S)/g, '$1$2 ');
+  }
+
+  function fillPlain(el, text) {
+    fill(el, glue(text || ''), function (t) { el.textContent = t; el.dataset.shown = t; });
+    el.style.display = text ? '' : 'none';
+    return el;
+  }
+
+  function setParts(el, text) {
+    // doslovné části citace (.qp) a značky vynechávky (.qx) mezi nimi; odhalují se po částech
+    el.innerHTML = '';
+    el.dataset.shown = text;
+    String(text).split(GAP).forEach(function (part, i) {
+      if (i) el.appendChild(mk('span', 'qx', GAP));
+      el.appendChild(mk('span', 'qp', part));
+    });
+  }
+
+  // ---------- bloky panelu ----------
+
+  function block(cls, text, m) {
+    var el = fillPlain(mk('div', cls), text);
+    if (m) el.dataset.m = m;
+    return el;
+  }
+
+  function para(text, m, extra) { return block('pt' + (extra ? ' ' + extra : ''), text, m); }
+  function note(text, m) { return block('pn', text, m); }
+  function chip(text, m) { return block('chip', text, m); }
+
+  function badge(text, m) {
+    var el = mk('span', 'aibadge', text);
+    if (m) el.dataset.m = m;
+    return el;
+  }
+
+  function clip(parts, label, m) {
+    // výstřižek s doslovnou citací; části se odhalují postupně („napíše se po částech“)
+    var paper = mk('div', 'paper');
+    var q = mk('div', 'q');
+    q.dataset.m = m;
+    fill(q, parts.join(GAP), function (t) { setParts(q, t); });
+    add(paper, mk('div', 'zlab', label), q);
+    paper._reveal = function (a, t0) {
+      a.show(paper, t0);
+      var n = q.querySelectorAll('.qp').length;
+      for (var i = 0; i < n; i++) a.cue(t0 + 0.25 + i * 0.6, 'type', 0.5, { pos: n > 1 ? i / (n - 1) : 0.5 });
+      a.at(t0, 0.25 + n * 0.6, function (p, L) {
+        var k = -1;
+        Array.prototype.forEach.call(q.children, function (ch) {
+          if (ch.className === 'qp') k++;
+          // značka vynechávky přichází s následující částí
+          var idx = ch.className === 'qp' ? k : k + 1;
+          ch.style.opacity = clamp((L - (t0 + 0.25 + idx * 0.6)) / 0.3);
+        });
+      });
+    };
+    return paper;
+  }
+
+  function panel(id, title, steps) {
+    // panel = nadpis a nejvýš 3 kroky; krok = seznam bloků, které se odhalí spolu (prázdné vypadnou)
+    var list = (steps || []).map(function (s) { return (s || []).filter(Boolean); })
+      .filter(function (s) { return s.length; }).slice(0, MAX_STEPS);
+    return list.length ? { id: id, title: title, steps: list } : null;
+  }
+
+  // ---------- formát stopa ----------
+
+  function stopaRubrika(d) { return d && d.druh === 'dodatek' ? 'Doplnění k návrhu' : 'Legislativní stopa'; }
+
+  function stopaData(c) {
+    // stopa se staví jen s číslem dokumentu a číslem PN, ke kterému patří
+    var d = c.stopa;
+    if (!d || !isNum(d.cislo) || !d.k_pn || !isNum(d.k_pn.cislo)) return null;
+    return d;
+  }
+
+  function stopaAnchor(c, d) {
+    var when = ['tisk ' + c.ct];
+    if (czDate(d.podano)) when.push('podáno ' + czDate(d.podano));
+    return { pre: 'K PN', big: String(d.k_pn.cislo), cislo: d.cislo, autor: d.autor, when: when.join(' · ') };
+  }
+
+  function stopaPanels(c, d) {
+    var k = d.k_pn, z = d.zakon;
+    var out = [];
+    // 1 co je to za dokument: dva pevné kroky, třetí věta o zákonu (u dodatku bez bloku zakon vypadne)
+    out.push(panel('s2-st-coje', 'Co je to za dokument', [
+      [para(STOPA.notNew, 'sablona.coje_1')],
+      [para(fmt(STOPA.registered, d.cislo), 'sablona.coje_2')],
+      z && has(z.veta) ? [para(z.veta, 'stopa.zakon.veta', 'law'),
+        has(z.veta_oduvodneni) ? note(z.veta_oduvodneni, 'stopa.zakon.veta_oduvodneni') : null] : null
+    ]));
+    // 2 ke kterému návrhu patří: shrnutí (AI), doslovná citace se zdrojem, stav cílového PN
+    var sum = has(k.co_meni) ? add(mk('div', 'pblock'), para(k.co_meni, 'stopa.k_pn.co_meni'),
+      k.ai !== false ? badge('shrnutí AI', 'stopa.k_pn.ai') : null) : null;
+    out.push(panel('s2-st-kpn', 'Ke kterému návrhu patří', [
+      [sum],
+      has(k.citace) && has(k.zdroj) ? [clip([String(k.citace)], 'doslova z PN ' + k.cislo, 'stopa.k_pn.citace'),
+        chip('zdroj: ' + k.zdroj, 'stopa.k_pn.zdroj')] : null,
+      has(k.stav_text) ? [block('state', k.stav_text, 'stopa.k_pn.stav_text')] : null
+    ]));
+    // 3 co dokument uvádí: doslovné části (fyzická osoba = „[…]“), v režimu obecne pevný text bez jmen
+    var p = d.podnet || {};
+    var parts = (Array.isArray(p.casti) ? p.casti : []).filter(has).map(String);
+    if (p.rezim !== 'obecne' && parts.length) {
+      out.push(panel('s2-st-podnet', 'Co dokument uvádí', [
+        [note(STOPA.lead), clip(parts, 'doslova z PN ' + d.cislo, 'stopa.podnet.casti')],
+        [has(p.zdroj) ? chip('zdroj: ' + p.zdroj, 'stopa.podnet.zdroj') : null,
+          parts.length > 1 ? note(STOPA.omitted, 'sablona.osoba') : null]
+      ]));
+    } else {
+      out.push(panel('s2-st-podnet', 'Co dokument uvádí', [
+        [para(STOPA.general, 'sablona.obecne_1')],
+        [para(fmt(STOPA.fullText, d.cislo), 'sablona.obecne_2')]
+      ]));
+    }
+    return out.filter(Boolean);
+  }
+
+  // ---------- stavitel scény: pohyb i zvuk z jednoho popisu ----------
+
+  function rise(el, p) {
+    el.style.opacity = p;
+    el.style.transform = 'translateY(' + (RISE * (1 - out3(p))) + 'px)';
+  }
+
+  function A(id) {
+    var s = { beats: [], cues: [] };
+    SC[id] = s;
+    var a = {
+      at: function (t, d, fn) {
+        s.beats.push(function (L) { fn(P(L, t, d), L); });
+        return a;
+      },
+      cue: function (t, type, gain, extra) {
+        var c = { t: t, type: type, gain: gain == null ? 1 : gain };
+        for (var k in (extra || {})) c[k] = extra[k];
+        s.cues.push(c);
+        return a;
+      },
+      show: function (el, t) {
+        return a.at(t, SLIDE, function (p) { rise(el, p); });
+      }
+    };
+    return a;
+  }
+
+  // ---------- kotva ----------
+
+  function fillAnchor(c, rub, info) {
+    $('hk-rub').textContent = rub;
+    $('hk-row').style.display = info.big ? '' : 'none';
+    $('hk-pre').textContent = info.pre || '';
+    $('hk-big').textContent = info.big || '';
+    // vedle čísla bez data-fit: řádek zmenšuje fitRow, ne fitBox
+    $('hk-when').textContent = info.when || '';
+    fillPlain($('hk-title'), c.title || c.nazev || '');
+    // klub ke dni podání posílá server v pn_autor (generátor); bez něj platí autor z karty
+    var own = (Array.isArray(c.pn_autor) ? c.pn_autor : []).filter(function (x) {
+      return info.cislo != null && x && String(x.cislo) === String(info.cislo);
+    });
+    var au = info.autor;
+    var fallback = info.cislo != null && au && au.jmeno ? [{ cislo: info.cislo, jmeno: au.jmeno, klub: au.klub, spolu: au.spolu }] : [];
+    var authors = fillPnAuthors($('hk-pn'), own.length ? own : fallback);
+    fillPlain($('hk-meta'), c.nazev || '');
+
+    var a = A('s2-kotva');
+    a.show($('anchor').querySelector('.k-rub'), 0);
+    if (info.big) a.show($('hk-row'), 0.15).cue(0.15, 'pop', 0.7);
+    a.show($('hk-title'), 0.45).cue(0.45, 'slide', 0.6, { dur: 0.6 });
+    if (authors) a.show($('hk-pn'), 1.0).cue(1.0, 'line', 0.6, { pos: 0.3 });
+    a.show($('hk-meta'), 1.2);
+    // štítek AI pod velkou kotvou (poloha z layoutAnchor): objeví se hned, zmizí před zmenšením kotvy
+    a.at(0.2, SLIDE, function (p, L) {
+      var b = $('hk-ai');
+      b.style.opacity = p * (1 - P(L, SHRINK_AT - 0.1, 0.3));
+      b.style.transform = 'translate(' + geo.bx + 'px,' + (geo.by + RISE * (1 - out3(p))) + 'px)';
+    });
+    a.cue(SHRINK_AT, 'slide', 0.5, { dur: SHRINK });
+  }
+
+  function layoutAnchor() {
+    // poloha kotvy v úvodu (velká, uprostřed bezpečné zóny, štítek AI pod ní) a po zmenšení; počítá se z rozměrů
+    // bez transformací (offset*), proto po fit() znovu
+    var g = GEO[LAND ? 'landscape' : 'portrait'];
+    var el = $('anchor'), banner = $('hk-ai');
+    var w = el.offsetWidth, h = el.offsetHeight, hb = banner.offsetHeight;
+    var s = g.safe;
+    var yi = (s[1] + s[3]) / 2 - (h + BANNER_GAP + hb) / 2;
+    geo = {
+      k: g.k,
+      xi: (s[0] + s[2]) / 2 - w / 2, yi: yi,
+      xn: g.x, yn: g.y != null ? g.y : g.mid - h * g.k / 2,
+      bx: (s[0] + s[2]) / 2 - w / 2, by: yi + h + BANNER_GAP
+    };
+  }
+
+  function placeAnchor(t) {
+    var p = inOut(P(t, SHRINK_AT, SHRINK));
+    var x = geo.xi + (geo.xn - geo.xi) * p, y = geo.yi + (geo.yn - geo.yi) * p, k = 1 + (geo.k - 1) * p;
+    $('anchor').style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
+  }
+
+  // ---------- panely, závěr, průběh ----------
+
+  function buildPanel(def) {
+    var sec = mk('section', 'panel');
+    sec.id = def.id;
+    sec.dataset.panel = def.id;
+    var body = mk('div', 'pbody');
+    var head = mk('div', 'ph', def.title);
+    body.appendChild(head);
+    var stepEls = def.steps.map(function (blocks) {
+      var st = add.apply(null, [mk('div', 'step')].concat(blocks));
+      body.appendChild(st);
+      return st;
+    });
+    sec.appendChild(body);
+    $('panels').appendChild(sec);
+    var words = countWords(sec);
+    var dur = Math.min(PANEL_MAX, Math.max(PANEL_MIN, 1.5 + words / 2.8 + 0.6 * stepEls.length));
+
+    // kroky se odhalují podle podílu slov (čas na přečtení předchozích), první hned po přechodu; zůstávají
+    var a = A(def.id);
+    a.cue(0, 'tick', 0.45, { pos: 0.5 });
+    a.show(head, FADE);
+    var budget = dur - FADE - 0.6, read = countWords(head), last = -1;
+    stepEls.forEach(function (st, i) {
+      var t0 = i ? Math.min(dur - 1.2, Math.max(last + 0.8, FADE + budget * read / words)) : FADE;
+      Array.prototype.forEach.call(st.children, function (b, j) {
+        if (b._reveal) b._reveal(a, t0 + j * 0.15);
+        else a.show(b, t0 + j * 0.15);
+      });
+      a.cue(t0, 'tick', 0.35, { pos: (i + 1) / MAX_STEPS });
+      read += countWords(st);
+      last = t0;
+    });
+    return { id: def.id, kind: 'panel', el: sec, dur: dur, words: words, steps: stepEls.length };
+  }
+
+  function buildEnd(c) {
+    var sec = mk('section', 'panel end');
+    sec.id = 's2-end';
+    sec.dataset.panel = 's2-end';
+    var body = mk('div', 'pbody');
+    var logo = mk('div', 'logo', 'cosepece.cz');
+    var url = add(mk('div', 'url'), mk('span', '', cutWords(String(c.url || ('cosepece.cz/tisk/' + c.ct)).replace(/^https?:\/\//, ''), 60)),
+      mk('i', 'cursor'));
+    url.id = 'end-url-box';
+    var motto = mk('div', 'motto', 'Hodnotíme postup, ne politický obsah.');
+    motto.id = 'end-motto';
+    // AI Act čl. 50 odst. 4: patka vždy s „AI“ a „může se mýlit“, karta nesmí tvrdit „bez AI“
+    var noteText = c.ai_note && /(^|[^\w])AI([^\w]|$)/.test(String(c.ai_note)) && !/bez\s+(\S+\s+){0,2}AI/i.test(String(c.ai_note))
+      ? String(c.ai_note) : 'Data: psp.cz · popisky: shrnutí AI';
+    if (!/může se mýlit/.test(noteText)) noteText += ' · může se mýlit';
+    var ai = mk('div', 'chip', cutWords(noteText, 90));
+    ai.id = 'ai-note';
+    ai.dataset.m = 'ai_note';
+    var src = block('src', cutWords(String(c.zdroje || 'Zdroj: psp.cz, sněmovní dokumenty'), 110), 'zdroje');
+    src.id = 'end-src';
+    add(body, logo, url, motto, ai, src);
+    sec.appendChild(body);
+    $('panels').appendChild(sec);
+
+    var a = A('s2-end');
+    a.cue(0, 'outro').cue(0, 'tick', 0.45, { pos: 0.5 });
+    a.show(logo, FADE).show(url, FADE + 0.15).cue(FADE + 0.15, 'pop', 0.6);
+    a.show(motto, FADE + 0.35).show(ai, FADE + 0.55).show(src, FADE + 0.7);
+    a.at(0, 1, function (p, L) { url.lastChild.style.opacity = Math.floor(Math.max(0, L) * 2.5) % 2 ? 0 : 1; });
+    return { id: 's2-end', kind: 'end', el: sec, dur: END };
+  }
+
+  function buildProgress(defs) {
+    var prog = $('prog');
+    prog.innerHTML = '';
+    defs.forEach(function (def) {
+      prog.appendChild(add(mk('div', 'pi'), mk('i', 'pd'), mk('span', 'pl', def.title)));
+    });
+  }
+
+  function setProgress(idx, t) {
+    // idx = pořadí aktuálního panelu (-1 úvod, počet panelů = závěr); průběh se objeví po zmenšení kotvy
+    var prog = $('prog');
+    prog.style.opacity = P(t, SHRINK_AT + SHRINK, 0.3);
+    Array.prototype.forEach.call(prog.children, function (pi, k) {
+      pi.className = 'pi' + (k < idx ? ' done' : k === idx ? ' now' : '');
+    });
+  }
+
+  // ---------- naplnění karty ----------
+
+  function setOrientation(o) {
+    LAND = o === 'landscape';
+    document.documentElement.classList.toggle('landscape', LAND);
+  }
+
+  window.loadCard = function (c, orientation) {
+    if (orientation) setOrientation(orientation);
+    SC = {};
+    var f = FORMATS[c.format] || null;
+    var d = f ? f.data(c) : null;
+    var info = d ? f.anchor(c, d) : { when: 'tisk ' + c.ct };
+    fillAnchor(c, d ? f.rubrika(d) : 'Hlídač zákonů', info);
+    $('footer').textContent = 'tisk ' + c.ct + ' · cosepece.cz · psp.cz · data k ' + czDate(c.data_date);
+
+    $('panels').innerHTML = '';
+    var defs = d ? f.panels(c, d) : [];
+    scenes = [{ id: 's2-kotva', kind: 'kotva', el: null, dur: KOTVA }];
+    defs.forEach(function (def) { scenes.push(buildPanel(def)); });
+    var end = buildEnd(c);
+    var before = KOTVA;
+    scenes.forEach(function (s) { if (s.kind === 'panel') before += s.dur; });
+    end.dur = Math.max(END, MIN_TOTAL - before);
+    scenes.push(end);
+    buildProgress(defs);
+
+    var t = 0;
+    scenes.forEach(function (s, i) {
+      s.index = i;
+      s.start = t;
+      s.end = t + s.dur;
+      t = s.end;
+    });
+    total = Math.round(t * 30) / 30;
+    layoutAnchor();
+    window.seek(0);
+  };
+
+  window.duration = function () { return total; };
+  window.coverTime = function () { return scenes.length ? COVER : 0; };
+  window.sceneIds = function () { return scenes.map(function (s) { return s.id; }); };
+  window.panelTimes = function () {
+    return scenes.filter(function (s) { return s.kind === 'panel'; }).map(function (s) {
+      return { id: s.id, start: s.start, dur: s.dur, words: s.words, steps: s.steps };
+    });
+  };
+
+  // ---------- vměstnání textů ----------
+
+  function overflows(box) {
+    return box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+  }
+
+  function fitRow(row) {
+    // řádek [data-fit-row] (velké číslo v kotvě, průběh) zmenšuje po 4 % (nejvýš na 60 %), dokud se obsah
+    // nevejde do šířky; děti mají vlastní velikost písma, zmenšují se stejným poměrem
+    if (row.offsetParent === null) return;
+    var kids = Array.prototype.slice.call(row.children);
+    kids.forEach(function (k) {
+      k.style.fontSize = '';
+      k.dataset.base = parseFloat(getComputedStyle(k).fontSize);
+    });
+    for (var step = 1; step <= 10 && row.scrollWidth > row.clientWidth + 1; step++) {
+      kids.forEach(function (k) { k.style.fontSize = (k.dataset.base * (1 - 0.04 * step)) + 'px'; });
+    }
+  }
+
+  function fitBox(box) {
+    // písmo textů [data-fit] po 4 % dolů (nejvýš na 50 %), potom zkracování od nejdelšího textu na celá slova;
+    // měří se bez animačních posunů (transformace by zkreslily scrollHeight)
+    Array.prototype.forEach.call(box.querySelectorAll('*'), function (e) { e.style.transform = ''; });
+    var els = Array.prototype.filter.call(box.querySelectorAll('[data-fit]'), function (el) {
+      return el.dataset.full && el.offsetParent !== null;
+    });
+    els.forEach(function (el) {
+      el.style.fontSize = '';
+      el.dataset.base = parseFloat(getComputedStyle(el).fontSize);
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-fit-row]'), fitRow);
+    var scale = 1;
+    while (overflows(box) && scale > 0.5) {
+      scale -= 0.04;
+      els.forEach(function (el) { el.style.fontSize = (el.dataset.base * scale) + 'px'; });
+    }
+    els.slice().sort(function (x, y) { return y.dataset.full.length - x.dataset.full.length; }).forEach(function (el) {
+      var full = el.dataset.full;
+      var max = full.length;
+      while (overflows(box) && max > 20) {
+        max = Math.floor(max * 0.92);
+        el._set(cutWords(full, max));
+        el.dataset.truncated = '1';
+      }
+    });
+  }
+
+  window.fit = function () {
+    fitBox($('anchor'));
+    scenes.forEach(function (s) {
+      if (!s.el) return;
+      s.el.style.display = 'block';
+      s.el.style.opacity = 1;
+      fitBox(s.el.querySelector('.pbody'));
+      s.el.style.display = 'none';
+    });
+    $('prog').style.opacity = 1;
+    fitRow($('prog'));
+    layoutAnchor();
+    window.seek(0);
+  };
+
+  function midWord(el) {
+    if (el.dataset.truncated !== '1') return false;
+    var full = el.dataset.full || '', shown = el.dataset.shown || '';
+    var next = full.charAt(shown.replace(/…$/, '').length);
+    return next !== '' && !/[\s,;:.–-]/.test(next);
+  }
+
+  function overflowInfo(box) {
+    // kolik px celek (kotva nebo panel) přetéká a které texty za to můžou (zpětná vazba generátoru);
+    // jméno = data-m (pole karty), délka = celý text karty, ne zkrácený
+    function excess(d) { return d > 1 ? d : 0; }
+    var px = Math.max(excess(box.scrollHeight - box.clientHeight), excess(box.scrollWidth - box.clientWidth));
+    var over = [], seen = {};
+    Array.prototype.forEach.call(box.querySelectorAll('[data-m]'), function (el) {
+      var name = el.dataset.m;
+      if (seen[name] || el.offsetParent === null || el.dataset.truncated !== '1') return;
+      seen[name] = true;
+      over.push({ m: name, len: (el.dataset.full || el.textContent || '').trim().length });
+    });
+    return { px: Math.ceil(px), over: over, overflow: overflows(box) };
+  }
+
+  function opacityChain(el) {
+    var o = 1;
+    for (var e = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+    return o;
+  }
+
+  window.measureBlocks = function () {
+    // Ustálený stav každé scény: kotva v úvodu jako obálka (velká), panely těsně před koncem (všechny kroky),
+    // závěr na konci. Obdélníky prvků s data-m a obálka scény "scene:<id>" = sjednocení všech viditelných prvků
+    // snímku (kotva, štítek, panel, průběh, patka) s přetečením celku a zkrácením uprostřed slova.
+    var out = {};
+    scenes.forEach(function (s, i) {
+      window.seek(i === 0 ? COVER : i === scenes.length - 1 ? total - 0.05 : s.end - 0.1);
+      var roots = [$('anchor'), $('hk-ai'), s.el, $('prog'), $('footer')].filter(Boolean);
+      var u = { top: 1e9, left: 1e9, bottom: -1e9, right: -1e9 };
+      var cut = false;
+      roots.forEach(function (root) {
+        [root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).forEach(function (el) {
+          if (el.offsetParent === null || /\b(panel|pbody)\b/.test(el.className) || opacityChain(el) < 0.01) return;
+          var r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          u.top = Math.min(u.top, r.top); u.left = Math.min(u.left, r.left);
+          u.bottom = Math.max(u.bottom, r.bottom); u.right = Math.max(u.right, r.right);
+          if (el.dataset.fit && midWord(el)) cut = true;
+          if (el.dataset.m) {
+            out[el.dataset.m] = { top: r.top, bottom: r.bottom, left: r.left, right: r.right, cut_mid_word: midWord(el),
+              visible: +getComputedStyle(el).opacity > 0.99, text: el.textContent, truncated: el.dataset.truncated === '1' };
+          }
+        });
+      });
+      var info = overflowInfo(s.el ? s.el.querySelector('.pbody') : $('anchor'));
+      out['scene:' + s.id] = { top: u.top, bottom: u.bottom, left: u.left, right: u.right, cut_mid_word: cut,
+        overflow: info.overflow, overflow_px: info.px, over: info.over };
+    });
+    window.seek(0);
+    return out;
+  };
+
+  // ---------- zvukové události ----------
+
+  window.audioCues = function () {
+    // {t, type, gain?, pos?, dur?} podle časové osy karty; bez stěrky (žádný whoosh), ve stopa bez razítek
+    var cues = [];
+    scenes.forEach(function (s) {
+      SC[s.id].cues.forEach(function (c) {
+        if (c.t < 0 || c.t > s.dur - 0.05) return;   // po konci scény už není co slyšet
+        var o = {};
+        for (var k in c) o[k] = c[k];
+        o.t = Math.round((s.start + c.t) * 1000) / 1000;
+        cues.push(o);
+      });
+    });
+    cues.sort(function (a, b) { return a.t - b.t; });
+    return cues;
+  };
+
+  // ---------- přehrávání ----------
+
+  window.seek = function (t) {
+    if (!scenes.length) return;
+    var cur = scenes[scenes.length - 1];
+    for (var i = 0; i < scenes.length; i++) if (t < scenes[i].end) { cur = scenes[i]; break; }
+
+    // kotva: náběh v úvodu, pak zmenšení nahoru; od 4. s všechny pohyby kotvy ve výsledném stavu
+    SC['s2-kotva'].beats.forEach(function (b) { b(t); });
+    placeAnchor(t);
+
+    // panel: aktuální; předchozí panel během FADE zeslábne (v hotovém stavu)
+    scenes.forEach(function (s) { if (s.el) s.el.style.display = 'none'; });
+    if (cur.el) {
+      var L = t - cur.start;
+      cur.el.style.display = 'block';
+      cur.el.style.opacity = 1;
+      SC[cur.id].beats.forEach(function (b) { b(L); });
+      var prev = scenes[cur.index - 1];
+      if (prev && prev.el && L < FADE) {
+        prev.el.style.display = 'block';
+        prev.el.style.opacity = 1 - L / FADE;
+        SC[prev.id].beats.forEach(function (b) { b(prev.dur); });
+      }
+    }
+    setProgress(cur.kind === 'kotva' ? -1 : cur.kind === 'end' ? Infinity : cur.index - 1, t);
+
+    // pozadí v pomalém pohybu
+    $('dots').style.transform = 'translate(' + (-(t * 6) % 54) + 'px,' + (-(t * 9) % 54) + 'px)';
+    $('ring').style.transform = 'rotate(' + (t * 3) + 'deg)';
+  };
+})();

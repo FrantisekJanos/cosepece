@@ -1,0 +1,92 @@
+/* Šablona Reelu „kotva a panel“ (template_pn_v2), na výšku 1080 × 1920. Paleta a písma jako template_pn_v1.
+   Rozvržení: kotva y 150–480, panel y 510–1480, průběh y 1500–1540, patka y 1545–1580 (bezpečná zóna Instagramu:
+   150 px nahoře, 340 px dole, 60 px po stranách). Kotvu a štítek AI staví a posouvá reel.js (transform), proto
+   left/top 0. Veškerý pohyb nastavuje reel.js v seek(t); žádné transition ani animation.
+   Žádný prvek s neprůhledným pozadím nepřekryje víc než polovinu snímku (panel je průhledný, stěrka není). */
+:root { --ink: #0E0E10; --paper: #F4F1EA; --yellow: #FFD400; --grey: #8A8D91; --line: #2A2B2F; --soft: #C9C6BF; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: 1920px; background: var(--ink); overflow: hidden; }
+i { font-style: normal; display: block; }
+#frame { position: relative; width: 1080px; height: 1920px; background: var(--ink); color: var(--paper); overflow: hidden; }
+#fontload { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+
+/* pozadí: tečkovaný rastr a přerušované kruhy (jen dekorace) */
+#bg { position: absolute; inset: 0; }
+#dots { position: absolute; inset: -60px; background-image: radial-gradient(#1F2024 2.5px, transparent 3px); background-size: 54px 54px; }
+#ring { position: absolute; width: 1600px; height: 1600px; left: 380px; top: 60px; }
+
+/* kotva v nativním měřítku (= úvod); po zmenšení scale(0.8) z reel.js: 768 × nejvýš 330 px od (60, 150) */
+#anchor { position: absolute; left: 0; top: 0; width: 960px; max-height: 412px; overflow: hidden; transform-origin: 0 0;
+  display: flex; flex-direction: column; gap: 10px; z-index: 2; }
+.k-rub { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.k-lab { display: flex; align-items: center; min-width: 0; font: 500 36px/1.15 'IBM Plex Mono', monospace; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--grey); }
+.k-lab .sq { flex: none; width: 26px; height: 26px; background: var(--yellow); margin-right: 18px; }
+.aichip { flex: none; padding: 6px 12px; font: 600 32px/1 'IBM Plex Mono', monospace; letter-spacing: .04em;
+  color: var(--ink); background: var(--yellow); }
+.k-big { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 22px; row-gap: 4px; }
+.k-big .of { font: 400 76px/1 Anton, sans-serif; color: var(--grey); text-transform: uppercase; white-space: nowrap; }
+.k-big .big { font: 400 116px/1 Anton, sans-serif; color: var(--yellow); white-space: nowrap; }
+.k-when { font: 500 28px/1.2 'IBM Plex Mono', monospace; color: var(--grey); margin-left: 8px; }
+.k-title { font: 600 50px/1.12 'IBM Plex Sans', sans-serif; overflow-wrap: anywhere; min-width: 0; }
+.pnrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 32px; min-width: 0; }
+.pna { min-width: 0; font: 500 30px/1.25 'IBM Plex Mono', monospace; color: var(--soft); overflow-wrap: anywhere; }
+.klub { display: inline-block; white-space: nowrap; max-width: 100%; font: 500 26px/1.3 'IBM Plex Mono', monospace;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--ink); background: var(--grey); padding: 3px 14px; }
+.k-meta { font: 500 26px/1.3 'IBM Plex Mono', monospace; color: var(--grey); overflow-wrap: anywhere; min-width: 0; }
+
+/* štítek AI pod velkou kotvou v úvodu (obálka) */
+.aibanner { position: absolute; left: 0; top: 0; padding: 10px 20px; font: 600 38px/1.2 'IBM Plex Mono', monospace;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--ink); background: var(--yellow); z-index: 2; }
+
+/* panel: jediná část, která se mění; pozadí průhledné */
+#panels { position: absolute; left: 60px; top: 510px; width: 960px; height: 970px; }
+.panel { position: absolute; inset: 0; display: none; }
+.pbody { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 40px; }
+.ph { font: 500 34px/1.2 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--grey);
+  border-bottom: 4px solid var(--line); padding-bottom: 14px; }
+.step { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.pblock { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.pt { font: 600 50px/1.28 'IBM Plex Sans', sans-serif; overflow-wrap: anywhere; min-width: 0; }
+.pt.law { border-left: 12px solid var(--grey); padding-left: 28px; }
+.pn { font: 500 32px/1.35 'IBM Plex Mono', monospace; color: var(--soft); overflow-wrap: anywhere; min-width: 0; }
+.chip { align-self: flex-start; max-width: 100%; font: 500 28px/1.3 'IBM Plex Mono', monospace; color: var(--paper);
+  background: var(--line); padding: 8px 18px; overflow-wrap: anywhere; }
+.aibadge { flex: none; font: 500 28px/1.2 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--yellow); border: 4px solid var(--yellow); padding: 4px 14px; }
+/* stav cílového PN: žlutý pruh vlevo; přerušovaný rámeček ne, jeho hrany se vyhlazují podle předchozího
+   vykreslení a snímek by nezávisel jen na t */
+.state { align-self: flex-start; max-width: 100%; font: 600 42px/1.25 'IBM Plex Sans', sans-serif; color: var(--yellow);
+  border-left: 12px solid var(--yellow); padding: 2px 0 2px 26px; overflow-wrap: anywhere; }
+.src { font: 500 28px/1.3 'IBM Plex Mono', monospace; color: var(--grey); overflow-wrap: anywhere; min-width: 0; }
+
+/* výstřižek s doslovnou citací */
+.paper { position: relative; background: var(--paper); color: var(--ink); padding: 26px 34px 30px; margin: 0 14px 0 0;
+  box-shadow: 12px 12px 0 var(--grey); min-width: 0; }
+.zlab { font: 500 26px/1.2 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .1em; color: #6C6A66;
+  margin-bottom: 10px; }
+.q { font: 500 38px/1.42 'IBM Plex Mono', monospace; overflow-wrap: anywhere; min-width: 0; }
+.qx { color: #6C6A66; }
+
+/* závěr: panel se vymění, kotva zůstane */
+.panel.end .pbody { gap: 34px; }
+.logo { font: 400 170px/1.05 Anton, sans-serif; color: var(--paper); text-transform: uppercase; white-space: nowrap; }
+.url { align-self: flex-start; display: flex; align-items: center; max-width: 100%; background: var(--line); color: var(--paper);
+  font: 500 40px/1.3 'IBM Plex Mono', monospace; padding: 14px 24px; }
+.url span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.url .cursor { flex: none; width: 20px; height: 44px; background: var(--yellow); margin-left: 10px; }
+.motto { font: 600 54px/1.25 'IBM Plex Sans', sans-serif; }
+
+/* průběh: tečka a nadpis každého panelu; aktuální žlutě, hotové šedě */
+#prog { position: absolute; left: 60px; top: 1500px; width: 960px; height: 40px; display: flex; justify-content: space-between;
+  align-items: center; gap: 20px; z-index: 2; }
+.pi { flex: none; display: flex; align-items: center; gap: 12px; font: 600 24px/1 'IBM Plex Sans', sans-serif; color: var(--grey);
+  white-space: nowrap; }
+.pd { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 4px solid var(--grey); }
+.pi.done .pd { background: var(--grey); }
+.pi.now .pd { background: var(--yellow); border-color: var(--yellow); }
+.pi.now { color: var(--paper); }
+
+/* patka: zdroj a datum dat, stálá */
+#footer { position: absolute; left: 60px; width: 960px; top: 1545px; height: 34px; font: 500 24px/34px 'IBM Plex Mono', monospace;
+  color: var(--grey); white-space: nowrap; overflow: hidden; z-index: 2; }

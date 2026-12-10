@@ -1,0 +1,32 @@
+/* Kotva a panel na šířku: 1920 × 1080 (Threads, X), bezpečný okraj 60 px dokola. Platí jen s třídou landscape
+   na <html> (nastavuje loadCard(card, "landscape")); stejné scény, pohyb, délka i zvuk jako na výšku.
+   Kotva = levý sloupec (po zmenšení 672 px od x 80, svisle na střed), panel = pravý sloupec x 832–1840,
+   průběh pod panelem, patka dole přes obě strany. Žádné transition ani animation. */
+html.landscape, html.landscape body, html.landscape #frame { width: 1920px; height: 1080px; }
+html.landscape #ring { left: 840px; top: -260px; }
+
+/* kotva v nativním měřítku 840 px (úvod uprostřed), po zmenšení scale(0.8) */
+html.landscape #anchor { width: 840px; max-height: 860px; gap: 16px; }
+html.landscape .k-lab { font-size: 34px; }
+html.landscape .k-big .of { font-size: 110px; }
+html.landscape .k-big .big { font-size: 190px; }
+html.landscape .k-when { font-size: 30px; margin-left: 0; flex-basis: 100%; }
+html.landscape .k-title { font-size: 64px; line-height: 1.14; }
+html.landscape .pna { font-size: 32px; }
+html.landscape .k-meta { font-size: 30px; }
+html.landscape .aibanner { font-size: 32px; padding: 8px 16px; }
+
+html.landscape #panels { left: 832px; top: 110px; width: 1008px; height: 776px; }
+html.landscape .pbody { gap: 30px; }
+html.landscape .ph { font-size: 30px; padding-bottom: 10px; }
+html.landscape .step { gap: 16px; }
+html.landscape .pt { font-size: 44px; }
+html.landscape .pn { font-size: 28px; }
+html.landscape .q { font-size: 34px; }
+html.landscape .state { font-size: 36px; }
+html.landscape .logo { font-size: 150px; }
+html.landscape .motto { font-size: 48px; }
+
+html.landscape #prog { left: 832px; top: 906px; width: 1008px; height: 44px; }
+html.landscape .pi { font-size: 22px; }
+html.landscape #footer { left: 80px; width: 1760px; top: 984px; height: 30px; font-size: 22px; line-height: 30px; }

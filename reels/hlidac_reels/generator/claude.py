@@ -10,13 +10,14 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .formats import PN_V2_FORMATS, PRIBEH, STORY_FORMATS
+
 HERE = Path(__file__).parent
 DEFAULT_MODEL = "claude-sonnet-5-5"
 # model čte cizí texty z psp.cz: žádné spouštění příkazů ani web, soubory jen v pracovní složce (--restricted)
 ALLOWED_TOOLS = ["mcp__cosepece__*", "Read", "Write", "Edit", "Agent"]  # Edit: oprava variant (D1)
 DISALLOWED_TOOLS = ["Bash", "PowerShell", "WebFetch", "WebSearch"]
 V3_FORMATS = ("cesta", "pn", "zmena", "rozprava")
-PRIBEH = "pribeh"  # formats.PRIBEH (claude.py formats neimportuje, formats je bez závislostí)
 
 
 @dataclass
@@ -70,7 +71,8 @@ def prepare_workdir(workdir: Path, ct: int) -> None:
     """Zkopíruje návody, pravidla a vzory do `workdir/podklady/` (model čte jen pracovní složku).
 
     Vzory karet a popisku vybere z jiného tisku než `ct` a uloží pod obecnými jmény (vzor-v2.json,
-    vzor-v3-<formát>.json, vzor-pribeh.json, vzor-popisek.txt).
+    vzor-v3-<formát>.json, vzor-pribeh.json, vzor-popisek.txt). Formáty šablony template_pn_v2 (stopa, predpo,
+    priklad, prehled): návod `<formát>.md` a vzor `vzor-<formát>.json`, jen když už existují (F3 a F4 je přidají).
     """
     src, dest = HERE / "examples", Path(workdir) / "podklady"
     dest.mkdir(parents=True, exist_ok=True)
@@ -85,6 +87,14 @@ def prepare_workdir(workdir: Path, ct: int) -> None:
     # příběh jednoho PN (šablona template_pn_v1): návod a vzor karty
     shutil.copy2(HERE / "prompts" / f"{PRIBEH}.md", dest / f"{PRIBEH}.md")
     shutil.copy2(_pick(list(src.glob(f"{PRIBEH}-*.json")), ct), dest / f"vzor-{PRIBEH}.json")
+    # šablona template_pn_v2: návody a vzory nových formátů, které už existují
+    for fmt in PN_V2_FORMATS:
+        prompt = HERE / "prompts" / f"{fmt}.md"
+        if prompt.is_file():
+            shutil.copy2(prompt, dest / f"{fmt}.md")
+        examples = list(src.glob(f"{fmt}-*.json"))
+        if examples:
+            shutil.copy2(_pick(examples, ct), dest / f"vzor-{fmt}.json")
 
 
 def write_published(workdir: Path, published: list[dict]) -> None:
@@ -177,11 +187,47 @@ def _outcome_lines(vysledek) -> list[str]:
     return lines
 
 
+# druhy dokumentu PN (druh_dokumentu po pojistce na serveru) slovy pro zadání modelu; běžný PN řádek nemá
+KIND_WORDS = {"stopa": "legislativní stopa (dokument jen doplňuje odůvodnění jiného PN údajem, od koho přišel "
+                       "podnět; text zákona nemění)",
+              "dodatek": "doplnění k jinému PN (text zákona nemění)",
+              "oprava": "oprava nebo nové znění jiného PN",
+              "nejasny": "nejasný (systém druh dokumentu neurčil s jistotou)",
+              "stazeny": "stažený PN", "bez_textu": "PN bez textu"}
+
+
+def _kind_lines(i: dict) -> list[str]:
+    """Řádky zadání o druhu dokumentu a o PN, ke kterému dokument patří (`k_pn` u stopy a dodatku).
+
+    Stav cílového PN je text ze serveru (`stav_text`, popis stavu PnOutcome). „Výsledek hlasování zatím není“ jen
+    bez výsledku (`stav` null) nebo u stavu `ceka`; jiný stav bez textu model v popisku neuvádí (nález 6).
+    Text dokumentu (`text_dokumentu`) ani text cílového PN se do zadání nepíše: model je čte přes MCP
+    (`get_cel`, `over_citaci`), server je posílá jen pro kontrolu citací v generátoru."""
+    druh = i.get("druh_dokumentu")
+    if not isinstance(druh, str) or not druh or druh == "bezny":
+        return []
+    lines = [f"- druh dokumentu: {KIND_WORDS.get(druh, druh)}"]
+    target = i.get("k_pn")
+    if isinstance(target, dict) and target.get("cislo") is not None:
+        if isinstance(target.get("stav_text"), str) and target["stav_text"].strip():
+            stav = f"stav: {target['stav_text'].strip()}"
+        elif target.get("stav") in (None, "ceka"):
+            stav = "stav: výsledek hlasování zatím není"
+        else:
+            stav = "stav neuveden, v popisku ho neuváděj"
+        lines.append(f"- dokument doplňuje PN {target['cislo']} ({stav}); url_psp: "
+                     f"{target.get('url_psp') or PSP_PN_URL.format(cislo=target['cislo'])}")
+        if target.get("has_text") is False:
+            lines.append(f"- text PN {target['cislo']} v datech není: jeho citaci nejde ověřit")
+    return lines
+
+
 def write_focus(workdir: Path, focus_pn: list[int] | None, info: list[dict], outcome: bool = False) -> None:
     """Zapíše `podklady/zadani.md` pro video k vybraným PN (/pn); bez focus_pn soubor smaže.
 
-    Návody orchestrátoru, v2, v3 a pribeh soubor čtou: hlavní fakt, titulek a háček všech variant jsou o těchto
-    PN. outcome = příběh jednoho PN: zadání uvede i výsledek hlasování ze serveru.
+    Návody orchestrátoru, v2, v3, pribeh a stopa soubor čtou: hlavní fakt, titulek a háček všech variant jsou
+    o těchto PN. outcome = příběh jednoho PN: zadání uvede i výsledek hlasování ze serveru. PN s jiným druhem
+    dokumentu než běžný PN má řádek o druhu a stopa i číslo a stav PN, ke kterému dokument patří.
     """
     path = Path(workdir) / "podklady" / "zadani.md"
     if not focus_pn:
@@ -202,6 +248,7 @@ def write_focus(workdir: Path, focus_pn: list[int] | None, info: list[dict], out
         if i.get("titulek"):
             parts.append(f"- titulek: {i['titulek']} (shrnutí AI)")
         parts.append(f"- url_psp: {i.get('url_psp') or PSP_PN_URL.format(cislo=n)}")
+        parts += _kind_lines(i)
         if outcome:
             parts += _outcome_lines(i.get("vysledek"))
         parts.append("")
@@ -210,8 +257,8 @@ def write_focus(workdir: Path, focus_pn: list[int] | None, info: list[dict], out
 
 
 def _task_line(n: int, fmt: str | None) -> str:
-    if fmt == PRIBEH:
-        return f"- varianta {n}: „Přečti podklady/{PRIBEH}.md a postupuj podle něj. Varianta N = {n}. Výstup do variant-{n}/.“"
+    if fmt in STORY_FORMATS:  # úloha s jedním PN: vlastní návod formátu (pribeh.md, stopa.md…)
+        return f"- varianta {n}: „Přečti podklady/{fmt}.md a postupuj podle něj. Varianta N = {n}. Výstup do variant-{n}/.“"
     if fmt is None:
         return f"- varianta {n}: „Přečti podklady/v2.md a postupuj podle něj. Výstup do variant-{n}/.“"
     return f"- varianta {n}: „Přečti podklady/v3.md a postupuj podle něj. Varianta N = {n}, formát F = {fmt}. Výstup do variant-{n}/.“"
@@ -220,11 +267,11 @@ def _task_line(n: int, fmt: str | None) -> str:
 def build_prompt(*, ct: int, formats: list[str], workdir: Path, repair: dict[int, list[str]] | None = None) -> str:
     """Prompt orchestrátoru. Varianta 1 = v2, varianty 2, 3… = v3 ve formátech `formats`; `repair` = jen opravy.
 
-    formats = ["pribeh"]: jediná varianta 1, příběh jednoho PN (šablona template_pn_v1).
+    formats = ["pribeh"] nebo jeden formát šablony template_pn_v2 (["stopa"]): jediná varianta 1 úlohy s jedním PN.
     """
     plan: dict[int, str | None]
-    if formats == [PRIBEH]:
-        plan = {1: PRIBEH}
+    if len(formats) == 1 and formats[0] in STORY_FORMATS:
+        plan = {1: formats[0]}
     else:
         plan = {1: None, **{i: f for i, f in enumerate(formats, 2)}}
     numbers = sorted(repair) if repair else sorted(plan)

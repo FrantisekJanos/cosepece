@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../template/fonts.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="landscape.css">
+</head>
+<body>
+<!-- Texty vznikají až v loadCard: tento blok si vyžádá všechna písma (latin i latin-ext) předem,
+     aby document.fonts.ready počkalo na ně a fit() měřil skutečnou sazbu. -->
+<div id="fontload" aria-hidden="true">
+  <span style="font: 400 20px Anton">Aaž ěščřů 0–9 §</span>
+  <span style="font: 600 20px 'IBM Plex Sans'">Aaž ěščřů 0–9 §</span>
+  <span style="font: 400 20px 'IBM Plex Sans'">Aaž ěščřů 0–9 §</span>
+  <span style="font: 500 20px 'IBM Plex Mono'">Aaž ěščřů 0–9 §</span>
+</div>
+<div id="frame">
+  <div id="bg">
+    <div id="dots"></div>
+    <svg id="ring" viewBox="-800 -800 1600 1600" aria-hidden="true">
+      <circle r="560" fill="none" stroke="#1D1E22" stroke-width="5" stroke-dasharray="6 30"/>
+      <circle r="700" fill="none" stroke="#1A1B1F" stroke-width="3" stroke-dasharray="420 180"/>
+    </svg>
+  </div>
+
+  <!-- Kotva: rubrika, číslo PN, titulek, autor se štítkem klubu, tisk. V úvodu velká uprostřed, od 4. s stojí. -->
+  <div id="anchor" class="side-a" data-anchor>
+    <div class="k-rub"><span class="k-lab"><i class="sq"></i><span id="hk-rub"></span></span><b class="aichip" id="top-ai">AI</b></div>
+    <div class="k-big" id="hk-row" data-fit-row="1"><span class="of" id="hk-pre"></span><span class="big" id="hk-big" data-m="cislo"></span><span class="k-when" id="hk-when" data-m="podano"></span></div>
+    <div class="k-title" id="hk-title" data-m="title"></div>
+    <div class="pnrow" id="hk-pn" data-m="pn_autor"></div>
+    <div class="k-meta" id="hk-meta" data-m="nazev"></div>
+  </div>
+  <!-- štítek AI pod velkou kotvou v úvodu (obálka), mimo kotvu, aby se kotva od 4. s neměnila -->
+  <div class="aibanner" id="hk-ai">Shrnutí AI z dat Sněmovny</div>
+
+  <!-- Panel: jediná část, která se mění; panely staví reel.js (data-panel = id scény) -->
+  <div id="panels" class="side-b"></div>
+
+  <!-- Průběh: tečky a nadpisy panelů -->
+  <div id="prog" data-progress data-fit-row="1"></div>
+
+  <footer id="footer"></footer>
+</div>
+<script src="reel.js"></script>
+</body>
+</html>

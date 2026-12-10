@@ -199,6 +199,8 @@ KIND_WORDS = {"stopa": "legislativní stopa (dokument jen doplňuje odůvodněn�
 def _kind_lines(i: dict) -> list[str]:
     """Řádky zadání o druhu dokumentu a o PN, ke kterému dokument patří (`k_pn` u stopy a dodatku).
 
+    Stav cílového PN je text ze serveru (`stav_text`, popis stavu PnOutcome). „Výsledek hlasování zatím není“ jen
+    bez výsledku (`stav` null) nebo u stavu `ceka`; jiný stav bez textu model v popisku neuvádí (nález 6).
     Text dokumentu (`text_dokumentu`) ani text cílového PN se do zadání nepíše: model je čte přes MCP
     (`get_cel`, `over_citaci`), server je posílá jen pro kontrolu citací v generátoru."""
     druh = i.get("druh_dokumentu")
@@ -207,8 +209,13 @@ def _kind_lines(i: dict) -> list[str]:
     lines = [f"- druh dokumentu: {KIND_WORDS.get(druh, druh)}"]
     target = i.get("k_pn")
     if isinstance(target, dict) and target.get("cislo") is not None:
-        stav = target.get("stav_text") or "výsledek hlasování zatím není"
-        lines.append(f"- dokument doplňuje PN {target['cislo']} (stav: {stav}); url_psp: "
+        if isinstance(target.get("stav_text"), str) and target["stav_text"].strip():
+            stav = f"stav: {target['stav_text'].strip()}"
+        elif target.get("stav") in (None, "ceka"):
+            stav = "stav: výsledek hlasování zatím není"
+        else:
+            stav = "stav neuveden, v popisku ho neuváděj"
+        lines.append(f"- dokument doplňuje PN {target['cislo']} ({stav}); url_psp: "
                      f"{target.get('url_psp') or PSP_PN_URL.format(cislo=target['cislo'])}")
         if target.get("has_text") is False:
             lines.append(f"- text PN {target['cislo']} v datech není: jeho citaci nejde ověřit")

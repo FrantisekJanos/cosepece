@@ -37,6 +37,12 @@ final class ReelJobs
     public const FAIL_KINDS = ['content', 'timeout', 'env', 'infra'];
     /** důvody pozastavení workeru v heartbeat */
     public const PAUSE_REASONS = ['limit', 'login', 'mcp', 'nastroje', 'env'];
+    /**
+     * Strop textu dokumentu stopy (`text_dokumentu`) a textu změn cílového PN (`k_pn.text_zmen`) v claimu (znaky).
+     * Model cituje z celého textu přes MCP; generátor citaci za stropem hlásí jako chybu dat
+     * (reels/hlidac_reels/generator/validate.py SERVER_TEXT_MAX).
+     */
+    public const TEXT_MAX = 20000;
     /** pořadí výdeje podle zdroje úlohy, uvnitř podle created_at */
     /** Nejvýš tolik už vydaných videí k tisku dostane generátor v claim (pole published). */
     private const PUBLISHED_LIMIT = 10;
@@ -293,7 +299,7 @@ final class ReelJobs
             if (in_array($kind, ['stopa', 'dodatek'], true)) {
                 $refs = is_array($signals['odkaz_pn'] ?? null) ? array_values($signals['odkaz_pn']) : [];
                 $targetPn = $refs !== [] ? $this->targetPn($ct, (int)$refs[0], $obdobi) : null;
-                $documentText = (string)$this->db->value('SELECT SUBSTR(text, 1, 3000) FROM pn_text WHERE id_dokument = (SELECT id_dokument FROM pn WHERE ct = ? AND cislo = ?)',
+                $documentText = (string)$this->db->value('SELECT SUBSTR(text, 1, ' . self::TEXT_MAX . ') FROM pn_text WHERE id_dokument = (SELECT id_dokument FROM pn WHERE ct = ? AND cislo = ?)',
                     [$ct, (int)$r['cislo']]);
             }
             $item = [
@@ -323,9 +329,10 @@ final class ReelJobs
 
     /**
      * PN, ke kterému se vztahuje stopa nebo dodatek (k_pn ve focus_pn_info): číslo, stav výsledku ve 3. čtení z pn_vysledek
-     * (ceka, prijat, zamitnut, castecne; bez výsledku null) s českým textem (`stav_text`; jiný stav null), odkaz na psp.cz,
-     * zda je stažený text a `text_zmen` = normativní část textu (PnText::normativePart, bez odůvodnění) nejvýš 3000 znaků
-     * (bez textu null). Generátor podle něj ověřuje doslovnost citace.
+     * (stavy PnOutcome::STATES; bez výsledku null) s českým textem (`stav_text` = popis stavu z PnOutcome::STATES malým
+     * písmenem, jak ho ukazuje web; neznámý stav null), odkaz na psp.cz, zda je stažený text a `text_zmen` = normativní
+     * část textu (PnText::normativePart, bez odůvodnění) nejvýš TEXT_MAX znaků (bez textu null). Generátor podle něj
+     * ověřuje doslovnost citace.
      */
     private function targetPn(int $ct, int $cislo, int $obdobi): array
     {
@@ -333,14 +340,14 @@ final class ReelJobs
         $stav = $stav !== null && $stav !== false && (string)$stav !== '' ? (string)$stav : null;
         $text = $this->db->value('SELECT x.text FROM pn p JOIN pn_text x ON x.id_dokument = p.id_dokument WHERE p.ct = ? AND p.cislo = ?', [$ct, $cislo]);
         $text = is_string($text) && trim($text) !== '' ? $text : null;
-        $labels = ['ceka' => 'čeká na hlasování ve 3. čtení', 'prijat' => 'přijat', 'zamitnut' => 'zamítnut', 'castecne' => 'přijat zčásti'];
+        $label = PnOutcome::STATES[$stav ?? ''] ?? null;
         return [
             'cislo' => $cislo,
             'stav' => $stav,
-            'stav_text' => $labels[$stav ?? ''] ?? null,
+            'stav_text' => $label !== null ? mb_strtolower(mb_substr($label, 0, 1)) . mb_substr($label, 1) : null,
             'url_psp' => View::pspSdUrl($cislo, $obdobi),
             'has_text' => $text !== null,
-            'text_zmen' => $text !== null ? mb_substr(PnText::normativePart($text), 0, 3000) : null,
+            'text_zmen' => $text !== null ? mb_substr(PnText::normativePart($text), 0, self::TEXT_MAX) : null,
         ];
     }
 

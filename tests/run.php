@@ -3290,15 +3290,40 @@ check('claim stopy: druh stopa a k_pn bez textu zmen a odůvodnění', [$f2Item[
     ['stopa', ['cislo' => 9701, 'stav' => 'ceka', 'stav_text' => 'čeká na hlasování ve 3. čtení',
         'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=9701&o=10', 'has_text' => true]]);
 check('claim stopy: text_zmen s citací a bez odůvodnění', [str_contains((string)($f2K['text_zmen'] ?? ''), $f2Quote), str_contains((string)($f2K['text_zmen'] ?? ''), 'tajné')], [true, false]);
-check('claim stopy: text_dokumentu je celý text stopy', [str_starts_with((string)($f2Item['text_dokumentu'] ?? ''), 'Doplňující informace'), mb_strlen((string)($f2Item['text_dokumentu'] ?? '')) <= 3000], [true, true]);
-// text změn i dokument se ořezávají na 3000 znaků
-db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99701', [$f2Quote . str_repeat(' dlouhý text', 600)]);
-db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99775', [$f2Stopa . str_repeat(' dlouhý text', 600)]);
+check('claim stopy: text_dokumentu je celý text stopy', (string)($f2Item['text_dokumentu'] ?? ''), $f2Stopa);
+// stav cílového PN: český text pro každý stav PnOutcome (jako na webu, malým písmenem), bez výsledku null
+$f2States = [];
+foreach (array_keys(Hlidac\PnOutcome::STATES) as $f2State) {
+    db()->run('UPDATE pn_vysledek SET stav = ? WHERE ct = 311 AND cislo = 9701', [$f2State]);
+    $rjReset();
+    $f2JobS = $rjAdd('manual', 311);
+    db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9775}', $f2JobS]);
+    $f2KS = $jobs->claim()['focus_pn_info'][0]['k_pn'] ?? [];
+    $f2States[$f2State] = [$f2KS['stav'] ?? null, $f2KS['stav_text'] ?? null];
+}
+db()->run("UPDATE pn_vysledek SET stav = 'ceka' WHERE ct = 311 AND cislo = 9701");
+check('claim stopy: stav_text pro každý stav výsledku PN', $f2States, [
+    'prijat' => ['prijat', 'přijat'], 'castecne' => ['castecne', 'přijat zčásti'], 'zamitnut' => ['zamitnut', 'zamítnut'],
+    'nehlasovatelny' => ['nehlasovatelny', 'nehlasovalo se o něm (nehlasovatelný)'],
+    'nezaznel' => ['nezaznel', 'nezazněl ve 2. čtení'], 'ceka' => ['ceka', 'čeká na hlasování ve 3. čtení'],
+    'neurceno' => ['neurceno', 'výsledek nelze určit']]);
+// text změn i dokument se ořezávají na ReelJobs::TEXT_MAX (20 000) znaků; kratší texty jdou celé
+db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99701', [$f2Quote . str_repeat(' dlouhý text', 1000)]);
+db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99775', [$f2Stopa . str_repeat(' dlouhý text', 1000)]);
 $rjReset();
 $f2Job2 = $rjAdd('manual', 311);
 db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9775}', $f2Job2]);
 $f2Long = $jobs->claim()['focus_pn_info'][0] ?? [];
-check('claim stopy: text_zmen a text_dokumentu nejvýš 3000 znaků', [mb_strlen((string)($f2Long['k_pn']['text_zmen'] ?? '')), mb_strlen((string)($f2Long['text_dokumentu'] ?? ''))], [3000, 3000]);
+check('claim stopy: text_zmen a text_dokumentu pod stropem celé (12 000 znaků navíc)',
+    [mb_strlen((string)($f2Long['k_pn']['text_zmen'] ?? '')) > 12000, mb_strlen((string)($f2Long['text_dokumentu'] ?? ''))],
+    [true, mb_strlen($f2Stopa) + 12000]);
+db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99701', [$f2Quote . str_repeat(' dlouhý text', 2000)]);
+db()->run('UPDATE pn_text SET text = ? WHERE id_dokument = 99775', [$f2Stopa . str_repeat(' dlouhý text', 2000)]);
+$rjReset();
+$f2Job2 = $rjAdd('manual', 311);
+db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9775}', $f2Job2]);
+$f2Long = $jobs->claim()['focus_pn_info'][0] ?? [];
+check('claim stopy: text_zmen a text_dokumentu nejvýš 20000 znaků', [mb_strlen((string)($f2Long['k_pn']['text_zmen'] ?? '')), mb_strlen((string)($f2Long['text_dokumentu'] ?? ''))], [20000, 20000]);
 // cílový PN bez textu a bez výsledku
 db()->run('UPDATE pn_text SET text = NULL WHERE id_dokument = 99701');
 db()->run('DELETE FROM pn_vysledek WHERE ct = 311 AND cislo = 9701');

@@ -135,6 +135,28 @@ def test_zadani_stopa(tmp_path):
     assert "druh dokumentu" not in (pod / "zadani.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("stav, stav_text, line", [
+    ("ceka", "čeká na hlasování ve 3. čtení", "stav: čeká na hlasování ve 3. čtení"),
+    ("neurceno", "výsledek nelze určit", "stav: výsledek nelze určit"),
+    ("nehlasovatelny", "nehlasovalo se o něm (nehlasovatelný)", "stav: nehlasovalo se o něm (nehlasovatelný)"),
+    ("nezaznel", "nezazněl ve 2. čtení", "stav: nezazněl ve 2. čtení"),
+    (None, None, "stav: výsledek hlasování zatím není"),
+    ("ceka", None, "stav: výsledek hlasování zatím není"),
+    # stav bez textu (jiný server): „zatím není“ by mohla být nepravda, model stav v popisku neuvede
+    ("neurceno", None, "stav neuveden, v popisku ho neuváděj"),
+])
+def test_zadani_stopa_stav_ciloveho_pn(tmp_path, stav, stav_text, line):
+    # „výsledek hlasování zatím není“ jen bez výsledku nebo u stavu ceka (nález 6)
+    prepare_workdir(tmp_path, 999)
+    info = _info()
+    info["k_pn"] = dict(info["k_pn"], stav=stav, stav_text=stav_text)
+    write_focus(tmp_path, [9775], [info])
+    text = (tmp_path / "podklady" / "zadani.md").read_text(encoding="utf-8")
+    assert f"- dokument doplňuje PN 9701 ({line})" in text, text
+    if stav not in (None, "ceka"):
+        assert "zatím není" not in text
+
+
 def test_prompt_stopa(tmp_path):
     task = build_prompt(ct=999, formats=["stopa"], workdir=tmp_path).split("Úkol:")[1]
     assert "podklady/stopa.md" in task and "Varianta N = 1" in task and "variant-2" not in task
@@ -421,6 +443,25 @@ def test_stopa_cast_mimo_text():
     info = _info()
     del info["text_dokumentu"]
     assert any(e.startswith("data: stopa:") for e in _errors(_card(), info=info))
+
+
+def test_stopa_cast_za_orezem_textu_je_chyba_dat():
+    # server posílá text dokumentu nejvýš SERVER_TEXT_MAX znaků (ReelJobs::TEXT_MAX); část citace za ořezem
+    # není chyba modelu, ale chybějící data (nález 5)
+    from hlidac_reels.generator.validate import SERVER_TEXT_MAX
+    assert SERVER_TEXT_MAX == 20000
+    head = DOC_TEXT.split("Návrh textu")[0]
+    cut = (head + "slovo " * SERVER_TEXT_MAX)[:SERVER_TEXT_MAX]
+    errs = _errors(_card(), info=_info(text_dokumentu=cut))
+    assert "data: stopa: část citace 1 není v textu dokumentu ze serveru (text je oříznutý na 20000 znaků)" in errs
+    assert not any(e.startswith("stopa: část citace 1 není doslova") for e in errs)
+    # celý (neoříznutý) text: chyba modelu jako dřív
+    assert "stopa: část citace 1 není doslova v textu dokumentu" in _errors(_card(), info=_info(text_dokumentu=head))
+    # text změn cílového PN oříznutý na strop: chyba dat řekne proč
+    info = _info()
+    info["k_pn"] = dict(info["k_pn"], text_zmen=("1. Úvodní bod. " * SERVER_TEXT_MAX)[:SERVER_TEXT_MAX])
+    assert ("data: stopa: citace cílového PN není doslova v jeho textu (text ze serveru je oříznutý na 20000 znaků)"
+            in _errors(_card(), info=info))
 
 
 # části citace podnětu: v textu dokumentu po sobě, v téže větě, mezera mezi nimi (vynechaná fyzická osoba) nejvýš

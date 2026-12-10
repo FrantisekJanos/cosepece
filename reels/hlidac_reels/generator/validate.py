@@ -197,6 +197,9 @@ _TITLES = {"ing", "mgr", "judr", "phdr", "mudr", "rndr", "paeddr", "thdr", "mvdr
            "csc", "phd"}
 _LEGAL_END = re.compile(rf"(?<![\w-])(?:{_SUFFIX_FORMS})$")
 STOPA_QUOTE_MAX = 260  # nejdelší citace podnětu (jinak režim obecne)
+# strop textu dokumentu a textu změn cílového PN v claimu (ReelJobs::TEXT_MAX): text této délky server oříznul,
+# citace, která v něm není, je chyba dat (předpona „data:“), ne chyba modelu (nález 5)
+SERVER_TEXT_MAX = 20000
 STOPA_TITLE_MAX = 60
 STOPA_CO_MENI_MAX = 110
 STOPA_GAP = " […], "  # vynechaná fyzická osoba mezi částmi citace (jako GAP v reel.js)
@@ -438,12 +441,15 @@ def _stopa_quote_errors(parts: list[str], info: dict | None) -> list[str]:
     if docs is None:
         errs.append("data: stopa: text dokumentu chybí, části citace nejde ověřit")
     missing = False
+    truncated = isinstance(text, str) and len(text) >= SERVER_TEXT_MAX
     for i, part in enumerate(parts, 1):
         if len(part.split()) < attribution.MIN_PART_WORDS:
             errs.append(f"stopa: část citace {i} má méně než {attribution.MIN_PART_WORDS} slova")
         if docs is not None and not attribution._in_docs(part, docs):
             missing = True
-            errs.append(f"stopa: část citace {i} není doslova v textu dokumentu")
+            errs.append(f"data: stopa: část citace {i} není v textu dokumentu ze serveru (text je oříznutý na "
+                        f"{SERVER_TEXT_MAX} znaků)" if truncated
+                        else f"stopa: část citace {i} není doslova v textu dokumentu")
         address = _ADDRESS.search(part)
         if address:
             errs.append(f"stopa: část citace {i} obsahuje oslovení nebo titul („{address.group()}“): jméno fyzické "
@@ -544,7 +550,9 @@ def _stopa_block(card: dict, caption: str, focus_info: list[dict] | None) -> lis
         text_zmen = target.get("text_zmen")
         if not (isinstance(text_zmen, str) and text_zmen.strip()
                 and attribution._in_docs(str(k["citace"]), attribution._split_docs([text_zmen]))):
-            errs.append("data: stopa: citace cílového PN není doslova v jeho textu")
+            errs.append("data: stopa: citace cílového PN není doslova v jeho textu"
+                        + (f" (text ze serveru je oříznutý na {SERVER_TEXT_MAX} znaků)"
+                           if isinstance(text_zmen, str) and len(text_zmen) >= SERVER_TEXT_MAX else ""))
     podnet = d.get("podnet") if isinstance(d.get("podnet"), dict) else {}
     if _empty(podnet.get("zdroj")):
         errs.append("stopa: chybí podnet.zdroj (odkud citace podnětu je)")

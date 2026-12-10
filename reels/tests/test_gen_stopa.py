@@ -100,8 +100,9 @@ def test_story_variant_stopa():
     assert formats.story_variant([9775], [old]) == ("template_pn_v1", "pribeh")
     del old["vysledek"]
     assert formats.story_variant([9775], [old]) is None
-    # stopa bez odkazu na jiný PN (k_pn null): formát stopa nemá co ukázat
-    assert formats.story_variant([9775], [_info(k_pn=None)]) == ("template_pn_v1", "pribeh")
+    # stopa bez cílového PN od nového serveru (k_pn null): pořád formát stopa, ne rámování příběhu (#168);
+    # kontrola pak vrátí chybu „data:“ a video nevznikne (test_stopa_server_bez_ciloveho_pn)
+    assert formats.story_variant([9775], [_info(k_pn=None)]) == ("template_pn_v2", "stopa")
     # dodatek formát stopa nedostane (posudek D4)
     assert formats.story_variant([9775], [_info(druh_dokumentu="dodatek")]) == ("template_pn_v1", "pribeh")
     assert formats.story_variant([9775], [_info(druh_dokumentu="bezny", k_pn=None)]) == ("template_pn_v1", "pribeh")
@@ -240,6 +241,70 @@ def test_stopa_subjekt_regex():
     assert "nadace" in LEGAL_FORMS and "SE" in LEGAL_FORMS
 
 
+# názvy s malými slovy a právní forma s mezerami (obvyklá česká typografie)
+NAMES = ["Příklad stavební, a.s.", "Příklad, s. r. o.", "Asociace zkušebních výrobců, z.s.", "PŘÍKLAD a syn s.r.o."]
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_stopa_subjekt_s_malymi_slovy_a_mezerami(name):
+    for sentence in (f"Podnět poskytla společnost {name}, a to prostřednictvím […].",
+                     f"Podnět dala {name} v zájmu jiného subjektu.",
+                     f"Text připravila {name}"):
+        assert [m.group(1) for m in re.finditer(STOPA_SUBJECT, sentence)] == [name], sentence
+
+
+# syntetický dokument se dvěma takovými subjekty (fyzická osoba „Jan Vzorový“ se v citaci vynechá)
+DOC_TEXT_2 = ("Doplňující informace k pozměňovacímu návrhu č. 9701\n\nV souladu se zákonem č. 168/2025 Sb., o regulaci "
+              "lobbování, doplňuji tímto údaje k odůvodnění pozměňovacího návrhu č. 9701.\n\nNávrh textu "
+              "pozměňovacího návrhu č. 9701 připravila společnost Příklad stavební, a.s., a to prostřednictvím "
+              "Jana Vzorového, který jednal v zájmu Asociace zkušebních výrobců, z.s.")
+PARTS_2 = ["Návrh textu pozměňovacího návrhu č. 9701 připravila společnost Příklad stavební, a.s., a to prostřednictvím",
+           "který jednal v zájmu Asociace zkušebních výrobců, z.s."]
+CAPTION_2 = CAPTION.replace("Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, "
+                            "s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti Vzor k.s.",
+                            f"{PARTS_2[0]} […], {PARTS_2[1]}")
+
+
+def _card_2() -> dict:
+    card = _card()
+    card["stopa"]["podnet"]["casti"] = list(PARTS_2)
+    return card
+
+
+def test_stopa_dva_subjekty_s_malymi_slovy_citace():
+    info = _info(text_dokumentu=DOC_TEXT_2)
+    card, caption, _ = _normalize(_card_2(), CAPTION_2, info)
+    assert card["stopa"]["podnet"]["rezim"] == "citace" and card["stopa"]["podnet"]["casti"] == PARTS_2
+    assert _errors(card, caption, info) == []
+
+
+@pytest.mark.parametrize("field, text", [
+    ("title", "Příklad stavební dal podnět k PN 9701"),
+    ("popisek", "Podnět dala Asociace zkušebních výrobců."),
+    ("perex", "Dokument PN 9775 uvádí firmu příklad stavební, text zákona nemění."),
+])
+def test_stopa_zakazy_firma_s_malymi_slovy(field, text):
+    info = _info(text_dokumentu=DOC_TEXT_2)
+    card, caption = _with(field, text)
+    card["stopa"]["podnet"]["casti"] = list(PARTS_2)
+    caption = caption.replace(CAPTION, CAPTION_2) if field != "popisek" else f"{text} {CAPTION_2}"
+    assert any(e.startswith("stopa: název firmy") for e in _errors(card, caption, info)), _errors(card, caption, info)
+
+
+def test_stopa_firma_s_malymi_slovy_v_hashtagu():
+    info = _info(text_dokumentu=DOC_TEXT_2)
+    caption = CAPTION_2.replace("#legislativnistopa", "#prikladstavebni")
+    errs = _errors(_card_2(), caption, info)
+    assert any(e.startswith("stopa: název firmy") and "#prikladstavebni" in e for e in errs), errs
+    # normalizace hashtag s názvem firmy odstraní
+    _, new, _ = _normalize(_card_2(), caption, info)
+    assert "#prikladstavebni" not in new
+    # obecný režim (firma bez citace): název se bere i z textu dokumentu
+    card = _card_2()
+    card["stopa"]["podnet"] = {"rezim": "obecne", "casti": [], "zdroj": "PN 9775"}
+    assert any("#prikladstavebni" in e for e in _errors(card, caption, info))
+
+
 # --- kontrola ---
 
 def test_stopa_popisek_bez_zakazu():
@@ -267,6 +332,16 @@ def test_stopa_kpn_citace_mimo_text():
     info = _info()
     info["k_pn"] = dict(info["k_pn"], text_zmen=None, has_text=False)
     assert "data: stopa: citace cílového PN není doslova v jeho textu" in _errors(_card(), info=info)
+
+
+def test_stopa_server_bez_ciloveho_pn():
+    # server stopu poslal, ale cílový PN ne (k_pn null): chybějící data, úloha skončí bez videa
+    info = _info(k_pn=None)
+    card, caption, _ = _normalize(_card(), info=info)
+    errs = _errors(card, caption, info)
+    assert any(e.startswith("data: stopa: server neposlal cílový PN") for e in errs), errs
+    assert not any(e.startswith("data: stopa: citace cílového PN") for e in errs)
+    assert not any(e.startswith("data: stopa: server") for e in _errors(_card()))
 
 
 def _with(field: str, text: str) -> tuple[dict, str]:

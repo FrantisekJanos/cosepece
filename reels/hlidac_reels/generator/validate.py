@@ -167,13 +167,26 @@ ZAKON_VETA = "Zákon o regulaci lobbování ukládá poslanci uvést v odůvodn�
 # právní formy subjektů v citaci podnětu (rozhodnutí 1); nadace, komora a svaz stojí před názvem
 LEGAL_FORMS = ("s.r.o.", "a.s.", "k.s.", "v.o.s.", "z.s.", "z.ú.", "o.p.s.", "s.p.", "SE", "družstvo", "nadace",
                "komora", "svaz")
-_SUFFIX_FORMS = "|".join(re.escape(f) for f in LEGAL_FORMS[:10])
+# právní formy za názvem (LEGAL_FORMS bez nadace, komory a svazu) i v typografii s mezerami („s. r. o.“, „a. s.“)
+_SUFFIX_FORMS = "|".join(r"\.\s?".join(re.escape(p) for p in f.rstrip(".").split(".")) + r"\."
+                         if "." in f else re.escape(f) for f in LEGAL_FORMS[:10])
 _UP = attribution.UPPER
-# subjekt s právní formou za názvem: slova s velkým písmenem (nebo číslicí) těsně před „, s.r.o.“, „k.s.“…;
-# skupina 1 = název i s právní formou („Příklad, s.r.o.“, „Vzor k.s.“), „společnost“ před názvem do ní nepatří
-STOPA_SUBJECT = (rf"(?:(?i:společnost)\w*\s+)?((?:[{_UP}0-9][^\s,„“]*\s+)*[{_UP}0-9][^\s,„“]*,?\s(?:{_SUFFIX_FORMS}))"
-                 r"(?!\w)")
-_SUBJECT_TAIL = re.compile(rf",?\s(?:{_SUFFIX_FORMS})$")
+_LOW = "a-záčďéěíňóřšťúůýž"
+# slova, která do názvu subjektu nepatří (konec předchozí vazby nebo slovesa věty o podnětu): „a to
+# prostřednictvím“, „v zájmu“, „který jednal“, „připravila a předala“…
+_NAME_STOP = (r"(?:prostřednictvím|zájmu|to|kter\w*|jenž|jež|společnost\w*|subjekt\w*|poskyt\w*|předal\w*|předá\w*|"
+              r"připrav\w*|zpracov\w*|vypracov\w*|jedna\w*|navrh\w*|doporuč\w*|podal\w*|dodal\w*|uvád\w*|uved\w*|"
+              r"dal[aiy]?|byl\w*|je|jsou|lobb\w*)(?![\w-])")
+_CAP_WORD = rf"[{_UP}0-9][^\s,„“]*"
+_LOW_WORD = rf"(?:&|(?!{_NAME_STOP})[{_LOW}][^\s,„“]*)"
+# subjekt s právní formou za názvem: název začíná slovem s velkým písmenem (nebo číslicí), za ním další taková
+# slova a pak nejvýš 4 slova s malým písmenem („Příklad stavební“, „Asociace zkušebních výrobců“, „PŘÍKLAD a syn“);
+# slovo s velkým písmenem po malém nový název nezačne v témže (tak se název neprotáhne na začátek věty). Čárka
+# smí stát jen těsně před právní formou. Skupina 1 = název i s právní formou („Příklad, s.r.o.“, „Vzor k.s.“),
+# „společnost“ před názvem do ní nepatří.
+STOPA_SUBJECT = (rf"(?:(?i:společnost)\w*\s+)?((?<![\w-]){_CAP_WORD}(?:\s+{_CAP_WORD})*(?:\s+{_LOW_WORD}){{0,4}}"
+                 rf",?\s+(?:{_SUFFIX_FORMS}))(?!\w)")
+_SUBJECT_TAIL = re.compile(rf",?\s+(?:{_SUFFIX_FORMS})$")
 STOPA_QUOTE_MAX = 260  # nejdelší citace podnětu (jinak režim obecne)
 STOPA_TITLE_MAX = 60
 STOPA_CO_MENI_MAX = 110
@@ -344,6 +357,11 @@ def _stopa_block(card: dict, caption: str, focus_info: list[dict] | None) -> lis
     title = card.get("title")
     if isinstance(title, str) and len(title) > STOPA_TITLE_MAX:
         errs.append(f"stopa: titulek má {len(title)} znaků, limit je {STOPA_TITLE_MAX}")
+    # cílový PN ze serveru (claim k_pn): bez něj stopa nemá co ukázat ani podle čeho ověřit citaci; chybějící data,
+    # úloha skončí bez videa (formats.story_variant ji kvůli rámování #168 nepošle do příběhu PN)
+    target = info.get("k_pn") if isinstance(info, dict) else None
+    if not isinstance(target, dict):
+        errs.append("data: stopa: server neposlal cílový PN (k_pn), video ke stopě bez něj nevznikne")
     k = d.get("k_pn")
     if not isinstance(k, dict):
         errs.append("stopa: chybí k_pn (PN, ke kterému dokument patří)")
@@ -354,9 +372,8 @@ def _stopa_block(card: dict, caption: str, focus_info: list[dict] | None) -> lis
             errs.append(f"stopa: chybí k_pn.{key} ({what})")
     if isinstance(k.get("co_meni"), str) and len(k["co_meni"]) > STOPA_CO_MENI_MAX:
         errs.append(f"stopa: k_pn.co_meni má {len(k['co_meni'])} znaků, limit je {STOPA_CO_MENI_MAX}")
-    if not _empty(k.get("citace")):
-        target = info.get("k_pn") if isinstance(info, dict) else None
-        text_zmen = target.get("text_zmen") if isinstance(target, dict) else None
+    if not _empty(k.get("citace")) and isinstance(target, dict):
+        text_zmen = target.get("text_zmen")
         if not (isinstance(text_zmen, str) and text_zmen.strip()
                 and attribution._in_docs(str(k["citace"]), attribution._split_docs([text_zmen]))):
             errs.append("data: stopa: citace cílového PN není doslova v jeho textu")

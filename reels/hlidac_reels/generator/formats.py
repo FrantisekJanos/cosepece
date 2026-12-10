@@ -35,10 +35,11 @@ def story_variant(focus_pn: list[int] | None, focus_info: list[dict] | None,
     """(šablona, formát) jediné varianty úlohy s právě jedním PN (/pn 2376, „Všechny zvlášť“, /pnnew); None = sada
     postaru (v2 + v3), i pro video k víc PN.
 
-    Pořadí: `scenar` ze serveru (F3), když je z PN_V2_FORMATS nebo `pribeh`; jinak druh `stopa` s odkazem na PN,
-    ke kterému patří (`k_pn` je objekt): formát `stopa`. Klíč `k_pn` posílá jen server, který šablonu
-    template_pn_v2 přijme (Task 8, posudek D6); starší server ho nemá a stopa jde postaru. Druh `dodatek` formát
-    `stopa` nedostane (posudek D4). Jinak `pribeh`, když server u PN posílá klíč `vysledek` (i null; ten přijme
+    Pořadí: `scenar` ze serveru (F3), když je z PN_V2_FORMATS nebo `pribeh`; jinak druh `stopa` s klíčem `k_pn`
+    (i null): formát `stopa`. Klíč `k_pn` posílá jen server, který šablonu template_pn_v2 přijme (Task 8, posudek
+    D6); starší server ho nemá a stopa jde postaru. Stopa bez cílového PN (`k_pn` null) nedostane rámování příběhu
+    (#168): varianta stopa skončí v kontrole chybou „data:“ a video nevznikne. Druh `dodatek` formát `stopa`
+    nedostane (posudek D4). Jinak `pribeh`, když server u PN posílá klíč `vysledek` (i null; ten přijme
     template_pn_v1) a PN má text (příběh stojí na doslovné citaci z textu PN).
     """
     if not focus_pn or len(set(focus_pn)) != 1:
@@ -51,7 +52,7 @@ def story_variant(focus_pn: list[int] | None, focus_info: list[dict] | None,
     info = next((i for i in focus_info or [] if isinstance(i, dict) and str(i.get("cislo")) == str(cislo)), None)
     if info is None:
         return None
-    if info.get("druh_dokumentu") == STOPA and isinstance(info.get("k_pn"), dict):
+    if info.get("druh_dokumentu") == STOPA and "k_pn" in info:
         return PN_V2_TEMPLATE, STOPA
     if "vysledek" in info and info.get("has_text", True) is not False:
         return PRIBEH_TEMPLATE, PRIBEH

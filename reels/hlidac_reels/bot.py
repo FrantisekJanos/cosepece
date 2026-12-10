@@ -220,6 +220,9 @@ def _window_text(hours: int) -> str:
 # nález“), vždy ke schválení člověkem (návrh 3.1). `dodatek` zůstává ve SKIP do prvního skutečného případu (posudek D4).
 PN_SKIP_KINDS = ("bez_textu", "stazeny", "dodatek")
 PN_MANUAL_KINDS = ("oprava", "nejasny", "stopa")
+# druhy jen do samostatného videa (/pn 9775, ne /pn 9775+9701): společné video víc PN dostane rámování v2 + v3
+# s důvody skóre a razítky tisku, které ke stopě nepatří (případ #168); formát stopa vzniká jen k jednomu PN
+PN_ALONE_KINDS = ("stopa",)
 # sloupce řádky pn_text pro verified_kind (před nimi v dotazu ai_json); text se kvůli nim celý nestahuje
 _PN_KIND_COLUMNS = ("x.id_dokument IS NOT NULL, (x.text IS NOT NULL AND x.text <> ''), x.druh_dokumentu, "
                     "x.druh_signaly, x.laws, x.praxe_json, x.praxe_zobrazit")
@@ -1008,7 +1011,12 @@ class Bot:
             text = f"PN {skip} {_PN_SKIP_TEXT[kinds[skip]]}"
             self._say(text + " Zadej PN bez něj." if len(pns) > 1 else text)
             return
-        titled = {n for n, ai_json, *_ in rows if _ai_title(ai_json)}
+        alone = next((n for n in pns if kinds.get(n) in PN_ALONE_KINDS), None) if len(pns) > 1 else None
+        if alone is not None:  # celé společné zadání se odmítne, stopa jde zadat zvlášť
+            self._say(f"PN {alone} je {messages.KIND_NAMES[kinds[alone]]}, video k ní dělám jen samostatně. "
+                      "Zadej ji zvlášť.")
+            return
+        titled ={n for n, ai_json, *_ in rows if _ai_title(ai_json)}
         missing = [n for n in pns if n not in titled]
         if missing:
             verb = "nemá" if len(missing) == 1 else "nemají"

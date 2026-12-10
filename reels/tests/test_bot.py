@@ -3665,6 +3665,26 @@ def test_pn_stopa_bez_autopilota(bot, conn, api):
 
 
 @pg
+def test_pn_stopa_jen_samostatne(bot, conn, api):
+    # společné video víc PN by stopě dalo rámování v2 + v3 s důvody skóre tisku (#168): celé zadání se odmítne
+    from hlidac_reels import jobs
+    _pn_bot(bot)
+    _pn(conn, 9701, 300, cas="2026-11-24 01:00:00")
+    _pn(conn, 9775, 300, cas="2026-11-24 02:00:00", druh="stopa", signaly=_STOPA)
+    bot.handle(_msg("/pn 9775+9701"))
+    assert api.texts()[-1] == "PN 9775 je legislativní stopa, video k ní dělám jen samostatně. Zadej ji zvlášť."
+    assert jobs.pending(conn) == []
+    bot.handle(_cb("pn:9701+9775"))  # tlačítko se stejným zadáním
+    assert api.texts()[-1] == "PN 9775 je legislativní stopa, video k ní dělám jen samostatně. Zadej ji zvlášť."
+    assert jobs.pending(conn) == []
+    # /pnnew nabízí jen tlačítka jednoho PN a „Všechny zvlášť“: stopa dostane vlastní úlohu, nikdy společnou
+    bot.handle(_msg("/pnnew"))
+    assert _buttons(api.sent()[-1]) == ["pn:9775", "pn:9701", "pnall:9775,9701"]
+    bot.handle(_cb("pnall:9775,9701"))
+    assert sorted(j.focus_pn for j in jobs.pending(conn)) == [[9701], [9775]]
+
+
+@pg
 def test_pnnew_stopa_s_vysvetlenim_ma_tlacitko(bot, conn, api):
     _pn_bot(bot)
     _pn(conn, 9775, 300, cas="2026-11-24 01:00:00", druh="stopa", signaly=_STOPA, praxe={"typ": "vecna_zmena"})

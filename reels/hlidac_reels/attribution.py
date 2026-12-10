@@ -533,11 +533,12 @@ def _split_docs(docs: list[str]) -> list[list[str]]:
 
 
 NUMBER_SEPARATORS = " \u00a0\u202f,."  # oddělovače tisíců a desetinná čárka či tečka mezi číslicemi
+NUMBER_JOINERS = "–-/"  # rozsah („1–5 let“, „1-5 let“) a číslo předpisu („586/1992 Sb.“) mezi číslicemi
 
 
 def _is_boundary(seg: str, pos: int) -> bool:
     """Pozice `pos` v `seg` je hranice slova: mezi znaky není alfanumerický pár, a nejde o řez uvnitř čísla
-    („1 000 000“, „1,5“) ani uvnitř slova se spojovníkem („nejde-li“)."""
+    („1 000 000“, „1,5“), rozsahu („1–5“), čísla předpisu („586/1992“) ani slova se spojovníkem („nejde-li“)."""
     if pos <= 0 or pos >= len(seg):
         return True
     left, right = seg[pos - 1], seg[pos]
@@ -545,10 +546,11 @@ def _is_boundary(seg: str, pos: int) -> bool:
         return False
     after = seg[pos + 1] if pos + 1 < len(seg) else ""
     before = seg[pos - 2] if pos >= 2 else ""
-    if right in NUMBER_SEPARATORS and left.isdigit() and after.isdigit():
-        return False  # řez před oddělovačem uvnitř čísla
-    if left in NUMBER_SEPARATORS and before.isdigit() and right.isdigit():
-        return False  # řez za oddělovačem uvnitř čísla
+    joined = NUMBER_SEPARATORS + NUMBER_JOINERS
+    if right in joined and left.isdigit() and after.isdigit():
+        return False  # řez před oddělovačem uvnitř čísla, rozsahu nebo čísla předpisu
+    if left in joined and before.isdigit() and right.isdigit():
+        return False  # řez za oddělovačem uvnitř čísla, rozsahu nebo čísla předpisu
     if right == "-" and left.isalpha() and after.isalpha():
         return False  # řez před spojovníkem uvnitř slova
     if left == "-" and before.isalpha() and right.isalpha():

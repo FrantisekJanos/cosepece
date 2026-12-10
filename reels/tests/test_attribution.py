@@ -461,6 +461,12 @@ NBSP = "\u00a0"
     ("Lhůta neběží ani se neprodlouží, nejde-li o případ.", "Lhůta neběží ani se neprodlouží, nejde"),
     ("Lhůta neběží, nejde-li o případ podle zákona.", "li o případ podle zákona"),
     ("Pokuta činí 1 000 000 Kč ročně podle návrhu.", "000 000 Kč ročně podle návrhu"),
+    # R13: rozsah a číslo předpisu („1 až 5 let“ se zkrácením na „1“ mění význam)
+    ("Trest odnětí svobody na 1–5 let.", "Trest odnětí svobody na 1"),
+    ("Trest odnětí svobody na 1-5 let.", "Trest odnětí svobody na 1"),
+    ("Trest odnětí svobody na 1–5 let podle zákona.", "5 let podle zákona"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů.", "Podle zákona č. 586"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů.", "1992 Sb., o daních z příjmů"),
 ])
 def test_citace_neriznuta_uvnitr_cisla_ani_slova_se_spojovnikem(doc, quote):
     errs = at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1)
@@ -471,8 +477,56 @@ def test_citace_neriznuta_uvnitr_cisla_ani_slova_se_spojovnikem(doc, quote):
     ("Pokuta se ukládá ve výši 1 000 000 Kč.", "Pokuta se ukládá ve výši 1 000 000 Kč"),
     ("Sazba daně se zvyšuje na 1,5 % základu.", "Sazba daně se zvyšuje na 1,5 %"),
     ("Lhůta neběží, nejde-li o případ podle zákona.", "Lhůta neběží, nejde-li o případ"),
+    ("Trest odnětí svobody na 1–5 let.", "Trest odnětí svobody na 1–5 let"),
+    ("Trest odnětí svobody na 1-5 let.", "Trest odnětí svobody na 1-5 let"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů.", "Podle zákona č. 586/1992 Sb."),
+    # konec věty za číslem, další věta začíná číslem nebo rozsahem: hranice slova zůstává
+    ("Výše pokuty je uvedena v příloze 2. 3 měsíce po účinnosti se přezkoumá.", "Výše pokuty je uvedena v příloze 2."),
+    ("Lhůta se počítá podle § 5. 1–3 dny se nezapočítávají.", "Lhůta se počítá podle § 5."),
 ])
 def test_citace_cela_cisla_a_slova_projdou(doc, quote):
+    assert not _has(at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1), "R4")
+
+
+# Krajní části citace s vynechávkou: první část nesmí začínat a poslední končit uvnitř čísla, rozsahu, čísla
+# předpisu ani slova se spojovníkem (všechny části mají aspoň MIN_PART_WORDS slov, rozhoduje jen hranice slova)
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta činí 1 000 000 Kč […] Lhůta pro zaplacení činí 30 dnů", "000 000 Kč […] Lhůta pro zaplacení činí"),
+    ("Text na konci úseku […] Lhůta činí 1 000 000 Kč", "Text na konci úseku […] Lhůta činí 1 000"),
+    ("Text na konci úseku […] Lhůta činí 1 000 000 Kč", "Text na konci úseku […] Lhůta činí 1"),
+    ("Sazba se zvyšuje na 1,5 % základu daně […] dalšího textu tady a dál", "5 % základu daně […] dalšího textu tady"),
+    ("Lhůta neběží, nejde-li o případ […] dalšího textu tady a dál", "li o případ […] dalšího textu tady"),
+    ("úvodní text je zde […] Lhůta neběží, nejde-li o případ", "úvodní text je zde […] Lhůta neběží, nejde"),
+    ("Trest na 1–5 let odnětí svobody […] dalšího textu tady a dál", "5 let odnětí svobody […] dalšího textu tady"),
+    ("úvodní text je zde […] Trest odnětí svobody na 1–5 let", "úvodní text je zde […] Trest odnětí svobody na 1"),
+    ("úvodní text je zde […] Trest odnětí svobody na 1-5 let", "úvodní text je zde […] Trest odnětí svobody na 1"),
+    ("Podle zákona č. 586/1992 Sb., o daních z příjmů […] dalšího textu tady a dál",
+     "1992 Sb., o daních z příjmů […] dalšího textu tady"),
+    ("úvodní text je zde […] Podle zákona č. 586/1992 Sb., o daních z příjmů",
+     "úvodní text je zde […] Podle zákona č. 586"),
+])
+def test_vynechavka_kraj_neriznuty_uvnitr_cisla_ani_slova(doc, quote):
+    errs = at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1)
+    assert _has(errs, "R4"), errs
+
+
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta činí 1 000 000 Kč […] Lhůta pro zaplacení činí 30 dnů", "1 000 000 Kč […] Lhůta pro zaplacení činí"),
+    ("Text na konci úseku […] Lhůta činí 1 000 000 Kč ročně", "Text na konci úseku […] Lhůta činí 1 000 000"),
+    ("Sazba se zvyšuje na 1,5 % základu daně […] dalšího textu tady a dál",
+     "1,5 % základu daně […] dalšího textu tady"),
+    ("Lhůta neběží, nejde-li o případ […] dalšího textu tady a dál", "nejde-li o případ […] dalšího textu tady"),
+    ("úvodní text je zde […] Lhůta neběží, nejde-li o případ", "úvodní text je zde […] Lhůta neběží, nejde-li"),
+    ("Trest na 1–5 let odnětí svobody […] dalšího textu tady a dál", "1–5 let odnětí svobody […] dalšího textu tady"),
+    ("úvodní text je zde […] Trest odnětí svobody na 1–5 let podle zákona",
+     "úvodní text je zde […] Trest odnětí svobody na 1–5 let"),
+    ("úvodní text je zde […] Podle zákona č. 586/1992 Sb., o daních z příjmů",
+     "úvodní text je zde […] Podle zákona č. 586/1992 Sb."),
+    # poslední část končí s větou za číslem, další věta začíná rozsahem
+    ("úvodní text je zde […] Lhůta se počítá podle § 5. 1–3 dny se nezapočítávají",
+     "úvodní text je zde […] Lhůta se počítá podle § 5."),
+])
+def test_vynechavka_kraj_s_celym_cislem_projde(doc, quote):
     assert not _has(at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1), "R4")
 
 

@@ -21,7 +21,7 @@ Video ukazuje jeden pozměňovací návrh přes jeho obsah: téma (kotva) → co
    - `predpo.ferove` jen tehdy, když zadání uvádí, že PN mění i jiný zákon než návrh: jedna věta o tom, co jednací řád dovoluje. Jinak pole vynech.
 
    **Ostatní pole doplní systém, nepiš je** (když je napíšeš, přepíšou se): `format`, `ct`, `nazev`, `faze`, `url`, `data_date`, `score`, `reasons` (prázdné), `quote`, `quote_source`, `verified`, `predpo.cislo`, `predpo.autor`, `predpo.podano`, `predpo.url`, `predpo.zmena.pred_lab` a `po_lab` (podle toho, zda stav před stanoví návrh zákona, nebo dnešní zákon), `predpo.praxe.koho` (štítky ze zadání), `predpo.znak`, stav, hlasování a stanovisko výboru ve `predpo.vysledek` a `predpo.faze_text`.
-   Když ve vysvětlení v praxi chybí stav před nebo po, žádná ověřená citace není, nebo se stav před a po nedá zkrátit pod 90 znaků bez změny smyslu, kartu nepiš a nahlas to v jedné větě.
+   **Kartu zapiš vždy.** Stav před, stav po i ověřené citace systém ověřil předem. Když se stav před nebo po nedá zkrátit pod 90 znaků bez změny smyslu, zapiš nejlepší zkrácení, které smysl zachová (i delší): kontrola to ohlásí a systém zvolí jiný scénář videa.
 4. Zapiš `variant-N/caption.txt`: popisek ve 4–6 krátkých odstavcích, nejvýš 1 800 znaků:
    1. Otázka nebo věta o tématu, číslo PN a co mění (stav před a po). Kdo ho podal a kdy: autor celým jménem ze zadání s klubem v závorce a s dovětkem o dalších navrhovatelích podle zadání („Podal ho Test Poslanec (Motoristé, podle evidence psp.cz) 22. září 2026.“).
    2. „V textu PN stojí: „…““ (stejná citace jako `zmena.citace`).

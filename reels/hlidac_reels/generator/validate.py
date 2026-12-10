@@ -654,6 +654,24 @@ def practice_data_error(fmt: str, info: dict | None) -> str | None:
     return None
 
 
+def missing_card_error(fmt: str, info: dict | None) -> str | None:
+    """Chyba dat pro variantu, ke které model kartu (card.json) nezapsal; None = selhání modelu („chybí soubor“).
+
+    Data, na kterých scénář stojí, ověří generate předem (practice_data_error). Jediná mezera, kterou předem nevidí,
+    je stav před nebo po ze serveru delší než PREDPO_VALUE_MAX: když ho model nedokáže zkrátit a kartu nezapíše,
+    je to chyba dat a systém zkusí jiný scénář. Jinak (priklad, krátké stavy) mohl model kartu napsat vždy."""
+    vp = practice_of(info)
+    if fmt != PREDPO or vp is None:
+        return None
+    long = [f"stav {word} ze serveru má {len(vp[key])} znaků" for key, word in (("pred", "před"), ("po", "po"))
+            if isinstance(vp.get(key), str) and len(vp[key]) > PREDPO_VALUE_MAX]
+    if not long:
+        return None
+    return (f"data: {fmt}: model kartu nenapsal; {', '.join(long)} (limit {PREDPO_VALUE_MAX}). Kartu zapiš vždy: "
+            "když stav nejde zkrátit bez změny smyslu, zapiš nejlepší zkrácení, kontrola ho ohlásí a systém zvolí "
+            "jiný scénář videa")
+
+
 def quote_key(text) -> str:
     """Citace k porovnání s ověřenými (D12): bez uvozovek, mezery po jedné, bez okrajové interpunkce."""
     if not isinstance(text, str):

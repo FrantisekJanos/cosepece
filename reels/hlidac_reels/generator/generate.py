@@ -29,7 +29,7 @@ from .claude import (DEFAULT_MODEL, EnvError, build_prompt, prepare_workdir, rot
                      write_published)
 from .formats import PRACTICE_FORMATS, SCENAR_DATA_FORMATS, STOPA, STORY_FORMATS, pick_formats, story_variant
 from .normalize import normalize
-from .validate import as_data_errors, check_layout, practice_data_error, validate_variant
+from .validate import as_data_errors, check_layout, missing_card_error, practice_data_error, validate_variant
 
 MIN_OK = 1  # sada s jedinou platnou variantou se posílá (rozhodnutí vlastníka; nevzniklé jdou jako skipped)
 NOTHING_WRITTEN = "běh modelu nic nezapsal"
@@ -119,7 +119,12 @@ def _check(v: Variant, workdir: Path, ct: int, reason_keys: list[str], layout: b
         card = json.loads((d / "card.json").read_text(encoding="utf-8"))
         v.caption = (d / "caption.txt").read_text(encoding="utf-8").strip()
     except FileNotFoundError as e:
-        v.errors = [f"chybí soubor {Path(e.filename).name}"]
+        name = Path(e.filename).name
+        # predpo s dlouhým stavem před nebo po ze serveru: karta chybí kvůli datům (validate.missing_card_error);
+        # jinak je chybějící soubor selhání modelu
+        data_err = (missing_card_error(v.format, _focus_item(focus_pn, focus_info))
+                    if name == "card.json" and v.format in PRACTICE_FORMATS else None)
+        v.errors = [data_err or f"chybí soubor {name}"]
         return None
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
         v.errors = [f"card.json není platný JSON: {e}"]
@@ -172,12 +177,16 @@ def _stopa_data_error(focus_pn: list[int] | None, focus_info: list[dict] | None)
     return None
 
 
+def _focus_item(focus_pn: list[int] | None, focus_info: list[dict] | None) -> dict | None:
+    """Údaje claimu o (prvním) zadaném PN; None, když je server neposlal."""
+    cislo = str(focus_pn[0]) if focus_pn else None
+    return next((i for i in focus_info or [] if isinstance(i, dict) and str(i.get("cislo")) == cislo), None)
+
+
 def _practice_data_error(fmt: str, focus_pn: list[int] | None, focus_info: list[dict] | None) -> str | None:
     """Chyba dat scénáře predpo nebo priklad zjištěná předem (vysvětlení v praxi chybí nebo mu chybí pole, na kterých
     scénář stojí): model se nespouští, video tímto scénářem nevznikne. None = data jsou."""
-    cislo = str(focus_pn[0]) if focus_pn else None
-    info = next((i for i in focus_info or [] if isinstance(i, dict) and str(i.get("cislo")) == cislo), None)
-    return practice_data_error(fmt, info)
+    return practice_data_error(fmt, _focus_item(focus_pn, focus_info))
 
 
 def only_data_errors(errors: list[str]) -> bool:

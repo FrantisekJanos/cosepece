@@ -18,7 +18,7 @@ Video vysvětlí jeden pozměňovací návrh na modelovém příkladu: téma (ko
    - `priklad.doklad.zdroj`: „PN <číslo>“, nanejvýš s krátkým určením místa za čárkou („PN 9702, bod 1“, „PN 9702, čl. I bod 3“). Nic jiného: žádná jména, žádná další slova s velkým písmenem.
 
    **Ostatní pole doplní systém, nepiš je** (když je napíšeš, přepíšou se): `format`, `ct`, `nazev`, `faze`, `url`, `data_date`, `score`, `reasons` (prázdné), `quote`, `quote_source`, `verified`, `priklad.cislo`, `priklad.autor`, `priklad.podano`, `priklad.url`, `priklad.koho.stitky` (štítky ze zadání), `priklad.vysledek` a `priklad.stav_text`.
-   Když vysvětlení v praxi modelový příklad nebo ověřenou citaci nemá, kartu nepiš a nahlas to v jedné větě.
+   **Kartu zapiš vždy.** Modelový příklad, štítky „koho se týká“ i ověřené citace systém ověřil předem.
 4. Zapiš `variant-N/caption.txt`: popisek ve 4–6 krátkých odstavcích, nejvýš 1 800 znaků:
    1. Otázka nebo věta o tématu, číslo PN a co mění. Kdo ho podal a kdy: autor celým jménem ze zadání s klubem v závorce a s dovětkem o dalších navrhovatelích podle zadání („Podala ho Test Poslankyně (STAN) a 2 další poslanci 1. prosince 2026.“).
    2. „V textu PN stojí: „…““ (stejná citace jako `doklad.citace`).

@@ -516,6 +516,16 @@ def test_podklady_a_navody(tmp_path):
     assert "ne skutečný případ" in (PROMPTS / "priklad.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("fmt", ["predpo", "priklad"])
+def test_navod_kartu_vzdy_zapise(fmt):
+    # odmítnutí karty by z chyby dat udělalo „chybí soubor card.json“ a úloha by skončila jako content bez náhrady
+    # scénáře; data chybějící předem hlídá generate, zbytek ohlásí kontrola chybou „data:“
+    text = (PROMPTS / f"{fmt}.md").read_text(encoding="utf-8")
+    assert "kartu nepiš" not in text and "Kartu zapiš vždy" in text
+    if fmt == "predpo":
+        assert "nejlepší zkrácení" in text
+
+
 def test_pribeh_navod_reasons_jen_k_pn():
     text = (PROMPTS / "pribeh.md").read_text(encoding="utf-8")
     assert "pn_other_law" in text and "mění i jiný zákon" in text
@@ -559,7 +569,9 @@ def test_stary_server_bez_scenare_je_pribeh():
 
 @pytest.fixture
 def fake(monkeypatch):
-    state = {"calls": [], "card": _card_1796(), "caption": CAPTION_1796, "repair": None, "layout": []}
+    # card None = model kartu ani popisek nenapíše (odmítne); timed_out = běh vyprší
+    state = {"calls": [], "card": _card_1796(), "caption": CAPTION_1796, "repair": None, "layout": [],
+             "timed_out": False}
 
     def run_claude(prompt, *, workdir, mcp_config, model, timeout_s=1200):
         state["calls"].append(prompt)
@@ -568,11 +580,13 @@ def fake(monkeypatch):
         card, caption = state["card"], state["caption"]
         if "OPRAVA:" in prompt and state["repair"] is not None:
             card, caption = state["repair"]
-        (d / "card.json").write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
-        (d / "caption.txt").write_text(caption, encoding="utf-8")
+        if card is not None:
+            (d / "card.json").write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
+            (d / "caption.txt").write_text(caption, encoding="utf-8")
         log = Path(workdir) / "claude.log"
         log.write_text("log", encoding="utf-8")
-        return ClaudeRun(ok=True, returncode=0, timed_out=False, log_path=log)
+        to = state["timed_out"]
+        return ClaudeRun(ok=not to, returncode=None if to else 0, timed_out=to, log_path=log)
 
     def render_reel(card, out_path, *, template="template", orientation="portrait", **kw):
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
@@ -673,3 +687,65 @@ def test_generate_pribeh_neni_data_only(tmp_path, fake):
     fake["card"] = {"format": "pribeh"}
     r = _run(tmp_path, scenar="pribeh")
     assert not r.ok and not r.data_only and len(fake["calls"]) == gen.BUDGET_RUNS
+
+
+# --- model kartu nenapíše (odmítne): chyba dat jen tam, kde data mezeru opravdu mají ---
+
+LONG_PRED = "Vládní návrh stanoví, že stát platí pojistné z částky 18 362 Kč měsíčně za každou osobu, za kterou ho platí."
+
+
+def test_generate_predpo_bez_karty_s_dlouhym_stavem_je_chyba_dat(tmp_path, fake):
+    # jediná mezera v datech, kterou generate předem nevidí: stav před nebo po ze serveru nad limitem 90 znaků.
+    # Model kartu nenapíše ani po opravě → konec po 2 bězích jako chyba dat (worker pošle scenar_data)
+    assert len(LONG_PRED) > 90
+    fake["card"] = None
+    r = _run(tmp_path, info=_info_1796(v_praxi=_praxe_1796(pred=LONG_PRED)))
+    assert not r.ok and r.data_only and len(fake["calls"]) == 2
+    errs = r.variants[0].errors
+    assert any(e.startswith("data: predpo: model kartu nenapsal") and "stav před" in e for e in errs), errs
+    assert "chybí soubor card.json" not in errs
+    # opravný běh dostal chybu s pokynem napsat nejlepší zkrácení
+    assert "nejlepší zkrácení" in fake["calls"][1]
+
+
+def test_generate_predpo_bez_karty_kratke_stavy_je_chyba_modelu(tmp_path, fake):
+    # stav před i po se do limitu vejde (model je mohl opsat): chybějící karta je selhání modelu, ne chyba dat
+    fake["card"] = None
+    r = _run(tmp_path)
+    assert not r.ok and not r.data_only and len(fake["calls"]) == gen.BUDGET_RUNS
+    assert "chybí soubor card.json" in r.variants[0].errors
+    assert not any(e.startswith("data:") for e in r.variants[0].errors)
+
+
+def test_generate_priklad_bez_karty_je_chyba_modelu(tmp_path, fake):
+    # priklad má všechny podmínky dat ověřené předem: chybějící karta je vždy selhání modelu
+    fake["card"] = None
+    info = _info_9702(v_praxi=_praxe_9702(pred=LONG_PRED))
+    r = _run(tmp_path, fmt="priklad", info=info)
+    assert not r.ok and not r.data_only and len(fake["calls"]) == gen.BUDGET_RUNS
+    assert "chybí soubor card.json" in r.variants[0].errors
+
+
+def test_generate_predpo_bez_karty_po_timeoutu_neni_chyba_dat(tmp_path, fake):
+    # vypršený běh: není jisté, co by model stihl, chyba dat to není
+    fake["card"], fake["timed_out"] = None, True
+    r = _run(tmp_path, info=_info_1796(v_praxi=_praxe_1796(po=LONG_PRED)))
+    assert not r.ok and not r.data_only and len(fake["calls"]) == gen.BUDGET_RUNS
+    assert "běh claude -p vypršel (timeout)" in r.variants[0].errors
+
+
+def test_generate_predpo_karta_bez_popisku_je_chyba_modelu(tmp_path, fake, monkeypatch):
+    # karta zapsaná bez popisku: model selhal, i s dlouhým stavem ze serveru
+    real = fake["card"]
+
+    def no_caption(prompt, *, workdir, **kw):
+        fake["calls"].append(prompt)
+        d = Path(workdir) / "variant-1"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "card.json").write_text(json.dumps(real, ensure_ascii=False), encoding="utf-8")
+        log = Path(workdir) / "claude.log"
+        log.write_text("log", encoding="utf-8")
+        return ClaudeRun(ok=True, returncode=0, timed_out=False, log_path=log)
+    monkeypatch.setattr(gen, "run_claude", no_caption)
+    r = _run(tmp_path, info=_info_1796(v_praxi=_praxe_1796(pred=LONG_PRED)))
+    assert not r.ok and not r.data_only and "chybí soubor caption.txt" in r.variants[0].errors

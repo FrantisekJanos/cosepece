@@ -1763,8 +1763,13 @@ class Bot:
                 errs = [f"varianta {n}: {e}" for n, es in sorted(r.attribution.items()) for e in es]
                 self._say(self._scrub(messages.attribution_text(0, errs, True, r.job_id)))
             if r.ok and r.kind_held:
-                # autopilot jen pro běžný PN: sada jiného nebo neurčeného druhu šla ke schválení
-                self._say(self._scrub(messages.kind_hold_text(r.job_id, r.kind_hold)))
+                # autopilot jen pro běžný PN: sada jiného nebo neurčeného druhu šla ke schválení; u nového
+                # formátu sady s příznakem (první nový formát v pořadí variant)
+                fmt = next((f for f in r.formats if f in messages.NEW_FORMATS), None)
+                self._say(self._scrub(messages.kind_hold_text(r.job_id, r.kind_hold, fmt)))
+            if r.ok and r.first_format_hold:
+                # první video nového formátu šlo ke schválení i se zapnutým autopilotem (rozhodnutí 6)
+                self._say(self._scrub(messages.first_format_hold_text(r.job_id, r.first_format_hold)))
             if r.ok and not r.autopilot and r.warnings:
                 # vadná šířka: řádek v první zprávě sady (_offer_set); sada autopilota zprávu sady nemá,
                 # zůstane jen log z inbox

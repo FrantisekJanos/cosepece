@@ -81,15 +81,25 @@ def classify_pn(ct: int | None, cislo: int, pn: dict | None) -> Radek:
     return Radek(ct, cislo, "pn", "poslanci", club, [club])
 
 
+# formáty, které se do součtů klubů nezapočítávají: video ke stopě upozorňuje na lobbing, ne na předkladatele
+# (rozhodnutí majitele 3, reels-iterace-2026-12/04-rozhodnuti-majitele.md); snímek nemá žádný řádek
+MIMO_SOUCTY = ("stopa",)
+
+
 def rows_for(conn, reel_id: int) -> list[Radek]:
-    """Řádky snímku videa: celý tisk a každý PN z reel_jobs.focus_pn (vazba reel_queue.set_id)."""
+    """Řádky snímku videa: celý tisk a každý PN z reel_jobs.focus_pn (vazba reel_queue.set_id).
+
+    Video formátu z MIMO_SOUCTY (stopa) nemá žádný řádek: do vyváženosti klubů nevstupuje (rozhodnutí 3).
+    """
     with conn.cursor() as cur:
-        cur.execute("SELECT q.ct, j.focus_pn FROM reel_queue q LEFT JOIN reel_jobs j ON j.id = q.set_id "
+        cur.execute("SELECT q.ct, j.focus_pn, q.format FROM reel_queue q LEFT JOIN reel_jobs j ON j.id = q.set_id "
                     "WHERE q.id = %s", (reel_id,))
         row = cur.fetchone()
         if row is None:
             return []
-        ct, focus_pn = row
+        ct, focus_pn, fmt = row
+        if fmt in MIMO_SOUCTY:
+            return []
         tisk = None
         if ct is not None:
             cur.execute("SELECT typ_navrhu, navrhovatel_klub, navrhovatele FROM tisky WHERE ct = %s LIMIT 1", (ct,))
@@ -164,15 +174,18 @@ def recheck(conn, meta, threads, *, nanecisto: bool = False, limit: int | None =
     Smazané = jen jednoznačná odpověď API (object_exists vrátí False). Jiná chyba stav sítě nemění; limit Meta
     procházení zastaví. nanecisto=True nic nezapisuje, jen spočítá, co by se změnilo. limit = nejvýš tolik videí
     za běh (bot nesmí stát dlouho); nejdřív jdou dosud neověřená, pak nejdéle neověřovaná.
+    Video formátu z MIMO_SOUCTY (stopa) se bere jako video se snímkem: řádky v reel_predkladatele záměrně nemá
+    a doplňovat se nemá (posudek D10, varianta 1).
     """
     from .meta import MetaError
     from .threads import ThreadsError
     s = Souhrn()
     with conn.cursor() as cur:
         cur.execute("SELECT q.id, q.fb_video_id, q.ig_media_id, q.threads_media_id, "
-                    "EXISTS (SELECT 1 FROM reel_predkladatele p WHERE p.reel_id = q.id) "
+                    "(COALESCE(q.format = ANY(%s), false) "
+                    " OR EXISTS (SELECT 1 FROM reel_predkladatele p WHERE p.reel_id = q.id)) "
                     "FROM reel_queue q WHERE q.status = 'published' "
-                    "ORDER BY q.exists_checked_at NULLS FIRST, q.id")
+                    "ORDER BY q.exists_checked_at NULLS FIRST, q.id", (list(MIMO_SOUCTY),))
         reels = cur.fetchall()
     conn.commit()
     if limit is not None and len(reels) > limit:

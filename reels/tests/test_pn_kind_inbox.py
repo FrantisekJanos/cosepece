@@ -86,6 +86,75 @@ def test_bez_autopilota_neni_kind_held(conn, fake_probe, tmp_path):
     assert all(r.druh_dokumentu == "stopa" for r in items)
 
 
+def _ingest_v2(conn, tmp_path, fmt, druh="bezny"):
+    """Sada autopilota s jedinou variantou template_pn_v2 formátu fmt (video s jiným otiskem pro každou úlohu)."""
+    import json
+
+    from hlidac_reels import inbox
+    jid = _job(conn, druh)
+    folder = _set(tmp_path, jid, [f"ok{jid}"], templates={1: "template_pn_v2"})
+    m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    m["variants"][0]["format"] = fmt
+    (folder / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+    res = inbox.ingest_all(conn, tmp_path / "inbox", tmp_path / "media", autopilot_on=True)
+    assert len(res) == 1 and res[0].ok
+    return res[0], queue.set_items(conn, jid)
+
+
+def _queue_item(conn, fmt, status, sha):
+    rid = queue.add(conn, video_path="/v.mp4", video_sha256=sha, caption="x", ct=311, format=fmt,
+                    template="template_pn_v2")
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_queue SET status=%s WHERE id=%s", (status, rid))
+    conn.commit()
+    return rid
+
+
+@pytest.mark.pg
+def test_first_new_format_held(conn, fake_probe, tmp_path):
+    # rozhodnutí 6: první video nového formátu jde ke schválení i s autopilotem a druhem bezny
+    res, items = _ingest_v2(conn, tmp_path, "predpo")
+    assert res.autopilot is False and res.first_format_hold == "predpo" and res.kind_held is False
+    assert [(r.status, r.autopilot, r.format) for r in items] == [("queued", False, "predpo")]
+    # dokud první video nevyjde, drží se i další sada téhož formátu
+    res, items = _ingest_v2(conn, tmp_path, "predpo")
+    assert res.first_format_hold == "predpo" and [r.status for r in items] == ["queued"]
+
+
+@pytest.mark.pg
+def test_new_format_po_zverejneni_autopilot(conn, fake_probe, tmp_path):
+    _queue_item(conn, "predpo", "published", "pub")
+    _queue_item(conn, "priklad", "rejected", "rej")
+    res, items = _ingest_v2(conn, tmp_path, "predpo")
+    assert res.autopilot is True and res.first_format_hold is None
+    assert [(r.status, r.autopilot) for r in items] == [("approved", True)]
+
+
+@pytest.mark.pg
+def test_new_format_zamitnute_drzi(conn, fake_probe, tmp_path):
+    # zamítnuté nebo nezveřejněné video formátu se nepočítá: další sada jde zase ke schválení
+    _queue_item(conn, "predpo", "rejected", "rej")
+    _queue_item(conn, "predpo", "failed", "fail")
+    _queue_item(conn, "priklad", "published", "pub")  # jiný formát nepomůže
+    res, items = _ingest_v2(conn, tmp_path, "predpo")
+    assert res.autopilot is False and res.first_format_hold == "predpo"
+    assert [r.status for r in items] == ["queued"]
+
+
+@pytest.mark.pg
+def test_stopa_drzi_druh_ne_formatu(conn, fake_probe, tmp_path):
+    # stopa má druh stopa: brzdí už druh dokumentu (hlášení kind_hold_text s příznakem), ne první video formátu
+    res, items = _ingest_v2(conn, tmp_path, "stopa", druh="stopa")
+    assert res.kind_held is True and res.kind_hold == "stopa" and res.first_format_hold is None
+    assert res.formats == ["stopa"] and [r.status for r in items] == ["queued"]
+
+
+@pytest.mark.pg
+def test_stary_format_bez_brzdy(conn, fake_probe, tmp_path):
+    res, items = _ingest(conn, tmp_path, "bezny")
+    assert res.first_format_hold is None and res.formats == ["pn", "pn"]
+
+
 def _reel(druh):
     base = {f.name: None for f in dataclasses.fields(queue.Reel)}
     base.update(id=1, source="manual", ct=311, format="pn", video_path="v.mp4", video_sha256="x",

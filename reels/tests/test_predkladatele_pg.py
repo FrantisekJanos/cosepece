@@ -28,9 +28,9 @@ def conn():
     c.close()
 
 
-def _reel(conn, ct=221, set_id=None, status="published", sha="a"):
+def _reel(conn, ct=221, set_id=None, status="published", sha="a", fmt=None):
     from hlidac_reels import queue
-    rid = queue.add(conn, video_path="/v.mp4", video_sha256=sha, caption="x", ct=ct, set_id=set_id)
+    rid = queue.add(conn, video_path="/v.mp4", video_sha256=sha, caption="x", ct=ct, set_id=set_id, format=fmt)
     with conn.cursor() as cur:
         cur.execute("UPDATE reel_queue SET status=%s WHERE id=%s", (status, rid))
     conn.commit()
@@ -215,3 +215,28 @@ def test_recheck_limit_davky(conn):
     assert s.zkontrolovano == 2 and s.zbyva == 1
     s = predkladatele.recheck(conn, FakeNet(), None, limit=2)
     assert _exists(conn, ids[2])[3] is True  # další běh vezme nejdřív neověřená
+
+
+def test_stopa_mimo_soucty(conn):
+    # rozhodnutí 3: video ke stopě se do součtů klubů nezapočítává, snímek nemá žádný řádek
+    from hlidac_reels import predkladatele
+    jid = _job(conn, 221, [2376])
+    stopa = _reel(conn, set_id=jid, sha="s", fmt="stopa")
+    assert predkladatele.rows_for(conn, stopa) == []
+    assert predkladatele.snapshot(conn, stopa) == 0 and _rows(conn, stopa) == []
+    pribeh = _reel(conn, set_id=_job(conn, 221, [2376]), sha="p", fmt="pribeh")
+    assert [(r.ct, r.pn, r.predmet, r.klub) for r in predkladatele.rows_for(conn, pribeh)] == \
+        [(221, None, "tisk", "napric_kluby"), (221, 2376, "pn", "SPD")]
+
+
+def test_recheck_stopa_bez_snimku(conn):
+    # stopa se bere jako video se snímkem: /prepocet ji nedoplňuje ani nepočítá (posudek D10)
+    from hlidac_reels import predkladatele
+    stopa = _reel(conn, set_id=_job(conn, 221, [2376]), sha="s", fmt="stopa")
+    for _ in range(2):
+        s = predkladatele.recheck(conn, FakeNet(), None, nanecisto=True)
+        assert s.doplnene_snimky == 0 and s.zkontrolovano == 1
+    for _ in range(2):
+        s = predkladatele.recheck(conn, FakeNet(), None)
+        assert s.doplnene_snimky == 0 and not s.chyby
+    assert _rows(conn, stopa) == []

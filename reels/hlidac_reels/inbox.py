@@ -5,7 +5,8 @@ Threads. Vadná šířka variantu nevyřadí: položka vznikne jen s videem na v
 
 Autopilot: když úloha v reel_jobs má autopilot a přepínač je při převzetí zapnutý, položky sady vzniknou rovnou
 schválené (approved, autopilot) a bot je zveřejní bez Schválit. Jinak jde sada ke schválení jako každá jiná.
-Autopilot platí jen pro druh dokumentu „bezny“; jiný nebo neurčený druh jde vždy ke schválení.
+Autopilot platí jen pro druh dokumentu „bezny“; jiný nebo neurčený druh jde vždy ke schválení. První video každého
+nového formátu (FIRST_MANUAL_FORMATS) jde ke schválení, dokud žádné video toho formátu nevyšlo (rozhodnutí majitele 6).
 """
 from __future__ import annotations
 
@@ -29,6 +30,9 @@ _SOURCES = ("manual", "auto_pick", "fresh")
 _TEMPLATES = ("template_v2", "template_v3", PRIBEH_TEMPLATE, PN_V2_TEMPLATE)
 _ERROR_LIMIT = 500
 AUTOPILOT_KINDS = ("bezny",)  # druhy dokumentu, které smí autopilot zveřejnit bez člověka
+# nové formáty šablony template_pn_v2: první video každého jde ke schválení i s autopilotem (rozhodnutí 6,
+# reels-iterace-2026-12/04-rozhodnuti-majitele.md); „první“ = v reel_queue zatím žádné zveřejněné video formátu
+FIRST_MANUAL_FORMATS = ("stopa", "predpo", "priklad", "prehled")
 
 
 @dataclass
@@ -45,6 +49,9 @@ class IngestResult:
     # sada autopilota šla ke schválení kvůli druhu dokumentu (kind_hold = ten druh, None = neurčen)
     kind_held: bool = False
     kind_hold: str | None = None
+    # sada autopilota šla ke schválení kvůli prvnímu videu nového formátu (ten formát; rozhodnutí 6)
+    first_format_hold: str | None = None
+    formats: list[str] = field(default_factory=list)  # formáty založených položek v pořadí variant
 
 
 # reel_state card:<reel_id> = JSON karty varianty (z manifestu); brána před zveřejněním
@@ -109,6 +116,15 @@ def _job_kind(conn, job_id: int) -> str | None:
         r = cur.fetchone()
     conn.commit()
     return (r[0] or None) if r else None
+
+
+def _format_published(conn, fmt: str) -> bool:
+    """Vyšlo už aspoň jedno video formátu fmt (stav published)? Zamítnuté ani nezveřejněné se nepočítá."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT 1 FROM reel_queue WHERE format = %s AND status = 'published' LIMIT 1", (fmt,))
+        r = cur.fetchone()
+    conn.commit()
+    return r is not None
 
 
 def _skipped(m: dict) -> list[dict]:
@@ -240,6 +256,14 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
         autopilot = False
         res.kind_held = True
         res.kind_hold = kind
+    if autopilot:
+        # první video nového formátu ke schválení (rozhodnutí 6); drží se, dokud žádné video formátu nevyšlo
+        held = next((v["format"] for v, _, _ in good
+                     if v.get("format") in FIRST_MANUAL_FORMATS and not _format_published(conn, v["format"])), None)
+        if held:
+            log.warning("sada %s: první video formátu %s, ke schválení", job_id, held)
+            autopilot = False
+            res.first_format_hold = held
     if autopilot and good:
         # brána atribuce (docs/reels-citace-bezpecne.md, U3): sada s nálezem se nezveřejní bez člověka
         for v, _, _ in good:
@@ -266,6 +290,7 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
             try:
                 for v, target, digest, land_target, land in rows:
                     fmt = v["format"] if v["template"] != "template_v2" else "v2"
+                    res.formats.append(fmt)
                     res.reel_ids.append(queue.add(
                         conn, video_path=str(target), video_sha256=digest, caption=v["caption"].strip(),
                         ct=m.get("ct"), format=fmt, source=m["source"], set_id=job_id,
@@ -290,6 +315,7 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
         except Exception as e:  # noqa: BLE001 - sada se nesmí uložit napůl
             log.exception("převzetí sady %s selhalo", job_id)
             res.reel_ids.clear()
+            res.formats.clear()
             res.rejected.setdefault(0, []).append(f"zápis sady selhal: {e}")
     if not res.ok:
         for t in created:  # po rollbacku nezůstanou osiřelé soubory

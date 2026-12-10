@@ -4037,6 +4037,26 @@ def test_ingest_ulozi_nevznikle_varianty_autopilota(bot, conn, media_dir, monkey
     assert queue.get_state(conn, "autopilot_skipped:6") is None
 
 
+@pg
+def test_ingest_hlasi_prvni_video_noveho_formatu(bot, api, media_dir, monkeypatch):
+    # rozhodnutí 6: sada autopilota s prvním videem nového formátu šla ke schválení; druh dokumentu s příznakem
+    from hlidac_reels import inbox
+    from hlidac_reels.inbox import IngestResult
+    monkeypatch.setattr(inbox, "ingest_all", lambda c, i, m, autopilot_on: [
+        IngestResult(7, [1], ok=True, first_format_hold="predpo", formats=["predpo"]),
+        IngestResult(8, [2], ok=True, kind_held=True, kind_hold="stopa", formats=["stopa"]),
+        IngestResult(9, [3], ok=True, kind_held=True, kind_hold="oprava", formats=["pribeh"]),
+        IngestResult(10, [], ok=False, first_format_hold="priklad")])
+    monkeypatch.setattr(bot, "_safe_send_next", lambda: None)
+    bot.inbox_dir = str(media_dir / "inbox")
+    bot._ingest()
+    assert api.texts() == [
+        "🆕 Sada #7: první video formátu „co by se změnilo“, autopilot ho nezveřejnil. Jde ke schválení.",
+        "⚠️ Sada #8: autopilot nezveřejnil, dokument je legislativní stopa. Jde ke schválení.\n"
+        "🆕 NOVÝ FORMÁT: legislativní stopa",
+        "⚠️ Sada #9: autopilot nezveřejnil, dokument je oprava / nové znění. Jde ke schválení."]
+
+
 def test_texty_nevzniklych_variant():
     from hlidac_reels.messages import autopilot_skipped
     assert autopilot_skipped([{"n": 2, "format": "pn", "errors": ["a", "b"]},

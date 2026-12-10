@@ -597,11 +597,21 @@ def _occurrences(seg: str, part: str):
 
 def _in_docs(inner: str, docs: list[list[str]]) -> bool:
     """Doslovná citace stojí v dokumentu na hranicích slov. Vynechávka „[…]“ je povolená jen na předělu
-    dokumentu (úseky vzniklé dělením podle „[…]“, např. sousední položky `casti`): první část je přípona
-    úseku, prostřední části jsou celé následující úseky, poslední část je předpona dalšího úseku."""
+    dokumentu (úseky vzniklé dělením podle „[…]“, např. sousední položky `casti`).
+
+    Nejdřív se citace i se svými „[…]“ hledá jako celek v nerozděleném dokumentu (úseky spojené zpět „[…]“):
+    citace, která opíše kus dokumentu i s jeho vynechávkou, projde i s krátkou krajní částí (citace karty
+    s „[…]“ prošla takhle i před větví F2). Jinak platí pravidlo úseků (R9): první část je přípona úseku
+    (aspoň MIN_PART_WORDS slov), prostřední části jsou celé následující úseky, poslední část je předpona
+    dalšího úseku."""
     parts = [_norm(x) for x in ELISION.split(inner)]
     parts = [x for x in parts if x]
-    return bool(parts) and any(_in_segments(parts, segs) for segs in docs)
+    if not parts:
+        return False
+    whole = " […] ".join(parts)
+    if any(_in_segments([whole], [" […] ".join(segs)]) for segs in docs):
+        return True
+    return any(_in_segments(parts, segs) for segs in docs)
 
 
 def attribution_errors(text: str, *, where: str, people: list[str], docs: list[str],

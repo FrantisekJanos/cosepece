@@ -530,6 +530,34 @@ def test_vynechavka_kraj_s_celym_cislem_projde(doc, quote):
     assert not _has(at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1), "R4")
 
 
+# Citace karty sama obsahuje „[…]“ (v3 zmena): popisek, který ji opíše i s vynechávkou na stejném místě, projde
+# jako celek, i když má krajní část méně než MIN_PART_WORDS slov (tak to bylo před větví F2). Řez uvnitř slova
+# a vynechávka jinde než v dokumentu dál neprojdou.
+V3_QUOTE = "Lhůta pro zahájení řízení […] se zkracuje na 4 roky od poskytnutí dotace."
+
+
+@pytest.mark.parametrize("quote", [
+    "Lhůta pro zahájení řízení […] se zkracuje",
+    "zahájení řízení […] se zkracuje na 4 roky",
+    "Lhůta pro zahájení řízení […] se zkracuje na 4",
+    "Lhůta pro zahájení řízení […] se zkracuje na 4 roky od poskytnutí dotace",
+])
+def test_vynechavka_z_citace_karty_projde_cela(quote):
+    card = {"format": "zmena", "quote": V3_QUOTE}
+    assert not _has(at.public_text_errors(card, _caption(f"Návrh uvádí: „{quote}“."), 1), "R4")
+
+
+@pytest.mark.parametrize("quote", [
+    "hůta pro zahájení řízení […] se zkracuje na 4",  # řez uvnitř slova
+    "Lhůta pro zahájení řízení se zkracuje na 4 roky",  # vynechávka zmizela: text v dokumentu takhle nestojí
+    "Lhůta pro zahájení […] se zkracuje na 4 roky",  # vynechávka jinde než v dokumentu
+    "Lhůta pro zahájení řízení […] se zkracuje na 40",  # číslo, které dokument nemá
+])
+def test_vynechavka_z_citace_karty_jinak_neprojde(quote):
+    card = {"format": "zmena", "quote": V3_QUOTE}
+    assert _has(at.public_text_errors(card, _caption(f"Návrh uvádí: „{quote}“."), 1), "R4")
+
+
 def test_r2_plati_v_citaci_mimo_dokument():
     card = {"quote": "Něco úplně jiného v dokumentu stojí zde"}
     errs = at.public_text_errors(card, _caption("V textu stojí: „podle slov ministryně jde o nutnost“."), 1)

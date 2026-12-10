@@ -316,15 +316,20 @@ def _stopa_parts(block: dict) -> list[str]:
     return [x for x in casti if isinstance(x, str) and x.strip()]
 
 
-def _stopa_free(card: dict, text: str) -> str:
+def _stopa_free(card: dict, text: str, firms: list[str]) -> str:
     """Text popisku bez pevné věty o zákonu, bez doslovných citací z karty (cílový PN, části podnětu; ověřené jako
-    v attribution) a bez hashtagů: zbude jen volný text modelu."""
+    v attribution) a bez hashtagů: zbude jen volný text modelu. Citace s názvem firmy se vyřízne, jen když obsahuje
+    oba subjekty s právní formou (rozhodnutí 1); dílčí citace s jedním subjektem zůstane a kontrola firmy ji uvidí."""
     text = text.replace(ZAKON_VETA, " ")
     docs = attribution._split_docs(attribution._doc_quotes(card))
 
     def cut(m: re.Match) -> str:
         inner = m.group(1) if m.group(1) is not None else m.group(2)
-        return " " if attribution._in_docs(inner, docs) else m.group(0)
+        if not attribution._in_docs(inner, docs):
+            return m.group(0)
+        if any(firm_in(inner, core) for core in firms) and len(stopa_subjects([inner])) < 2:
+            return m.group(0)
+        return " "
     return _HASHTAG.sub(" ", attribution.QUOTE.sub(cut, text))
 
 
@@ -461,11 +466,13 @@ def _stopa_quote_errors(parts: list[str], info: dict | None) -> list[str]:
 
 def _stopa_word_errors(card: dict, caption: str, block: dict, info: dict | None) -> list[str]:
     """Zákazy slov (posudek D5, rozhodnutí 1): odstup dnů a zpoždění, „lobb…“ mimo pevnou větu a doslovnou citaci,
-    hashtag #lobbing, název firmy mimo doslovnou citaci v dalších odstavcích popisku."""
+    hashtag #lobbing, název firmy mimo doslovnou citaci s oběma subjekty v dalších odstavcích popisku."""
     errs: list[str] = []
     k = block.get("k_pn") if isinstance(block.get("k_pn"), dict) else {}
+    # firmy z částí citace a z věty podnětu v textu dokumentu (stopa_firm_texts)
+    firms = stopa_firms(stopa_firm_texts(_stopa_parts(block), info))
     texts = [("titulek", card.get("title")), ("perex", card.get("perex")), ("k_pn.co_meni", k.get("co_meni")),
-             ("popisek", _stopa_free(card, caption))]
+             ("popisek", _stopa_free(card, caption, firms))]
     texts = [(where, t) for where, t in texts if isinstance(t, str) and t.strip()]
     for where, t in texts:
         delay = _DELAY.search(t)
@@ -482,12 +489,12 @@ def _stopa_word_errors(card: dict, caption: str, block: dict, info: dict | None)
             errs.append("stopa: hashtag #lobbing se u legislativní stopy nepoužívá")
         elif _LOBBY.search(tag):
             errs.append(f"stopa: hashtag #{tag} obsahuje „lobb…“: u legislativní stopy se nepoužívá")
-    # firma jen v doslovné citaci, nikdy v titulku, kotvě, hashtagu ani v prvním odstavci popisku (rozhodnutí 1)
-    firms = stopa_firms(stopa_firm_texts(_stopa_parts(block), info))
+    # firma jen v doslovné citaci s oběma subjekty, nikdy v titulku, kotvě, hashtagu ani v prvním odstavci popisku
+    # (rozhodnutí 1)
     paras = re.split(r"\n[ \t\r]*\n", caption, maxsplit=1) if caption else [""]
     places = [("titulek", card.get("title")), ("perex", card.get("perex")), ("k_pn.co_meni", k.get("co_meni")),
               ("první odstavec popisku", paras[0]),
-              ("popisek mimo doslovnou citaci", _stopa_free(card, paras[1]) if len(paras) > 1 else "")]
+              ("popisek mimo doslovnou citaci", _stopa_free(card, paras[1], firms) if len(paras) > 1 else "")]
     for core in firms:
         for where, t in places:
             if isinstance(t, str) and firm_in(t, core):

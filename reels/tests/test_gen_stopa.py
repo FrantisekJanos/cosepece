@@ -557,6 +557,21 @@ def test_stopa_zakazy_firma_v_citaci_prvniho_odstavce():
     assert any(e.startswith("stopa: název firmy") and "první odstavec" in e for e in _errors(_card(), caption))
 
 
+@pytest.mark.parametrize("quote", [
+    "Návrh textu pozměňovacího návrhu č. 9701 připravila a předala společnost Příklad, s.r.o.",
+    "který jednal v zájmu společnosti Vzor k.s.",
+])
+def test_stopa_firma_v_dilci_citaci_s_jednim_subjektem(quote):
+    # firma smí jen do citace s oběma subjekty (rozhodnutí 1); dílčí citace s jedním subjektem není výjimka (nález 2)
+    full = f"„{PART_A} […], {PART_B}“"
+    caption = CAPTION.replace(full, f"„{quote}“")
+    assert caption != CAPTION
+    errs = _errors(_card(), caption)
+    assert any(e.startswith("stopa: název firmy") and "popisek mimo doslovnou citaci" in e for e in errs), errs
+    # celá citace s oběma subjekty dál projde
+    assert _errors(_card()) == []
+
+
 def test_stopa_zakazy_dlouha_citace():
     card = _card()
     card["stopa"]["podnet"]["casti"][1] += " " + "slovo " * 40

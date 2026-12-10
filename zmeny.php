@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-10', 'MCP: tisky a projevy k bodu programového prohlášení',
+        'AI asistenti připojení přes MCP mají nový nástroj souvisejici_k_bodu. K bodu programového prohlášení vlády najde návrhy zákonů a projevy, které s ním mohou souviset, a u každého uvede důvod nálezu: bod jmenuje zákon, který návrh mění, sdílí s ním slova, nebo je mu blízký významem. Nástroj nic nehodnotí. Souvislost není důkaz, že se bod plní, a prázdný výsledek neznamená, že se neplní. Při hledání podle významu odchází text bodu do OpenAI. Nástroj připravil přispěvatel.',
+        [237], false],
     ['2026-12-10', 'Zpětné použití poznáme i ve tvaru „vztahuje se i na … přede dnem nabytí účinnosti“',
         'Pravidlo pro zpětné použití znalo jen obraty jako „i tehdy, pokud …“ nebo „i na případy, řízení, nároky …“ před účinností. Kontrola přispěvatele u tisku 47 našla pozměňovací návrh 627, podle kterého se kontrola NKÚ „vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti“, a web u něj zpětné použití neuvedl. Pravidlo teď pozná i „vztahuje se, použije se nebo uplatní se i na …“ před účinností. V dostupných textech se to týká dvou pozměňovacích návrhů (627 a 2181). Body za zpětné použití u lhůty nebo kontroly se počítají jen tehdy, když zpětnost potvrdí i rozbor AI.',
         [238], true],

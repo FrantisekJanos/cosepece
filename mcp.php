@@ -48,6 +48,7 @@ $tools = [
         ['seznam_programu', 'programové dokumenty po bodech (zatím programové prohlášení vlády z vlada.gov.cz)'],
         ['hledej_v_programech', 'hledání v bodech programu podle slov, vrací doslovný text a odkaz na zdroj'],
         ['get_bod_programu', 'celý bod programu s kapitolou a odkazem na vlada.gov.cz'],
+        ['souvisejici_k_bodu', 'tisky a projevy, které s bodem programu mohou souviset, u každého důvod nálezu; souvislost není důkaz, že se bod plní, a nic nehodnotí'],
     ],
     'Pozměňovací návrhy' => [
         ['pn_k_tisku', 'pozměňovací návrhy k tisku s autory, hodnocením AI a větou, co by návrh změnil v praxi'],
@@ -128,7 +129,7 @@ View::header('Pro AI asistenty (MCP)', 'mcp', 'Napojení AI asistentů (Claude a
       <p>Hledání podle významu funguje takto: texty projevů a paragrafů máme předem převedené na „otisk významu“ (řadu čísel, takzvaný embedding). Při hledání se stejně převede i váš dotaz a v databázi se najdou nejbližší otisky. Převod dělá pomocný model <code>text-embedding-3-large</code> společnosti OpenAI. Není to chatovací AI: nic nepíše ani nehodnotí, jen převádí text na čísla. Dotaz musí převést stejný model jako uložené texty, proto to nemůže udělat váš asistent.</p>
       <h3>Co odchází mimo náš server</h3>
       <ul>
-        <li><b>Při hledání podle významu odchází text hledaného dotazu do OpenAI</b> (několik slov, která asistent hledá). Posílá ho náš server svým jménem; OpenAI nedostane váš token, adresu ani zbytek rozhovoru. Zpracování se řídí podmínkami OpenAI pro jejich API.</li>
+        <li><b>Při hledání podle významu odchází text hledaného dotazu do OpenAI</b> (několik slov, která asistent hledá), u nástroje <code>souvisejici_k_bodu</code> text bodu programu. Posílá ho náš server svým jménem; OpenAI nedostane váš token, adresu ani zbytek rozhovoru. Zpracování se řídí podmínkami OpenAI pro jejich API.</li>
         <li>Nechcete-li to, řekněte asistentovi, ať hledá jen podle slov (parametr <code>rezim="fulltext"</code>). Ostatní nástroje nic ven neposílají.</li>
         <li>Hledání podle významu má denní strop pro všechny uživatele dohromady. Když se vyčerpá nebo OpenAI neodpoví do 3 sekund, hledá se jen podle slov; odpověď vždy uvádí, který způsob se použil (<code>rezim_pouzity</code>).</li>
       </ul>

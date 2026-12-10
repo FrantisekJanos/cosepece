@@ -357,16 +357,33 @@ def _with(field: str, text: str) -> tuple[dict, str]:
 
 
 @pytest.mark.parametrize("field, text, word", [
-    ("title", "Údaj o původu PN 9701 přibyl po 12 dnech", "12 dn"),
+    ("title", "Údaj o původu PN 9701 přibyl po 12 dnech", "12 dnech"),
     ("perex", "Dokument PN 9775 přišel pozdě, text zákona nemění.", "pozdě"),
     ("co_meni", "PN 9701 opožděně mění lhůtu v § 5.", "opožděn"),
-    ("popisek", "Údaj k PN 9701 přibyl dodatečně.", "dodatečn"),
+    ("popisek", "Údaj k PN 9701 přibyl dodatečně.", "dodatečně"),
     ("popisek", "Údaj přibyl až po podání PN 9701.", "až po"),
-    ("popisek", "Doplnění přišlo 12 dní po PN 9701.", "12 dn"),
+    ("popisek", "Doplnění přišlo 12 dní po PN 9701.", "12 dní"),
+    ("popisek", "Doplnění přišlo 3 dny po PN 9701.", "3 dny"),
+    ("perex", "Dokument PN 9775 přišel po 1 dni, text zákona nemění.", "1 dni"),
+    ("title", "Údaj o původu PN 9701 přibyl za 2 dnů", "2 dnů"),
 ])
 def test_stopa_zakazy_lhuty(field, text, word):
     card, caption = _with(field, text)
     assert any(e.startswith("stopa:") and word in e for e in _errors(card, caption)), _errors(card, caption)
+
+
+# zákaz odstupu (R18): jen počet dní a příslovce „dodatečně“; datum s „dne“, „dnes“ a „dodatečné …“ projdou
+@pytest.mark.parametrize("field, text", [
+    ("popisek", "Dokument PN 9775 dne 7. 12. 2026 podala Test Poslankyně."),
+    ("popisek", "Stav k 8. 12. 2026 dnes: čeká na hlasování."),
+    ("perex", "Dokument PN 9775 ze dne 7. 12. 2026 jen doplňuje odůvodnění PN 9701."),
+    ("co_meni", "PN 9701 mění lhůtu pro dodatečné daňové přiznání."),
+    ("title", "Ke zkušebnímu návrhu přibyl dodatečný údaj o původu"),
+])
+def test_stopa_lhuty_bez_falesnych_nalezu(field, text):
+    card, caption = _with(field, text)
+    errs = _errors(card, caption)
+    assert not any("odstup nebo zpoždění" in e for e in errs), errs
 
 
 def test_stopa_zakazy_reasons():

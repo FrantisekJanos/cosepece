@@ -193,9 +193,11 @@ STOPA_CO_MENI_MAX = 110
 STOPA_GAP = " […], "  # vynechaná fyzická osoba mezi částmi citace (jako GAP v reel.js)
 STOPA_REQUIRED = ("ct", "nazev", "faze", "score", "title", "perex", "reasons", "format", "stopa", "zdroje")
 PN_V2_REQUIRED = V2_REQUIRED[:6] + ("reasons", "format")
-# odstup dnů a zpoždění: zákon lhůtu nestanoví, video ji neuvádí (05-zakon-168-2025.md, posudek D5)
-_DELAY = re.compile(r"\d+\s*(?:dn|dní|dnech|dny)\w*|(?<!\w)(?:pozdě|opožděn|dodatečn)\w*|(?<!\w)až\s+po(?!\w)",
-                    re.IGNORECASE)
+# odstup dnů a zpoždění: zákon lhůtu nestanoví, video ji neuvádí (05-zakon-168-2025.md, posudek D5). Jen počet
+# dní („12 dní“, „po 3 dnech“), ne datum („dne 7. 12.“) ani „dnes“; z „dodatečn…“ jen příslovce „dodatečně“
+# („dodatečné daňové přiznání“ je obsah PN, ne odstup; R18)
+_DELAY = re.compile(r"\d+\s*(?:den|dn[ůuyi]|dní|dnech|dnem|dnům)(?!\w)|(?<!\w)(?:pozdě|opožděn)\w*"
+                    r"|(?<!\w)dodatečně(?!\w)|(?<!\w)až\s+po(?!\w)", re.IGNORECASE)
 # „lobbista“, „lobboval“ o subjektu z textu: registr lobbistů nikdo neověřil, jen pevná věta o zákonu
 _LOBBY = re.compile(r"lobb\w*", re.IGNORECASE)
 # fyzická osoba v citaci podnětu: oslovení nebo akademický titul

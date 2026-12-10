@@ -46,9 +46,19 @@ def _job(conn, druh, autopilot=True):
 
 
 def _ingest(conn, tmp_path, druh, autopilot=True, autopilot_on=True):
+    """Sada dvou variant v3; úloha druhu stopa dostane sadu, jakou přijme: jedinou variantu template_pn_v2 formátu
+    stopa (jinou šablonu server i inbox u stopy odmítnou)."""
+    import json
+
     from hlidac_reels import inbox
     jid = _job(conn, druh, autopilot)
-    _set(tmp_path, jid, ["ok", "ok"])
+    if druh == "stopa":
+        folder = _set(tmp_path, jid, ["ok"], templates={1: "template_pn_v2"})
+        m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        m["variants"][0]["format"] = "stopa"
+        (folder / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+    else:
+        _set(tmp_path, jid, ["ok", "ok"])
     res = inbox.ingest_all(conn, tmp_path / "inbox", tmp_path / "media", autopilot_on=autopilot_on)
     assert len(res) == 1 and res[0].ok
     return res[0], queue.set_items(conn, jid)
@@ -66,7 +76,7 @@ def test_autopilot_jen_bezny(conn, fake_probe, tmp_path):
 def test_autopilot_stopa_jde_ke_schvaleni(conn, fake_probe, tmp_path):
     res, items = _ingest(conn, tmp_path, "stopa")
     assert res.autopilot is False and res.kind_held is True and res.kind_hold == "stopa"
-    assert [r.status for r in items] == ["queued", "queued"]
+    assert [r.status for r in items] == ["queued"]
     assert all(not r.autopilot and r.druh_dokumentu == "stopa" for r in items)
 
 
@@ -82,7 +92,7 @@ def test_autopilot_bez_druhu_jde_ke_schvaleni(conn, fake_probe, tmp_path):
 def test_bez_autopilota_neni_kind_held(conn, fake_probe, tmp_path):
     res, items = _ingest(conn, tmp_path, "stopa", autopilot=False)
     assert res.kind_held is False and res.autopilot is False
-    assert [r.status for r in items] == ["queued", "queued"]
+    assert [r.status for r in items] == ["queued"]
     assert all(r.druh_dokumentu == "stopa" for r in items)
 
 

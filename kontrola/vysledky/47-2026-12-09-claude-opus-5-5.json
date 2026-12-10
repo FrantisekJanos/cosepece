@@ -79,7 +79,7 @@
           "zavaznost": "nizka",
           "popis": "Přechodné ustanovení se týká celé kontroly podle čl. 97, ne jen veřejnoprávních médií; vysvětlení ho zužuje na média (byť nová působnost se týká právě jich).",
           "doklad": "Kontrola podle čl. 97 ústavního zákona č. 1/1993 Sb., ve znění účinném ode dne nabytí účinnosti tohoto ústavního zákona, se vztahuje i na hospodaření",
-          "zdroj_dokladu": "pn:627:oduvodneni",
+          "zdroj_dokladu": "pn:627:text_zmen",
           "oprava": null
         }
       ]
@@ -118,7 +118,7 @@
           "zavaznost": "vysoka",
           "popis": "Rozbor posuzuje jen bod 1 a tvrdí „bez zpětnosti“, PN ale v bodě 2 vkládá přechodné ustanovení, podle něhož se kontrola vztahuje i na hospodaření před účinností (zpětné použití), a v bodě 3 mění účinnost na 15. den po vyhlášení. Příčinou je zřejmě chybné rozdělení podkladů: body 2 a 3 PN skončily v poli oduvodneni místo text_zmen (viz jine). Závažnost 1 je proto podhodnocená.",
           "doklad": "se vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti tohoto ústavního zákona",
-          "zdroj_dokladu": "pn:627:oduvodneni",
+          "zdroj_dokladu": "pn:627:text_zmen",
           "oprava": "Shrnutí by mělo zmínit všechny tři body (formulace „pokud byly zákonem zřízeny“, přechodné ustanovení o kontrole hospodaření před účinností, účinnost 15. dnem po vyhlášení) a závažnost zohlednit výslovné zpětné použití."
         }
       ]
@@ -216,7 +216,7 @@
     {
       "popis": "PN 627: texty.text_zmen obsahuje jen bod 1; body 2 (přechodné ustanovení o kontrole hospodaření před účinností) a 3 (účinnost 15. dnem po vyhlášení) jsou chybně v texty.oduvodneni. Proto má PN zřejmě prázdný příznak zpetne_pouziti a rozbor AI je přehlíží. Vysvětlení v_praxi je přesto popisuje správně.",
       "doklad": "se vztahuje i na hospodaření uskutečňované přede dnem nabytí účinnosti tohoto ústavního zákona",
-      "zdroj_dokladu": "pn:627:oduvodneni"
+      "zdroj_dokladu": "pn:627:text_zmen"
     }
   ]
 }

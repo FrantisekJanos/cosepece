@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import attribution, media, queue
 from .enqueue import CAPTION_LIMIT
-from .generator.formats import FORMATS, PN_V2_FORMATS, PN_V2_TEMPLATE, PRIBEH, PRIBEH_TEMPLATE
+from .generator.formats import FORMATS, PN_V2_FORMATS, PN_V2_TEMPLATE, PRIBEH, PRIBEH_TEMPLATE, STOPA
 
 log = logging.getLogger(__name__)
 
@@ -168,7 +168,11 @@ def _sha_taken(conn, digest: str) -> bool:
     return r is not None
 
 
-def _check_variant(conn, folder: Path, v: dict, seen_sha: set[str]) -> tuple[list[str], str | None]:
+def _check_variant(conn, folder: Path, v: dict, seen_sha: set[str],
+                   kind: str | None = None) -> tuple[list[str], str | None]:
+    """Chyby varianty z manifestu a otisk videa. kind = druh dokumentu úlohy (reel_jobs.druh_dokumentu): úloha
+    druhu stopa přijme jen template_pn_v2 ve formátu stopa (jako ReelsApi::validVariants); starší worker by ke stopě
+    vyrobil příběh PN (template_pn_v1/pribeh) s rámováním případu #168."""
     errs: list[str] = []
     src = folder / f"variant-{v['n']}.mp4"
     caption = v["caption"].strip()
@@ -184,6 +188,9 @@ def _check_variant(conn, folder: Path, v: dict, seen_sha: set[str]) -> tuple[lis
             errs.append(f"šablona {PN_V2_TEMPLATE} potřebuje formát z {', '.join(PN_V2_FORMATS)}, ne {fmt!r}")
     elif fmt is not None:
         errs.append("template_v2 nesmí mít formát")
+    if kind == STOPA and (v["template"] != PN_V2_TEMPLATE or fmt != STOPA):
+        return [f"úloha k legislativní stopě potřebuje šablonu {PN_V2_TEMPLATE} s formátem {STOPA}, "
+                f"ne {v['template']}/{fmt or 'bez formátu'}"], None
     if not caption:
         errs.append("popisek je prázdný")
     elif len(caption) > CAPTION_LIMIT:
@@ -235,8 +242,9 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
     res = IngestResult(job_id, skipped=_skipped(m))
     good: list[tuple[dict, str, str | None]] = []
     seen_sha: set[str] = set()
+    kind = _job_kind(conn, job_id)
     for v in sorted(m["variants"], key=lambda x: x["n"]):
-        errs, digest = _check_variant(conn, folder, v, seen_sha)
+        errs, digest = _check_variant(conn, folder, v, seen_sha, kind)
         if errs:
             res.rejected[v["n"]] = errs
             continue
@@ -249,7 +257,6 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
             seen_sha.add(land)
         good.append((v, digest, land))
 
-    kind = _job_kind(conn, job_id)
     if autopilot and kind not in AUTOPILOT_KINDS:
         # autopilot jen pro běžný PN: stopa, oprava, nejasný ani neurčený druh se nezveřejní bez člověka
         log.warning("sada %s: druh dokumentu %s, ke schválení", job_id, kind)

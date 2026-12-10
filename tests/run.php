@@ -2529,6 +2529,24 @@ $raManifestS = json_decode((string)@file_get_contents($raInbox . '/' . $raJobS .
 check('result: template_pn_v2 s formátem stopa → 200, manifest', [$raSt, $raManifestS['variants'][0]['template'] ?? null,
     $raManifestS['variants'][0]['format'] ?? null], [200, 'template_pn_v2', 'stopa']);
 
+// úloha druhu stopa (reel_jobs.druh_dokumentu): jen template_pn_v2 ve formátu stopa; starší worker by ke stopě
+// vyrobil příběh PN (template_pn_v1/pribeh) s rámováním případu #168, server ho odmítne
+$rjReset();
+$raJobK = $rjAdd('manual', 221);
+$raClaimK = (string)($api->handle('GET', 'claim', [], '', $raH())[1]['job']['claim_token'] ?? '');
+db()->run("UPDATE reel_jobs SET druh_dokumentu = 'stopa' WHERE id = ?", [$raJobK]);
+$api->handle('PUT', 'video', ['job_id' => (string)$raJobK, 'n' => '1'], $raMp4(), $raH($raClaimK));
+$raStopa = fn(array $v): array => $api->handle('POST', 'result', [], $raJson(['job_id' => $raJobK, 'variants' => [$v]]), $raH($raClaimK));
+[$raSt, $raRes] = $raStopa($raVariant(1, ['template' => 'template_pn_v1', 'format' => 'pribeh']));
+check('result: úloha stopa s template_pn_v1/pribeh → 400 s textem chyby', [$raSt, $raRes['error'] ?? null],
+    [400, 'Varianta 1: úloha k legislativní stopě potřebuje šablonu template_pn_v2 s formátem stopa, ne template_pn_v1/pribeh']);
+check('result: úloha stopa s template_v2 → 400', $raStopa($raVariant(1))[0], 400);
+check('result: úloha stopa s template_pn_v2/predpo → 400', $raStopa($raVariant(1, ['template' => 'template_pn_v2', 'format' => 'predpo']))[0], 400);
+check('result: úloha stopa, odmítnutá varianta nezapíše manifest ani nedokončí úlohu',
+    [is_file($raInbox . '/' . $raJobK . '/manifest.json'), $rjStatus($raJobK)['status']], [false, 'claimed']);
+[$raSt, $raRes] = $raStopa($raVariant(1, ['template' => 'template_pn_v2', 'format' => 'stopa']));
+check('result: úloha stopa s template_pn_v2/stopa → 200', [$raSt, $rjStatus($raJobK)['status']], [200, 'done']);
+
 // výsledek po vypršení claimu: úloha se vrátila do fronty a vydala jinému claimu → 409, nic se nezapíše
 $rjReset();
 $raJob2 = $rjAdd('manual', 221);

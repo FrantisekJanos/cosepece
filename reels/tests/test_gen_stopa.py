@@ -505,6 +505,19 @@ def test_stopa_casti_po_sobe_v_jedne_vete():
     assert _order_errors(title, [PART_A, PART_B]) == []
 
 
+def test_stopa_poradi_casti_nezdrzuje_opakujici_se_text():
+    import time
+
+    from hlidac_reels.generator.validate import _parts_order_problem
+    # mnoho stejných krátkých částí v jedné dlouhé větě a poslední část v jiné větě: hledání nesmí zkoušet všechna
+    # přiřazení (bez zapamatování by šlo o miliardy kombinací)
+    doc = "Text " + "se slova do " * 300 + "konec věty. Další věta má slova x y z."
+    parts = ["se slova do"] * 19 + ["slova x y z"]
+    t0 = time.perf_counter()
+    assert _parts_order_problem(parts, doc)
+    assert time.perf_counter() - t0 < 1.0
+
+
 def test_stopa_kpn_citace_mimo_text():
     card = _card()
     card["stopa"]["k_pn"]["citace"] = "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 90 dnů“."
@@ -647,6 +660,19 @@ def test_stopa_firma_v_dilci_citaci_s_jednim_subjektem(quote):
     assert any(e.startswith("stopa: název firmy") and "popisek mimo doslovnou citaci" in e for e in errs), errs
     # celá citace s oběma subjekty dál projde
     assert _errors(_card()) == []
+
+
+def test_stopa_citace_ciloveho_pn_s_obecnym_slovem_jako_firma():
+    # citace cílového PN se slovem „vzor“ (obecné slovo, ne firma „Vzor“ s velkým písmenem) se dál vyřízne
+    quote = "V § 5 odst. 2 se slovo „vzor“ nahrazuje slovem „formulář“."
+    card = _card()
+    card["stopa"]["k_pn"]["citace"] = quote
+    info = _info()
+    info["k_pn"] = dict(info["k_pn"], text_zmen=f"1. {quote}")
+    caption = CAPTION.replace("V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.", quote)
+    assert caption != CAPTION
+    errs = _errors(card, caption, info)
+    assert not any("název firmy" in e for e in errs), errs
 
 
 def test_stopa_zakazy_dlouha_citace():

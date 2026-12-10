@@ -299,10 +299,12 @@ def fold(text: str) -> str:
     return re.sub(r"[\W_]+", "", plain).casefold()
 
 
-def firm_in(text: str, core: str) -> bool:
-    """Stojí název firmy v textu jako samostatný výraz (bez ohledu na velikost písmen)?"""
+def firm_in(text: str, core: str, ignore_case: bool = True) -> bool:
+    """Stojí název firmy v textu jako samostatný výraz (výchozí bez ohledu na velikost písmen; v doslovné citaci
+    s `ignore_case=False`, kde má firma velikost písmen z dokumentu)?"""
     name = r"\s+".join(re.escape(part) for part in core.split())
-    return bool(name) and re.search(rf"(?<!\w){name}(?!\w)", text, re.IGNORECASE) is not None
+    flags = re.IGNORECASE if ignore_case else 0
+    return bool(name) and re.search(rf"(?<!\w){name}(?!\w)", text, flags) is not None
 
 
 def stopa_info(block: dict, focus_info: list[dict] | None) -> dict | None:
@@ -330,7 +332,7 @@ def _stopa_free(card: dict, text: str, firms: list[str]) -> str:
         inner = m.group(1) if m.group(1) is not None else m.group(2)
         if not attribution._in_docs(inner, docs):
             return m.group(0)
-        if any(firm_in(inner, core) for core in firms) and len(stopa_subjects([inner])) < 2:
+        if any(firm_in(inner, core, ignore_case=False) for core in firms) and len(stopa_subjects([inner])) < 2:
             return m.group(0)
         return " "
     return _HASHTAG.sub(" ", attribution.QUOTE.sub(cut, text))
@@ -374,12 +376,17 @@ def _legal_form_in(text: str) -> str | None:
     return None
 
 
+def _gap_words(gap: str) -> int:
+    """Počet slov vynechaného místa (bez samotné interpunkce)."""
+    return len([w for w in gap.split() if re.search(r"\w", w)])
+
+
 def _gap_problem(gap: str, original: str) -> str | None:
     """Proč vynechané místo mezi dvěma částmi citace neprojde (gap sjednocený, original jako v textu); None = projde.
     Vynechat smí jen jméno fyzické osoby: krátký úsek bez záporu a bez firmy (konec věty vyloučí už dělení na věty)."""
-    words = [w for w in gap.split() if re.search(r"\w", w)]
-    if len(words) > STOPA_GAP_WORDS:
-        return f"vynechané místo má {len(words)} slov, nejvýš {STOPA_GAP_WORDS}"
+    words = _gap_words(gap)
+    if words > STOPA_GAP_WORDS:
+        return f"vynechané místo má {words} slov, nejvýš {STOPA_GAP_WORDS}"
     negation = next((w for w in re.findall(r"\w+", gap) if w in _NEGATIONS), None)
     if negation:
         return f"ve vynechaném místě stojí zápor „{negation}“"
@@ -391,7 +398,8 @@ def _gap_problem(gap: str, original: str) -> str | None:
 
 def _parts_order_problem(parts: list[str], text: str) -> str | None:
     """Stojí části citace podnětu v textu dokumentu v daném pořadí v téže větě (doc_sentences) a vynechané místo
-    mezi sousedními částmi projde _gap_problem? None = ano, jinak důvod pro chybu (nejdál dosažená dvojice částí)."""
+    mezi sousedními částmi projde _gap_problem? None = ano, jinak důvod pro chybu (nejdál dosažená dvojice částí).
+    Výsledek pro (část, konec předchozí části) se pamatuje: opakující se text nevede ke zkoušení všech přiřazení."""
     targets = [attribution._norm(p) for p in parts]
     best = [0, "části nestojí v téže větě textu dokumentu"]  # [dvojice částí, důvod]
 
@@ -403,10 +411,14 @@ def _parts_order_problem(parts: list[str], text: str) -> str | None:
         norm, pos = _norm_map(sentence)
         found = [[s for s in attribution._occurrences(norm, t) if t and attribution._bounded(norm, s, s + len(t))]
                  for t in targets]
+        seen: dict[tuple[int, int], bool] = {}
 
         def place(k: int, end: int) -> bool:
             if k == len(targets):
                 return True
+            if (k, end) in seen:
+                return seen[(k, end)]
+            ok = False
             later = [s for s in found[k] if k == 0 or s >= end]
             if k > 0 and not later:
                 note(k, f"část {k + 1} nestojí v téže větě za částí {k}")
@@ -415,10 +427,14 @@ def _parts_order_problem(parts: list[str], text: str) -> str | None:
                     reason = _gap_problem(norm[end:s], sentence[pos[end - 1] + 1:pos[s]])
                     if reason:
                         note(k, f"mezi částí {k} a {k + 1}: {reason}")
+                        if _gap_words(norm[end:s]) > STOPA_GAP_WORDS:
+                            break  # další výskyty stojí ještě dál
                         continue
                 if place(k + 1, s + len(targets[k])):
-                    return True
-            return False
+                    ok = True
+                    break
+            seen[(k, end)] = ok
+            return ok
 
         if place(0, 0):
             return None

@@ -351,6 +351,33 @@ $pnTextSample = "Pozměňovací návrh\nk vládnímu návrhu zákona, kterým se
 $a = Hlidac\PnText::analyze($pnTextSample, ['586/1992'], config());
 check('přílepek rozpoznán', $a['signals']['other_laws'] ?? [], ['252/1997']);
 check('odůvodnění se nepočítá', in_array('999/2020', $a['laws'], true), false);
+// #235: výčet novel „ve znění zákona č. …“ bývá delší než 400 znaků a může pokračovat na dalším řádku; „Příloha k zákonu“
+$amendments = fn(int $from, int $n): string => implode(', ', array_map(fn(int $i): string => 'zákona č. ' . $i . '/2001 Sb.', range($from, $from + $n - 1)));
+$longPn = "Pozměňovací návrh\nk návrhu zákona, kterým se mění zákon č. 40/2009 Sb., trestní zákoník, ve znění pozdějších předpisů\n"
+    . "Návrh zákona, kterým se mění zákon č. 40/2009 Sb., trestní zákoník, ve znění pozdějších předpisů, se mění takto:\n"
+    . "ČÁST DRUHÁ\nZměna zákona o ochraně veřejného zdraví\nČl. II\nZákon č. 258/2000 Sb., o ochraně veřejného zdraví, ve znění "
+    . $amendments(1, 60) . ",\n" . $amendments(61, 5) . " a zákona č. 9/2026 Sb., se mění takto:\n1. V § 5 se slovo „a“ zrušuje.\n"
+    . "ČÁST TŘETÍ\nZměna zákona o správních poplatcích\nČl. III\nPříloha k zákonu č. 634/2004 Sb., o správních poplatcích, ve znění "
+    . $amendments(100, 200) . " a zákona č. 9/2026 Sb., se mění takto:\n1. V položce 2 se částka mění.\n";
+check('dlouhý výčet novel a „Příloha k zákonu“ (#235)', Hlidac\PnText::lawsIn($longPn), ['258/2000', '634/2004']);
+check('dlouhý výčet novel: přílepek u PN', Hlidac\PnText::analyze($longPn, ['40/2009'], config())['signals']['other_laws'] ?? [], ['258/2000', '634/2004']);
+check('co změnou jiného zákona není', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
+    // hlavička PN: zákon tisku malým písmenem, výčet „ve znění zákona č.“ sám o sobě nic nemění
+    "Návrh zákona, kterým se mění zákon č. 40/2009 Sb., ve znění zákona č. 1/2010 Sb., se mění takto:",
+    // věta skončí dřív, než přijde „se mění“
+    "Zákon č. 111/2000 Sb., o něčem, zůstává beze změny. Nařízení se mění takto:",
+    // další článek: „se mění“ patří až k dalšímu zákonu
+    "Zákon č. 5/2000 Sb., o něčem, ve znění zákona č. 6/2001 Sb.\nČl. IV\nZákon č. 7/2002 Sb., o jiném, se mění takto:",
+    // prázdný řádek odděluje odstavce
+    "Zákon č. 8/2000 Sb., o něčem, se nepoužije\n\nV § 5 se odstavec 2 mění takto:",
+]), [[], [], ['7/2002'], []]);
+check('co změnou jiného zákona je', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
+    // překlep „Sb. Sb.“ ve výčtu novel větu neukončí
+    "Zákon č. 23/2017 Sb., o pravidlech, ve znění zákona č. 251/2021 Sb. Sb., zákona č. 349/2023 Sb. a zákona č. 417/2024 Sb., se mění takto:",
+    "V příloze k zákonu č. 87/2023 Sb., o dozoru nad trhem, ve znění zákona č. 387/2024 Sb., se doplňuje položka:",
+    "Zákon č. 12/2020 Sb. se doplňuje takto:",
+    "V zákoně č. 252/1997 Sb., o zemědělství, se § 2 mění takto:",
+]), [['23/2017'], ['87/2023'], ['12/2020'], ['252/1997']]);
 // číslovaný nadpis odůvodnění („I. Text PN“ / „II. Odůvodnění:“) jako u PN 2230 k tisku 270: krátký text změn,
 // dlouhé odůvodnění se zmínkou jiného zákona → ani rozsáhlý PN, ani přílepek z odůvodnění
 $numberedPn = "I. Pozměňovací návrh\nV čl. I se bod 3 zrušuje.\n\nII. Odůvodnění:\nNavrhovaná úprava navazuje na zákon č. 999/2020 Sb. "

@@ -216,9 +216,18 @@ final class PnText
 
     public static function lawsIn(string $normative): array
     {
-        // zákony, které text výslovně mění („V zákoně č. X/YYYY Sb.“ / „Zákon č. X/YYYY Sb., … se mění“)
-        preg_match_all('~V\s+zákoně\s+č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m1);
-        preg_match_all('~Zákon\s+č\.\s*(\d+/\d{4})\s*Sb\.,[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
+        // zákony, které text výslovně mění: „V zákoně č. X/YYYY Sb.“, „V příloze k zákonu č. X/YYYY Sb.“
+        // a „Zákon č. X/YYYY Sb., … se mění“ / „Příloha k zákonu č. X/YYYY Sb., … se mění“
+        preg_match_all('~V\s+(?:zákoně|příloze\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m1);
+        // úsek mezi číslem zákona a „se mění“ bývá výčet novel („ve znění zákona č. …“) dlouhý tisíce znaků (#235);
+        // nesmí ale přejít do další věty, dalšího článku, části ani další novelizační věty
+        $stop = '(?:[.;:]\s+(?!Sb\.)\p{Lu}|\n\s*\n|\n\s*(?:Čl\.|ČÁST|Část\s|Zákon\s+č\.|Příloha\s+k\s+zákonu|V\s+zákoně|V\s+příloze|\d+\.\s))';
+        $found = preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.(?:,(?:(?!' . $stop . ').)*?)?\s*se\s+(?:mění|doplňuje)~su',
+            $normative, $m2);
+        if ($found === false) {
+            // limit PCRE u extrémně dlouhého úseku: aspoň krátký tvar na jednom řádku jako dřív
+            preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.,[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
+        }
         return array_values(array_unique(array_merge($m1[1], $m2[1])));
     }
 

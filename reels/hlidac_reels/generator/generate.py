@@ -27,7 +27,8 @@ from ..media import validate as media_validate
 from ..render import has_landscape, render_reel
 from .claude import (DEFAULT_MODEL, EnvError, build_prompt, prepare_workdir, rotate_log, run_claude, write_focus,
                      write_published)
-from .formats import PRACTICE_FORMATS, SCENAR_DATA_FORMATS, STOPA, STORY_FORMATS, pick_formats, story_variant
+from .formats import (FORMATS, PRACTICE_FORMATS, SCENAR_DATA_FORMATS, STOPA, STORY_FORMATS, pick_formats,
+                      story_variant)
 from .normalize import normalize
 from .validate import as_data_errors, check_layout, missing_card_error, practice_data_error, validate_variant
 
@@ -399,8 +400,10 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     if story:  # úloha s jedním PN: jediná varianta, ručně i s autopilotem
         formats = [story[1]]
     else:
-        formats = pick_formats(reason_keys, has_amendments, hint, focus=focus_pn is not None, has_text=has_text,
-                               autopilot=autopilot)
+        # hint mimo FORMATS je scénář z /pn N <scénář> (vybral ho server v claimu) a jako formát v3 se nebere;
+        # jinak by pick_formats spadl (starší server bez `scenar`, PN bez textu, Zkusit znovu hint kopíruje)
+        formats = pick_formats(reason_keys, has_amendments, hint if hint in FORMATS else None,
+                               focus=focus_pn is not None, has_text=has_text, autopilot=autopilot)
     no_author = _missing_authors(focus_pn, focus_info) if autopilot else []
     why = None
     if no_author:

@@ -109,7 +109,13 @@ PN_NEW_DAYS = 4  # /pnnew bez argumentu: 4 dny, aby po víkendu s vynechaným p�
 PN_NEW_MAX_DAYS = 14  # /pnnew <dní>: nejvýš
 PNNEW_USAGE = f"Použití: /pnnew (PN bez videa za poslední {PN_NEW_DAYS} dny), /pnnew <dní> (1–{PN_NEW_MAX_DAYS})."
 PN_USAGE = ("Použití: /pn (PN za posledních 48 h), /pn <číslo PN> [další…] (každý PN vlastní video),\n"
-            f"/pn <PN>+<PN> (jedno video z nejvýš {PN_PER_VIDEO} PN téhož tisku)")
+            f"/pn <PN>+<PN> (jedno video z nejvýš {PN_PER_VIDEO} PN téhož tisku),\n"
+            "/pn <PN> pribeh|predpo|priklad (scénář videa jednoho PN)")
+# scénáře, které smí /pn N <scénář> vynutit (format_hint úlohy; server je bere v claimu, ReelScenario::FORCEABLE).
+# Slovo „stopa“ /pn přijme navíc jen u legislativní stopy a chová se jako /pn N (formát stopa dá server sám).
+PN_SCENARIOS = ("pribeh", "predpo", "priklad")
+PN_SCENARIO_STOPA = "stopa"
+PN_SCENARIO_ONE = "Scénář jde zvolit jen u jednoho PN."
 WORKER_SEEN_KEY = "worker_seen_at"
 WORKER_STATE_KEY = "worker_state"  # reel_state: JSON {state, reason, detail, until, at} z heartbeat workeru
 # reel_state job_status:<id> = id poslední události vykreslené ve stavové zprávě zadání; bez klíče se zpráva
@@ -130,7 +136,8 @@ AUTOPILOT_KEY = "autopilot"  # reel_state: "1" = PN z /pn se zveřejní bez schv
 AUTOPILOT_SKIPPED_KEY = "autopilot_skipped:"
 HELP = ("Příkazy: /fronta (přehled: na co která položka čeká), /dalsi (poslat další video ke schválení),\n"
         "/video <číslo tisku> [formát] (zadat video k tisku), /vyber (nechat vybrat tisk automaticky),\n"
-        "/pn [číslo PN] (video k pozměňovacímu návrhu; bez čísla PN za posledních 48 h),\n"
+        "/pn [číslo PN] [scénář] (video k pozměňovacímu návrhu; bez čísla PN za posledních 48 h;\n"
+        "scénář pribeh, predpo nebo priklad jen u jednoho PN),\n"
         f"/pnnew [dní] (PN za poslední {PN_NEW_DAYS} dny, ke kterým video ještě není ani se nedělá),\n"
         "/zrus <číslo zadání> (zrušit zadání ve frontě nebo rozpracované),\n"
         "/stav (čerstvost dat a Reels: synchronizace, stenoprotokoly, AI rozbor, PC s generátorem,\n"
@@ -950,18 +957,28 @@ class Bot:
         self._say(messages.job_not_running_text(job_id, job.status if job else None))
 
     def _cmd_pn(self, rest: str) -> None:
-        """/pn: seznam PN za 48 h; /pn 2376 2377 = dvě úlohy; /pn 2376+2377 = jedno video z obou."""
+        """/pn: seznam PN za 48 h; /pn 2376 2377 = dvě úlohy; /pn 2376+2377 = jedno video z obou;
+        /pn 2376 priklad = video jednoho PN ve zvoleném scénáři (PN_SCENARIOS, u legislativní stopy i „stopa“).
+
+        Scénář jen jako poslední slovo a jen u jediného PN v celém příkazu (PN_SCENARIO_ONE); jiné slovo = nápověda.
+        """
         rest = re.sub(r"\s*\+\s*", "+", rest.strip())  # „2376 + 2377“ = „2376+2377“
         if not rest:
             self._pn_list()
             return
         tokens = rest.split()
+        scenario = None
+        if len(tokens) > 1 and tokens[-1].lower() in PN_SCENARIOS + (PN_SCENARIO_STOPA,):
+            scenario = tokens.pop().lower()
         groups = [_parse_pn_group(t) for t in tokens]
         if len(tokens) > PN_ARGS or any(g is None for g in groups):
             self._say(PN_USAGE)
             return
+        if scenario is not None and (len(groups) != 1 or len(groups[0]) != 1):
+            self._say(PN_SCENARIO_ONE)
+            return
         for token in tokens:
-            self._pn_request(token)
+            self._pn_request(token, scenario)
 
     def _pn_each(self, raw: str) -> None:
         """Tlačítko Všechny zvlášť („2376,2377“): ke každému PN samostatné zadání (vlastní video), jako /pn 2376 2377."""
@@ -969,8 +986,14 @@ class Bot:
             if token.strip().isdigit():
                 self._pn_request(token.strip())
 
-    def _pn_request(self, token: str) -> None:
-        """Jedno zadání z „2376“ nebo „2376+2377“ (příkaz i tlačítko): ověří PN a založí úlohu."""
+    def _pn_request(self, token: str, scenario: str | None = None) -> None:
+        """Jedno zadání z „2376“ nebo „2376+2377“ (příkaz i tlačítko): ověří PN a založí úlohu.
+
+        scenario = scénář z /pn N <scénář> (jen u jednoho PN, hlídá _cmd_pn): PN_SCENARIOS jde do format_hint úlohy
+        (server ho v claimu vezme, má-li scénář data, jinak vybere sám a řekne proč); „stopa“ jen u legislativní
+        stopy a bez format_hint (jako /pn N). Stopa jiný scénář nedostane. Druh bez videa a chybějící shrnutí AI
+        platí stejně jako bez scénáře.
+        """
         pns = _parse_pn_group(token)
         if pns is None:
             self._say(PN_USAGE)
@@ -1016,6 +1039,14 @@ class Bot:
             self._say(f"PN {alone} je {messages.KIND_NAMES[kinds[alone]]}, video k ní dělám jen samostatně. "
                       "Zadej ji zvlášť.")
             return
+        if scenario is not None:
+            # scénář nesedí k druhu = konečná odpověď (jako druh bez videa, před kontrolou shrnutí AI)
+            refusal = self._pn_scenario_refusal(pns[0], kinds.get(pns[0]), scenario)
+            if refusal:
+                self._say(refusal)
+                return
+            if scenario == PN_SCENARIO_STOPA:
+                scenario = None  # stopa u stopy = /pn N: formát stopa dá server podle druhu
         titled ={n for n, ai_json, *_ in rows if _ai_title(ai_json)}
         missing = [n for n in pns if n not in titled]
         if missing:
@@ -1025,9 +1056,25 @@ class Bot:
             return
         # autopilot platí jen pro /pn (příkaz i tlačítko); /video a /vyber ho nenastavují
         manual = [n for n in pns if kinds.get(n) in PN_MANUAL_KINDS]
-        note = "\n".join(f"PN {n} – {messages.KIND_NAMES[kinds[n]]}: půjde ke schválení" for n in manual) or None
-        self._add_job("manual", tisky[0], None, focus_pn=pns, autopilot=self._autopilot_on() and not manual,
-                      note=note)
+        notes = [f"PN {n} – {messages.KIND_NAMES[kinds[n]]}: půjde ke schválení" for n in manual]
+        if scenario is not None:
+            notes.append(f"Scénář: {scenario} (zvolený ručně)")
+        self._add_job("manual", tisky[0], scenario, focus_pn=pns, autopilot=self._autopilot_on() and not manual,
+                      note="\n".join(notes) or None)
+
+    @staticmethod
+    def _pn_scenario_refusal(pn: int, kind: str | None, scenario: str) -> str | None:
+        """Odpověď, když zvolený scénář k druhu PN nepatří; None = scénář jde zadat.
+
+        Legislativní stopa má vždy formát stopa (jiný scénář by jí dal rámování nálezu, případ #168); slovo „stopa“
+        patří jen ke stopě. Druh je po pojistce shody jako v claimu (stopa s vysvětlením v praxi je nejasny).
+        """
+        if scenario == PN_SCENARIO_STOPA and kind != "stopa":
+            name = messages.KIND_NAMES.get(kind, kind) if kind else "neurčený"
+            return f"Scénář stopa je jen pro legislativní stopu; PN {pn} je druhu „{name}“."
+        if scenario != PN_SCENARIO_STOPA and kind == "stopa":
+            return f"PN {pn} je legislativní stopa, video k ní má vždy formát stopa."
+        return None
 
     def _cmd_pnnew(self, arg: str) -> None:
         """/pnnew: PN bez videa za PN_NEW_DAYS dní; /pnnew 7 = za 7 dní (1–PN_NEW_MAX_DAYS)."""

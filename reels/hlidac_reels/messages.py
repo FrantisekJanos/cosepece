@@ -139,6 +139,25 @@ def first_format_hold_text(set_id: int, fmt: str) -> str:
             "Jde ke schválení.")
 
 
+# scénáře, kterými začíná důvod scénáře ze serveru („predpo: věcná změna, …“, ReelScenario::pick)
+SCENARIO_NAMES = ("pribeh", "predpo", "priklad", "stopa", "prehled")
+
+
+def scenario_line(reel: Reel) -> str:
+    """Řádek „Scénář: <scénář> – <důvod>“ z reel.scenar_duvod; bez důvodu "".
+
+    Důvod obvykle začíná „<scénář>: “ (SCENARIO_NAMES), tam se rozdělí. Jiný tvar (vynucený scénář bez dat: „vynucený
+    scénář priklad nemá data: …“) se ukáže celý a scénář je formát položky.
+    """
+    reason = (reel.scenar_duvod or "").strip()
+    if not reason:
+        return ""
+    name, sep, rest = reason.partition(": ")
+    if sep and name in SCENARIO_NAMES and rest.strip():
+        return f"Scénář: {name} – {rest.strip()}"[:REASON_LIMIT]
+    return (f"Scénář: {reel.format} – {reason}" if reel.format else f"Scénář: {reason}")[:REASON_LIMIT]
+
+
 def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | None = None,
              reminder: bool = False, warnings: dict | None = None) -> str:
     """Zpráva sady nad tlačítky Vybrat: tisk a z každé nevybrané varianty první 2 řádky popisku.
@@ -152,6 +171,7 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     (vyřazená nebo už vybraná varianta tlačítko nemá, zpráva ji nejmenuje).
     Varianty nového formátu (NEW_FORMATS): v hlavičce řádek „🆕 NOVÝ FORMÁT: …“ za každý takový formát jednou
     (hlavička se nezkracuje, příznak tak zůstane i u dlouhých popisků).
+    Důvod scénáře (scenar_duvod, F3): v hlavičce řádek „Scénář: <scénář> – <důvod>“ (scenario_line), bez důvodu nic.
     """
     first = items[0]
     if remaining or reminder:
@@ -165,6 +185,10 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     if first.druh_dokumentu and first.druh_dokumentu != "bezny":
         # jiný než běžný PN: vlastník při schvalování vidí, o jaký dokument jde
         head += f"\nDruh: {KIND_NAMES.get(first.druh_dokumentu, first.druh_dokumentu)}"
+    scenario = scenario_line(first)
+    if scenario:
+        # proč server zvolil tento scénář (claim, ReelScenario); sada jednoho PN má jedinou úlohu i důvod
+        head += "\n" + scenario
     flags: list[str] = []
     for r in items:
         flag = new_format_line(r.format)
@@ -758,6 +782,9 @@ def _status_line(kind: str, d: dict) -> str | None:
         nxt = _next_try(d)
         return f"čeká na rozbor AI ({nxt})" if nxt else "čeká na rozbor AI"
     if kind == "requeued":
+        if d.get("kind") == "scenar_data":
+            # scénáři chybí data: server úlohu vrátí bez odkladu a v claimu vybere jiný scénář (ReelJobs::fail)
+            return "scénáři chybí data, server zkusí jiný"
         # bez next_hm (fail bez druhu: zpět do fronty bez odkladu) se zkusí hned, jak bude PC volné
         what = _REQUEUE_TEXT.get(d.get("kind"), "chyba")
         return f"{what}, {_next_try(d) or 'zkusí se znovu'}"

@@ -183,6 +183,54 @@ def test_set_text_ukaze_druh():
     assert "Druh: nový_druh" in messages.set_text([_reel("nový_druh")])
 
 
+def test_set_text_duvod_scenare():
+    reel = dataclasses.replace(_reel("bezny"), format="predpo", template="template_pn_v2",
+                               scenar_duvod="predpo: věcná změna, poslední video bylo pribeh")
+    for kw in ({}, {"remaining": True}, {"reminder": True}):
+        lines = messages.set_text([reel], **kw).splitlines()
+        assert "Scénář: predpo – věcná změna, poslední video bylo pribeh" in lines, kw
+    # bez důvodu (úloha před F3, víc PN, celý tisk) řádek není
+    for duvod in (None, "", "  "):
+        assert "Scénář" not in messages.set_text([dataclasses.replace(reel, scenar_duvod=duvod)])
+
+
+def test_set_text_duvod_scenare_bez_predpony():
+    # vynucený scénář bez dat: důvod nezačíná scénářem, scénář je formát položky
+    reel = dataclasses.replace(_reel("oprava"), format="pribeh", template="template_pn_v1",
+                               scenar_duvod="vynucený scénář priklad nemá data: pribeh: ruční kontrola (druh oprava)")
+    assert ("Scénář: pribeh – vynucený scénář priklad nemá data: pribeh: ruční kontrola (druh oprava)"
+            in messages.set_text([reel]).splitlines())
+    # stopa a prehled jako předpona, jiné slovo předponou není
+    stopa = dataclasses.replace(reel, format="stopa", template="template_pn_v2",
+                                scenar_duvod="stopa: legislativní stopa (druh stopa)")
+    assert "Scénář: stopa – legislativní stopa (druh stopa)" in messages.set_text([stopa]).splitlines()
+    jine = dataclasses.replace(reel, format="predpo", scenar_duvod="cesta: něco")
+    assert "Scénář: predpo – cesta: něco" in messages.set_text([jine]).splitlines()
+
+
+@pytest.mark.pg
+def test_inbox_prenese_duvod_scenare(conn, fake_probe, tmp_path):
+    # důvod scénáře z úlohy (reel_jobs.scenar_duvod, zapisuje claim) se uloží ke každé položce sady
+    from hlidac_reels import inbox
+    jid = _job(conn, "bezny", autopilot=False)
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_jobs SET scenar_duvod = %s WHERE id = %s",
+                    ("predpo: věcná změna, poslední video bylo pribeh", jid))
+    conn.commit()
+    _set(tmp_path, jid, ["ok", "ok"])
+    (res,) = inbox.ingest_all(conn, tmp_path / "inbox", tmp_path / "media")
+    assert res.ok
+    items = queue.set_items(conn, jid)
+    assert [r.scenar_duvod for r in items] == ["predpo: věcná změna, poslední video bylo pribeh"] * 2
+    assert all(r.druh_dokumentu == "bezny" for r in items)
+
+
+@pytest.mark.pg
+def test_inbox_bez_duvodu_scenare(conn, fake_probe, tmp_path):
+    res, items = _ingest(conn, tmp_path, "bezny", autopilot=False)
+    assert [r.scenar_duvod for r in items] == [None, None]
+
+
 def test_kind_hold_text():
     assert messages.kind_hold_text(12, "stopa") == \
         "⚠️ Sada #12: autopilot nezveřejnil, dokument je legislativní stopa. Jde ke schválení."

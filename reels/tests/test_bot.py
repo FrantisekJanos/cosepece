@@ -3684,6 +3684,129 @@ def test_pn_stopa_jen_samostatne(bot, conn, api):
     assert sorted(j.focus_pn for j in jobs.pending(conn)) == [[9701], [9775]]
 
 
+# --- /pn N <scénář>: ruční volba scénáře videa jednoho PN (Reels v2 F3) ----------
+
+@pg
+def test_pn_se_scenarem(bot, conn, api):
+    from hlidac_reels import jobs
+    from hlidac_reels.bot import PN_SCENARIOS
+    assert PN_SCENARIOS == ("pribeh", "predpo", "priklad")
+    _pn(conn, 9702, 300)
+    _pn(conn, 9703, 300)
+    bot.handle(_msg("/pn 9702 priklad"))
+    (job,) = jobs.pending(conn)
+    assert (job.ct, job.focus_pn, job.format_hint, job.autopilot) == (300, [9702], "priklad", False)
+    assert api.texts()[-1] == _accepted_text(conn, job.id, "PN 9702, tisk 300") + "\nScénář: priklad (zvolený ručně)"
+    # velikost písmen nevadí
+    bot.handle(_msg("/pn 9703 PredPo"))
+    assert [(j.focus_pn, j.format_hint) for j in jobs.pending(conn)] == [([9702], "priklad"), ([9703], "predpo")]
+
+
+@pg
+def test_pn_scenar_u_vic_pn(bot, conn, api):
+    from hlidac_reels import jobs
+    for n in (2376, 2377):
+        _pn(conn, n, 300)
+    for text in ("/pn 2376+2377 priklad", "/pn 2376 2377 priklad", "/pn 2376 + 2377 pribeh"):
+        bot.handle(_msg(text))
+        assert api.texts()[-1] == "Scénář jde zvolit jen u jednoho PN.", text
+    assert jobs.pending(conn) == []
+
+
+@pg
+def test_pn_neznamy_scenar(bot, conn, api):
+    from hlidac_reels import jobs
+    from hlidac_reels.bot import PN_USAGE
+    _pn(conn, 9702, 300)
+    # neznámé slovo, scénář jinde než na konci a scénář bez PN = nápověda
+    for text in ("/pn 9702 bla", "/pn priklad 9702", "/pn priklad", "/pn 9702 priklad predpo"):
+        bot.handle(_msg(text))
+        assert api.texts()[-1] == PN_USAGE, text
+    assert jobs.pending(conn) == []
+
+
+@pg
+def test_pn_scenar_stopa_u_stopy_jako_bez_scenare(bot, conn, api):
+    # „stopa“ u legislativní stopy = totéž co /pn N: bez format_hint, formát stopa dá server
+    from hlidac_reels import jobs
+    _pn(conn, 9775, 300, druh="stopa", signaly=_STOPA)
+    bot.handle(_msg("/autopilot on"))
+    bot.handle(_msg("/pn 9775 stopa"))
+    (job,) = jobs.pending(conn)
+    assert (job.focus_pn, job.format_hint, job.autopilot) == ([9775], None, False)
+    assert api.texts()[-1] == (_accepted_text(conn, job.id, "PN 9775, tisk 300")
+                               + "\nPN 9775 – legislativní stopa: půjde ke schválení")
+
+
+@pg
+def test_pn_scenar_stopa_u_jineho_druhu(bot, conn, api):
+    from hlidac_reels import jobs
+    _pn(conn, 9702, 300)
+    _pn(conn, 9776, 300, druh="nejasny")
+    bot.handle(_msg("/pn 9702 stopa"))
+    assert api.texts()[-1] == "Scénář stopa je jen pro legislativní stopu; PN 9702 je druhu „pozměňovací návrh“."
+    bot.handle(_msg("/pn 9776 stopa"))
+    assert api.texts()[-1] == ("Scénář stopa je jen pro legislativní stopu; "
+                               "PN 9776 je druhu „nejasný druh dokumentu“.")
+    # stopa s vysvětlením v praxi je po pojistce nejasná (jako na serveru): scénář stopa ne
+    _pn(conn, 9777, 300, druh="stopa", signaly=_STOPA, praxe={"typ": "vecna_zmena"})
+    bot.handle(_msg("/pn 9777 stopa"))
+    assert api.texts()[-1] == ("Scénář stopa je jen pro legislativní stopu; "
+                               "PN 9777 je druhu „nejasný druh dokumentu“.")
+    assert jobs.pending(conn) == []
+
+
+@pg
+@pytest.mark.parametrize("scenar", ["pribeh", "predpo", "priklad"])
+def test_pn_jiny_scenar_u_stopy(bot, conn, api, scenar):
+    from hlidac_reels import jobs
+    _pn(conn, 9775, 300, druh="stopa", signaly=_STOPA)
+    bot.handle(_msg(f"/pn 9775 {scenar}"))
+    assert api.texts()[-1] == "PN 9775 je legislativní stopa, video k ní má vždy formát stopa."
+    assert jobs.pending(conn) == []
+
+
+@pg
+def test_pn_scenar_druh_bez_videa_a_bez_shrnuti(bot, conn, api):
+    # druh bez videa a chybějící shrnutí AI platí i se scénářem (druh bez videa má přednost i před „stopa“)
+    from hlidac_reels import jobs
+    _pn(conn, 9790, 300, druh="stazeny")
+    _pn(conn, 9791, 300, titulek=None)
+    for text in ("/pn 9790 priklad", "/pn 9790 stopa"):
+        bot.handle(_msg(text))
+        assert api.texts()[-1] == "PN 9790 je stažený, video nedělám.", text
+    bot.handle(_msg("/pn 9791 predpo"))
+    assert api.texts()[-1] == ("PN 9791 zatím nemá shrnutí AI, video nezakládám. "
+                               "Až rozbor dorazí, najdeš ho v /pnnew.")
+    assert jobs.pending(conn) == []
+
+
+@pg
+def test_pn_scenar_druh_k_rucni_kontrole(bot, conn, api):
+    # nejasný druh se scénářem: úloha vznikne se scénářem, ale bez autopilota a s poznámkou o schválení
+    from hlidac_reels import jobs
+    _pn(conn, 9776, 300, druh="nejasny")
+    bot.handle(_msg("/autopilot on"))
+    bot.handle(_msg("/pn 9776 predpo"))
+    (job,) = jobs.pending(conn)
+    assert (job.format_hint, job.autopilot) == ("predpo", False)
+    assert api.texts()[-1] == (_accepted_text(conn, job.id, "PN 9776, tisk 300")
+                               + "\nPN 9776 – nejasný druh dokumentu: půjde ke schválení\nScénář: predpo (zvolený ručně)")
+
+
+@pg
+def test_pn_scenar_s_autopilotem(bot, conn, api):
+    # scénář autopilota nevypíná (první video nového formátu drží až inbox, rozhodnutí 6)
+    from hlidac_reels import jobs
+    _pn(conn, 9702, 300)
+    bot.handle(_msg("/autopilot on"))
+    bot.handle(_msg("/pn 9702 priklad"))
+    (job,) = jobs.pending(conn)
+    assert (job.format_hint, job.autopilot) == ("priklad", True)
+    assert api.texts()[-1] == (_accepted_text(conn, job.id, "PN 9702, tisk 300")
+                               + "\nAutopilot: po vygenerování se rovnou zveřejní.\nScénář: priklad (zvolený ručně)")
+
+
 @pg
 def test_pnnew_stopa_s_vysvetlenim_ma_tlacitko(bot, conn, api):
     _pn_bot(bot)
@@ -4953,6 +5076,19 @@ def test_text_requeued_bez_casu():
                      "14:06")]
     assert m.job_status_text(5, "tisk 221", history).split("\n")[1:] == [
         "14:05 chyba, zkusí se znovu", "14:06 chyba prostředí, zkusí se znovu"]
+
+
+def test_text_requeued_scenar_data():
+    # fail scenar_data: server vrátí úlohu bez odkladu a v claimu vybere jiný scénář (ReelJobs::fail)
+    from datetime import datetime, timezone
+    from hlidac_reels import messages as m
+    from hlidac_reels.events import Event
+    at = datetime(2026, 11, 25, 13, 2, tzinfo=timezone.utc)
+    history = [Event(1, at, "requeued", 5, None, None,
+                     {"kind": "scenar_data", "error": "data: chybí vysvětlení v praxi", "env_retries": 0},
+                     None, 0, None, "14:05")]
+    assert m.job_status_text(5, "PN 9702, tisk 300", history).split("\n")[1:] == [
+        "14:05 scénáři chybí data, server zkusí jiný"]
 
 
 def _claim(conn, job_id: int) -> None:

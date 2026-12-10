@@ -801,28 +801,36 @@ def texts_of_card(card: dict) -> list[tuple[str, str]]:
     return out
 
 
+# pole s klíčem doslovné citace, která doslovná nejsou: predpo.zmena.pred/po zkracuje model (návrh 3.2), v „…“
+# by se tvářila jako text PN; jako volný text karty je kontroluje texts_of_card
+DOC_SKIP_PATHS = {"predpo.zmena.pred", "predpo.zmena.po"}
+
+
 def _doc_quotes(card: dict) -> list[str]:
     """Doslovné citace dokumentů z karty (quote, všechna pole citace mimo predkladatel, tedy i predpo.zmena.citace
-    a priklad.doklad.citace, název tisku, u bloku stopa i doslovné části podnětu `casti`)."""
+    a priklad.doklad.citace, název tisku, pred/po mimo DOC_SKIP_PATHS, u bloku stopa i doslovné části `casti`)."""
     out: list[str] = []
 
-    def walk(value, key: str | None) -> None:
+    def walk(value, key: str | None, path: str) -> None:
         if isinstance(value, dict):
             for k, v in value.items():
                 if k in ("predkladatel", "citace_projevu"):
                     continue
-                walk(v, k)
+                child = f"{path}.{k}" if path else k
+                if child in DOC_SKIP_PATHS:
+                    continue
+                walk(v, k, child)
         elif isinstance(value, list):
             if key == "casti" and all(isinstance(v, str) and v.strip() for v in value) and value:
                 out.append(" […] ".join(value))  # sousední části podnětu: citace smí přeskočit jen mezi nimi
                 return
             for v in value:
-                walk(v, key)
+                walk(v, key, path)
         elif isinstance(value, str) and key in ("quote", "citace", "nazev", "pred", "po", "bez_pred", "casti") \
                 and value.strip():
             out.append(value)
 
-    walk(card, None)
+    walk(card, None, "")
     return out
 
 

@@ -651,6 +651,33 @@ def test_predpo_priklad_citace_z_bloku(name, block, key):
     assert _has(at.public_text_errors(card, _caption(changed), 999), "R4")
 
 
+@pytest.mark.parametrize("key,value", [("po", "poplatek za zkoušku jen 300 Kč"),
+                                       ("pred", "poplatek za zkoušku celých 500 Kč")])
+def test_predpo_pred_po_nejsou_citace_dokumentu(key, value):
+    # predpo.zmena.pred/po zkracuje model (návrh 3.2), nejsou doslovným textem PN: v „…“ jako text PN neprojdou
+    card = _f3_card("predpo-pn-9702.json")
+    card["predpo"]["zmena"][key] = value
+    assert value not in at._doc_quotes(card)
+    errs = at.public_text_errors(card, _caption(f"PN podle shrnutí AI mění poplatek. V textu PN stojí: „{value}“."), 999)
+    assert _has(errs, "R4"), errs
+    # jako volný text karty se pole dál kontrolují
+    assert f"predpo.zmena.{key}" in dict(at.texts_of_card(card))
+
+
+def test_v3_zmena_pred_po_zustavaji_citaci_dokumentu():
+    # formát zmena (v3) cituje v zmena.body[].pred/po dokument doslova: beze změny
+    card = json.loads((FIXTURES / "v3-zmena-221.json").read_text(encoding="utf-8"))
+    po = card["zmena"]["body"][1]["po"]
+    assert len(po.split()) >= at.MIN_QUOTE_WORDS
+    docs = at._doc_quotes(card)
+    assert po in docs and card["zmena"]["body"][1]["pred"] in docs and card["zmena"]["body"][0]["po"] in docs
+    errs = at.public_text_errors(card, _caption(f"Podle rozboru AI se mění počátek lhůty. Návrh uvádí: „{po}“."), 221)
+    assert not _has(errs, "R4"), errs
+    # příběh PN (pribeh.co.pred/po) také beze změny
+    story = json.loads((FIXTURES / "pribeh-pn-1796.json").read_text(encoding="utf-8"))
+    assert story["pribeh"]["co"]["pred"] in at._doc_quotes(story) and story["pribeh"]["co"]["po"] in at._doc_quotes(story)
+
+
 def test_predpo_priklad_volne_texty():
     # model píše title, perex, zmena.pred/po/rozdil, praxe.text, znak.text, ferove, koho.veta a kroky příkladu;
     # štítky, popisky řádků, stav a fáze ze serveru se kontrolují taky (nevadí); citace, zdroje, autor, odkazy

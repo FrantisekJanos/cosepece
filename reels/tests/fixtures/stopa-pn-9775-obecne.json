@@ -2,39 +2,39 @@
   "format": "stopa",
   "ct": 999,
   "nazev": "Vládní návrh zákona, kterým se mění zákon o zkušebních věcech",
-  "faze": "3. čtení",
+  "faze": "2. čtení",
   "score": 0,
-  "title": "K návrhu přibyl údaj, od koho přišel podnět",
-  "perex": "Dokument vedený jako PN 9775 doplňuje legislativní stopu k PN 9701. Text zákona nemění.",
+  "title": "Ke zkušebnímu návrhu přibyla informace o původu textu",
+  "perex": "Dokument PN 9775 jen doplňuje odůvodnění PN 9701, text zákona nemění.",
   "quote": "",
   "quote_source": "",
   "verified": false,
   "reasons": [],
   "url": "https://cosepece.cz/tisk/999",
-  "data_date": "2026-12-09",
+  "data_date": "2026-12-08",
   "stopa": {
     "cislo": 9775,
     "druh": "stopa",
     "autor": {
       "jmeno": "Test Poslankyně",
       "klub": "KDU-ČSL",
-      "spolu": null
+      "spolu": 0
     },
-    "podano": "2026-12-08 15:09",
+    "podano": "2026-12-07 10:30",
     "url": "https://www.psp.cz/sqw/sd.sqw?cd=9775&o=10",
     "k_pn": {
       "cislo": 9701,
       "co_meni": "PN 9701 prodlužuje lhůtu v § 5 odst. 2 z 30 na 60 dnů.",
       "ai": true,
       "citace": "V § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.",
-      "zdroj": "PN 9701, bod 1",
+      "zdroj": "PN 9701, část první",
       "stav": "ceka",
-      "stav_text": "čeká na hlasování ve 3. čtení",
+      "stav_text": "zatím se o něm nehlasovalo",
       "url": "https://www.psp.cz/sqw/sd.sqw?cd=9701&o=10"
     },
     "podnet": {
       "rezim": "obecne",
-      "zdroj": "PN 9775, doplňující informace"
+      "zdroj": "PN 9775, doplnění odůvodnění"
     },
     "zakon": {
       "cislo": "168/2025 Sb.",
@@ -43,5 +43,5 @@
       "veta_oduvodneni": null
     }
   },
-  "zdroje": "Zdroj: psp.cz, sněmovní dokumenty 9775 a 9701 k tisku 999; data k 9. 12. 2026"
+  "zdroje": "Zdroj: psp.cz, sněmovní dokumenty k tisku 999; data k 8. 12. 2026"
 }

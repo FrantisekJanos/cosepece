@@ -532,10 +532,33 @@ def _split_docs(docs: list[str]) -> list[list[str]]:
     return out
 
 
+NUMBER_SEPARATORS = " \u00a0\u202f,."  # oddělovače tisíců a desetinná čárka či tečka mezi číslicemi
+
+
+def _is_boundary(seg: str, pos: int) -> bool:
+    """Pozice `pos` v `seg` je hranice slova: mezi znaky není alfanumerický pár, a nejde o řez uvnitř čísla
+    („1 000 000“, „1,5“) ani uvnitř slova se spojovníkem („nejde-li“)."""
+    if pos <= 0 or pos >= len(seg):
+        return True
+    left, right = seg[pos - 1], seg[pos]
+    if left.isalnum() and right.isalnum():
+        return False
+    after = seg[pos + 1] if pos + 1 < len(seg) else ""
+    before = seg[pos - 2] if pos >= 2 else ""
+    if right in NUMBER_SEPARATORS and left.isdigit() and after.isdigit():
+        return False  # řez před oddělovačem uvnitř čísla
+    if left in NUMBER_SEPARATORS and before.isdigit() and right.isdigit():
+        return False  # řez za oddělovačem uvnitř čísla
+    if right == "-" and left.isalpha() and after.isalpha():
+        return False  # řez před spojovníkem uvnitř slova
+    if left == "-" and before.isalpha() and right.isalpha():
+        return False  # řez za spojovníkem uvnitř slova
+    return True
+
+
 def _bounded(seg: str, start: int, end: int) -> bool:
-    """Úsek [start, end) v `seg` začíná i končí na hranici slova (okraj úseku nebo nealfanumerický znak)."""
-    return ((start == 0 or not seg[start - 1].isalnum())
-            and (end == len(seg) or not seg[end].isalnum()))
+    """Úsek [start, end) v `seg` začíná i končí na hranici slova."""
+    return _is_boundary(seg, start) and _is_boundary(seg, end)
 
 
 def _edge_ok(part: str, seg: str, suffix: bool) -> bool:

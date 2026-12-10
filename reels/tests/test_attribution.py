@@ -388,24 +388,92 @@ def test_vynechavka_prostredni_cast_jen_kus_useku():
     assert _has(at.public_text_errors(card, bad, 9775), "R4")
 
 
+def _stopa_s_autorem() -> dict:
+    return _stopa_card(pn_autor=[{"cislo": 9775, "jmeno": "Test Poslankyně", "klub": "KDU-ČSL", "spolu": 0}])
+
+
+def test_vynechavka_prohozene_firmy_ve_stope():
+    card = _stopa_s_autorem()
+    swapped = STOPA_CAPTION.replace(
+        "připravila a předala společnost Příklad, s.r.o., a to prostřednictvím […], který jednal v zájmu společnosti "
+        "Vzor k.s.", "připravila a předala společnost […] Vzor k.s.")
+    assert swapped != STOPA_CAPTION
+    assert _has(at.public_text_errors(card, swapped, 9775), "R4")
+
+
+def test_vynechavka_prvni_cast_neni_pripona_useku():
+    card = _stopa_s_autorem()
+    # první část je předpona (ne přípona) položky casti[0], druhá je platná předpona casti[1]
+    bad = _caption("Stojí: „Návrh textu pozměňovacího návrhu č. 9701 […] který jednal v zájmu“.")
+    assert _has(at.public_text_errors(card, bad, 9775), "R4")
+    ok = _caption("Stojí: „a to prostřednictvím […] který jednal v zájmu“.")  # 3 slova: přípona i předpona
+    assert not _has(at.public_text_errors(card, ok, 9775), "R4")
+
+
+def test_vynechavka_posledni_cast_neni_predpona_useku():
+    card = _stopa_s_autorem()
+    # první část je platná přípona casti[0], poslední část leží uprostřed casti[1]
+    bad = _caption("Stojí: „předala společnost Příklad, s.r.o., a to prostřednictvím […] jednal v zájmu společnosti Vzor“.")
+    assert _has(at.public_text_errors(card, bad, 9775), "R4")
+    ok = _caption("Stojí: „předala společnost Příklad, s.r.o., a to prostřednictvím […] který jednal v zájmu společnosti Vzor“.")
+    assert not _has(at.public_text_errors(card, ok, 9775), "R4")
+
+
 def test_vynechavka_useky_z_ruznych_dokumentu():
     card = {"nazev": "Zákon o dani z příjmů fyzických osob a dalších", "quote": "Lhůta se mění z 30 dnů na 60 dnů a také"}
     mixed = _caption("PN stojí: „zákon […] se […] mění […] do 30 dnů […] slovy“.")
     assert _has(at.public_text_errors(card, mixed, 1), "R4")
-    # dlouhé části, každá zvlášť v jiném dokumentu: pravidlo o jednom dokumentu
-    cross = _caption("PN stojí: „Zákon o dani z příjmů fyzických […] Lhůta se mění z 30 dnů“ a tím končí věta.")
+    # přípona jednoho dokumentu a předpona druhého, jinak vše splněno: jen pravidlo „jeden dokument“
+    cross = _caption("PN stojí: „z příjmů fyzických osob a dalších […] Lhůta se mění z 30 dnů“ a tím končí věta.")
     assert _has(at.public_text_errors(card, cross, 1), "R4")
+    # stejná citace přes předěl téhož dokumentu projde
+    card = {"quote": "Zákon o dani z příjmů fyzických osob a dalších […] Lhůta se mění z 30 dnů na 60 dnů"}
+    same = _caption("PN stojí: „z příjmů fyzických osob a dalších […] Lhůta se mění z 30 dnů“ a tím končí věta.")
+    assert not _has(at.public_text_errors(card, same, 1), "R4")
 
 
 def test_vynechavka_nezdrzuje_opakujici_se_dokument():
     import time
-    doc = " ".join(["se slova do"] * 80)
-    card = {"quote": doc}
-    cap = _caption("PN stojí: „se slova do […] se slova […] do se […] slova do se […] slova do se slova […] "
-                   "do se slova do […] x y z“.")
-    t0 = time.perf_counter()
-    assert _has(at.public_text_errors(card, cap, 1), "R4")
-    assert time.perf_counter() - t0 < 1.0
+    # více úseků (casti) i jeden dlouhý dokument; všechny části mají aspoň 3 slova a poslední nikde nestojí
+    quote = ("„se slova do […] slova do se […] do se slova […] se slova do […] slova do se […] do se slova […] "
+             "ne se nahrazuje“")
+    cap = _caption("PN stojí: " + quote + ".")
+    segments = _stopa_s_autorem()
+    segments["stopa"]["podnet"]["casti"] = ["se slova do se slova do"] * 80
+    plain = {"quote": " ".join(["se slova do"] * 80)}
+    for card in (segments, plain):
+        t0 = time.perf_counter()
+        assert _has(at.public_text_errors(card, cap, 1), "R4")
+        assert time.perf_counter() - t0 < 1.0
+
+
+NBSP = "\u00a0"
+
+
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta se ukládá ve výši 1 000 000 Kč.", "Pokuta se ukládá ve výši 1 000"),
+    ("Pokuta se ukládá ve výši 1 000 000 Kč.", "Pokuta se ukládá ve výši 1"),
+    (f"Pokuta se ukládá ve výši 1{NBSP}000{NBSP}000 Kč.", f"Pokuta se ukládá ve výši 1{NBSP}000"),
+    (f"Pokuta se ukládá ve výši 1{NBSP}000{NBSP}000 Kč.", "Pokuta se ukládá ve výši 1"),
+    ("Pokuta se ukládá ve výši 1\u202f000\u202f000 Kč.", "Pokuta se ukládá ve výši 1\u202f000"),
+    ("Správní pokuta činí 1.000.000 Kč podle návrhu.", "Správní pokuta činí 1.000"),
+    ("Sazba daně se zvyšuje na 1,5 % základu.", "Sazba daně se zvyšuje na 1"),
+    ("Lhůta neběží ani se neprodlouží, nejde-li o případ.", "Lhůta neběží ani se neprodlouží, nejde"),
+    ("Lhůta neběží, nejde-li o případ podle zákona.", "li o případ podle zákona"),
+    ("Pokuta činí 1 000 000 Kč ročně podle návrhu.", "000 000 Kč ročně podle návrhu"),
+])
+def test_citace_neriznuta_uvnitr_cisla_ani_slova_se_spojovnikem(doc, quote):
+    errs = at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1)
+    assert _has(errs, "R4"), errs
+
+
+@pytest.mark.parametrize("doc,quote", [
+    ("Pokuta se ukládá ve výši 1 000 000 Kč.", "Pokuta se ukládá ve výši 1 000 000 Kč"),
+    ("Sazba daně se zvyšuje na 1,5 % základu.", "Sazba daně se zvyšuje na 1,5 %"),
+    ("Lhůta neběží, nejde-li o případ podle zákona.", "Lhůta neběží, nejde-li o případ"),
+])
+def test_citace_cela_cisla_a_slova_projdou(doc, quote):
+    assert not _has(at.public_text_errors({"quote": doc}, _caption(f"PN uvádí: „{quote}“."), 1), "R4")
 
 
 def test_r2_plati_v_citaci_mimo_dokument():

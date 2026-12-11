@@ -66,7 +66,7 @@ class Job:
     lease_until: datetime | None = None  # vydání platí do; None = claimed_at + 60 min
     stage: str | None = None  # fáze: model, kontrola, oprava, render, upload
     stage_at: datetime | None = None
-    fail_kind: str | None = None  # content, timeout, env, infra, data, lease
+    fail_kind: str | None = None  # content, timeout, env, infra, data, lease, scenar_data
     env_retries: int = 0  # návraty do fronty po chybě env/infra
     detail: str | None = None  # JSON výsledku po variantách (vzniklé varianty, vynechané s důvody); zapisuje PHP result
     status_msg_id: int | None = None  # stavová zpráva v Telegramu

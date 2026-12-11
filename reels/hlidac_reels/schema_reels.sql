@@ -97,7 +97,7 @@ ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS wait_reason   text;         -- pr
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS lease_until   timestamptz;  -- vydání platí do (claim, progress)
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS stage         text;         -- fáze: model, kontrola, oprava, render, upload
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS stage_at      timestamptz;
-ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS fail_kind     text;         -- content, timeout, env, infra, data, lease
+ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS fail_kind     text;         -- content, timeout, env, infra, data, lease, scenar_data
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS env_retries   integer NOT NULL DEFAULT 0;  -- návraty do fronty (env, infra)
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS detail        text;         -- JSON výsledku po variantách: {"variants": [n…], "skipped": [{n, format, errors}]}
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS status_msg_id bigint;       -- stavová zpráva v Telegramu

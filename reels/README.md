@@ -359,6 +359,23 @@ vyrobil příběh PN).
   řádkem „Druh: …“ řádek „Scénář: <scénář> – <důvod>“ (`reel_queue.scenar_duvod`, `messages.scenario_line`), např.
   „Scénář: predpo – věcná změna, poslední video bylo pribeh“; stavová zpráva zadání při náhradě scénáře „scénáři
   chybí data, server zkusí jiný“.
+- **Vizuální styl šablony `template_pn_v2` (`zaklad`, `podpis`; majitel 2026-12-11):** `zaklad` je dosavadní
+  vzhled, `podpis` přidá podpis značky podle posudku Fabla (`reels-iterace-2026-12/08`, doporučení 1–3): v úvodu
+  zvětšené číslo PN s `pop` a `hit` a blikajícím čtverečkem rubriky, zvuk ke každému prvku panelu (45–60 událostí
+  místo 20–27), červený závěr jako v `template_pn_v1` (červená stěrka přes posledních 0,2 s před závěrem s `whoosh`,
+  celý snímek `#E4002B`, kotva zůstane na místě a ztmavne, logo padá po písmenech s `drop`) a „Hlídač zákonů“
+  v patce. Délka videa, scény i kotva od 4. s jsou v obou stylech stejné. Styl vybírá server při `claim`
+  (`ReelScenario::style`): u scénáře `stopa`, `predpo` nebo `priklad` opak stylu posledního videa šablony v2
+  (střídání 50/50, celkem `pribeh` 50 %, v2 `zaklad` 25 %, v2 `podpis` 25 %), uložený styl drží jako scénář.
+  Claim vrací `styl` (null mimo šablonu v2) a ukládá ho do `reel_jobs.styl`; `podpis` dostane jen worker, který
+  ho ohlásí (`claim&styly=podpis`, `formats.WORKER_STYLES`), starší worker dostane `zaklad`. Worker předá styl
+  do kontroly rozvržení a renderu jako `styl` karty (do `card.json` se nezapisuje); jiný styl při dalším vydání
+  = nový render bez běhu modelu. Bot ho při převzetí sady uloží do `reel_queue.styl` (u šablony v2 bez stylu
+  `zaklad`) a zpráva sady má pod řádkem „Scénář:“ řádek „Styl: <styl>“; `podpis` nese příznak „🆕 NOVÝ FORMÁT:
+  styl podpis“ a jeho první video jde ke schválení i s autopilotem (`inbox.FIRST_MANUAL_STYLES`), dokud žádné
+  nevyšlo. Testy šablony `tests/test_pn_v2_podpis.py` (červená a stěrka jen od stěrky do konce, pravidla
+  `zaklad` dál v `test_pn_v2.py`). Nasazení: migrace `reel_jobs.styl`, `reel_queue.styl` (`schema_reels.sql`),
+  pak server, nakonec worker.
 
 Ze sady pošle bot všechny varianty a pod ně jednu zprávu s tlačítky Vybrat N a Hotovo, zbytek zamítnout. Vybrat N
 pošle variantě vlastní náhled se Schválit / Upravit popisek / Zamítnout (jako samostatné video) a zpráva sady přijde

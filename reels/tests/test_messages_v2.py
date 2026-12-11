@@ -103,3 +103,26 @@ def test_bez_priznaku_v_ostatnich_zpravach():
     assert "🆕" not in messages.preview_text(reel, threads=True)
     assert "🆕" not in messages.result_text(reel, threads=True)
     assert "🆕" not in messages.held_text(reel)
+
+
+# --- vizuální styl šablony v2 (zaklad, podpis; majitel 2026-12-11) ---
+
+def test_set_text_styl_vedle_scenare():
+    reel = _reel("predpo", scenar_duvod="predpo: věcná změna", styl="podpis")
+    for kw in ({}, {"remaining": True}, {"reminder": True}):
+        lines = messages.set_text([reel], **kw).splitlines()
+        i = lines.index("Scénář: predpo – věcná změna")
+        assert lines[i + 1] == "Styl: podpis", lines
+    # nový styl nese příznak jako nový formát, zaklad ne; bez stylu (jiná šablona) řádek není
+    assert "🆕 NOVÝ FORMÁT: styl podpis" in messages.set_text([reel]).splitlines()
+    zaklad = messages.set_text([dataclasses.replace(reel, styl="zaklad")]).splitlines()
+    assert "Styl: zaklad" in zaklad and not any("styl" in line for line in zaklad if line.startswith("🆕"))
+    bez = messages.set_text([_reel("pribeh", "template_pn_v1", scenar_duvod="pribeh: věcná změna")])
+    assert "Styl:" not in bez
+
+
+def test_first_style_hold_text():
+    assert messages.first_style_hold_text(12, "podpis") == \
+        "🆕 Sada #12: první video stylu „podpis“, autopilot ho nezveřejnil. Jde ke schválení."
+    assert messages.new_style_line("podpis") == "🆕 NOVÝ FORMÁT: styl podpis"
+    assert messages.new_style_line("zaklad") == messages.new_style_line(None) == ""

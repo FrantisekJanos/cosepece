@@ -29,6 +29,15 @@ final class ReelScenario
     public const MAX_REPLACEMENTS = 2;
     /** scénáře bez náhrady: po fail scenar_data úloha hned selže (pribeh je záloha, stopa jediný kandidát druhu stopa) */
     public const NO_REPLACEMENT = ['pribeh', 'stopa'];
+    /** scénáře šablony template_pn_v2 (kotva a panel), jen ty mají vizuální styl */
+    public const V2_SCENARIOS = ['stopa', 'predpo', 'priklad'];
+    /** vizuální styly šablony v2 (majitel 2026-12-11): zaklad = dosavadní vzhled, podpis = červený závěr, zvuk
+     *  ke každému prvku a úvodní úder (posudek Fabla 08, doporučení 1–3) */
+    public const STYLES = ['zaklad', 'podpis'];
+    /** výchozí styl: umí ho každý worker (starší worker, který styly nezná, kreslí zaklad) */
+    public const DEFAULT_STYLE = 'zaklad';
+    /** styly, které worker musí ohlásit v claim (?styly=podpis) */
+    public const OPTIONAL_STYLES = ['podpis'];
     /** druhy, u kterých video vzniká jen jako příběh se schválením člověka */
     private const MANUAL_KINDS = ['nejasny', 'oprava'];
     /** popisky typu vysvětlení do důvodu výběru (řádek v Telegramu) */
@@ -203,6 +212,34 @@ final class ReelScenario
         $rest = array_values(array_filter($ordered, fn(string $s): bool => $s !== 'pribeh' && !in_array($s, $news, true)));
         $head = $lastOverall === 'pribeh' ? array_merge($news, ['pribeh']) : array_merge(['pribeh'], $news);
         return array_merge($head, $rest);
+    }
+
+    /**
+     * Styl videa šablony v2 (střídání 50/50 mezi videi šablony v2, majitel 2026-12-11): scénář mimo V2_SCENARIOS
+     * (pribeh, víc PN, celý tisk) styl nemá (null). Worker bez ohlášeného podpis (?styly=) dostane vždy zaklad.
+     * Jinak opak stylu posledního videa šablony v2 ($lastStyle; null = žádné nebo video z doby před styly, tedy
+     * zaklad): po podpis zaklad, jinak podpis. Výběr je deterministický, stojí jen na historii reel_jobs.
+     */
+    public static function style(?string $scenario, ?string $lastStyle, array $workerStyles = []): ?string
+    {
+        if (!in_array($scenario, self::V2_SCENARIOS, true)) {
+            return null;
+        }
+        if (!in_array('podpis', $workerStyles, true)) {
+            return self::DEFAULT_STYLE;
+        }
+        return $lastStyle === 'podpis' ? 'zaklad' : 'podpis';
+    }
+
+    /**
+     * Styly z parametru claim ?styly=podpis (řetězec s čárkami): jen známé z OPTIONAL_STYLES, bez duplicit.
+     * Starší worker parametr neposílá = [] (kreslí zaklad).
+     *
+     * @return list<string>
+     */
+    public static function workerStyles(mixed $value): array
+    {
+        return is_string($value) ? array_values(array_intersect(self::parseList($value), self::OPTIONAL_STYLES)) : [];
     }
 
     /** Scénáře, které worker umí: ALWAYS a ohlášené z OPTIONAL. @return list<string> */

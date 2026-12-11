@@ -34,6 +34,12 @@ STORY_FORMATS = (PRIBEH,) + PN_V2_FORMATS
 # scénáře, které worker hlásí v claim (?scenare=…): má pro ně návod a vzor; server je jinak nenabídne (pribeh a stopa
 # umí každý worker). F4 přidá prehled.
 WORKER_SCENARIOS = (PREDPO, PRIKLAD)
+# vizuální styly šablony template_pn_v2 (majitel 2026-12-11): zaklad = dosavadní vzhled, podpis = podpis značky
+# (červený závěr, zvuk ke každému prvku, úvodní úder); vybírá je server při claimu (`styl`, ReelScenario::style)
+PN_V2_STYLES = ("zaklad", "podpis")
+DEFAULT_STYLE = "zaklad"
+# styly, které worker hlásí v claim (?styly=…); server bez nich dává jen zaklad
+WORKER_STYLES = ("podpis",)
 # formáty postavené na vysvětlení v praxi (v_praxi ze serveru)
 PRACTICE_FORMATS = (PREDPO, PRIKLAD)
 # formáty, u kterých generování skončí po chybách dat („data:“) a worker je hlásí jako scenar_data (server pak zkusí

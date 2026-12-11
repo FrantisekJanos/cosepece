@@ -7,6 +7,8 @@ Autopilot: když úloha v reel_jobs má autopilot a přepínač je při převzet
 schválené (approved, autopilot) a bot je zveřejní bez Schválit. Jinak jde sada ke schválení jako každá jiná.
 Autopilot platí jen pro druh dokumentu „bezny“; jiný nebo neurčený druh jde vždy ke schválení. První video každého
 nového formátu (FIRST_MANUAL_FORMATS) jde ke schválení, dokud žádné video toho formátu nevyšlo (rozhodnutí majitele 6).
+Stejně první video nového stylu šablony template_pn_v2 (FIRST_MANUAL_STYLES, styl podpis).
+Styl videa (reel_jobs.styl z claimu) se ukládá k položkám šablony template_pn_v2 do reel_queue.styl.
 """
 from __future__ import annotations
 
@@ -20,7 +22,8 @@ from pathlib import Path
 
 from . import attribution, media, queue
 from .enqueue import CAPTION_LIMIT
-from .generator.formats import FORMATS, PN_V2_FORMATS, PN_V2_TEMPLATE, PRIBEH, PRIBEH_TEMPLATE, STOPA
+from .generator.formats import (DEFAULT_STYLE, FORMATS, PN_V2_FORMATS, PN_V2_STYLES, PN_V2_TEMPLATE, PRIBEH,
+                                PRIBEH_TEMPLATE, STOPA)
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +36,9 @@ AUTOPILOT_KINDS = ("bezny",)  # druhy dokumentu, které smí autopilot zveřejni
 # nové formáty šablony template_pn_v2: první video každého jde ke schválení i s autopilotem (rozhodnutí 6,
 # reels-iterace-2026-12/04-rozhodnuti-majitele.md); „první“ = v reel_queue zatím žádné zveřejněné video formátu
 FIRST_MANUAL_FORMATS = ("stopa", "predpo", "priklad", "prehled")
+# nové vizuální styly šablony template_pn_v2 (majitel 2026-12-11): první video stylu jde ke schválení i s autopilotem,
+# dokud žádné video toho stylu nevyšlo
+FIRST_MANUAL_STYLES = ("podpis",)
 
 
 @dataclass
@@ -51,6 +57,8 @@ class IngestResult:
     kind_hold: str | None = None
     # sada autopilota šla ke schválení kvůli prvnímu videu nového formátu (ten formát; rozhodnutí 6)
     first_format_hold: str | None = None
+    # sada autopilota šla ke schválení kvůli prvnímu videu nového stylu šablony v2 (ten styl)
+    first_style_hold: str | None = None
     formats: list[str] = field(default_factory=list)  # formáty založených položek v pořadí variant
 
 
@@ -109,16 +117,32 @@ def _job_autopilot(conn, job_id: int) -> bool:
     return bool(r and r[0])
 
 
-def _job_meta(conn, job_id: int) -> tuple[str | None, str | None]:
-    """(druh dokumentu, důvod scénáře) úlohy; None, když úloha chybí nebo hodnota není uložena (druh u úlohy
-    převzaté před F1, důvod scénáře u úlohy bez scénáře nebo převzaté před F3)."""
+def _job_meta(conn, job_id: int) -> tuple[str | None, str | None, str | None]:
+    """(druh dokumentu, důvod scénáře, styl) úlohy; None, když úloha chybí nebo hodnota není uložena (druh u úlohy
+    převzaté před F1, důvod scénáře u úlohy bez scénáře nebo převzaté před F3, styl mimo šablonu v2 nebo před styly)."""
     with conn.cursor() as cur:
-        cur.execute("SELECT druh_dokumentu, scenar_duvod FROM reel_jobs WHERE id=%s", (job_id,))
+        cur.execute("SELECT druh_dokumentu, scenar_duvod, styl FROM reel_jobs WHERE id=%s", (job_id,))
         r = cur.fetchone()
     conn.commit()
     if not r:
-        return None, None
-    return r[0] or None, r[1] or None
+        return None, None, None
+    return r[0] or None, r[1] or None, r[2] or None
+
+
+def _video_style(v: dict, job_style: str | None) -> str | None:
+    """Styl videa varianty: jen u šablony template_pn_v2; styl úlohy, bez něj (úloha před styly) zaklad."""
+    if v["template"] != PN_V2_TEMPLATE:
+        return None
+    return job_style if job_style in PN_V2_STYLES else DEFAULT_STYLE
+
+
+def _style_published(conn, style: str) -> bool:
+    """Vyšlo už aspoň jedno video stylu style (stav published)? Zamítnuté ani nezveřejněné se nepočítá."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT 1 FROM reel_queue WHERE styl = %s AND status = 'published' LIMIT 1", (style,))
+        r = cur.fetchone()
+    conn.commit()
+    return r is not None
 
 
 def _format_published(conn, fmt: str) -> bool:
@@ -245,7 +269,7 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
     res = IngestResult(job_id, skipped=_skipped(m))
     good: list[tuple[dict, str, str | None]] = []
     seen_sha: set[str] = set()
-    kind, scenario_reason = _job_meta(conn, job_id)
+    kind, scenario_reason, job_style = _job_meta(conn, job_id)
     for v in sorted(m["variants"], key=lambda x: x["n"]):
         errs, digest = _check_variant(conn, folder, v, seen_sha, kind)
         if errs:
@@ -274,6 +298,14 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
             log.warning("sada %s: první video formátu %s, ke schválení", job_id, held)
             autopilot = False
             res.first_format_hold = held
+    if autopilot:
+        # první video nového stylu šablony v2 ke schválení (jako nový formát); drží se, dokud žádné nevyšlo
+        held = next((s for v, _, _ in good if (s := _video_style(v, job_style)) in FIRST_MANUAL_STYLES
+                     and not _style_published(conn, s)), None)
+        if held:
+            log.warning("sada %s: první video stylu %s, ke schválení", job_id, held)
+            autopilot = False
+            res.first_style_hold = held
     if autopilot and good:
         # brána atribuce (docs/reels-citace-bezpecne.md, U3): sada s nálezem se nezveřejní bez člověka
         for v, _, _ in good:
@@ -307,7 +339,7 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
                         variant=v["n"], template=v["template"],
                         video_landscape_path=str(land_target) if land_target else None,
                         video_landscape_sha256=land, autopilot=autopilot, druh_dokumentu=kind,
-                        scenar_duvod=scenario_reason, commit=False))
+                        scenar_duvod=scenario_reason, styl=_video_style(v, job_style), commit=False))
                 if autopilot:
                     # bez Schválit: rovnou schváleno, sent_at = převzetí (sada nikam ke schválení nejde)
                     with conn.cursor() as cur:

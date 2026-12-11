@@ -4169,7 +4169,8 @@ def test_ingest_hlasi_prvni_video_noveho_formatu(bot, api, media_dir, monkeypatc
         IngestResult(7, [1], ok=True, first_format_hold="predpo", formats=["predpo"]),
         IngestResult(8, [2], ok=True, kind_held=True, kind_hold="stopa", formats=["stopa"]),
         IngestResult(9, [3], ok=True, kind_held=True, kind_hold="oprava", formats=["pribeh"]),
-        IngestResult(10, [], ok=False, first_format_hold="priklad")])
+        IngestResult(10, [], ok=False, first_format_hold="priklad"),
+        IngestResult(11, [4], ok=True, first_style_hold="podpis", formats=["predpo"])])
     monkeypatch.setattr(bot, "_safe_send_next", lambda: None)
     bot.inbox_dir = str(media_dir / "inbox")
     bot._ingest()
@@ -4177,7 +4178,8 @@ def test_ingest_hlasi_prvni_video_noveho_formatu(bot, api, media_dir, monkeypatc
         "🆕 Sada #7: první video formátu „co by se změnilo“, autopilot ho nezveřejnil. Jde ke schválení.",
         "⚠️ Sada #8: autopilot nezveřejnil, dokument je legislativní stopa. Jde ke schválení.\n"
         "🆕 NOVÝ FORMÁT: legislativní stopa",
-        "⚠️ Sada #9: autopilot nezveřejnil, dokument je oprava / nové znění. Jde ke schválení."]
+        "⚠️ Sada #9: autopilot nezveřejnil, dokument je oprava / nové znění. Jde ke schválení.",
+        "🆕 Sada #11: první video stylu „podpis“, autopilot ho nezveřejnil. Jde ke schválení."]
 
 
 def test_texty_nevzniklych_variant():

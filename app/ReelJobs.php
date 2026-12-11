@@ -79,8 +79,10 @@ final class ReelJobs
      * Úloha s jedním PN dostane scénář videa (scenar, scenar_duvod; ReelScenario, viz scenario()); $workerScenarios =
      * scénáře z ReelScenario::OPTIONAL, které worker ohlásil (?scenare=), pribeh a stopa umí každý. Úloha, které
      * po náhradách (fail scenar_data) nezbyl žádný scénář, skončí jako failed (data).
+     * Úloha se scénářem šablony v2 (stopa, predpo, priklad) dostane i vizuální styl (styl; ReelScenario::style, viz
+     * styleFor()); $workerStyles = styly z ReelScenario::OPTIONAL_STYLES, které worker ohlásil (?styly=).
      */
-    public function claim(array $workerScenarios = []): ?array
+    public function claim(array $workerScenarios = [], array $workerStyles = []): ?array
     {
         $now = ($this->now)();
         $stampNow = $this->stamp($now);
@@ -137,7 +139,7 @@ final class ReelJobs
 
         // 3.–4. první úloha ve frontě bez odkladu; při souběhu nebo nepoužitelné úloze se zkusí další
         $queued = $this->db->all(
-            "SELECT id, source, ct, format_hint, focus_pn, autopilot, error, scenar, scenar_duvod, scenar_tried FROM reel_jobs
+            "SELECT id, source, ct, format_hint, focus_pn, autopilot, error, scenar, scenar_duvod, scenar_tried, styl FROM reel_jobs
               WHERE status = 'queued' AND (not_before IS NULL OR not_before <= ?) ORDER BY " . self::SOURCE_ORDER . ', created_at, id',
             [$stampNow]
         );
@@ -190,13 +192,15 @@ final class ReelJobs
                     continue;
                 }
             }
+            $style = $this->styleFor($id, $job, $scenario['scenar'], $workerStyles);
             $token = bin2hex(random_bytes(16));
             $claimed = $this->db->run(
                 "UPDATE reel_jobs SET status = 'claimed', claim_token = ?, claimed_at = ?, lease_until = ?, attempts = attempts + 1,
-                        not_before = NULL, wait_reason = NULL, stage = NULL, stage_at = NULL, druh_dokumentu = ?, scenar = ?, scenar_duvod = ?
+                        not_before = NULL, wait_reason = NULL, stage = NULL, stage_at = NULL, druh_dokumentu = ?, scenar = ?, scenar_duvod = ?,
+                        styl = ?
                   WHERE id = ? AND status = 'queued'",
                 [$token, $stampNow, $this->stamp($now + self::CLAIM_TIMEOUT_MIN * 60), self::jobKind($info), $scenario['scenar'],
-                    $scenario['duvod'], $id]
+                    $scenario['duvod'], $style, $id]
             );
             if ($claimed->rowCount() === 0) {
                 continue;
@@ -230,6 +234,9 @@ final class ReelJobs
                 // celý tisk nebo druh bez videa. Starší worker pole ignoruje.
                 'scenar' => $scenario['scenar'],
                 'scenar_duvod' => $scenario['duvod'],
+                // vizuální styl šablony v2 (zaklad, podpis); null = scénář jiné šablony nebo bez scénáře.
+                // Starší worker pole ignoruje a kreslí zaklad (podpis dostane jen worker, který ho ohlásil).
+                'styl' => $style,
             ];
         }
         return null;
@@ -289,6 +296,40 @@ final class ReelJobs
             }
         }
         return [$last, $forCt, $lastNew];
+    }
+
+    /**
+     * Styl videa úlohy se scénářem $scenario (ReelScenario::style). Uložený styl se drží jako scénář (claim po
+     * propadlém vydání nebo po fail env/infra), dokud scénář patří šabloně v2 a tento worker styl umí (zaklad umí
+     * každý); jinak nový výběr podle stylu posledního videa šablony v2.
+     */
+    private function styleFor(int $id, array $job, ?string $scenario, array $workerStyles): ?string
+    {
+        if (!in_array($scenario, ReelScenario::V2_SCENARIOS, true)) {
+            return null;
+        }
+        $stored = trim((string)($job['styl'] ?? ''));
+        if (in_array($stored, ReelScenario::STYLES, true)
+            && ($stored === ReelScenario::DEFAULT_STYLE || in_array($stored, $workerStyles, true))) {
+            return $stored;
+        }
+        return ReelScenario::style($scenario, $this->lastStyle($id), $workerStyles);
+    }
+
+    /**
+     * Styl posledního videa šablony v2 (úloha se scénářem z ReelScenario::V2_SCENARIOS ve stavu claimed nebo done,
+     * bez úlohy $id, nejnovější podle založení); null = žádné nebo úloha z doby před styly.
+     */
+    private function lastStyle(int $id): ?string
+    {
+        $marks = implode(', ', array_fill(0, count(ReelScenario::V2_SCENARIOS), '?'));
+        $row = $this->db->one(
+            "SELECT styl FROM reel_jobs WHERE scenar IN ($marks) AND status IN ('claimed','done') AND id <> ?
+              ORDER BY created_at DESC, id DESC LIMIT 1",
+            [...ReelScenario::V2_SCENARIOS, $id]
+        );
+        $style = $row !== null ? trim((string)($row['styl'] ?? '')) : '';
+        return $style !== '' ? $style : null;
     }
 
     /** Logická hodnota z DB: PostgreSQL vrací bool, SQLite a MySQL 0/1 (i jako text), PostgreSQL jako text 't'. */

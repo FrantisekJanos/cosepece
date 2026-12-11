@@ -221,6 +221,9 @@ final class PnText
         // zákony, které text výslovně mění: „V zákoně č. X/YYYY Sb.“, „V příloze k zákonu č. X/YYYY Sb.“
         // a „Zákon č. X/YYYY Sb., … se mění“ / „Příloha k zákonu č. X/YYYY Sb., … se mění“
         preg_match_all('~V\s+(?:zákoně|příloze\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m1);
+        // novelizační věta začínající ustanovením: „V § 13 odst. 1 písm. a) zákona č. 2/1969 Sb., … se …“
+        preg_match_all('~\bV\s+§\s*\d+[a-z]?(?:\s+odst\.\s*\d+)?(?:\s+písm\.\s*[a-z]\))?(?:\s+bod(?:u|ě)?\s*\d+)?\s+zákona\s+(?:České\s+národní\s+rady\s+)?č\.\s*(\d+/\d{4})\s*Sb\.~u',
+            $normative, $m3);
         // úsek mezi číslem zákona a „se mění“ bývá výčet novel („ve znění zákona č. …“) dlouhý tisíce znaků (#235);
         // nesmí ale přejít do další věty, dalšího článku, části ani další novelizační věty
         $stop = '(?:[.;:]\s+(?!Sb\.)\p{Lu}|\n\s*\n|\n\s*(?:Čl\.|ČÁST|Část\s|Zákon\s+č\.|Příloha\s+k\s+zákonu|V\s+zákoně|V\s+příloze|\d+\.\s))';
@@ -230,7 +233,7 @@ final class PnText
             // limit PCRE u extrémně dlouhého úseku: aspoň krátký tvar na jednom řádku jako dřív
             preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.,[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
         }
-        return array_values(array_unique(array_merge($m1[1], $m2[1])));
+        return array_values(array_unique(array_merge($m1[1], $m2[1], $m3[1])));
     }
 
     public static function negatesRetro(string $sentence): bool

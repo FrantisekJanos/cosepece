@@ -371,6 +371,15 @@ check('co změnou jiného zákona není', array_map(fn(string $t): array => Hlid
     // prázdný řádek odděluje odstavce
     "Zákon č. 8/2000 Sb., o něčem, se nepoužije\n\nV § 5 se odstavec 2 mění takto:",
 ]), [[], [], ['7/2002'], []]);
+// novelizační věta začínající ustanovením (PN 2230 k tisku 270, PN 1428 k tisku 116, PN 2632 k tisku 114)
+check('„V § … zákona č. …“ je změna jiného zákona', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
+    "V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, ve znění pozdějších předpisů, se za odstavec 3 vkládá nový odstavec 4.",
+    "V § 4 odst. 1 zákona České národní rady č. 2/1969 Sb., o zřízení ministerstev, se slova „a“ zrušují.",
+    "V § 9d odst. 1 písm. a) zákona č. 269/1994 Sb., o rejstříku trestů, se číslo „5“ nahrazuje číslem „6“.",
+    // odkaz uvnitř věty („podle § 5 zákona č.“) změnou není
+    "Lhůta se počítá podle § 5 zákona č. 500/2004 Sb., správní řád.",
+]), [['117/1995'], ['2/1969'], ['269/1994'], []]);
+check('„V § … zákona č. …“: přílepek u PN', Hlidac\PnText::analyze("1. V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, se odstavec 3 zrušuje.", ['155/1995'], config())['signals']['other_laws'] ?? [], ['117/1995']);
 check('co změnou jiného zákona je', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
     // překlep „Sb. Sb.“ ve výčtu novel větu neukončí
     "Zákon č. 23/2017 Sb., o pravidlech, ve znění zákona č. 251/2021 Sb. Sb., zákona č. 349/2023 Sb. a zákona č. 417/2024 Sb., se mění takto:",

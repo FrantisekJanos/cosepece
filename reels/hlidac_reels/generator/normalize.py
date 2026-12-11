@@ -488,12 +488,16 @@ def _server_outcome(story: dict, focus_info: list[dict]) -> tuple[bool, dict | N
     return True, vysledek if isinstance(vysledek, dict) else None
 
 
-def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str], where: str = "pribeh") -> None:
+def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str], where: str = "pribeh",
+                 server_only: bool = False) -> None:
     """Výsledek PN platí ze serveru (pn_vysledek): stav, hlasování s počty, kluby a odkazem na psp.cz.
 
     Od modelu zůstane jen popis (`text`, `o_cem` u stejného čísla hlasování, `dal`); text ke stavu, který server
     neuvádí, zmizí. Bez výsledku ze serveru (null) zůstane nejvýš „čeká“, výsledek „neurceno“ vypadne celý: verdikt
     bez doloženého hlasování šablona ukázat nesmí.
+
+    server_only = stav jen ze serveru (predpo, priklad): bez výsledku ze serveru (null, „neurceno“, neznámý stav
+    i starší server bez klíče `vysledek`) vypadne výsledek od modelu celý, i „čeká“.
 
     `stanoviska` od modelu zmizí vždy (výrok ministra ze stenozáznamu do videa nepatří); když server posílá
     stanovisko garančního výboru (`vysledek.stanovisko`), pole bude „garanční výbor: <stanovisko>“.
@@ -504,9 +508,15 @@ def _fix_outcome(story: dict, focus_info: list[dict], notes: list[str], where: s
         del model["stanoviska"]
         notes.append(f"{where}: stanoviska od modelu odstraněna (výrok se osobě nepřisuzuje)")
     known, srv = _server_outcome(story, focus_info)
+    stav = srv.get("stav") if srv else None
+    if server_only and stav not in PN_STATES:
+        if "vysledek" in story:
+            del story["vysledek"]
+            notes.append(f"{where}: výsledek od modelu vynechán (stav jen ze serveru, server výsledek "
+                         f"{'neurčil' if stav == 'neurceno' else 'neuvádí'})")
+        return
     if not known:
         return
-    stav = srv.get("stav") if srv else None
     if stav not in PN_STATES:
         if model is not None and (stav == "neurceno" or model.get("stav") != "ceka"):
             del story["vysledek"]
@@ -757,10 +767,11 @@ PRIKLAD_BLOCK_KEYS = {"": ("cislo", "autor", "podano", "url", "koho", "priklad",
 TAGS_MAX = 3  # štítků „koho se týká“
 PO_LABEL = "Po PN"
 FAZE_TEXT_MAX = 40
-# štítek stavu v priklad (stav_text), když chybí doložené hlasování; neurceno a bez výsledku štítek nemají
-PRIKLAD_STATE_TEXT = {"prijat": "přijat ve 3. čtení", "castecne": "přijat zčásti ve 3. čtení",
-                      "zamitnut": "zamítnut ve 3. čtení", "ceka": "čeká na hlasování ve 3. čtení",
-                      "nehlasovatelny": "nehlasovalo se o něm", "nezaznel": "nezazněl ve 2. čtení"}
+# štítek stavu v priklad (stav_text) jen pro nerozhodující stavy. Rozhodnutý výsledek (prijat, castecne, zamitnut)
+# ukáže šablona jen s doloženým hlasováním (počty a číslo), bez hlasování nic, stejně jako pribeh a predpo (verdikt
+# bez doloženého hlasování do videa nejde); neurceno a bez výsledku štítek nemají
+PRIKLAD_STATE_TEXT = {"ceka": "čeká na hlasování ve 3. čtení", "nehlasovatelny": "nehlasovalo se o něm",
+                      "nezaznel": "nezazněl ve 2. čtení"}
 
 
 def _government(server_card: dict | None) -> bool:
@@ -875,7 +886,8 @@ def _fix_predpo(card: dict, focus_info: list[dict], server_card: dict | None, no
     """Formát predpo (návrh 3.2, tabulka „Blok karty predpo“): model píše `title`, `perex`, `zdroje`, ve `zmena`
     stav před a po, rozdíl, citaci a zdroj, `praxe.text` se štítkem AI, `vysledek.text` a `ferove`. Systém doplní
     údaje PN a autora, popisky řádků (`pred_lab` podle `v_praxi.pred_zdroj`, `po_lab`), štítky `praxe.koho`, znak
-    jen z příznaků PN (`ferove` jen k němu), výsledek ze serveru, `faze_text` z fáze tisku a citaci karty."""
+    jen z příznaků PN (`ferove` jen k němu), výsledek jen ze serveru (text stavu bez rozhodnutí a verdikt jen
+    s doloženým hlasováním dává šablona), `faze_text` z fáze tisku a citaci karty."""
     _practice_card_fields(card, PREDPO, server_card, notes)
     block, info = _practice_block(card, PREDPO, focus_info, notes)
     if info is not None:
@@ -902,7 +914,7 @@ def _fix_predpo(card: dict, focus_info: list[dict], server_card: dict | None, no
         elif block.get("znak") != sign:
             block["znak"] = sign
             notes.append("predpo: znak z příznaků PN (mění i jiný zákon)")
-        _fix_outcome(block, focus_info, notes, where=PREDPO)
+        _fix_outcome(block, focus_info, notes, where=PREDPO, server_only=True)
         faze = server_card.get("faze") if isinstance(server_card, dict) else None
         faze_text = f"Fáze tisku: {faze.strip()}" if isinstance(faze, str) and faze.strip() else None
         if faze_text is not None and len(faze_text) <= FAZE_TEXT_MAX:
@@ -916,7 +928,8 @@ def _fix_predpo(card: dict, focus_info: list[dict], server_card: dict | None, no
 def _fix_priklad(card: dict, focus_info: list[dict], server_card: dict | None, notes: list[str]) -> None:
     """Formát priklad (návrh 3.3, tabulka „Blok karty priklad“): model píše `title`, `perex`, `zdroje`, `koho.veta`
     a kroky modelového příkladu se štítky AI a doklad (citace, zdroj). Systém doplní údaje PN a autora, štítky
-    `koho.stitky`, výsledek ze serveru (jen stav a hlasování), `stav_text` a citaci karty."""
+    `koho.stitky`, výsledek jen ze serveru (jen stav a hlasování), `stav_text` u nerozhodujícího stavu
+    (PRIKLAD_STATE_TEXT) a citaci karty."""
     _practice_card_fields(card, PRIKLAD, server_card, notes)
     block, info = _practice_block(card, PRIKLAD, focus_info, notes)
     if info is not None:
@@ -927,7 +940,7 @@ def _fix_priklad(card: dict, focus_info: list[dict], server_card: dict | None, n
         if koho.get("stitky") != tags:
             notes.append("priklad: koho.stitky z v_praxi.koho_se_tyka ze serveru")
         koho["stitky"] = tags
-        _fix_outcome(block, focus_info, notes, where=PRIKLAD)
+        _fix_outcome(block, focus_info, notes, where=PRIKLAD, server_only=True)
         vysledek = block.get("vysledek")
         if isinstance(vysledek, dict):  # štítek stavu ukazuje jen stav a hlasování (text a stanovisko ne)
             vysledek = block["vysledek"] = {k: vysledek[k] for k in PRIKLAD_BLOCK_KEYS["vysledek"] if k in vysledek}

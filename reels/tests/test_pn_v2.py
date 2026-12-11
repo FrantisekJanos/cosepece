@@ -498,6 +498,43 @@ def test_pp_stav_accepted_vote_bar():
 
 
 @pytest.mark.render
+@pytest.mark.parametrize("stav, text", [("nehlasovatelny", "Nehlasovalo se o něm"),
+                                        ("nezaznel", "Nezazněl ve 2. čtení")])
+def test_pp_stav_neutral_text(stav, text):
+    # nerozhodující stav PN: neutrální text stavu místo verdiktu (jako priklad), bez pruhu hlasování
+    vysledek = {"stav": stav, "hlasovani": [], "stanoviska": "garanční výbor: doporučující"}
+    with _page(_card(PREDPO[1], vysledek=vysledek), V2) as page:
+        panel = _panel(page, "s2-pp-stav")
+        bars = page.evaluate(COUNT_JS, ["s2-pp-stav", ".vbar"])
+        states = page.evaluate(COUNT_JS, ["s2-pp-stav", ".state"])
+    assert text in panel["text"] and bars == 0 and states == 1, panel
+    assert panel["text"].index(text) < panel["text"].index("garanční výbor: doporučující")
+    assert WAITING not in panel["text"] and "PŘIJAT" not in panel["text"] and "hlasování č." not in panel["text"]
+
+
+# text stavu, který starší normalizace dávala do priklad.stav_text i k rozhodnutému výsledku bez hlasování
+DECIDED_TEXT = {"prijat": "přijat ve 3. čtení", "castecne": "přijat zčásti ve 3. čtení",
+                "zamitnut": "zamítnut ve 3. čtení"}
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("name", [PREDPO[1], PRIKLAD[0]])
+@pytest.mark.parametrize("stav", ["prijat", "castecne", "zamitnut"])
+def test_f3_verdict_only_with_vote(name, stav):
+    # rozhodnutý výsledek bez doloženého hlasování: verdikt se neukáže v žádném formátu (pravidlo pribeh), ani
+    # z textu stavu v kartě
+    pid = "s2-pp-stav" if _fmt(name) == "predpo" else "s2-pr-doklad"
+    vysledek = {"stav": stav, "hlasovani": [], "stanoviska": "garanční výbor: doporučující"}
+    with _page(_card(name, vysledek=vysledek, stav_text=DECIDED_TEXT[stav]), V2) as page:
+        panel = _panel(page, pid)
+        votes = page.evaluate(COUNT_JS, [pid, ".vote, .vbar"])
+        states = page.evaluate(COUNT_JS, [pid, ".state"])
+    text = panel["text"].lower()
+    assert "přijat" not in text and "zamítnut" not in text and "hlasování č." not in text, panel
+    assert votes == 0 and states == 0, panel
+
+
+@pytest.mark.render
 def test_pr_koho_ai_label():
     with _page(_card(PRIKLAD[0]), V2) as page:
         koho = _panel(page, "s2-pr-koho")

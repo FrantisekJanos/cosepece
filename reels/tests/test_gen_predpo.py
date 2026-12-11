@@ -301,12 +301,53 @@ def test_normalize_priklad_server_fields():
     assert d["autor"] == {"jmeno": "Test Poslankyně", "klub": "STAN", "spolu": 2}
     assert new["quote"] == CITACE_9702 and new["quote_source"] == "PN 9702, bod 1" and new["verified"] is True
     assert "kdo" not in new
-    # přijatý PN: štítek stavu ze serveru
+    # přijatý PN s doloženým hlasováním: stav a hlasování ze serveru, verdikt ukáže šablona z hlasování (počty
+    # a číslo), štítek stavu (stav_text) rozhodnutý výsledek nenese
     vote = dict(VOTE_399, cislo=97, url_psp="https://www.psp.cz/sqw/hlasy.sqw?g=97")
     voted = _info_9702(vysledek={"stav": "prijat", "pismena": "B", "stanovisko": None, "hlasovani": [vote]})
     new, _, _ = normalize(_card_9702(), CAPTION_9702, fmt="priklad", focus_info=[voted], server_card=_server_999())
-    assert new["priklad"]["vysledek"]["stav"] == "prijat" and new["priklad"]["stav_text"] == "přijat ve 3. čtení"
+    assert new["priklad"]["vysledek"]["stav"] == "prijat" and "stav_text" not in new["priklad"]
     assert new["priklad"]["vysledek"]["hlasovani"][0]["url"] == "https://www.psp.cz/sqw/hlasy.sqw?g=97"
+
+
+@pytest.mark.parametrize("stav", ["prijat", "castecne", "zamitnut"])
+def test_normalize_priklad_rozhodnuto_bez_hlasovani_bez_verdiktu(stav):
+    # rozhodnutý výsledek bez doloženého hlasování: verdikt do videa nejde (pravidlo pribeh), ani jako štítek stavu
+    info = _info_9702(vysledek={"stav": stav, "pismena": "B", "stanovisko": None, "hlasovani": []})
+    card = _card_9702()
+    card["priklad"]["stav_text"] = "přijat ve 3. čtení"
+    new, _, _ = normalize(card, CAPTION_9702, fmt="priklad", focus_info=[info], server_card=_server_999())
+    assert new["priklad"]["vysledek"] == {"stav": stav, "hlasovani": []}
+    assert "stav_text" not in new["priklad"]
+
+
+@pytest.mark.parametrize("stav, text", [("ceka", "čeká na hlasování ve 3. čtení"),
+                                        ("nehlasovatelny", "nehlasovalo se o něm"),
+                                        ("nezaznel", "nezazněl ve 2. čtení")])
+def test_normalize_priklad_nerozhodujici_stav_ma_text(stav, text):
+    info = _info_9702(vysledek={"stav": stav, "pismena": "B", "stanovisko": None, "hlasovani": []})
+    new, _, _ = normalize(_card_9702(), CAPTION_9702, fmt="priklad", focus_info=[info], server_card=_server_999())
+    assert new["priklad"]["vysledek"]["stav"] == stav and new["priklad"]["stav_text"] == text
+
+
+@pytest.mark.parametrize("fmt", ["predpo", "priklad"])
+@pytest.mark.parametrize("srv", [None, {"stav": "neurceno", "pismena": None, "stanovisko": None, "hlasovani": []},
+                                 "bez klíče"])
+def test_normalize_stav_jen_ze_serveru(fmt, srv):
+    # predpo a priklad: stav PN jen ze serveru; bez výsledku ze serveru (null, neurčeno, starší server bez klíče)
+    # vypadne výsledek od modelu celý, i „čeká“ (pribeh ho nechá), a štítek stavu se nedoplní
+    predpo = fmt == "predpo"
+    card = _card_1796() if predpo else _card_9702()
+    card[fmt]["vysledek"] = {"stav": "ceka", "text": "O návrhu se zatím nehlasovalo.", "hlasovani": []}
+    info = _info_1796() if predpo else _info_9702()
+    if srv == "bez klíče":
+        del info["vysledek"]
+    else:
+        info["vysledek"] = srv
+    new, _, notes = normalize(card, CAPTION_1796 if predpo else CAPTION_9702, fmt=fmt, focus_info=[info],
+                              server_card=_server_235() if predpo else _server_999())
+    assert "vysledek" not in new[fmt] and "stav_text" not in new[fmt], new[fmt]
+    assert any(n.startswith(f"{fmt}: výsledek") for n in notes), notes
 
 
 def test_normalize_jen_pole_schematu():

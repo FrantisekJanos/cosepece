@@ -16,10 +16,12 @@
 //   zmena {pred_lab, pred, po_lab, po, rozdil, citace, zdroj}   (bez pred a po se formát nestaví)
 //   praxe {text, ai, koho: [≤ 3 štítky]}
 //   vysledek {stav, text, hlasovani: [{cislo, datum, pro, proti, zdrzel, url, …}], stanoviska}, faze_text
+//   (stav PN: rozhodnutý výsledek jen s doloženým hlasováním, nerozhodující stav pevným textem NEUTRAL, pnState)
 //   znak {typ, text, zdroj}, ferove   (férová věta jen spolu se znakem)
 // Karta priklad („Pozměňovák na příkladu“, F3): data v karta.priklad:
 //   cislo, autor, podano, url, koho {stitky, veta, ai}, priklad {kroky: [2–3 věty], ai}, doklad {citace, zdroj},
-//   vysledek {stav, hlasovani}, stav_text   (bez kroků příkladu se formát nestaví)
+//   vysledek {stav, hlasovani}, stav_text   (bez kroků příkladu se formát nestaví; stav_text jen u nerozhodujícího
+//   stavu, rozhodnutý výsledek jen s doloženým hlasováním, pnState)
 // Kotva: volitelně karta.pn_autor = [{cislo, jmeno, klub, spolu}] ze serveru (klub ke dni podání) má přednost.
 (function () {
   'use strict';
@@ -67,6 +69,8 @@
   // verdikt v pruhu hlasování (predpo) a ve štítku stavu (priklad); jen stavy s doloženým hlasováním
   var VERDIKT = { prijat: 'PŘIJAT', zamitnut: 'ZAMÍTNUT', castecne: 'PŘIJAT ZČÁSTI' };
   var VERDIKT_SHORT = { prijat: 'přijat', zamitnut: 'zamítnut', castecne: 'přijat zčásti' };
+  // nerozhodující stavy PN: text stavu v predpo (priklad bere stav_text z karty, normalizace ho dá jen k těmto stavům)
+  var NEUTRAL = { ceka: F3.waiting, nehlasovatelny: 'Nehlasovalo se o něm', nezaznel: 'Nezazněl ve 2. čtení' };
   var SEATS = 200;        // pruh hlasování = 200 poslanců
   var PAPER = [244, 241, 234], GREY = [138, 141, 145];
 
@@ -289,6 +293,18 @@
     })[0] || null;
   }
 
+  function pnState(v) {
+    // stav PN ve videu, jedno pravidlo pro predpo i priklad (jako pribeh): rozhodnutý výsledek (přijat, zčásti,
+    // zamítnut) jen s doloženým hlasováním {vote}, bez něj nic; nerozhodující stav (čeká, nehlasovatelný, nezazněl)
+    // {neutral}; neurčený, neznámý nebo chybějící stav nic (null). Stav do karty dává jen server (normalizace).
+    if (!v || !has(v.stav)) return null;
+    if (VERDIKT[v.stav]) {
+      var h = firstVote(v);
+      return h ? { vote: h } : null;
+    }
+    return NEUTRAL[v.stav] ? { neutral: v.stav } : null;
+  }
+
   function abstainLabel(n) { return n === 1 ? 'zdržel se' : n >= 2 && n <= 4 ? 'zdrželi se' : 'zdrželo se'; }
 
   function voteBlock(stav, h, m) {
@@ -424,11 +440,12 @@
       [has(pr.text) ? para(pr.text, 'predpo.praxe.text') : null],
       koho ? [note(F3.koho), koho] : null
     ], pr.ai !== false ? badge(F3.aiSummary, 'predpo.praxe.ai') : null));
-    // 3 jak dopadl: verdikt s pruhem hlasování (jen s doloženým hlasováním) nebo „čeká“; stanovisko a fáze;
-    // procedurální znak jako poslední řádek, férová věta jen k němu
-    var v = d.vysledek || {}, h = firstVote(v);
-    var verdict = VERDIKT[v.stav] && h ? voteBlock(v.stav, h, 'predpo.vysledek.stav')
-      : v.stav === 'ceka' ? block('state', F3.waiting, 'predpo.vysledek.stav') : null;
+    // 3 jak dopadl: verdikt s pruhem hlasování (jen s doloženým hlasováním) nebo text nerozhodujícího stavu
+    // (čeká, nehlasovalo se, nezazněl; pnState); stanovisko a fáze; procedurální znak jako poslední řádek, férová věta
+    // jen k němu
+    var v = d.vysledek || {}, st = pnState(v);
+    var verdict = st && st.vote ? voteBlock(v.stav, st.vote, 'predpo.vysledek.stav')
+      : st ? block('state', NEUTRAL[st.neutral], 'predpo.vysledek.stav') : null;
     var zn = d.znak && has(d.znak.text) ? d.znak : null;
     out.push(panel('s2-pp-stav', 'Jak dopadl', [
       [verdict],
@@ -450,15 +467,16 @@
   }
 
   function prikladState(d) {
-    // štítek stavu: přijat / zamítnut s doloženým hlasováním „přijat 120 : 30, hlasování č. 97“ (bez pruhu),
-    // jinak stav_text ze serveru; bez stavu nebo u neurčeného nic (null)
-    var v = d.vysledek || {}, h = firstVote(v);
-    if (!has(v.stav) || v.stav === 'neurceno') return null;
-    if (VERDIKT_SHORT[v.stav] && h) {
+    // štítek stavu (pnState): přijat / zamítnut s doloženým hlasováním „přijat 120 : 30, hlasování č. 97“ (bez
+    // pruhu), rozhodnutý výsledek bez hlasování nic (ani stav_text karty); nerozhodující stav = stav_text ze serveru;
+    // bez stavu, u neurčeného nebo neznámého nic (null)
+    var v = d.vysledek || {}, st = pnState(v);
+    if (st && st.vote) {
+      var h = st.vote;
       return block('state', VERDIKT_SHORT[v.stav] + ' ' + (+h.pro) + ' : ' + (+h.proti) +
         (isNum(h.cislo) ? ', hlasování č. ' + h.cislo : ''), 'priklad.vysledek.hlasovani');
     }
-    return has(d.stav_text) ? block('state', String(d.stav_text), 'priklad.stav_text') : null;
+    return st && has(d.stav_text) ? block('state', String(d.stav_text), 'priklad.stav_text') : null;
   }
 
   function prikladPanels(c, d) {

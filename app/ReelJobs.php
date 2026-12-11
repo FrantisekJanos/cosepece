@@ -179,7 +179,9 @@ final class ReelJobs
             $extra = [];
             $info = $focus !== null ? $this->pnInfo($ct, $focus, $extra) : [];
             $scenario = ['scenar' => null, 'duvod' => null];
-            if (count($info) === 1) {
+            // úloha s jedním PN podle zadání (focus_pn), ne podle počtu řádků údajů (PN se stejným číslem může být
+            // v pn dvakrát); údaje bere z prvního řádku
+            if ($focus !== null && count($focus) === 1 && $info !== []) {
                 $scenario = $this->scenario($id, $ct, $job, $info[0] + ($extra[$info[0]['cislo']] ?? []), $workerScenarios);
                 if ($scenario === null) {
                     $tried = implode(', ', ReelScenario::parseList($job['scenar_tried'] ?? null));
@@ -237,7 +239,10 @@ final class ReelJobs
      * Scénář úlohy s jedním PN ($pn = položka focus_pn_info s chars a zavaznost). Vybraný scénář se drží: claim po
      * propadlém vydání nebo po fail env/infra vrátí uložený scenar i scenar_duvod (jiný scénář by změnil otisk vstupu
      * generátoru a zahodil rozdělanou práci). Nový výběr (ReelScenario::choose) při prvním vydání, po fail scenar_data
-     * (scenar je NULL, zkoušené v scenar_tried) a když uložený scénář tento worker neumí. Ruční přepsání = format_hint.
+     * (scenar je NULL, zkoušené v scenar_tried), když uložený scénář tento worker neumí a když už není kandidátem
+     * podle aktuálního druhu a dat PN (druh se při claimu přepočítá, např. pn-kind.php --save mezitím změní druh na
+     * stopa, nebo se skryje vysvětlení v praxi, na kterém stojí predpo a priklad); otisk vstupu generátoru pak stejně
+     * nesedí. Ruční přepsání = format_hint.
      * Null = po náhradách nezbyl žádný kandidát (úloha selže); bez kandidáta od začátku scenar i duvod null.
      *
      * @return array{scenar: ?string, duvod: ?string}|null
@@ -246,7 +251,8 @@ final class ReelJobs
     {
         $tried = ReelScenario::parseList($job['scenar_tried'] ?? null);
         $stored = trim((string)($job['scenar'] ?? ''));
-        if ($stored !== '' && !in_array($stored, $tried, true) && in_array($stored, ReelScenario::allowed($workerScenarios), true)) {
+        if ($stored !== '' && !in_array($stored, $tried, true) && in_array($stored, ReelScenario::allowed($workerScenarios), true)
+            && in_array($stored, ReelScenario::candidates($pn), true)) {
             $reason = trim((string)($job['scenar_duvod'] ?? ''));
             return ['scenar' => $stored, 'duvod' => $reason !== '' ? $reason : null];
         }

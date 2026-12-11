@@ -3612,6 +3612,49 @@ $rjClock += 61;
 $scCe2 = $jobs->claim($scBoth);
 check('scénář: fail env → stejný scénář', [$scCe['scenar'] ?? null, $scKe, $scCe2['job_id'] ?? null, $scCe2['scenar'] ?? null, $scCe2['scenar_duvod'] ?? null],
     ['predpo', 'queued', $scE, 'predpo', $scCe['scenar_duvod'] ?? 'x']);
+// uložený scénář platí, jen když je pořád kandidátem podle aktuálního druhu a dat PN a worker ho umí; jinak nový výběr
+// (druh se při claimu přepočítá, např. pn-kind.php --save mezitím změní druh, nebo se vysvětlení skryje)
+$rjReset();
+$scKd = $scJob([9811]);
+$scCk = $jobs->claim($scBoth);
+$rjClock += 61 * 60;
+$jobs->claim($scBoth); // propadlé vydání: zpět do fronty s odkladem 10 min
+db()->run("UPDATE pn_text SET druh_dokumentu = 'stopa', praxe_zobrazit = 0 WHERE id_dokument = 99811");
+$rjClock += 601;
+$scCk2 = $jobs->claim($scBoth);
+db()->run("UPDATE pn_text SET druh_dokumentu = 'bezny', praxe_zobrazit = 1 WHERE id_dokument = 99811");
+check('scénář: uložený predpo, druh mezitím stopa → stopa', [$scCk['scenar'] ?? null, $scCk2['job_id'] ?? null, $scCk2['scenar'] ?? null,
+    $scCk2['scenar_duvod'] ?? null, $scCk2['focus_pn_info'][0]['druh_dokumentu'] ?? null, db()->value('SELECT scenar FROM reel_jobs WHERE id = ?', [$scKd])],
+    ['predpo', $scKd, 'stopa', 'stopa: legislativní stopa (druh stopa)', 'stopa', 'stopa']);
+$rjReset();
+$scZ = $scJob([9811]);
+$scCz = $jobs->claim($scBoth);
+$scKz = $jobs->fail($scZ, (string)($scCz['claim_token'] ?? ''), 'limit předplatného', 'env', 60, 'limit');
+db()->run('UPDATE pn_text SET praxe_zobrazit = 0 WHERE id_dokument = 99811');
+$rjClock += 61;
+$scCz2 = $jobs->claim($scBoth);
+db()->run('UPDATE pn_text SET praxe_zobrazit = 1 WHERE id_dokument = 99811');
+check('scénář: uložený predpo, vysvětlení mezitím skryté → nový výběr', [$scCz['scenar'] ?? null, $scKz, $scCz2['job_id'] ?? null,
+    $scCz2['scenar'] ?? null, $scCz2['scenar_duvod'] ?? null],
+    ['predpo', 'queued', $scZ, 'pribeh', 'pribeh: bez vysvětlení v praxi, jediný možný scénář']);
+$rjReset();
+$scW = $scJob([9811]);
+$scCw = $jobs->claim($scBoth);
+$scKw = $jobs->fail($scW, (string)($scCw['claim_token'] ?? ''), 'limit předplatného', 'env', 60, 'limit');
+$rjClock += 61;
+$scCw2 = $jobs->claim(); // starší worker bez predpo a priklad
+check('scénář: uložený predpo, worker ho neumí → nový výběr', [$scCw['scenar'] ?? null, $scKw, $scCw2['job_id'] ?? null,
+    $scCw2['scenar'] ?? null, $scCw2['scenar_duvod'] ?? null],
+    ['predpo', 'queued', $scW, 'pribeh', 'pribeh: věcná změna, jediný možný scénář']);
+// úloha s jedním PN se pozná podle zadání (focus_pn), ne podle počtu řádků údajů: PN se stejným číslem dvakrát v pn
+db()->run("INSERT INTO pn (id_dokument, cislo, ct, id_osoba, osoba, cas, klub) VALUES (189811, 9811, 311, 6150, 'Test Poslanec', '2026-03-20 10:00:00', 'ANO2011')");
+db()->run('INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, signals, rule_score, ai_json, druh_dokumentu, druh_signaly, praxe_json, praxe_zobrazit)
+    SELECT 189811, ct, cislo, text, chars, signals, rule_score, ai_json, druh_dokumentu, druh_signaly, praxe_json, praxe_zobrazit FROM pn_text WHERE id_dokument = 99811');
+$scDup = $scClaimOne([9811]);
+db()->run('DELETE FROM pn_text WHERE id_dokument = 189811');
+db()->run('DELETE FROM pn WHERE id_dokument = 189811');
+check('scénář: jeden zadaný PN se dvěma řádky v pn → scénář jako u jednoho PN', [count($scDup['focus_pn_info'] ?? []), $scDup['scenar'] ?? null],
+    [2, 'predpo']);
 
 // ruční přepsání (format_hint z /pn 9812 priklad): použije se, jen když má data
 $scHint = $scClaimOne([9812], ['format_hint' => 'priklad']);

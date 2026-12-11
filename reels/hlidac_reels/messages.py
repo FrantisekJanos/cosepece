@@ -51,6 +51,16 @@ FORMAT_NAMES = {
 NEW_FORMATS = ("stopa", "predpo", "priklad", "prehled")
 
 
+# nové vizuální styly šablony template_pn_v2 (majitel 2026-12-11): sada s nimi nese stejný příznak jako nový formát;
+# první video stylu jde ke schválení i s autopilotem (inbox.FIRST_MANUAL_STYLES)
+NEW_STYLES = ("podpis",)
+
+
+def new_style_line(styl: str | None) -> str:
+    """Řádek příznaku „🆕 NOVÝ FORMÁT: styl <styl>“ u nového stylu šablony v2, jinak ""."""
+    return f"🆕 NOVÝ FORMÁT: styl {styl}" if styl in NEW_STYLES else ""
+
+
 def new_format_line(fmt: str | None) -> str:
     """Řádek příznaku „🆕 NOVÝ FORMÁT: <název>“ u nového formátu, jinak ""."""
     if fmt not in NEW_FORMATS:
@@ -139,6 +149,11 @@ def first_format_hold_text(set_id: int, fmt: str) -> str:
             "Jde ke schválení.")
 
 
+def first_style_hold_text(set_id: int, styl: str) -> str:
+    """Sada autopilota šla ke schválení, protože nese první video nového stylu šablony v2."""
+    return f"🆕 Sada #{set_id}: první video stylu „{styl}“, autopilot ho nezveřejnil. Jde ke schválení."
+
+
 # scénáře, kterými začíná důvod scénáře ze serveru („predpo: věcná změna, …“, ReelScenario::pick)
 SCENARIO_NAMES = ("pribeh", "predpo", "priklad", "stopa", "prehled")
 
@@ -172,6 +187,7 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     Varianty nového formátu (NEW_FORMATS): v hlavičce řádek „🆕 NOVÝ FORMÁT: …“ za každý takový formát jednou
     (hlavička se nezkracuje, příznak tak zůstane i u dlouhých popisků).
     Důvod scénáře (scenar_duvod, F3): v hlavičce řádek „Scénář: <scénář> – <důvod>“ (scenario_line), bez důvodu nic.
+    Styl videa šablony v2 (styl): hned pod ním řádek „Styl: <styl>“; nový styl (NEW_STYLES) s příznakem jako nový formát.
     """
     first = items[0]
     if remaining or reminder:
@@ -189,11 +205,14 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     if scenario:
         # proč server zvolil tento scénář (claim, ReelScenario); sada jednoho PN má jedinou úlohu i důvod
         head += "\n" + scenario
+    if first.styl:
+        # vizuální styl šablony v2 (claim, ReelScenario::style); sada jednoho PN má jediný styl
+        head += f"\nStyl: {first.styl}"
     flags: list[str] = []
     for r in items:
-        flag = new_format_line(r.format)
-        if flag and flag not in flags:
-            flags.append(flag)
+        for flag in (new_format_line(r.format), new_style_line(r.styl)):
+            if flag and flag not in flags:
+                flags.append(flag)
     if flags:
         head += "\n" + "\n".join(flags)
     blocks = []

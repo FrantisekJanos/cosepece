@@ -236,3 +236,55 @@ def test_kind_hold_text():
         "⚠️ Sada #12: autopilot nezveřejnil, dokument je legislativní stopa. Jde ke schválení."
     assert messages.kind_hold_text(12, None) == \
         "⚠️ Sada #12: autopilot nezveřejnil, druh dokumentu není určený. Jde ke schválení."
+
+
+# --- styl šablony v2 (reel_jobs.styl z claimu → reel_queue.styl; první video stylu podpis ke schválení) ---
+
+def _ingest_styl(conn, tmp_path, fmt, styl, template="template_pn_v2"):
+    import json
+
+    from hlidac_reels import inbox
+    jid = _job(conn, "bezny")
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_jobs SET styl = %s WHERE id = %s", (styl, jid))
+    conn.commit()
+    folder = _set(tmp_path, jid, [f"ok{jid}"], templates={1: template})
+    m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    m["variants"][0]["format"] = fmt
+    (folder / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+    res = inbox.ingest_all(conn, tmp_path / "inbox", tmp_path / "media", autopilot_on=True)
+    assert len(res) == 1 and res[0].ok
+    return res[0], queue.set_items(conn, jid)
+
+
+@pytest.mark.pg
+def test_prvni_video_stylu_podpis_ke_schvaleni(conn, fake_probe, tmp_path):
+    _queue_item(conn, "predpo", "published", "pub")  # formát už vyšel, brzdí jen nový styl
+    res, items = _ingest_styl(conn, tmp_path, "predpo", "podpis")
+    assert res.autopilot is False and res.first_style_hold == "podpis" and res.first_format_hold is None
+    assert [(r.status, r.styl) for r in items] == [("queued", "podpis")]
+    # zaklad brzdu nemá
+    res, items = _ingest_styl(conn, tmp_path, "predpo", "zaklad")
+    assert res.autopilot is True and res.first_style_hold is None and [r.styl for r in items] == ["zaklad"]
+
+
+@pytest.mark.pg
+def test_styl_podpis_po_zverejneni_autopilot(conn, fake_probe, tmp_path):
+    _queue_item(conn, "predpo", "published", "pub")
+    rid = _queue_item(conn, "priklad", "published", "pub2")
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_queue SET styl = 'podpis' WHERE id = %s", (rid,))
+    conn.commit()
+    res, items = _ingest_styl(conn, tmp_path, "predpo", "podpis")
+    assert res.autopilot is True and res.first_style_hold is None
+    assert [(r.status, r.styl) for r in items] == [("approved", "podpis")]
+
+
+@pytest.mark.pg
+def test_styl_jen_u_sablony_v2(conn, fake_probe, tmp_path):
+    # úloha před styly (styl NULL) u šablony v2 = zaklad; jiná šablona styl nemá
+    _queue_item(conn, "predpo", "published", "pub")
+    _, items = _ingest_styl(conn, tmp_path, "predpo", None)
+    assert [r.styl for r in items] == ["zaklad"]
+    _, items = _ingest_styl(conn, tmp_path, "pribeh", "podpis", template="template_pn_v1")
+    assert [r.styl for r in items] == [None]

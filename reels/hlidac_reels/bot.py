@@ -1817,6 +1817,9 @@ class Bot:
             if r.ok and r.first_format_hold:
                 # první video nového formátu šlo ke schválení i se zapnutým autopilotem (rozhodnutí 6)
                 self._say(self._scrub(messages.first_format_hold_text(r.job_id, r.first_format_hold)))
+            if r.ok and r.first_style_hold:
+                # první video nového stylu šablony v2 šlo ke schválení i se zapnutým autopilotem
+                self._say(self._scrub(messages.first_style_hold_text(r.job_id, r.first_style_hold)))
             if r.ok and not r.autopilot and r.warnings:
                 # vadná šířka: řádek v první zprávě sady (_offer_set); sada autopilota zprávu sady nemá,
                 # zůstane jen log z inbox

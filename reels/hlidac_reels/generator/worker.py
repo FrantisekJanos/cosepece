@@ -430,6 +430,8 @@ def process(api, job: dict, *, root: Path, mcp_config: Path, model: str, generat
     workdir = root / str(job_id)
     # scénář úlohy s jedním PN ze serveru (F3); starší server pole neposílá = podle druhu PN
     scenar = job.get("scenar") if isinstance(job.get("scenar"), str) else None
+    # vizuální styl šablony template_pn_v2 ze serveru (zaklad, podpis); starší server pole neposílá = zaklad
+    styl = job.get("styl") if isinstance(job.get("styl"), str) else None
     log.info("úloha %s: tisk %s%s (%s), generuji", job_id, job.get("ct"),
              f", PN {job['focus_pn']}" if job.get("focus_pn") else "", job.get("source"))
     uploading = False  # výpadek sítě při nahrávání (i po opakováních) = infra, jinde chyba bez druhu
@@ -447,7 +449,7 @@ def process(api, job: dict, *, root: Path, mcp_config: Path, model: str, generat
                            # úloha autopilota: jen 2 varianty (v2 + v3 pn), u jednoho PN jediná varianta pribeh
                            # nebo stopa; starší server pole neposílá
                            autopilot=job.get("autopilot") is True,
-                           on_stage=prog.set, should_stop=gone, scenar=scenar)
+                           on_stage=prog.set, should_stop=gone, scenar=scenar, styl=styl)
             if gone():
                 return _gone(job_id)
             good = []

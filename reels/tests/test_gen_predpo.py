@@ -830,3 +830,54 @@ def test_generate_predpo_karta_bez_popisku_je_chyba_modelu(tmp_path, fake, monke
     monkeypatch.setattr(gen, "run_claude", no_caption)
     r = _run(tmp_path, info=_info_1796(v_praxi=_praxe_1796(pred=LONG_PRED)))
     assert not r.ok and not r.data_only and "chybí soubor caption.txt" in r.variants[0].errors
+
+
+# --- vizuální styl šablony template_pn_v2 (claim `styl`): jen rozvržení a render, karta ho nenese ---
+
+def _record_style(monkeypatch, fake):
+    seen = {"layout": [], "render": []}
+
+    def check_layout(card, template, orientation="portrait"):
+        seen["layout"].append((card.get("styl"), orientation))
+        return list(fake["layout"]) if orientation == "portrait" else []
+
+    def render_reel(card, out_path, *, template="template", orientation="portrait", **kw):
+        seen["render"].append((card.to_dict().get("styl"), orientation))
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_path).write_bytes(b"mp4")
+    monkeypatch.setattr(gen, "check_layout", check_layout)
+    monkeypatch.setattr(gen, "render_reel", render_reel)
+    return seen
+
+
+@pytest.mark.parametrize("styl, expected", [("podpis", "podpis"), ("zaklad", "zaklad"), (None, "zaklad"),
+                                            ("neznamy", "zaklad")])
+def test_generate_styl_do_rozvrzeni_a_renderu(tmp_path, fake, monkeypatch, styl, expected):
+    seen = _record_style(monkeypatch, fake)
+    r = _run(tmp_path, render=True, styl=styl)
+    assert r.ok and r.variants[0].style == expected, r.variants[0].errors
+    assert seen["layout"] == [(expected, "portrait"), (expected, "landscape")]
+    assert seen["render"] == [(expected, "portrait"), (expected, "landscape")]
+    card = json.loads((tmp_path / "out" / "variant-1" / "card.json").read_text(encoding="utf-8"))
+    assert "styl" not in card
+    state = json.loads((tmp_path / "out" / "state.json").read_text(encoding="utf-8"))
+    assert state["variants"]["1"]["styl"] == expected
+
+
+def test_generate_jiny_styl_jen_novy_render(tmp_path, fake, monkeypatch):
+    # opětovné vydání s jiným stylem: kontrola rozvržení a render znovu, model se nespouští
+    seen = _record_style(monkeypatch, fake)
+    assert _run(tmp_path, render=True, styl="zaklad").ok
+    calls = len(fake["calls"])
+    assert _run(tmp_path, render=True, styl="zaklad").ok and seen["render"].count(("zaklad", "portrait")) == 1
+    r = _run(tmp_path, render=True, styl="podpis")
+    assert r.ok and len(fake["calls"]) == calls
+    assert seen["render"][-2:] == [("podpis", "portrait"), ("podpis", "landscape")]
+
+
+def test_generate_pribeh_bez_stylu(tmp_path, fake, monkeypatch):
+    seen = _record_style(monkeypatch, fake)
+    fake["card"] = {"format": "pribeh"}
+    r = _run(tmp_path, scenar="pribeh", styl="podpis")
+    assert r.variants[0].template == "template_pn_v1" and r.variants[0].style is None
+    assert all(s is None for s, _ in seen["layout"])

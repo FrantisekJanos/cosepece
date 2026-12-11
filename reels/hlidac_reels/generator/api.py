@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from .formats import WORKER_SCENARIOS
+from .formats import WORKER_SCENARIOS, WORKER_STYLES
 
 SNIPPET = 200
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -90,9 +90,11 @@ class ReelsApi:
         return parsed
 
     def claim(self) -> dict | None:
-        """Vyzvedne úlohu; parametr `scenare` hlásí scénáře videa k PN, pro které má worker návod (WORKER_SCENARIOS).
-        Server bez něj nabízí jen pribeh a stopa, starší server parametr ignoruje."""
-        job = self._request("GET", "claim", query={"scenare": ",".join(WORKER_SCENARIOS)}).get("job")
+        """Vyzvedne úlohu; parametr `scenare` hlásí scénáře videa k PN, pro které má worker návod (WORKER_SCENARIOS),
+        `styly` vizuální styly šablony template_pn_v2, které umí (WORKER_STYLES). Server bez nich nabízí jen pribeh
+        a stopa ve stylu zaklad, starší server parametry ignoruje."""
+        query = {"scenare": ",".join(WORKER_SCENARIOS), "styly": ",".join(WORKER_STYLES)}
+        job = self._request("GET", "claim", query=query).get("job")
         return job if isinstance(job, dict) else None
 
     def upload_video(self, job_id: int, claim_token: str, n: int, path: Path, orientation: str = "portrait") -> dict:

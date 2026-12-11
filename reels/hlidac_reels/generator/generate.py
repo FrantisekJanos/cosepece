@@ -27,8 +27,8 @@ from ..media import validate as media_validate
 from ..render import has_landscape, render_reel
 from .claude import (DEFAULT_MODEL, EnvError, build_prompt, prepare_workdir, rotate_log, run_claude, write_focus,
                      write_published)
-from .formats import (FORMATS, PRACTICE_FORMATS, SCENAR_DATA_FORMATS, STOPA, STORY_FORMATS, pick_formats,
-                      story_variant)
+from .formats import (DEFAULT_STYLE, FORMATS, PN_V2_STYLES, PN_V2_TEMPLATE, PRACTICE_FORMATS, SCENAR_DATA_FORMATS,
+                      STOPA, STORY_FORMATS, pick_formats, story_variant)
 from .normalize import normalize
 from .validate import as_data_errors, check_layout, missing_card_error, practice_data_error, validate_variant
 
@@ -64,6 +64,8 @@ class Variant:
     caption: str = ""
     video_landscape: Path | None = None  # 16:9; None = šablona šířku neumí nebo render či kontrola selhaly
     warnings: list[str] = field(default_factory=list)  # chyby, které variantu nevyřadí (šířka)
+    # vizuální styl šablony template_pn_v2 (zaklad, podpis; claim `styl`); jen pro rozvržení a render, karta ho nenese
+    style: str | None = None
 
 
 @dataclass
@@ -102,6 +104,12 @@ def _fingerprints(workdir: Path, numbers: list[int]) -> dict[int, tuple[str | No
             return None
     return {n: tuple(digest(workdir / f"variant-{n}" / name) for name in ("card.json", "caption.txt"))
             for n in numbers}
+
+
+def _styled(card: dict, v: Variant) -> dict:
+    """Karta pro šablonu: se stylem varianty (`styl`, template_pn_v2), jinak beze změny. Do card.json se styl
+    nezapisuje: je to volba serveru pro render, ne obsah od modelu."""
+    return {**card, "styl": v.style} if v.style else card
 
 
 def _check(v: Variant, workdir: Path, ct: int, reason_keys: list[str], layout: bool,
@@ -147,7 +155,7 @@ def _check(v: Variant, workdir: Path, ct: int, reason_keys: list[str], layout: b
                                     autopilot=autopilot)
         if not v.errors and layout:
             # predpo, priklad: přetečení i po fit() je chyba dat (texty stojí na vysvětlení ze serveru)
-            v.errors = as_data_errors(v.format, check_layout(card, v.template))
+            v.errors = as_data_errors(v.format, check_layout(_styled(card, v), v.template))
     except Exception as e:  # noqa: BLE001
         v.errors = [f"kontrola selhala: {type(e).__name__}: {e}"]
     return None if v.errors else card
@@ -206,7 +214,7 @@ def _render_landscape(v: Variant, card: dict, portrait: Path) -> None:
         return
     video = portrait.with_name(portrait.stem + "-sirka.mp4")
     try:
-        layout_errs = check_layout(card, v.template, orientation="landscape")
+        layout_errs = check_layout(_styled(card, v), v.template, orientation="landscape")
     except Exception as e:  # noqa: BLE001 — pád kontroly šířky variantu nevyřadí
         layout_errs = [f"kontrola rozvržení selhala: {type(e).__name__}: {e}"]
     if layout_errs:
@@ -214,7 +222,7 @@ def _render_landscape(v: Variant, card: dict, portrait: Path) -> None:
         video.unlink(missing_ok=True)  # šířka z dřívějšího renderu by ke kartě už nepatřila
         return
     try:
-        render_reel(Card.from_json(card), video, template=v.template, orientation="landscape")
+        render_reel(Card.from_json(_styled(card, v)), video, template=v.template, orientation="landscape")
         errs = media_validate(probe(video), orientation="landscape")
     except Exception as e:  # noqa: BLE001 — šířka je navíc, její chyba variantu nevyřadí
         errs = [f"render selhal: {e}"]
@@ -310,12 +318,16 @@ def _resume(v: Variant, entry: dict, out: Path, layout: bool) -> dict | bool | N
     Vrací True = hotové video (nic dalšího), kartu = platná, None = vadná, chybí nebo render selhal
     (chyby v v.errors), False = stav nesedí se soubory a variantu je nutné znovu zkontrolovat.
     Hotové video platí jen ke kartě, ze které vzniklo: změněná card.json (jiný otisk) = znovu kontrola a render.
+    Totéž platí pro styl (template_pn_v2): jiný styl než při kontrole = znovu kontrola rozvržení a render, bez modelu.
     """
     d = out / f"variant-{v.n}"
     state = entry.get("state")
     if state in (MISSING, BROKEN, RENDER_FAILED):
         v.errors = [str(e) for e in entry.get("errors") or []] or ["varianta chybí"]
         return None
+    # stav z doby před styly (bez klíče styl) u šablony v2 = zaklad, ten tehdy vznikl
+    if state in (VALID, RENDERED) and entry.get("styl", DEFAULT_STYLE if v.template == PN_V2_TEMPLATE else None) != v.style:
+        return False
     try:
         caption = (d / "caption.txt").read_text(encoding="utf-8").strip()
     except OSError:
@@ -353,7 +365,7 @@ def _render_variant(v: Variant, card: dict, out: Path, ct: int, landscape: bool)
     video = out / f"variant-{v.n}" / f"reel-{ct}-{name}.mp4"
     v.warnings = []
     try:
-        render_reel(Card.from_json(card), video, template=v.template)
+        render_reel(Card.from_json(_styled(card, v)), video, template=v.template)
         v.errors = media_validate(probe(video))
     except Exception as e:  # noqa: BLE001 — chyba renderu vyřadí jen tuto variantu
         v.errors = [f"render selhal: {e}"]
@@ -370,12 +382,15 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
              published: list[dict] | None = None, focus_pn: list[int] | None = None,
              focus_info: list[dict] | None = None, autopilot: bool = False,
              on_stage: Callable[[str, str | None], None] | None = None,
-             should_stop: Callable[[], bool] | None = None, scenar: str | None = None) -> GenResult:
+             should_stop: Callable[[], bool] | None = None, scenar: str | None = None,
+             styl: str | None = None) -> GenResult:
     """Sada variant k tisku: 1 = v2, další = v3 podle `formats` (obvykle 3, u /pn bez textu PN a u autopilota 2).
 
     focus_pn = video jen o těchto PN (/pn), focus_info = jejich údaje z claimu. Úloha s jedním PN má jedinou
     variantu podle formats.story_variant (`pribeh`, u legislativní stopy `stopa`, scénář `predpo` nebo `priklad`);
     scenar = scénář ze serveru (claim `scenar`, F3; starší server ho neposílá).
+    styl = vizuální styl varianty šablony template_pn_v2 ze serveru (claim `styl`: zaklad, podpis); neznámý nebo
+    chybějící = zaklad. Styl do otisku vstupu nepatří (model ho nevidí), stav varianty si ho pamatuje (_resume).
     U formátů SCENAR_DATA_FORMATS (stopa, predpo, priklad): chyba dat zjištěná předem (bez cílového PN, bez
     vysvětlení v praxi) model nespustí; po prvním neúspěšném cíleném běhu se zbylými chybami jen dat („data:“)
     generování skončí. Obojí vrátí GenResult.data_only = True.
@@ -445,7 +460,8 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     write_focus(out, focus_pn, focus_info or [], outcome=bool(story) and story[1] != STOPA,
                 practice=bool(story) and story[1] in PRACTICE_FORMATS)
     if story:
-        variants = [Variant(1, *story)]
+        style = (styl if styl in PN_V2_STYLES else DEFAULT_STYLE) if story[0] == PN_V2_TEMPLATE else None
+        variants = [Variant(1, *story, style=style)]
     else:
         variants = ([Variant(1, "template_v2", None)]
                     + [Variant(n, "template_v3", f) for n, f in enumerate(formats, 2)])
@@ -474,7 +490,7 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
         entries[str(v.n)] = {"state": state, "errors": list(v.errors), "card_sha": sha,
                              "layout": render, "video": _rel(v.video, out),
                              "video_landscape": _rel(v.video_landscape, out), "warnings": list(v.warnings),
-                             "render_fails": fails}
+                             "render_fails": fails, "styl": v.style}
         _save_state(out, st)
 
     def stage(name: str, note: str | None = None) -> None:

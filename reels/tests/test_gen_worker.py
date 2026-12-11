@@ -478,8 +478,9 @@ def test_api_pozadavky(server, tmp_path):
     api.heartbeat()
 
     reqs = server.requests
-    # claim hlásí scénáře, které worker umí (formats.WORKER_SCENARIOS); starší server parametr ignoruje
-    claim = "/reels_api.php?action=claim&scenare=predpo,priklad"
+    # claim hlásí scénáře a styly, které worker umí (formats.WORKER_SCENARIOS, WORKER_STYLES); starší server
+    # parametry ignoruje
+    claim = "/reels_api.php?action=claim&scenare=predpo,priklad&styly=podpis"
     assert [(r["method"], r["path"]) for r in reqs] == [
         ("GET", claim), ("GET", claim),
         ("PUT", "/reels_api.php?action=video&job_id=7&n=2"),
@@ -1257,4 +1258,21 @@ def test_worker_scenar_data(tmp_path, scenar, data_only, kind):
 def test_api_claim_hlasi_scenare(server):
     server.response = (200, "application/json", b'{"job": null}')
     assert _api(server).claim() is None
-    assert server.requests[0]["path"] == "/reels_api.php?action=claim&scenare=predpo,priklad"
+    assert server.requests[0]["path"] == "/reels_api.php?action=claim&scenare=predpo,priklad&styly=podpis"
+
+
+# --- vizuální styl šablony template_pn_v2 ze serveru (claim `styl`) ---
+
+@pytest.mark.parametrize("styl, expected", [("podpis", "podpis"), ("zaklad", "zaklad"), (None, None), (7, None)])
+def test_worker_preda_styl(tmp_path, styl, expected):
+    api = FakeApi()
+    job = dict(JOB, focus_pn=[1796], scenar="predpo")
+    if styl is not None:
+        job["styl"] = styl
+    seen: dict = {}
+
+    def gen(**kw):
+        seen["styl"] = kw.get("styl")
+        return fake_generate(set())(**kw)
+    worker.process(api, job, root=tmp_path, mcp_config=tmp_path / "mcp.json", model="m", generate=gen)
+    assert seen["styl"] == expected

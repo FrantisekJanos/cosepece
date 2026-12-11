@@ -17,6 +17,8 @@ final class ReelScenario
     public const FORCEABLE = ['pribeh', 'predpo', 'priklad'];
     /** klíče pn_text.signals, které dělají PN procedurálním nálezem (new_sections ne, posudek D14) */
     public const PROCEDURAL_SIGNALS = ['other_laws', 'large', 'retro', 'deadline', 'retro_deadline'];
+    /** nové scénáře šablony v2, které se u běžného PN střídají se starým pribeh (mix 50/50, majitel 2026-12-11) */
+    public const NEW_SCENARIOS = ['predpo', 'priklad'];
     /** od této závažnosti rozboru AI je PN procedurální nález */
     public const PROCEDURAL_AI_MIN = 5;
     /** typy vysvětlení v praxi (PnPractice::TYPES), u kterých má smysl stav před a po; presun_penez zůstává pribeh */
@@ -150,7 +152,7 @@ final class ReelScenario
      * @return array{scenar: ?string, duvod: ?string}
      */
     public static function choose(array $pn, ?string $lastOverall, array $lastForCt, array $tried = [], ?string $forced = null,
-        array $workerScenarios = []): array
+        array $workerScenarios = [], ?string $lastNew = null): array
     {
         $allowed = self::allowed($workerScenarios);
         $left = array_values(array_filter(self::candidates($pn),
@@ -160,6 +162,9 @@ final class ReelScenario
         }
         $procedural = self::isProcedural($pn);
         $ordered = self::order($left, $procedural);
+        if (!$procedural) {
+            $ordered = self::mix($ordered, $lastOverall, $lastNew);
+        }
         $forced = in_array($forced, self::FORCEABLE, true) ? $forced : null;
         if ($forced !== null && in_array($forced, $ordered, true)) {
             return ['scenar' => $forced, 'duvod' => $forced . ': vynucený scénář'];
@@ -176,6 +181,28 @@ final class ReelScenario
                 . $choice['duvod'];
         }
         return $choice;
+    }
+
+    /**
+     * Mix 50/50 starého a nového formátu (majitel 2026-12-11: staré pribeh je dynamičtější, nechce ho nahradit):
+     * po videu jiném než pribeh jde pribeh první, po pribeh nový scénář; nové scénáře se střídají, ten z posledního
+     * nového videa ($lastNew) jde dozadu. Bez historie ($lastOverall null) nebo bez pribeh či nového kandidáta beze změny.
+     * K1 a K2 v pick() platí dál.
+     *
+     * @return list<string>
+     */
+    public static function mix(array $ordered, ?string $lastOverall, ?string $lastNew): array
+    {
+        $news = array_values(array_filter($ordered, fn(string $s): bool => in_array($s, self::NEW_SCENARIOS, true)));
+        if ($lastOverall === null || $lastOverall === '' || $news === [] || !in_array('pribeh', $ordered, true)) {
+            return $ordered;
+        }
+        if (count($news) > 1 && in_array($lastNew, $news, true)) {
+            $news = array_values(array_merge(array_diff($news, [$lastNew]), [$lastNew]));
+        }
+        $rest = array_values(array_filter($ordered, fn(string $s): bool => $s !== 'pribeh' && !in_array($s, $news, true)));
+        $head = $lastOverall === 'pribeh' ? array_merge($news, ['pribeh']) : array_merge(['pribeh'], $news);
+        return array_merge($head, $rest);
     }
 
     /** Scénáře, které worker umí: ALWAYS a ohlášené z OPTIONAL. @return list<string> */

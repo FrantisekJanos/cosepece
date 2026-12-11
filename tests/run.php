@@ -3441,6 +3441,39 @@ check('scénář: stazeny → []', [Hlidac\ReelScenario::candidates($scPn(['druh
     Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'neznamy'])),
     Hlidac\ReelScenario::choose($scPn(['druh_dokumentu' => 'stazeny']), null, [], [], 'priklad', $scBoth)],
     [[], [], [], [], ['scenar' => null, 'duvod' => null]]);
+// Mix 50/50 (majitel 2026-12-11): staré pribeh a nové predpo/priklad se u běžného PN střídají, nové mezi sebou taky
+$scMix = function (?string $last, ?string $lastNew, array $forCt = []) use ($scPn, $scFull, $scBoth): ?string {
+    return Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull]), $last, $forCt, [], null, $scBoth, $lastNew)['scenar'];
+};
+$scSeq = [];
+[$scLast, $scLastNew] = [null, null];
+for ($i = 0; $i < 6; $i++) {
+    $scNext = $scMix($scLast, $scLastNew);
+    $scSeq[] = $scNext;
+    $scLast = $scNext;
+    if (in_array($scNext, Hlidac\ReelScenario::NEW_SCENARIOS, true)) {
+        $scLastNew = $scNext;
+    }
+}
+check('scénář: mix 50/50 starý a nový formát', [
+    $scSeq,
+    $scMix('predpo', 'predpo'), $scMix('pribeh', 'predpo'), $scMix('pribeh', 'priklad'), $scMix('stopa', null),
+    $scMix('predpo', 'predpo', ['pribeh']),
+    Hlidac\ReelScenario::mix(['predpo', 'pribeh'], 'pribeh', 'predpo'),
+    Hlidac\ReelScenario::mix(['predpo', 'priklad', 'pribeh', 'stopa'], 'priklad', 'priklad'),
+    Hlidac\ReelScenario::mix(['predpo', 'priklad', 'pribeh'], null, null),
+    Hlidac\ReelScenario::mix(['pribeh'], 'predpo', 'predpo'),
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull, 'priznaky' => ['other_laws' => ['1/2000']]]), 'pribeh', [], [], null, $scBoth, 'predpo')['scenar'],
+], [
+    ['predpo', 'pribeh', 'priklad', 'pribeh', 'predpo', 'pribeh'],
+    'pribeh', 'priklad', 'predpo', 'pribeh',
+    'priklad',
+    ['predpo', 'pribeh'],
+    ['pribeh', 'predpo', 'priklad', 'stopa'],
+    ['predpo', 'priklad', 'pribeh'],
+    ['pribeh'],
+    'predpo',
+]);
 check('scénář: po predpo celkově → priklad', Hlidac\ReelScenario::pick(['predpo', 'priklad', 'pribeh'], 'predpo', []),
     ['scenar' => 'priklad', 'duvod' => 'priklad: poslední video bylo predpo']);
 check('scénář: u tisku poslední predpo, priklad → pribeh', Hlidac\ReelScenario::pick(['predpo', 'priklad', 'pribeh'], 'priklad', ['priklad', 'predpo']),
@@ -3543,7 +3576,7 @@ $scDone('pribeh', 311, 100, 'failed');
 $scJob([9811]);
 $scHist = $jobs->claim($scBoth);
 check('scénář: historie z reel_jobs (celkem priklad, u tisku predpo) → pribeh', [$scHist['scenar'] ?? null, $scHist['scenar_duvod'] ?? null],
-    ['pribeh', 'pribeh: věcná změna, poslední video bylo priklad, u tisku naposledy predpo']);
+    ['pribeh', 'pribeh: věcná změna, poslední video bylo priklad']);
 
 // fail scenar_data: náhrada bez spotřeby pokusu, po pribeh konec
 $rjReset();
@@ -3604,7 +3637,7 @@ check('scénář: lease → stejný scénář', [$scCl['scenar'] ?? null, $scCl2
 // kontrola: nová úloha se stejnou historií dostane jiný scénář
 $jobs->finish($scL, (string)($scCl2['claim_token'] ?? ''));
 $scJob([9811]);
-check('scénář: nová úloha po predpo dostane priklad', $jobs->claim($scBoth)['scenar'] ?? null, 'priklad');
+check('scénář: nová úloha po predpo dostane pribeh (mix 50/50)', $jobs->claim($scBoth)['scenar'] ?? null, 'pribeh');
 $rjReset();
 $scE = $scJob([9811]);
 $scCe = $jobs->claim($scBoth);

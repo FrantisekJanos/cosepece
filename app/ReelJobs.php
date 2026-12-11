@@ -256,18 +256,19 @@ final class ReelJobs
             $reason = trim((string)($job['scenar_duvod'] ?? ''));
             return ['scenar' => $stored, 'duvod' => $reason !== '' ? $reason : null];
         }
-        [$lastOverall, $lastForCt] = $this->scenarioHistory($id, $ct);
+        [$lastOverall, $lastForCt, $lastNew] = $this->scenarioHistory($id, $ct);
         $hint = $job['format_hint'] !== null ? (string)$job['format_hint'] : null;
-        $choice = ReelScenario::choose($pn, $lastOverall, $lastForCt, $tried, $hint, $workerScenarios);
+        $choice = ReelScenario::choose($pn, $lastOverall, $lastForCt, $tried, $hint, $workerScenarios, $lastNew);
         return $choice['scenar'] === null && $tried !== [] ? null : $choice;
     }
 
     /**
-     * Historie scénářů pro střídání: [poslední scénář celkem, poslední 2 scénáře u tisku $ct] z úloh s jedním PN
+     * Historie scénářů pro střídání: [poslední scénář celkem, poslední 2 scénáře u tisku $ct, poslední nový scénář
+     * z ReelScenario::NEW_SCENARIOS pro mix] z úloh s jedním PN
      * (scénář má jen ta) ve stavu claimed nebo done, bez úlohy $id, nejnovější podle založení. Bez rozboru focus_pn
      * (v PostgreSQL integer[], v SQLite text), proto přenositelně.
      *
-     * @return array{0: ?string, 1: list<string>}
+     * @return array{0: ?string, 1: list<string>, 2: ?string}
      */
     private function scenarioHistory(int $id, int $ct): array
     {
@@ -278,12 +279,16 @@ final class ReelJobs
         );
         $last = $rows !== [] ? (string)$rows[0]['scenar'] : null;
         $forCt = [];
+        $lastNew = null;
         foreach ($rows as $r) {
+            if ($lastNew === null && in_array((string)$r['scenar'], ReelScenario::NEW_SCENARIOS, true)) {
+                $lastNew = (string)$r['scenar'];
+            }
             if ($r['ct'] !== null && (int)$r['ct'] === $ct && count($forCt) < 2) {
                 $forCt[] = (string)$r['scenar'];
             }
         }
-        return [$last, $forCt];
+        return [$last, $forCt, $lastNew];
     }
 
     /** Logická hodnota z DB: PostgreSQL vrací bool, SQLite a MySQL 0/1 (i jako text), PostgreSQL jako text 't'. */

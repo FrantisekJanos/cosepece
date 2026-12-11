@@ -1,5 +1,6 @@
 """Šablony a atribuce (docs/reels-citace-bezpecne.md, U6): „a N dalších“ u jmen, nadpisy rozpravy bez výroku
-osoby, zdroj bodu „projev:“, blok zmena.proc jen z důvodové zprávy. Potřebuje Chromium (marker render)."""
+osoby, zdroj bodu „projev:“, blok zmena.proc jen z důvodové zprávy. Testy šablon potřebují Chromium (marker render);
+kontrola popisků k fixtures predpo a priklad běží bez něj."""
 from __future__ import annotations
 
 import copy
@@ -8,6 +9,7 @@ import json
 import pytest
 
 from conftest import load_fixture
+from hlidac_reels import attribution as at
 from hlidac_reels.card import Card
 from hlidac_reels.render import _page, measure_blocks, scene_ids
 
@@ -40,11 +42,14 @@ def _eval(card: Card, template: str, js: str, arg):
 @pytest.mark.render
 @pytest.mark.parametrize("template,name", [("template_v3", "v3-pn-311.json"), ("template_pn_v1", "pribeh-pn-1813.json"),
                                            ("template_pn_v2", "stopa-pn-9775.json"),
+                                           ("template_pn_v2", "predpo-pn-1796.json"),
+                                           ("template_pn_v2", "priklad-pn-9702.json"),
                                            ("template_v2", "card-1-v2.json")])
 def test_hook_autor_a_n_dalsich(template, name):
     sel = "#title-pn" if template == "template_v2" else "#hk-pn"
     raw = load_fixture(name)
-    cislo = raw.get("pribeh", {}).get("cislo") or raw.get("stopa", {}).get("cislo") or 2376
+    cislo = next((raw[k]["cislo"] for k in ("pribeh", "stopa", "predpo", "priklad") if isinstance(raw.get(k), dict)),
+                 2376)
     author = [dict(AUTHOR[0], cislo=cislo)]
     text = " ".join(_eval(_card(name, pn_autor=author), template, TEXTS_JS, sel))
     assert f"PN {cislo} · Jan Novák a 3 další" in text, text
@@ -130,3 +135,54 @@ def test_nejdelsi_jmeno_a_trimistny_pocet(orientation):
                        {"cislo": 2377, "jmeno": "Benjamin Činčila Svárovský", "klub": "KDU-ČSL", "spolu": 999}]
     assert check_layout(raw, "template_v3", orientation) == []
     assert json.dumps(raw)  # karta zůstala serializovatelná
+
+
+# ---------- fixtures predpo a priklad s popiskem (F3, posudek B2) ----------
+# Syntetické popisky ve stylu návrhu 3.2 a 3.3: kdo PN podal (údaje serveru v pn_autor, „a N další“ podle spolu),
+# doslovná citace z bloku, shrnutí a modelový příklad označené AI, výsledek a závěrečná věta.
+
+CLOSING = "Hodnotíme postup, ne politický obsah."
+TAGS = "#snemovna #zakony #cosepece #pozmenovacinavrh"
+
+F3_CAPTIONS = {
+    "predpo-pn-1796.json": (
+        {"cislo": 1796, "jmeno": "Test Poslanec", "klub": "Motoristé", "spolu": 0},
+        "Z jaké částky má stát platit zdravotní pojistné za své pojištěnce? PN 1796 k novele o pojistném mění "
+        "jedinou částku: 17 540 Kč místo 18 362 Kč z vládního návrhu. Podal ho Test Poslanec (Motoristé) "
+        "22. září 2026.\n\n"
+        "V textu PN stojí: „V čl. I bodě 1 se částka „18 362 Kč“ nahrazuje částkou „17 540 Kč“.“\n\n"
+        "Shrnutí AI: stát by za své pojištěnce platil pojistné ze základu 17 540 Kč měsíčně, o 822 Kč méně než "
+        "podle vládního návrhu. Dnes je to 14 074 Kč.\n\n"
+        "Sněmovna návrh přijala 4. listopadu 2026 v hlasování č. 399: 113 pro, 17 proti, 1 se zdržel.\n\n"
+        f"{CLOSING}\n\n{TAGS}"),
+    "predpo-pn-9702.json": (
+        {"cislo": 9702, "jmeno": "Test Poslankyně", "klub": "STAN", "spolu": 2},
+        "Kolik bude stát zkouška? PN 9702 ke zkušebnímu zákonu mění ve vládním návrhu poplatek: 300 Kč místo "
+        "500 Kč. Podala ho Test Poslankyně (STAN) a 2 další poslanci 1. prosince 2026.\n\n"
+        "V textu PN stojí: „V § 12 odst. 1 se částka „500 Kč“ nahrazuje částkou „300 Kč“.“\n\n"
+        "Shrnutí AI: zkouška by stála 300 Kč, o 200 Kč méně než podle vládního návrhu.\n\n"
+        "PN mění i jiný zákon: 998/2026 Sb. Změna jiného zákona v PN není sama o sobě zakázaná.\n\n"
+        "O návrhu se zatím nehlasovalo, garanční výbor ho doporučil. Tisk je po 2. čtení.\n\n"
+        f"{CLOSING}\n\n{TAGS}"),
+    "priklad-pn-9702.json": (
+        {"cislo": 9702, "jmeno": "Test Poslankyně", "klub": "STAN", "spolu": 2},
+        "Kolik by se platilo za zkoušku? PN 9702 ke zkušebnímu zákonu snižuje poplatek za zkoušku. Podala ho "
+        "Test Poslankyně (STAN) a 2 další poslanci 1. prosince 2026.\n\n"
+        "V textu PN stojí: „V § 12 odst. 1 se částka „500 Kč“ nahrazuje částkou „300 Kč“.“\n\n"
+        "Shrnutí AI: poplatek za zkoušku by byl nižší. Modelový příklad od AI, ne skutečný případ: uchazeč se "
+        "přihlásí ke zkoušce. Podle vládního návrhu by zaplatil 500 Kč, po změně 300 Kč.\n\n"
+        "Sněmovna návrh přijala 18. listopadu 2026 v hlasování č. 97: 120 pro, 30 proti.\n\n"
+        f"{CLOSING}\n\n{TAGS}"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(F3_CAPTIONS))
+def test_f3_fixture_s_popiskem_projde(name):
+    # pn_autor píše normalizace do každé varianty; fixture ho nemá, aby kotvu v testech šablony řídil blok autor
+    author, caption = F3_CAPTIONS[name]
+    raw = copy.deepcopy(load_fixture(name))
+    raw["pn_autor"] = [author]
+    assert at.public_text_errors(raw, caption, raw["ct"]) == []
+    # stejný popisek bez označení AI neprojde (shrnutí a příklad jsou od AI)
+    plain = caption.replace("Shrnutí AI: ", "").replace("Modelový příklad od AI, ne skutečný případ: ", "")
+    assert any(e.startswith("popisek musí zmínit") for e in at.public_text_errors(raw, plain, raw["ct"]))

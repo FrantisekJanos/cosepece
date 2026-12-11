@@ -1,0 +1,65 @@
+{
+  "format": "priklad",
+  "ct": 999,
+  "nazev": "Vládní návrh zákona, kterým se mění zákon o zkušebních věcech",
+  "faze": "3. čtení",
+  "score": 20,
+  "title": "Kolik by se platilo za zkoušku?",
+  "perex": "PN 9702 snižuje poplatek za zkoušku ve vládním návrhu.",
+  "quote": "V § 12 odst. 1 se částka „500 Kč“ nahrazuje částkou „300 Kč“.",
+  "quote_source": "PN 9702, bod 1",
+  "verified": true,
+  "reasons": [],
+  "url": "https://cosepece.cz/tisk/999",
+  "data_date": "2026-12-08",
+  "priklad": {
+    "cislo": 9702,
+    "autor": {
+      "jmeno": "Test Poslankyně",
+      "klub": "STAN",
+      "spolu": 2
+    },
+    "podano": "2026-12-01 14:20",
+    "url": "https://www.psp.cz/sqw/sd.sqw?cd=9702&o=10",
+    "koho": {
+      "stitky": [
+        "uchazeči o zkoušku",
+        "zkušební místa"
+      ],
+      "veta": "Poplatek za zkoušku by byl nižší.",
+      "ai": true
+    },
+    "priklad": {
+      "kroky": [
+        "Uchazeč se přihlásí ke zkoušce.",
+        "Podle vládního návrhu by zaplatil 500 Kč.",
+        "Po změně by zaplatil 300 Kč."
+      ],
+      "ai": true
+    },
+    "doklad": {
+      "citace": "V § 12 odst. 1 se částka „500 Kč“ nahrazuje částkou „300 Kč“.",
+      "zdroj": "PN 9702, bod 1"
+    },
+    "vysledek": {
+      "stav": "prijat",
+      "hlasovani": [
+        {
+          "o_cem": "pozměňovací návrh B",
+          "cislo": 97,
+          "schuze": 12,
+          "datum": "2026-11-18",
+          "vysledek": "přijato",
+          "pro": 120,
+          "proti": 30,
+          "zdrzel": 6,
+          "nehlasoval": 9,
+          "prihlaseno": 165,
+          "url": "https://www.psp.cz/sqw/hlasy.sqw?g=97"
+        }
+      ]
+    },
+    "stav_text": "přijat ve 3. čtení"
+  },
+  "zdroje": "Zdroj: psp.cz, sněmovní dokument 9702 k tisku 999, hlasování č. 97; data k 8. 12. 2026"
+}

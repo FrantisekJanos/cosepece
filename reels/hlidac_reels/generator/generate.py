@@ -2,7 +2,10 @@
 
 Úloha s jedním PN (/pn 2376, „Všechny zvlášť“, /pnnew) od serveru, který posílá výsledek PN: jediná varianta
 (formats.story_variant), `pribeh` (šablona template_pn_v1, příběh jednoho PN), u legislativní stopy `stopa`
-(šablona template_pn_v2).
+a podle scénáře ze serveru `predpo` nebo `priklad` (šablona template_pn_v2).
+
+Chyby dat (předpona „data:“, validate): u formátů SCENAR_DATA_FORMATS generování skončí po prvním neúspěšném
+cíleném běhu, když zbyly jen ony (GenResult.data_only); worker pak pošle fail scenar_data a server zkusí jiný scénář.
 
 Každá platná varianta dostane i video na šířku 16:9 (pro Threads), když ho šablona umí (landscape.css).
 Selhání šířky variantu nevyřadí: zůstane jen na výšku a důvod je ve warnings.
@@ -24,9 +27,10 @@ from ..media import validate as media_validate
 from ..render import has_landscape, render_reel
 from .claude import (DEFAULT_MODEL, EnvError, build_prompt, prepare_workdir, rotate_log, run_claude, write_focus,
                      write_published)
-from .formats import STOPA, STORY_FORMATS, pick_formats, story_variant
+from .formats import (FORMATS, PRACTICE_FORMATS, SCENAR_DATA_FORMATS, STOPA, STORY_FORMATS, pick_formats,
+                      story_variant)
 from .normalize import normalize
-from .validate import check_layout, validate_variant
+from .validate import as_data_errors, check_layout, missing_card_error, practice_data_error, validate_variant
 
 MIN_OK = 1  # sada s jedinou platnou variantou se posílá (rozhodnutí vlastníka; nevzniklé jdou jako skipped)
 NOTHING_WRITTEN = "běh modelu nic nezapsal"
@@ -73,6 +77,9 @@ class GenResult:
     # platné varianty bez videa (render selhal): další vydání je jen vyrenderuje, bez běhu modelu;
     # varianta po RENDER_TRIES neúspěšných renderech (render_selhal) sem nepatří, další pokus nemá smysl
     unrendered: list[int] = field(default_factory=list)
+    # úloha formátu ze SCENAR_DATA_FORMATS nevznikla jen kvůli chybám dat („data:“): scénáři chybí data, jiný
+    # scénář téhož PN může projít (worker pošle fail scenar_data, když scénář určil server)
+    data_only: bool = False
 
 
 def _append_notes(path: Path, notes: list[str]) -> None:
@@ -113,7 +120,12 @@ def _check(v: Variant, workdir: Path, ct: int, reason_keys: list[str], layout: b
         card = json.loads((d / "card.json").read_text(encoding="utf-8"))
         v.caption = (d / "caption.txt").read_text(encoding="utf-8").strip()
     except FileNotFoundError as e:
-        v.errors = [f"chybí soubor {Path(e.filename).name}"]
+        name = Path(e.filename).name
+        # predpo s dlouhým stavem před nebo po ze serveru: karta chybí kvůli datům (validate.missing_card_error);
+        # jinak je chybějící soubor selhání modelu
+        data_err = (missing_card_error(v.format, _focus_item(focus_pn, focus_info))
+                    if name == "card.json" and v.format in PRACTICE_FORMATS else None)
+        v.errors = [data_err or f"chybí soubor {name}"]
         return None
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
         v.errors = [f"card.json není platný JSON: {e}"]
@@ -134,7 +146,8 @@ def _check(v: Variant, workdir: Path, ct: int, reason_keys: list[str], layout: b
                                     fmt=v.format, focus_pn=focus_pn, focus_info=focus_info,
                                     autopilot=autopilot)
         if not v.errors and layout:
-            v.errors = check_layout(card, v.template)
+            # predpo, priklad: přetečení i po fit() je chyba dat (texty stojí na vysvětlení ze serveru)
+            v.errors = as_data_errors(v.format, check_layout(card, v.template))
     except Exception as e:  # noqa: BLE001
         v.errors = [f"kontrola selhala: {type(e).__name__}: {e}"]
     return None if v.errors else card
@@ -163,6 +176,25 @@ def _stopa_data_error(focus_pn: list[int] | None, focus_info: list[dict] | None)
         return (f"data: stopa: PN {target.get('cislo')}, ke kterému dokument patří, nemá v datech text změn; "
                 "citaci z něj nejde ověřit, video ke stopě nevznikne")
     return None
+
+
+def _focus_item(focus_pn: list[int] | None, focus_info: list[dict] | None) -> dict | None:
+    """Údaje claimu o (prvním) zadaném PN; None, když je server neposlal."""
+    cislo = str(focus_pn[0]) if focus_pn else None
+    return next((i for i in focus_info or [] if isinstance(i, dict) and str(i.get("cislo")) == cislo), None)
+
+
+def _practice_data_error(fmt: str, focus_pn: list[int] | None, focus_info: list[dict] | None) -> str | None:
+    """Chyba dat scénáře predpo nebo priklad zjištěná předem (vysvětlení v praxi chybí nebo mu chybí pole, na kterých
+    scénář stojí): model se nespouští, video tímto scénářem nevznikne. None = data jsou."""
+    return practice_data_error(fmt, _focus_item(focus_pn, focus_info))
+
+
+def only_data_errors(errors: list[str]) -> bool:
+    """Zbyly jen chyby dat („data:“)? Poznámka, že běh modelu nic nezapsal, se nepočítá (model data nespraví
+    a soubory nechá být); vypršený běh ano (není jisté, co by model stihl)."""
+    errs = [e for e in errors if e != NOTHING_WRITTEN]
+    return bool(errs) and all(e.startswith("data:") for e in errs)
 
 
 def _render_landscape(v: Variant, card: dict, portrait: Path) -> None:
@@ -210,11 +242,15 @@ def _story_prompt_version(fmt: str) -> str | None:
 
 def _story_outcome(fmt: str, focus_info: list[dict] | None) -> list:
     """Údaje serveru, ze kterých karta úlohy s jedním PN bere stav (do otisku vstupu): výsledek PN, u stopy navíc
-    PN, ke kterému dokument patří (stav a text pro kontrolu citace), a text dokumentu (kontrola částí citace).
+    PN, ke kterému dokument patří (stav a text pro kontrolu citace), a text dokumentu (kontrola částí citace),
+    u predpo a priklad vysvětlení v praxi (texty, ověřené citace) a příznaky PN (znak).
     Po změně (hlasování, nové znění) úloha nepoužije kartu se starými údaji."""
     items = [i for i in focus_info or [] if isinstance(i, dict)]
     if fmt == STOPA:
         return [{"vysledek": i.get("vysledek"), "k_pn": i.get("k_pn"), "text_dokumentu": i.get("text_dokumentu")}
+                for i in items]
+    if fmt in PRACTICE_FORMATS:
+        return [{"vysledek": i.get("vysledek"), "v_praxi": i.get("v_praxi"), "priznaky": i.get("priznaky")}
                 for i in items]
     return [i.get("vysledek") for i in items]
 
@@ -338,8 +374,11 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     """Sada variant k tisku: 1 = v2, další = v3 podle `formats` (obvykle 3, u /pn bez textu PN a u autopilota 2).
 
     focus_pn = video jen o těchto PN (/pn), focus_info = jejich údaje z claimu. Úloha s jedním PN má jedinou
-    variantu podle formats.story_variant (`pribeh`, u legislativní stopy `stopa`); scenar = scénář ze serveru
-    (claim `scenar`, F3; starší server ho neposílá).
+    variantu podle formats.story_variant (`pribeh`, u legislativní stopy `stopa`, scénář `predpo` nebo `priklad`);
+    scenar = scénář ze serveru (claim `scenar`, F3; starší server ho neposílá).
+    U formátů SCENAR_DATA_FORMATS (stopa, predpo, priklad): chyba dat zjištěná předem (bez cílového PN, bez
+    vysvětlení v praxi) model nespustí; po prvním neúspěšném cíleném běhu se zbylými chybami jen dat („data:“)
+    generování skončí. Obojí vrátí GenResult.data_only = True.
     Stav úlohy je v `out/state.json`. Další vydání se stejným otiskem vstupu pokračuje: hotová videa
     se nerenderují znovu (jen ke stejné kartě), platné varianty se jen vyrenderují (nejvýš RENDER_TRIES pokusů
     na kartu, pak render_selhal), vadné jdou do cíleného běhu se svými chybami.
@@ -361,8 +400,10 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     if story:  # úloha s jedním PN: jediná varianta, ručně i s autopilotem
         formats = [story[1]]
     else:
-        formats = pick_formats(reason_keys, has_amendments, hint, focus=focus_pn is not None, has_text=has_text,
-                               autopilot=autopilot)
+        # hint mimo FORMATS je scénář z /pn N <scénář> (vybral ho server v claimu) a jako formát v3 se nebere;
+        # jinak by pick_formats spadl (starší server bez `scenar`, PN bez textu, Zkusit znovu hint kopíruje)
+        formats = pick_formats(reason_keys, has_amendments, hint if hint in FORMATS else None,
+                               focus=focus_pn is not None, has_text=has_text, autopilot=autopilot)
     no_author = _missing_authors(focus_pn, focus_info) if autopilot else []
     why = None
     if no_author:
@@ -374,12 +415,18 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
         # stopa bez cílového PN nebo bez jeho textu: kontrola by vrátila jen chybu „data:“ a opravné běhy by ji
         # nespravily; úloha skončí hned (chyba dat), model se nespouští
         why = _stopa_data_error(focus_pn, focus_info)
+    elif story and story[1] in PRACTICE_FORMATS:
+        # predpo, priklad bez vysvětlení v praxi (nebo bez polí, na kterých scénář stojí): totéž
+        why = _practice_data_error(story[1], focus_pn, focus_info)
+    # u formátů SCENAR_DATA_FORMATS končí generování po chybách dat: jiný scénář téhož PN může projít
+    data_stop = bool(story) and story[1] in SCENAR_DATA_FORMATS
     if why:
         planned = ([Variant(1, *story)] if story else
                    [Variant(1, "template_v2", None)] + [Variant(n, "template_v3", f) for n, f in enumerate(formats, 2)])
         for v in planned:
             v.errors = [why]
-        return GenResult(ct=ct, formats=formats, variants=planned, ok=False)
+        return GenResult(ct=ct, formats=formats, variants=planned, ok=False,
+                         data_only=data_stop and only_data_errors([why]))
     outcome = _story_outcome(story[1], focus_info) if story else None
     input_hash = _input_hash(card_v2, focus_pn, formats, outcome)
     st = _load_state(out, input_hash)
@@ -393,8 +440,10 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     (out / "card_v2.json").write_text(json.dumps(card_v2, ensure_ascii=False, indent=1), encoding="utf-8")
     prepare_workdir(out, ct)
     write_published(out, published or [])
-    # výsledek hlasování v zadání jen u příběhu PN: dokument stopa se nehlasuje (stav cílového PN uvádí _kind_lines)
-    write_focus(out, focus_pn, focus_info or [], outcome=bool(story) and story[1] != STOPA)
+    # výsledek hlasování v zadání jen u příběhu PN: dokument stopa se nehlasuje (stav cílového PN uvádí _kind_lines);
+    # predpo a priklad stojí na vysvětlení v praxi ze serveru, zadání ho uvede celé i s ověřenými citacemi
+    write_focus(out, focus_pn, focus_info or [], outcome=bool(story) and story[1] != STOPA,
+                practice=bool(story) and story[1] in PRACTICE_FORMATS)
     if story:
         variants = [Variant(1, *story)]
     else:
@@ -539,6 +588,10 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
     render_pending()
 
     while (bad := broken()) and st["model_runs"] < BUDGET_RUNS:  # cílené běhy jen nad stále vadnými
+        # predpo, priklad, stopa: po prvním cíleném běhu (model_runs ≥ 2) se zbylými chybami jen dat další běh nepomůže;
+        # PN tak stojí nejvýš 2 běhy na scénář místo BUDGET_RUNS
+        if data_stop and st["model_runs"] >= 2 and all(only_data_errors(errs) for errs in bad.values()):
+            break
         unchanged = model_run(build_prompt(ct=ct, formats=formats, workdir=out, repair=bad), sorted(bad),
                               "oprava", _variants_note(sorted(bad)))
         for v in variants:
@@ -551,9 +604,10 @@ def generate(*, ct: int, card_v2: dict, reason_keys: list[str], has_amendments: 
         state = entries[str(v.n)]["state"]
         v.ok = state == RENDERED or (state == VALID and not render)
     unrendered = [v.n for v in variants if render and entries[str(v.n)]["state"] == VALID]
-    result = GenResult(ct=ct, formats=formats, variants=variants,
-                       ok=sum(v.ok for v in variants) >= MIN_OK, runs=runs, model_runs=st["model_runs"],
-                       unrendered=unrendered)
+    ok = sum(v.ok for v in variants) >= MIN_OK
+    data_only = data_stop and not ok and all(only_data_errors(v.errors) for v in variants if not v.ok)
+    result = GenResult(ct=ct, formats=formats, variants=variants, ok=ok, runs=runs, model_runs=st["model_runs"],
+                       unrendered=unrendered, data_only=data_only)
     data = asdict(result)
     for item in data["variants"]:
         item["video"] = str(item["video"]) if item["video"] else None

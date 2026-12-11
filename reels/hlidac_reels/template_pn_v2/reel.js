@@ -5,12 +5,23 @@
 // dole stálá patka. Stěrka přes celou obrazovku se nepoužívá.
 // Rozhraní shodné s v1–v3: loadCard(card, orientation), fit(), seek(t), duration(), sceneIds(), measureBlocks(),
 // audioCues(), coverTime(); navíc panelTimes() (délky panelů pro test). Stav obrazu závisí jen na t.
-// Formáty (FORMATS): F2 = stopa; F3 a F4 přidají jen další položku s vlastními panely.
+// Formáty (FORMATS): F2 = stopa, F3 = predpo a priklad; F4 přidá jen další položku s vlastními panely.
 // Karta stopa: format = "stopa", reasons = [], score = 0, data v karta.stopa:
 //   cislo, druh (stopa | dodatek), autor {jmeno, klub, spolu}, podano ("RRRR-MM-DD HH:MM"), url
 //   k_pn {cislo, co_meni, ai, citace, zdroj, stav, stav_text, url}
 //   podnet {rezim: citace | obecne, casti: [doslovné části bez jména fyzické osoby], zdroj}
 //   zakon {cislo, nazev, veta, veta_oduvodneni}   (null u dodatku: krok o zákonu vypadne)
+// Karta predpo („Co by se změnilo“, F3): data v karta.predpo:
+//   cislo, autor, podano, url
+//   zmena {pred_lab, pred, po_lab, po, rozdil, citace, zdroj}   (bez pred a po se formát nestaví)
+//   praxe {text, ai, koho: [≤ 3 štítky]}
+//   vysledek {stav, text, hlasovani: [{cislo, datum, pro, proti, zdrzel, url, …}], stanoviska}, faze_text
+//   (stav PN: rozhodnutý výsledek jen s doloženým hlasováním, nerozhodující stav pevným textem NEUTRAL, pnState)
+//   znak {typ, text, zdroj}, ferove   (férová věta jen spolu se znakem)
+// Karta priklad („Pozměňovák na příkladu“, F3): data v karta.priklad:
+//   cislo, autor, podano, url, koho {stitky, veta, ai}, priklad {kroky: [2–3 věty], ai}, doklad {citace, zdroj},
+//   vysledek {stav, hlasovani}, stav_text   (bez kroků příkladu se formát nestaví; stav_text jen u nerozhodujícího
+//   stavu, rozhodnutý výsledek jen s doloženým hlasováním, pnState)
 // Kotva: volitelně karta.pn_autor = [{cislo, jmeno, klub, spolu}] ze serveru (klub ke dni podání) má přednost.
 (function () {
   'use strict';
@@ -48,7 +59,26 @@
   };
   var GAP = ' […], ';     // místo vynechané fyzické osoby mezi doslovnými částmi citace
 
-  var FORMATS = { stopa: { rubrika: stopaRubrika, data: stopaData, anchor: stopaAnchor, panels: stopaPanels } };
+  // pevné texty formátů predpo a priklad
+  var F3 = {
+    waiting: 'Čeká na hlasování ve 3. čtení',
+    koho: 'Koho se týká',
+    aiSummary: 'shrnutí AI',
+    aiExample: 'příklad AI, ne skutečný případ'
+  };
+  // verdikt v pruhu hlasování (predpo) a ve štítku stavu (priklad); jen stavy s doloženým hlasováním
+  var VERDIKT = { prijat: 'PŘIJAT', zamitnut: 'ZAMÍTNUT', castecne: 'PŘIJAT ZČÁSTI' };
+  var VERDIKT_SHORT = { prijat: 'přijat', zamitnut: 'zamítnut', castecne: 'přijat zčásti' };
+  // nerozhodující stavy PN: text stavu v predpo (priklad bere stav_text z karty, normalizace ho dá jen k těmto stavům)
+  var NEUTRAL = { ceka: F3.waiting, nehlasovatelny: 'Nehlasovalo se o něm', nezaznel: 'Nezazněl ve 2. čtení' };
+  var SEATS = 200;        // pruh hlasování = 200 poslanců
+  var PAPER = [244, 241, 234], GREY = [138, 141, 145];
+
+  var FORMATS = {
+    stopa: { rubrika: stopaRubrika, data: stopaData, anchor: stopaAnchor, panels: stopaPanels },
+    predpo: { rubrika: function () { return 'Co by se změnilo'; }, data: predpoData, anchor: pnAnchor, panels: predpoPanels },
+    priklad: { rubrika: function () { return 'Pozměňovák na příkladu'; }, data: prikladData, anchor: pnAnchor, panels: prikladPanels }
+  };
 
   var scenes = [];        // [{id, kind: kotva | panel | end, el, start, end, dur, words, steps}]
   var SC = {};            // id scény -> {beats: [fn(L)], cues: []}
@@ -223,11 +253,105 @@
     return paper;
   }
 
-  function panel(id, title, steps) {
-    // panel = nadpis a nejvýš 3 kroky; krok = seznam bloků, které se odhalí spolu (prázdné vypadnou)
+  function panel(id, title, steps, label) {
+    // panel = nadpis a nejvýš 3 kroky; krok = seznam bloků, které se odhalí spolu (prázdné vypadnou);
+    // label = volitelný štítek AI v nadpisu (platí pro celý panel)
     var list = (steps || []).map(function (s) { return (s || []).filter(Boolean); })
       .filter(function (s) { return s.length; }).slice(0, MAX_STEPS);
-    return list.length ? { id: id, title: title, steps: list } : null;
+    return list.length ? { id: id, title: title, steps: list, label: label || null } : null;
+  }
+
+  function tags(list, m) {
+    // štítky „koho se týká“ vedle sebe (nejvýš 3), odhalují se po jednom
+    var items = (Array.isArray(list) ? list : []).filter(has).slice(0, 3);
+    if (!items.length) return null;
+    var box = mk('div', 'tags');
+    var els = items.map(function (x, i) { return box.appendChild(block('tag', String(x), m + '.' + i)); });
+    box._reveal = function (a, t0) {
+      els.forEach(function (e, i) {
+        a.show(e, t0 + i * 0.35).cue(t0 + i * 0.35, 'tick', 0.35, { pos: (i + 1) / 3 });
+      });
+    };
+    return box;
+  }
+
+  function cmpRow(lab, val, m, cls) {
+    // řádek srovnání: popisek (Vládní návrh, Po PN) nad hodnotou
+    return add(mk('div', 'crow' + (cls ? ' ' + cls : '')), has(lab) ? mk('div', 'clab', String(lab)) : null,
+      block('cval', String(val), m));
+  }
+
+  function mix(a, b, p) {
+    return 'rgb(' + a.map(function (x, i) { return Math.round(x + (b[i] - x) * p); }).join(', ') + ')';
+  }
+
+  function firstVote(v) {
+    // hlasování se ukáže jen s počty a odkazem na psp.cz (jako template_pn_v1); platí první doložené
+    var list = v && Array.isArray(v.hlasovani) ? v.hlasovani : [];
+    return list.filter(function (h) {
+      return h && has(h.url) && isNum(h.pro) && isNum(h.proti) && +h.pro + +h.proti > 0;
+    })[0] || null;
+  }
+
+  function pnState(v) {
+    // stav PN ve videu, jedno pravidlo pro predpo i priklad (jako pribeh): rozhodnutý výsledek (přijat, zčásti,
+    // zamítnut) jen s doloženým hlasováním {vote}, bez něj nic; nerozhodující stav (čeká, nehlasovatelný, nezazněl)
+    // {neutral}; neurčený, neznámý nebo chybějící stav nic (null). Stav do karty dává jen server (normalizace).
+    if (!v || !has(v.stav)) return null;
+    if (VERDIKT[v.stav]) {
+      var h = firstVote(v);
+      return h ? { vote: h } : null;
+    }
+    return NEUTRAL[v.stav] ? { neutral: v.stav } : null;
+  }
+
+  function abstainLabel(n) { return n === 1 ? 'zdržel se' : n >= 2 && n <= 4 ? 'zdrželi se' : 'zdrželo se'; }
+
+  function voteBlock(stav, h, m) {
+    // verdikt, „hlasování č. N, datum“ a pruh 200 poslanců (pro, proti, zdrželi se) s počty;
+    // #E4002B jen úsek proti, kluby bez barev; pruh se plní zleva, počty dobíhají spolu s ním
+    var pro = +h.pro, proti = +h.proti, abst = isNum(h.zdrzel) ? +h.zdrzel : 0;
+    var seats = Math.max(SEATS, pro + proti + abst);
+    var meta = isNum(h.cislo) ? 'hlasování č. ' + h.cislo : 'hlasování';
+    if (czDate(h.datum)) meta += ', ' + czDate(h.datum);
+    var res = mk('span', 'vres ' + stav, VERDIKT[stav]);
+    res.dataset.m = m;
+    var head = add(mk('div', 'vhead'), res, mk('span', 'vmeta', meta));
+    var bar = mk('div', 'vbar');
+    bar.dataset.seats = String(seats);
+    var segs = [['vpro', pro], ['vproti', proti], ['vzdr', abst]].map(function (s) {
+      var d = mk('div', s[0]), i = mk('i');
+      d.style.width = (100 * s[1] / seats) + '%';
+      bar.appendChild(d).appendChild(i);
+      return i;
+    });
+    var nums = mk('div', 'vnums');
+    function num(cls, val, label) {
+      var b = mk('b', '', '0');
+      nums.appendChild(add(mk('div', 'vn ' + cls), b, document.createTextNode(' '), mk('span', '', label)));
+      return { el: b, val: val };
+    }
+    var counters = [num('pro', pro, 'pro'), num('proti', proti, 'proti')];
+    if (abst > 0) counters.push(num('zdr', abst, abstainLabel(abst)));
+    var el = add(mk('div', 'vote'), head, bar, nums);
+    var starts = [0.3, 0.7, 0.95], durs = [0.5, 0.35, 0.3];
+    el._reveal = function (a, t0) {
+      a.show(head, t0).cue(t0 + 0.1, 'pop', 0.7);
+      a.show(bar, t0 + 0.2).show(nums, t0 + 0.3);
+      a.at(t0 + 0.3, 1.0, function (q, L) {
+        segs.forEach(function (s, k) { s.style.transform = 'scaleX(' + out3(P(L, t0 + starts[k], durs[k])) + ')'; });
+        counters.forEach(function (c, k) { c.el.textContent = Math.round(c.val * out3(P(L, t0 + starts[k], durs[k]))); });
+      });
+      for (var k = 1; k <= 6; k++) a.cue(t0 + 0.3 + 0.5 * k / 6, 'tick', 0.5, { pos: k / 6 });
+    };
+    return el;
+  }
+
+  function pnAnchor(c, d) {
+    // kotva predpo a priklad: číslo samotného PN, tisk a den podání
+    var when = ['tisk ' + c.ct];
+    if (czDate(d.podano)) when.push('podáno ' + czDate(d.podano));
+    return { pre: 'PN', big: String(d.cislo), cislo: d.cislo, autor: d.autor, when: when.join(' · ') };
   }
 
   // ---------- formát stopa ----------
@@ -281,6 +405,99 @@
         [para(fmt(STOPA.fullText, d.cislo), 'sablona.obecne_2')]
       ]));
     }
+    return out.filter(Boolean);
+  }
+
+  // ---------- formát predpo („Co by se změnilo“) ----------
+
+  function predpoData(c) {
+    // staví se jen s číslem PN a se stavem před i po
+    var d = c.predpo;
+    if (!d || !isNum(d.cislo) || !d.zmena || !has(d.zmena.pred) || !has(d.zmena.po)) return null;
+    return d;
+  }
+
+  function predpoPanels(c, d) {
+    var z = d.zmena, out = [];
+    // 1 změna: před, pak rozdíl a po (hodnota před zešedne), doslovná citace se zdrojem; řádky zůstávají
+    var pred = cmpRow(z.pred_lab, z.pred, 'predpo.zmena.pred');
+    var po = cmpRow(z.po_lab, z.po, 'predpo.zmena.po', 'now');
+    var predVal = pred.lastChild;
+    po._reveal = function (a, t0) {
+      a.show(po, t0);
+      a.at(t0, 0.4, function (p) { predVal.style.color = mix(PAPER, GREY, p); });
+    };
+    out.push(panel('s2-pp-zmena', 'Změna', [
+      [pred],
+      [has(z.rozdil) ? block('cdiff', z.rozdil, 'predpo.zmena.rozdil') : null, po],
+      has(z.citace) ? [clip([String(z.citace)], 'doslova z PN ' + d.cislo, 'predpo.zmena.citace'),
+        has(z.zdroj) ? chip('zdroj: ' + z.zdroj, 'predpo.zmena.zdroj') : null] : null
+    ]));
+    // 2 v praxi: shrnutí AI, pak štítky „koho se týká“ (bez štítků krok vypadne)
+    var pr = d.praxe || {};
+    var koho = tags(pr.koho, 'predpo.praxe.koho');
+    out.push(panel('s2-pp-praxe', 'V praxi', [
+      [has(pr.text) ? para(pr.text, 'predpo.praxe.text') : null],
+      koho ? [note(F3.koho), koho] : null
+    ], pr.ai !== false ? badge(F3.aiSummary, 'predpo.praxe.ai') : null));
+    // 3 jak dopadl: verdikt s pruhem hlasování (jen s doloženým hlasováním) nebo text nerozhodujícího stavu
+    // (čeká, nehlasovalo se, nezazněl; pnState); stanovisko a fáze; procedurální znak jako poslední řádek, férová věta
+    // jen k němu
+    var v = d.vysledek || {}, st = pnState(v);
+    var verdict = st && st.vote ? voteBlock(v.stav, st.vote, 'predpo.vysledek.stav')
+      : st ? block('state', NEUTRAL[st.neutral], 'predpo.vysledek.stav') : null;
+    var zn = d.znak && has(d.znak.text) ? d.znak : null;
+    out.push(panel('s2-pp-stav', 'Jak dopadl', [
+      [verdict],
+      [has(v.stanoviska) ? note(v.stanoviska, 'predpo.vysledek.stanoviska') : null,
+        has(d.faze_text) ? para(d.faze_text, 'predpo.faze_text', 'sm') : null],
+      zn ? [para(zn.text, 'predpo.znak.text', 'law sm'), has(zn.zdroj) ? chip('zdroj: ' + zn.zdroj, 'predpo.znak.zdroj') : null,
+        has(d.ferove) ? note(d.ferove, 'predpo.ferove') : null] : null
+    ]));
+    return out.filter(Boolean);
+  }
+
+  // ---------- formát priklad („Pozměňovák na příkladu“) ----------
+
+  function prikladData(c) {
+    // staví se jen s číslem PN a aspoň jedním krokem modelového příkladu
+    var d = c.priklad;
+    if (!d || !isNum(d.cislo) || !d.priklad || !Array.isArray(d.priklad.kroky) || !d.priklad.kroky.filter(has).length) return null;
+    return d;
+  }
+
+  function prikladState(d) {
+    // štítek stavu (pnState): přijat / zamítnut s doloženým hlasováním „přijat 120 : 30, hlasování č. 97“ (bez
+    // pruhu), rozhodnutý výsledek bez hlasování nic (ani stav_text karty); nerozhodující stav = stav_text ze serveru;
+    // bez stavu, u neurčeného nebo neznámého nic (null)
+    var v = d.vysledek || {}, st = pnState(v);
+    if (st && st.vote) {
+      var h = st.vote;
+      return block('state', VERDIKT_SHORT[v.stav] + ' ' + (+h.pro) + ' : ' + (+h.proti) +
+        (isNum(h.cislo) ? ', hlasování č. ' + h.cislo : ''), 'priklad.vysledek.hlasovani');
+    }
+    return st && has(d.stav_text) ? block('state', String(d.stav_text), 'priklad.stav_text') : null;
+  }
+
+  function prikladPanels(c, d) {
+    var out = [], k = d.koho || {};
+    // 1 koho se týká: štítky po jednom, pak věta (shrnutí AI)
+    out.push(panel('s2-pr-koho', 'Koho se týká', [
+      [tags(k.stitky, 'priklad.koho.stitky')],
+      [has(k.veta) ? para(k.veta, 'priklad.koho.veta') : null]
+    ], k.ai !== false ? badge(F3.aiSummary, 'priklad.koho.ai') : null));
+    // 2 modelový příklad: štítek AI vždy, kroky zůstávají, poslední zvýrazněný
+    var kroky = d.priklad.kroky.filter(has).slice(0, MAX_STEPS);
+    out.push(panel('s2-pr-priklad', 'Modelový příklad', kroky.map(function (x, i) {
+      return [para(x, 'priklad.priklad.kroky.' + i, i === kroky.length - 1 ? 'hl' : '')];
+    }), badge(F3.aiExample, 'priklad.priklad.ai')));
+    // 3 kde to v textu je: doslovná citace se zdrojem, pak štítek stavu
+    var dk = d.doklad || {};
+    out.push(panel('s2-pr-doklad', 'Kde to v textu je', [
+      has(dk.citace) ? [clip([String(dk.citace)], 'doslova z PN ' + d.cislo, 'priklad.doklad.citace'),
+        has(dk.zdroj) ? chip('zdroj: ' + dk.zdroj, 'priklad.doklad.zdroj') : null] : null,
+      [prikladState(d)]
+    ]));
     return out.filter(Boolean);
   }
 
@@ -375,7 +592,8 @@
     sec.id = def.id;
     sec.dataset.panel = def.id;
     var body = mk('div', 'pbody');
-    var head = mk('div', 'ph', def.title);
+    // štítek AI (predpo, priklad) v nadpisu vedle názvu panelu; stopa ho nemá
+    var head = def.label ? add(mk('div', 'ph lab'), mk('span', '', def.title), def.label) : mk('div', 'ph', def.title);
     body.appendChild(head);
     var stepEls = def.steps.map(function (blocks) {
       var st = add.apply(null, [mk('div', 'step')].concat(blocks));

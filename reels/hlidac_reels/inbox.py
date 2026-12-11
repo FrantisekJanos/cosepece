@@ -109,13 +109,16 @@ def _job_autopilot(conn, job_id: int) -> bool:
     return bool(r and r[0])
 
 
-def _job_kind(conn, job_id: int) -> str | None:
-    """Druh dokumentu úlohy; None, když úloha chybí nebo druh není uložen (úloha převzatá před F1)."""
+def _job_meta(conn, job_id: int) -> tuple[str | None, str | None]:
+    """(druh dokumentu, důvod scénáře) úlohy; None, když úloha chybí nebo hodnota není uložena (druh u úlohy
+    převzaté před F1, důvod scénáře u úlohy bez scénáře nebo převzaté před F3)."""
     with conn.cursor() as cur:
-        cur.execute("SELECT druh_dokumentu FROM reel_jobs WHERE id=%s", (job_id,))
+        cur.execute("SELECT druh_dokumentu, scenar_duvod FROM reel_jobs WHERE id=%s", (job_id,))
         r = cur.fetchone()
     conn.commit()
-    return (r[0] or None) if r else None
+    if not r:
+        return None, None
+    return r[0] or None, r[1] or None
 
 
 def _format_published(conn, fmt: str) -> bool:
@@ -242,7 +245,7 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
     res = IngestResult(job_id, skipped=_skipped(m))
     good: list[tuple[dict, str, str | None]] = []
     seen_sha: set[str] = set()
-    kind = _job_kind(conn, job_id)
+    kind, scenario_reason = _job_meta(conn, job_id)
     for v in sorted(m["variants"], key=lambda x: x["n"]):
         errs, digest = _check_variant(conn, folder, v, seen_sha, kind)
         if errs:
@@ -303,7 +306,8 @@ def _ingest_one(conn, folder: Path, media_dir: Path, m: dict, autopilot: bool) -
                         ct=m.get("ct"), format=fmt, source=m["source"], set_id=job_id,
                         variant=v["n"], template=v["template"],
                         video_landscape_path=str(land_target) if land_target else None,
-                        video_landscape_sha256=land, autopilot=autopilot, druh_dokumentu=kind, commit=False))
+                        video_landscape_sha256=land, autopilot=autopilot, druh_dokumentu=kind,
+                        scenar_duvod=scenario_reason, commit=False))
                 if autopilot:
                     # bez Schválit: rovnou schváleno, sent_at = převzetí (sada nikam ke schválení nejde)
                     with conn.cursor() as cur:

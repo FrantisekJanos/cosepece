@@ -25,7 +25,9 @@ nevolá a práce zůstane ve složce (příští vydání téže úlohy pokraču
 progress nezná: worker ho přestane posílat a pracuje dál (vydání pak platí 60 min od claim).
 
 Druh chyby ve fail: 0 platných variant = content (timeout, když vypršel poslední běh claude -p); když ale některá
-platná varianta čeká jen na render (GenResult.unrendered), bez druhu: další vydání ji vyrenderuje. 400, 413
+platná varianta čeká jen na render (GenResult.unrendered), bez druhu: další vydání ji vyrenderuje. Úloha se scénářem
+ze serveru (claim `scenar` ze SCENAR_DATA_FORMATS), které zbyly jen chyby dat (GenResult.data_only) = scenar_data:
+server ji vrátí s jiným scénářem (bez scénáře ze serveru, tj. u staršího serveru, postaru content). 400, 413
 a 422 při nahrávání nebo result (server odmítl data) = content; 5xx nebo výpadek sítě po opakováních a ostatní
 4xx (403 Cloudflare, 404, 429) = infra (zpět do fronty za RETRY_INFRA_S), chyba prostředí = env (zpět do fronty,
 pokus se vrací); ostatní výjimky bez druhu (server: dnešní chování). Po přijatém result se vlákno Progress hned
@@ -53,6 +55,7 @@ from pathlib import Path
 from . import xsync
 from .api import ApiError, ReelsApi
 from .claude import DEFAULT_MODEL, EnvError, _bin, parse_output
+from .formats import SCENAR_DATA_FORMATS
 from .generate import MIN_OK, Cancelled, generate
 
 log = logging.getLogger("hlidac_reels.worker")
@@ -425,6 +428,8 @@ def process(api, job: dict, *, root: Path, mcp_config: Path, model: str, generat
         log.error("neplatná úloha od serveru (%s: %s), přeskakuji", type(e).__name__, e)
         return False
     workdir = root / str(job_id)
+    # scénář úlohy s jedním PN ze serveru (F3); starší server pole neposílá = podle druhu PN
+    scenar = job.get("scenar") if isinstance(job.get("scenar"), str) else None
     log.info("úloha %s: tisk %s%s (%s), generuji", job_id, job.get("ct"),
              f", PN {job['focus_pn']}" if job.get("focus_pn") else "", job.get("source"))
     uploading = False  # výpadek sítě při nahrávání (i po opakováních) = infra, jinde chyba bez druhu
@@ -442,9 +447,7 @@ def process(api, job: dict, *, root: Path, mcp_config: Path, model: str, generat
                            # úloha autopilota: jen 2 varianty (v2 + v3 pn), u jednoho PN jediná varianta pribeh
                            # nebo stopa; starší server pole neposílá
                            autopilot=job.get("autopilot") is True,
-                           on_stage=prog.set, should_stop=gone,
-                           # scénář úlohy s jedním PN ze serveru (F3); starší server pole neposílá = podle druhu PN
-                           scenar=job.get("scenar") if isinstance(job.get("scenar"), str) else None)
+                           on_stage=prog.set, should_stop=gone, scenar=scenar)
             if gone():
                 return _gone(job_id)
             good = []
@@ -465,6 +468,10 @@ def process(api, job: dict, *, root: Path, mcp_config: Path, model: str, generat
                     # platná varianta čeká jen na render (selhal Chromium nebo ffmpeg): bez druhu = další pokus,
                     # který ji vyrenderuje bez běhu modelu; content by úlohu hned uzavřel
                     kind = None
+                elif getattr(res, "data_only", False) is True and scenar in SCENAR_DATA_FORMATS:
+                    # scénáři ze serveru chybí data (chyby „data:“): server úlohu vrátí s dalším scénářem, pokus
+                    # nespotřebuje; bez scénáře ze serveru (starší server) postaru, neznámý druh by nepřijal
+                    kind = "scenar_data"
                 else:  # obojí konečné: vypršel poslední běh claude -p = timeout, jinak obsah
                     kind = "timeout" if res.runs and res.runs[-1].get("timed_out") else "content"
                 return _report_fail(api, job_id, claim,

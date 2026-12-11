@@ -33,8 +33,11 @@ final class ReelJobs
     public const RETRY_MAX_S = 21600;
     /** fáze úlohy na PC, které worker hlásí v progress */
     public const STAGES = ['model', 'kontrola', 'oprava', 'render', 'upload'];
-    /** druhy chyb, které posílá worker (data a lease zapisuje jen server) */
-    public const FAIL_KINDS = ['content', 'timeout', 'env', 'infra'];
+    /**
+     * druhy chyb, které posílá worker (data a lease zapisuje jen server); scenar_data = scénáři úlohy s jedním PN
+     * chybí data, server vybere další (ReelScenario)
+     */
+    public const FAIL_KINDS = ['content', 'timeout', 'env', 'infra', 'scenar_data'];
     /** důvody pozastavení workeru v heartbeat */
     public const PAUSE_REASONS = ['limit', 'login', 'mcp', 'nastroje', 'env'];
     /**
@@ -73,8 +76,11 @@ final class ReelJobs
      * Vydá další úlohu workeru, nebo null, když ve frontě nic není. Nejdřív uklidí propadlá vydání a prošlé
      * fresh úlohy, pak bere frontu bez odkladu (not_before) v pořadí manual, auto_pick, fresh. Úloha bez rozboru
      * AI počká (wait_reason ai_title), dokud rozbor nedorazí, nejvýš AI_MAX_HOURS od založení.
+     * Úloha s jedním PN dostane scénář videa (scenar, scenar_duvod; ReelScenario, viz scenario()); $workerScenarios =
+     * scénáře z ReelScenario::OPTIONAL, které worker ohlásil (?scenare=), pribeh a stopa umí každý. Úloha, které
+     * po náhradách (fail scenar_data) nezbyl žádný scénář, skončí jako failed (data).
      */
-    public function claim(): ?array
+    public function claim(array $workerScenarios = []): ?array
     {
         $now = ($this->now)();
         $stampNow = $this->stamp($now);
@@ -131,7 +137,7 @@ final class ReelJobs
 
         // 3.–4. první úloha ve frontě bez odkladu; při souběhu nebo nepoužitelné úloze se zkusí další
         $queued = $this->db->all(
-            "SELECT id, source, ct, format_hint, focus_pn, autopilot FROM reel_jobs
+            "SELECT id, source, ct, format_hint, focus_pn, autopilot, error, scenar, scenar_duvod, scenar_tried FROM reel_jobs
               WHERE status = 'queued' AND (not_before IS NULL OR not_before <= ?) ORDER BY " . self::SOURCE_ORDER . ', created_at, id',
             [$stampNow]
         );
@@ -169,14 +175,28 @@ final class ReelJobs
                 $this->deferOrFail($id, $ct, $focus, $now);
                 continue;
             }
-            // údaje PN se počítají jednou: druh úlohy se zapíše do téhož UPDATE a stejné pole jde workeru
-            $info = $focus !== null ? $this->pnInfo($ct, $focus) : [];
+            // údaje PN se počítají jednou: druh úlohy a scénář se zapíšou do téhož UPDATE a stejné pole jde workeru
+            $extra = [];
+            $info = $focus !== null ? $this->pnInfo($ct, $focus, $extra) : [];
+            $scenario = ['scenar' => null, 'duvod' => null];
+            // úloha s jedním PN podle zadání (focus_pn), ne podle počtu řádků údajů (PN se stejným číslem může být
+            // v pn dvakrát); údaje bere z prvního řádku
+            if ($focus !== null && count($focus) === 1 && $info !== []) {
+                $scenario = $this->scenario($id, $ct, $job, $info[0] + ($extra[$info[0]['cislo']] ?? []), $workerScenarios);
+                if ($scenario === null) {
+                    $tried = implode(', ', ReelScenario::parseList($job['scenar_tried'] ?? null));
+                    $last = trim((string)($job['error'] ?? ''));
+                    $this->markFailed($id, "žádný další scénář videa k PN (zkoušeno: $tried)" . ($last !== '' ? ": $last" : ''), 'data');
+                    continue;
+                }
+            }
             $token = bin2hex(random_bytes(16));
             $claimed = $this->db->run(
                 "UPDATE reel_jobs SET status = 'claimed', claim_token = ?, claimed_at = ?, lease_until = ?, attempts = attempts + 1,
-                        not_before = NULL, wait_reason = NULL, stage = NULL, stage_at = NULL, druh_dokumentu = ?
+                        not_before = NULL, wait_reason = NULL, stage = NULL, stage_at = NULL, druh_dokumentu = ?, scenar = ?, scenar_duvod = ?
                   WHERE id = ? AND status = 'queued'",
-                [$token, $stampNow, $this->stamp($now + self::CLAIM_TIMEOUT_MIN * 60), self::jobKind($info), $id]
+                [$token, $stampNow, $this->stamp($now + self::CLAIM_TIMEOUT_MIN * 60), self::jobKind($info), $scenario['scenar'],
+                    $scenario['duvod'], $id]
             );
             if ($claimed->rowCount() === 0) {
                 continue;
@@ -206,9 +226,64 @@ final class ReelJobs
                 'last_error' => $lastError,
                 'lease_s' => self::CLAIM_TIMEOUT_MIN * 60,
                 'progress_s' => self::PROGRESS_INTERVAL_S,
+                // scénář videa k jednomu PN (pribeh, predpo, priklad, stopa) a proč ho server vybral; null = víc PN,
+                // celý tisk nebo druh bez videa. Starší worker pole ignoruje.
+                'scenar' => $scenario['scenar'],
+                'scenar_duvod' => $scenario['duvod'],
             ];
         }
         return null;
+    }
+
+    /**
+     * Scénář úlohy s jedním PN ($pn = položka focus_pn_info s chars a zavaznost). Vybraný scénář se drží: claim po
+     * propadlém vydání nebo po fail env/infra vrátí uložený scenar i scenar_duvod (jiný scénář by změnil otisk vstupu
+     * generátoru a zahodil rozdělanou práci). Nový výběr (ReelScenario::choose) při prvním vydání, po fail scenar_data
+     * (scenar je NULL, zkoušené v scenar_tried), když uložený scénář tento worker neumí a když už není kandidátem
+     * podle aktuálního druhu a dat PN (druh se při claimu přepočítá, např. pn-kind.php --save mezitím změní druh na
+     * stopa, nebo se skryje vysvětlení v praxi, na kterém stojí predpo a priklad); otisk vstupu generátoru pak stejně
+     * nesedí. Ruční přepsání = format_hint.
+     * Null = po náhradách nezbyl žádný kandidát (úloha selže); bez kandidáta od začátku scenar i duvod null.
+     *
+     * @return array{scenar: ?string, duvod: ?string}|null
+     */
+    private function scenario(int $id, int $ct, array $job, array $pn, array $workerScenarios): ?array
+    {
+        $tried = ReelScenario::parseList($job['scenar_tried'] ?? null);
+        $stored = trim((string)($job['scenar'] ?? ''));
+        if ($stored !== '' && !in_array($stored, $tried, true) && in_array($stored, ReelScenario::allowed($workerScenarios), true)
+            && in_array($stored, ReelScenario::candidates($pn), true)) {
+            $reason = trim((string)($job['scenar_duvod'] ?? ''));
+            return ['scenar' => $stored, 'duvod' => $reason !== '' ? $reason : null];
+        }
+        [$lastOverall, $lastForCt] = $this->scenarioHistory($id, $ct);
+        $hint = $job['format_hint'] !== null ? (string)$job['format_hint'] : null;
+        $choice = ReelScenario::choose($pn, $lastOverall, $lastForCt, $tried, $hint, $workerScenarios);
+        return $choice['scenar'] === null && $tried !== [] ? null : $choice;
+    }
+
+    /**
+     * Historie scénářů pro střídání: [poslední scénář celkem, poslední 2 scénáře u tisku $ct] z úloh s jedním PN
+     * (scénář má jen ta) ve stavu claimed nebo done, bez úlohy $id, nejnovější podle založení. Bez rozboru focus_pn
+     * (v PostgreSQL integer[], v SQLite text), proto přenositelně.
+     *
+     * @return array{0: ?string, 1: list<string>}
+     */
+    private function scenarioHistory(int $id, int $ct): array
+    {
+        $rows = $this->db->all(
+            "SELECT scenar, ct FROM reel_jobs WHERE scenar IS NOT NULL AND status IN ('claimed','done') AND id <> ?
+              ORDER BY created_at DESC, id DESC LIMIT 20",
+            [$id]
+        );
+        $last = $rows !== [] ? (string)$rows[0]['scenar'] : null;
+        $forCt = [];
+        foreach ($rows as $r) {
+            if ($r['ct'] !== null && (int)$r['ct'] === $ct && count($forCt) < 2) {
+                $forCt[] = (string)$r['scenar'];
+            }
+        }
+        return [$last, $forCt];
     }
 
     /** Logická hodnota z DB: PostgreSQL vrací bool, SQLite a MySQL 0/1 (i jako text), PostgreSQL jako text 't'. */
@@ -259,40 +334,47 @@ final class ReelJobs
      * (`spolu`, Proposers::pnCosigners; null = nejde určit) a výsledek ve 3. čtení (`vysledek`,
      * PnOutcome; null = výsledek zatím není), druh dokumentu (`druh_dokumentu`: uložený druh z pn_text po pojistce
      * PnKind::verify; PN bez textu = bez_textu, text bez uloženého druhu = nejasny) a signály, ze kterých druh vyšel
-     * (`druh_signaly`, uložený JSON; null = neuloženy). Tvar drží tests/contract/focus-pn-info.json (čte ho i test generátoru
-     * v Pythonu). Starší worker nová pole ignoruje; nový worker podle klíče `vysledek` pozná server, který přijme
-     * šablonu template_pn_v1.
+     * (`druh_signaly`, uložený JSON; null = neuloženy), vysvětlení v praxi (`v_praxi`: pole z pn_text.praxe_json, která
+     * potřebují scénáře videa, jen když se vysvětlení zobrazuje; jinak null) a signály pravidel z textu PN (`priznaky`:
+     * pn_text.signals, prázdné nebo neplatné = objekt {}). Tvar drží tests/contract/focus-pn-info.json (čte ho i test
+     * generátoru v Pythonu). Starší worker nová pole ignoruje; nový worker podle klíče `vysledek` pozná server, který
+     * přijme šablonu template_pn_v1. Do $extra zapíše podle čísla PN údaje pro výběr scénáře, které worker nedostává:
+     * chars (délka normativní části, pn_text.chars) a zavaznost (rozbor AI, null = bez rozboru).
      */
-    private function pnInfo(int $ct, array $pns): array
+    private function pnInfo(int $ct, array $pns, array &$extra = []): array
     {
         $outcomes = $this->pnOutcomes($ct, $pns);
         $obdobi = (new Repo($this->db))->obdobi();
         $marks = implode(', ', array_fill(0, count($pns), '?'));
         $rows = $this->db->all(
             "SELECT p.cislo, p.osoba, p.cas, p.id_osoba, p.klub, x.ai_json, SUBSTR(x.text, 1, 1000) AS hlavicka,
-                    x.druh_dokumentu, x.druh_signaly, x.laws, x.praxe_json, x.praxe_zobrazit,
+                    x.druh_dokumentu, x.druh_signaly, x.laws, x.praxe_json, x.praxe_zobrazit, x.signals, x.chars,
                     CASE WHEN x.text IS NOT NULL AND x.text <> '' THEN 1 ELSE 0 END AS has_text
                FROM pn p LEFT JOIN pn_text x ON x.id_dokument = p.id_dokument
               WHERE p.ct = ? AND p.cislo IN ($marks) ORDER BY p.cislo",
             [$ct, ...$pns]
         );
-        return array_map(function (array $r) use ($obdobi, $outcomes, $ct): array {
+        $extra = [];
+        return array_map(function (array $r) use ($obdobi, $outcomes, $ct, &$extra): array {
             $ai = json_decode((string)($r['ai_json'] ?? ''), true);
             $title = is_array($ai) ? trim((string)($ai['titulek'] ?? '')) : '';
             $cas = $r['cas'] !== null ? (string)$r['cas'] : null;
             $club = Clubs::label($r['klub'] !== null ? (string)$r['klub'] : null);
             $signals = json_decode((string)($r['druh_signaly'] ?? ''), true);
             $signals = is_array($signals) ? $signals : null;
+            // vysvětlení v praxi jen zobrazované (praxe_zobrazit, stejně jako web a MCP)
+            $praxe = self::isTrue($r['praxe_zobrazit'] ?? false) ? json_decode((string)($r['praxe_json'] ?? ''), true) : null;
+            $praxe = is_array($praxe) ? $praxe : null;
+            $zavaznost = is_array($ai) && isset($ai['zavaznost']) && is_numeric($ai['zavaznost']) ? (int)$ai['zavaznost'] : null;
             if ((int)$r['has_text'] !== 1) {
                 $kind = 'bez_textu';
             } elseif ($r['druh_dokumentu'] === null || (string)$r['druh_dokumentu'] === '') {
                 $kind = 'nejasny';
             } else {
-                $praxe = self::isTrue($r['praxe_zobrazit'] ?? false) ? json_decode((string)($r['praxe_json'] ?? ''), true) : null;
-                $kind = PnKind::verify((string)$r['druh_dokumentu'], is_array($praxe) ? $praxe : null,
-                    explode(',', (string)($r['laws'] ?? '')), is_array($ai) && isset($ai['zavaznost']) ? (int)$ai['zavaznost'] : null,
+                $kind = PnKind::verify((string)$r['druh_dokumentu'], $praxe, explode(',', (string)($r['laws'] ?? '')), $zavaznost,
                     $signals ?? []);
             }
+            $extra[(int)$r['cislo']] = ['chars' => (int)($r['chars'] ?? 0), 'zavaznost' => $zavaznost];
             // stopa a dodatek: údaje o PN, ke kterému se vztahují, a text dokumentu pro kontrolu citací v generátoru
             $targetPn = null;
             $documentText = null;
@@ -319,12 +401,42 @@ final class ReelJobs
                 'druh_signaly' => $signals,
                 'k_pn' => $targetPn,
                 'vysledek' => $outcomes[(int)$r['cislo']] ?? null,
+                'v_praxi' => $praxe !== null ? self::practiceForVideo($praxe) : null,
+                'priznaky' => self::ruleSignals($r['signals'] ?? null),
             ];
             if ($documentText !== null) {
                 $item['text_dokumentu'] = $documentText;
             }
             return $item;
         }, $rows);
+    }
+
+    /**
+     * Pole vysvětlení v praxi (PnPractice::sanitize), ze kterých stojí scénáře predpo a priklad: texty (chybějící
+     * nebo prázdný = null) a seznamy koho_se_tyka a citace (jen neprázdné texty, jinak []).
+     */
+    private static function practiceForVideo(array $praxe): array
+    {
+        $out = [];
+        foreach (['typ', 'co_se_meni', 'pred', 'pred_zdroj', 'po', 'v_praxi', 'priklad'] as $key) {
+            $value = $praxe[$key] ?? null;
+            $out[$key] = is_string($value) && trim($value) !== '' ? $value : null;
+        }
+        foreach (['koho_se_tyka', 'citace'] as $key) {
+            $list = is_array($praxe[$key] ?? null) ? $praxe[$key] : [];
+            $out[$key] = array_values(array_filter($list, fn($v): bool => is_string($v) && trim($v) !== ''));
+        }
+        return $out;
+    }
+
+    /**
+     * Signály pravidel z textu PN (pn_text.signals, PnText::analyze: other_laws, large, new_sections, retro, …) jako
+     * objekt JSON: neprázdný slovník jako pole, prázdný nebo neplatný jako stdClass, aby worker dostal {} a ne [].
+     */
+    private static function ruleSignals(mixed $json): array|\stdClass
+    {
+        $signals = json_decode((string)($json ?? ''), true);
+        return is_array($signals) && $signals !== [] && !array_is_list($signals) ? $signals : new \stdClass();
     }
 
     /**
@@ -458,6 +570,11 @@ final class ReelJobs
      * - env, infra: pokus se vrací (attempts − 1, env_retries + 1), úloha čeká retry_after_s (výchozí 900 s,
      *   rozsah 60–21600 s); wait_reason limit (env s důvodem limit), env, nebo retry (infra). Po ENV_MAX_RETRIES
      *   návratech failed;
+     * - scenar_data (scénáři chybí data): scénář jde do scenar_tried, scenar a scenar_duvod se vynulují a úloha se vrátí
+     *   do fronty bez odkladu; pokus nespotřebuje (attempts − 1, env_retries beze změny), další claim vybere jiný scénář.
+     *   Neprošel-li scénář bez náhrady (ReelScenario::NO_REPLACEMENT: pribeh = záloha, stopa = jediný kandidát druhu
+     *   stopa), nebo by šlo o víc než ReelScenario::MAX_REPLACEMENTS náhrad, failed (data) hned. Úloha
+     *   bez scénáře (víc PN, celý tisk) jako content;
      * - bez druhu nebo neznámý (starší worker): do 3 pokusů zpět do fronty bez odkladu, potom failed; fail_kind content.
      */
     public function fail(int $jobId, string $token, string $error, ?string $kind = null, ?int $retryAfterS = null, ?string $reason = null): string
@@ -469,9 +586,40 @@ final class ReelJobs
         $error = mb_substr($error, 0, 2000);
         $kind = in_array($kind, self::FAIL_KINDS, true) ? $kind : null;
         $where = "id = ? AND status = 'claimed' AND claim_token = ?";
-        $row = $this->db->one('SELECT attempts, env_retries FROM reel_jobs WHERE id = ?', [$jobId]);
+        $row = $this->db->one('SELECT attempts, env_retries, scenar, scenar_tried FROM reel_jobs WHERE id = ?', [$jobId]);
         if ($row === null) {
             return 'conflict';
+        }
+
+        if ($kind === 'scenar_data') {
+            $scenario = trim((string)($row['scenar'] ?? ''));
+            if ($scenario === '') {
+                $kind = 'content';
+            } else {
+                $tried = ReelScenario::parseList($row['scenar_tried'] ?? null);
+                if (!in_array($scenario, $tried, true)) {
+                    $tried[] = $scenario;
+                }
+                // pribeh a stopa náhradu nemají: konec hned, bez kola ve frontě, které by selhalo až při claimu
+                if (in_array($scenario, ReelScenario::NO_REPLACEMENT, true) || count($tried) > ReelScenario::MAX_REPLACEMENTS) {
+                    $stmt = $this->db->run(
+                        "UPDATE reel_jobs SET status = 'failed', error = ?, finished_at = ?, claim_token = NULL, fail_kind = 'data', scenar_tried = ?
+                          WHERE $where",
+                        ["$error (zkoušené scénáře: " . implode(', ', $tried) . ')', $this->stamp($now), implode(',', $tried), $jobId, $token]
+                    );
+                    return $this->failedResult($stmt, $jobId);
+                }
+                // náhrada scénáře pokus nespotřebuje; další claim vybere prvního kandidáta mimo scenar_tried
+                $stmt = $this->db->run(
+                    "UPDATE reel_jobs SET status = 'queued', error = ?, fail_kind = 'scenar_data', claim_token = NULL, claimed_at = NULL,
+                            lease_until = NULL, stage = NULL, stage_at = NULL, not_before = NULL, wait_reason = NULL,
+                            attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END,
+                            scenar = NULL, scenar_duvod = NULL, scenar_tried = ?
+                      WHERE $where",
+                    [$error, implode(',', $tried), $jobId, $token]
+                );
+                return $this->requeuedResult($stmt, $jobId, 'scenar_data', $error, null, (int)$row['env_retries']);
+            }
         }
 
         if ($kind === 'env' || $kind === 'infra') {

@@ -157,8 +157,8 @@ v2/v3, kontrola videa) → nahrání platných videí (`PUT`, každé nejvýš 3
 Sada s 1–3 platnými variantami projde (i jediná platná se pošle), bez platné varianty worker nahlásí `fail`.
 Nevzniklé varianty jdou v `result` jako `skipped: [{n, format, errors}]`: server je zapíše do manifestu a jako
 poznámku do `reel_jobs.error` (úloha je přesto `done`). Úloha autopilota (`autopilot` v claimu, z `/pn`) má jen
-2 varianty: v2 a v3 `pn`. Úloha s jedním PN má jedinou variantu `pribeh` (viz Příběh jednoho PN níže, ručně
-i s autopilotem). Bez úlohy nebo po chybě sítě čeká
+2 varianty: v2 a v3 `pn`. Úloha s jedním PN má jedinou variantu podle scénáře ze serveru (`pribeh`, `predpo`,
+`priklad`, `stopa`; viz Příběh jednoho PN a Kotva a panel níže, ručně i s autopilotem). Bez úlohy nebo po chybě sítě čeká
 5 minut. Worker zpracuje vždy jen jednu úlohu a druhá instance (třeba naplánovaná úloha plus ruční spuštění) hned
 skončí se zprávou (zámek `worker.lock` v pracovní složce).
 
@@ -267,6 +267,11 @@ Mezisložka je volume `reelsinbox`: web do něj zapisuje, služba `reels` ho čt
   Stopa jen samostatně (`PN_ALONE_KINDS`): `/pn` se stopou spolu s jinými PN se odmítne celé.
   `/pnnew` PN bez videa nevypisuje, ukáže jen jejich počet; `/pn` bez čísla je vypíše se štítkem a bez tlačítka.
   Zpráva sady má řádek „Druh: …“.
+- `/pn 2376 pribeh|predpo|priklad`: video jednoho PN ve zvoleném scénáři (slovo jen na konci, velikost písmen nevadí;
+  jiné slovo nebo slovo s diakritikou = nápověda). Scénář jde do `reel_jobs.format_hint`; server ho v claimu použije,
+  když má data, jinak vybere sám a v důvodu napíše „vynucený scénář X nemá data“. U víc PN bot odpoví „Scénář jde
+  zvolit jen u jednoho PN.“ Legislativní stopa má vždy formát `stopa`: jiný scénář bot odmítne, `/pn N stopa` u stopy
+  = `/pn N`, u jiného druhu odmítnutí. Druh bez videa má přednost, kontrola scénáře běží před kontrolou shrnutí AI.
 
 Úloha je ruční (`manual`, denní limit sad se jí netýká), tisk se vezme z tabulky `pn` a čísla PN se uloží seřazená
 do `reel_jobs.focus_pn` (NULL = celý tisk). `claim` je vrátí jako `focus_pn` a k nim `focus_pn_info` (autor, čas,
@@ -277,9 +282,11 @@ zadaného PN nezmíní. Ručně: `reels-generate … --pn 2376,2377`.
 
 **Příběh jednoho PN (formát `pribeh`, šablona `template_pn_v1`):** úloha s právě jedním PN (`/pn 2376`, tlačítko
 „Video k PN“, „Všechny zvlášť“ i tlačítka `/pnnew`, ručně i s autopilotem) dostane místo v2 + v3 jedinou variantu
-`n = 1` s šablonou `template_pn_v1`, na výšku i na šířku (`formats.wants_pribeh`). Podmínky: server u PN posílá
+`n = 1` s šablonou `template_pn_v1`, na výšku i na šířku (`formats.story_variant`). Podmínky: server u PN posílá
 ve `focus_pn_info` klíč `vysledek` (i `null`; starší server ho nemá a `template_pn_v1` by odmítl) a PN má text
 (`has_text`, příběh stojí na doslovné citaci). Jinak a u společného videa víc PN (`/pn 2376+2377`) zůstává v2 + v3.
+Server od F3 posílá scénář (`scenar`, viz Kotva a panel níže): `pribeh` je pak jeden z možných scénářů a záloha
+ostatních.
 - `vysledek` = výsledek PN ve 3. čtení z `pn_vysledek` (`app/PnOutcome.php`): `{stav, pismena, stanovisko,
   hlasovani: [{cislo, schuze, datum, vysledek prijato|zamitnuto, pro, proti, zdrzel, nehlasoval, pismeno, varianta,
   url_psp, kluby: [{klub, pro, proti, zdrzel}]}]}`, bez výsledku `null`. Zadání `zadani.md` ho modelu vypíše.
@@ -316,10 +323,42 @@ vyrobil příběh PN).
   firem z částí citace a z věty podnětu, ne z nadpisu), bez počtu dní, „pozdě“, „dodatečně“ a slov „lobb…“ mimo
   pevnou větu o zákonu. Normalizace ponechá v kartě jen pole schématu stopy. Vynechávka „[…]“ v citaci popisku
   projde, když citace i s ní stojí v dokumentu celá, jinak jen na předělu dokumentu.
+- **Scénář videa k jednomu PN (F3, `app/ReelScenario.php`):** server ho vybere při `claim` a pošle `scenar`
+  a `scenar_duvod` (null u víc PN, celého tisku a druhu bez videa). Kandidáti: `stopa` → `stopa`; `nejasny`,
+  `oprava` → `pribeh`; `dodatek`, `stazeny`, `bez_textu` → žádný; `bezny` → `predpo` (vysvětlení v praxi typu
+  věcná změna, vypuštění části návrhu nebo technická úprava se stavem před, po a citací; PN do 6 000 znaků bez
+  příznaku `large`), `priklad` (modelový příklad, koho se týká, citace) a vždy `pribeh`. Procedurální nález (příznak
+  `other_laws`, `large`, `retro`, `deadline`, `retro_deadline` nebo závažnost AI ≥ 5) začíná `pribeh`, jinak
+  `predpo`. Střídání: ne dvakrát po sobě stejný scénář, u téhož tisku jiný než poslední 2. Další vydání téže úlohy
+  drží scénář, dokud je kandidátem. `predpo` a `priklad` server nabídne jen workeru, který je ohlásí
+  (`claim&scenare=predpo,priklad`, `formats.WORKER_SCENARIOS`); worker se starším serverem bez `scenar` volí
+  postaru. Položky `focus_pn_info` nesou `v_praxi` (zobrazované vysvětlení v praxi, jinak null) a `priznaky`
+  (signály pravidel z textu PN, prázdné `{}`). Nasazení: nejdřív migrace `scenar`, `scenar_duvod`, `scenar_tried`
+  (`schema_reels.sql`, migruje bot při startu) a kontrola sloupců, pak kód serveru, nakonec worker.
+- `fail` s `kind` `scenar_data` (scénáři chybí data): server zkusí další scénář bez odkladu a pokus nespotřebuje;
+  nejvýš 2 náhrady, `pribeh` a `stopa` skončí `failed` (`data`). Generátor u `stopa`, `predpo` a `priklad` skončí
+  po prvním opravném běhu, když zbyly jen chyby `data:` (`GenResult.data_only`): chybí vysvětlení v praxi nebo jeho
+  pole (zjistí se před během modelu), citace mimo ověřené citace vysvětlení, stav před nebo po nad 90 znaků,
+  přetečení textu v šabloně. Worker pošle `scenar_data` jen u úlohy se `scenar` z claimu, jinak `content`.
+- **`predpo` (co by se změnilo):** panely změna (stav před a po, rozdíl, doslovná citace se zdrojem), v praxi
+  (shrnutí AI, štítky „koho se týká“), jak dopadl (verdikt s pruhem hlasování jen s doloženým hlasováním, jinak
+  text nerozhodujícího stavu; stanovisko výboru, fáze, znak „Mění i jiný zákon“). Model píše titulek, perex, stav
+  před a po (≤ 90 znaků), rozdíl, citaci z ověřených citací vysvětlení, zdroj „PN N[, místo]“ a shrnutí (≤ 200
+  znaků); popisky řádků, štítky, znak, výsledek a fázi doplní normalizace ze serveru. Návod
+  `generator/prompts/predpo.md`, vzor `generator/examples/predpo-1796.json`, fixtures `tests/fixtures/predpo-pn-*.json`.
+- **`priklad` (pozměňovák na příkladu):** panely koho se týká (štítky, věta se štítkem AI), modelový příklad (2–3
+  věty se štítkem „příklad AI, ne skutečný případ“, čísla se slovem „například“, bez jmen firem, osob a míst),
+  kde to v textu je (doslovná citace, stav). Popisek musí obsahovat „Modelový příklad od AI, ne skutečný případ:“.
+  Návod `generator/prompts/priklad.md`, vzor `generator/examples/priklad-9702.json` (syntetický), fixture
+  `tests/fixtures/priklad-pn-9702.json`. U `predpo` i `priklad` je stav PN jen ze serveru, rozhodnutý výsledek jen
+  s doloženým hlasováním; video má kotvu 4 s, nejvýš 3 panely a závěr, celkem nejvýš 43 s.
 - Telegram píše formáty česky (`messages.FORMAT_NAMES`: „legislativní stopa“, „co by se změnilo“, „pozměňovák
   na příkladu“, „přehled PN s kotvou“). Zprávy o položce nového formátu (`messages.NEW_FORMATS`) nesou řádek
   „🆕 NOVÝ FORMÁT: <název>“: zpráva sady, popisky videí, hlášení autopilota a hlášení, proč autopilot sadu
-  nezveřejnil. Náhled popisku, výsledek zveřejnění a zpráva o neodeslané jednotce ho nemají.
+  nezveřejnil. Náhled popisku, výsledek zveřejnění a zpráva o neodeslané jednotce ho nemají. Zpráva sady má za
+  řádkem „Druh: …“ řádek „Scénář: <scénář> – <důvod>“ (`reel_queue.scenar_duvod`, `messages.scenario_line`), např.
+  „Scénář: predpo – věcná změna, poslední video bylo pribeh“; stavová zpráva zadání při náhradě scénáře „scénáři
+  chybí data, server zkusí jiný“.
 
 Ze sady pošle bot všechny varianty a pod ně jednu zprávu s tlačítky Vybrat N a Hotovo, zbytek zamítnout. Vybrat N
 pošle variantě vlastní náhled se Schválit / Upravit popisek / Zamítnout (jako samostatné video) a zpráva sady přijde
@@ -397,7 +436,7 @@ variantou se bere jako samostatné video.
 
 Přepínač `autopilot` (tabulka `reel_state`, výchozí vypnuto) mění jen chování `/pn`. Zapnutý autopilot nastaví nové
 úloze z `/pn` příznak `reel_jobs.autopilot`; worker pro ni vygeneruje 2 varianty (v2 a v3 `pn`), u úlohy s jedním PN
-jedinou variantu `pribeh`. Sada smí mít u všech
+jedinou variantu podle scénáře ze serveru. Sada smí mít u všech
 úloh 1 až 3 platné varianty (minimum 1): nevzniklé varianty jdou v manifestu jako `skipped` a jako poznámka do
 `reel_jobs.error`, sada s jedinou platnou variantou se pošle.
 

@@ -2169,7 +2169,8 @@ $rjPnType = db()->driver === 'pgsql' ? 'INTEGER[]' : 'TEXT';
 // protokol úloh (F3): odklad, vydání, fáze, druh chyby, stavová zpráva (pořadí jako v schema_reels.sql)
 $rjF3Cols = ['not_before' => $rjTs, 'wait_reason' => 'VARCHAR(40)', 'lease_until' => $rjTs, 'stage' => 'VARCHAR(20)',
     'stage_at' => $rjTs, 'fail_kind' => 'VARCHAR(20)', 'env_retries' => 'INTEGER NOT NULL DEFAULT 0', 'detail' => 'TEXT',
-    'status_msg_id' => 'BIGINT', 'druh_dokumentu' => 'VARCHAR(20)'];
+    'status_msg_id' => 'BIGINT', 'druh_dokumentu' => 'VARCHAR(20)', 'scenar' => 'VARCHAR(20)', 'scenar_duvod' => 'TEXT',
+    'scenar_tried' => 'VARCHAR(100)'];
 $rjF3Ddl = implode(', ', array_map(fn(string $c, string $t) => "$c $t", array_keys($rjF3Cols), $rjF3Cols));
 db()->run("CREATE TABLE IF NOT EXISTS reel_jobs (id $rjId, source VARCHAR(20) NOT NULL, ct INTEGER, format_hint VARCHAR(40), reason_keys TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'queued', claimed_at $rjTs, claim_token VARCHAR(64), attempts INTEGER NOT NULL DEFAULT 0, error TEXT,
@@ -2379,6 +2380,8 @@ $rjReset();
 $rjAdd('manual', 311);
 $rjC = $jobs->claim();
 check('claim úlohy k celému tisku: focus_pn null', [array_key_exists('focus_pn', $rjC ?? []), $rjC['focus_pn'] ?? null, $rjC['focus_pn_info'] ?? 'x'], [true, null, []]);
+check('claim úlohy k celému tisku: scenar a scenar_duvod null', [array_key_exists('scenar', $rjC ?? []), $rjC['scenar'] ?? null,
+    array_key_exists('scenar_duvod', $rjC ?? []), $rjC['scenar_duvod'] ?? null], [true, null, true, null]);
 check('claim úlohy bez autopilota: autopilot false', [array_key_exists('autopilot', $rjC ?? []), $rjC['autopilot'] ?? null], [true, false]);
 $rjReset();
 $rjAp = $rjAdd('manual', 311);
@@ -2416,12 +2419,18 @@ if (db()->driver !== 'mysql') {
 }
 $rjC = $jobs->claim();
 check('claim úlohy k PN: focus_pn jako pole čísel', [$rjC['job_id'] ?? null, $rjC['focus_pn'] ?? null], [$rjPnJob, [2312, 2313]]);
-check('claim úlohy k PN: údaje PN', $rjC['focus_pn_info'] ?? null, [
+// v_praxi a priznaky má každá položka (i u víc PN); přes JSON jako u workeru, prázdné příznaky = {} → []
+$rjSig2312 = json_decode((string)db()->value('SELECT signals FROM pn_text WHERE id_dokument = 31312'), true);
+check('claim úlohy k PN: údaje PN', json_decode((string)json_encode($rjC['focus_pn_info'] ?? null, JSON_UNESCAPED_UNICODE), true), [
     ['cislo' => 2312, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:44:24', 'titulek' => null,
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'k_pn' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2312&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'k_pn' => null, 'vysledek' => null,
+     'v_praxi' => null, 'priznaky' => is_array($rjSig2312) ? $rjSig2312 : []],
     ['cislo' => 2313, 'osoba' => 'Marian Jurečka', 'cas' => '2026-11-13 09:45:15', 'titulek' => 'Titulek PN 2313',
-     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'k_pn' => null, 'vysledek' => null],
+     'url_psp' => 'https://www.psp.cz/sqw/sd.sqw?cd=2313&o=10', 'id_osoba' => 6205, 'klub' => 'KDU-ČSL', 'klub_ke_dni' => '2026-11-13', 'has_text' => true, 'spolu' => null, 'druh_dokumentu' => 'nejasny', 'druh_signaly' => null, 'k_pn' => null, 'vysledek' => null,
+     'v_praxi' => null, 'priznaky' => []],
 ]);
+check('claim úlohy k víc PN: scénář nevybírá (scenar a scenar_duvod null)', [array_key_exists('scenar', $rjC ?? []), $rjC['scenar'] ?? null,
+    array_key_exists('scenar_duvod', $rjC ?? []), $rjC['scenar_duvod'] ?? null], [true, null, true, null]);
 check('pole PostgreSQL → čísla', [Hlidac\ReelJobs::parsePnArray('{2376,2377}'), Hlidac\ReelJobs::parsePnArray(null), Hlidac\ReelJobs::parsePnArray('{}'), Hlidac\ReelJobs::parsePnArray('x')],
     [[2376, 2377], null, null, null]);
 foreach ($rjAiBak as $rjRow) {
@@ -3271,8 +3280,14 @@ db()->run('INSERT INTO pn_vysledek (ct, cislo, pismena, stav, hlasovani, stanovi
 $rjReset();
 $f4Job = $rjAdd('manual', 311);
 db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801,9802}', $f4Job]);
-check('claim úlohy k PN: klub ke dni podání a has_text (tests/contract/focus-pn-info.json)', $jobs->claim()['focus_pn_info'] ?? null,
-    json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/focus-pn-info.json'), true));
+// porovnání v JSON, jak ho dostane worker: prázdné příznaky musí odejít jako {} (Python čte slovník), ne jako []
+$f4Canon = fn(mixed $v): string => (string)json_encode(json_decode((string)json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$f4Info = $jobs->claim()['focus_pn_info'] ?? null;
+check('claim úlohy k PN: klub ke dni podání a has_text (tests/contract/focus-pn-info.json)', $f4Canon($f4Info),
+    $f4Canon(json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/focus-pn-info.json'))));
+check('claim úlohy k PN: bez vysvětlení v praxi v_praxi null, prázdné příznaky jako {}', [array_key_exists('v_praxi', $f4Info[0] ?? []) ? $f4Info[0]['v_praxi'] : 'x',
+    json_encode($f4Info[0]['priznaky'] ?? null), json_encode($f4Info[1]['priznaky'] ?? null)], [null, '{}', '{}']);
 // druh dokumentu úlohy: claim ho zapíše ve stejném UPDATE jako status = 'claimed' (PN 9801 bez uloženého druhu = nejasny)
 check('claim úlohy k PN: druh dokumentu uložený v reel_jobs (nejasny + bez_textu = bez_textu)', db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4Job]), 'bez_textu');
 // PN s textem a bez uloženého druhu: úloha se nikdy nesmí tvářit jako bezny, ukládá se nejasny
@@ -3282,6 +3297,10 @@ db()->run('UPDATE reel_jobs SET focus_pn = ? WHERE id = ?', ['{9801}', $f4JobNul
 $f4ClaimNull = $jobs->claim();
 check('claim úlohy k PN bez uloženého druhu: focus_pn_info i reel_jobs = nejasny', [$f4ClaimNull['focus_pn_info'][0]['druh_dokumentu'] ?? null,
     db()->value('SELECT druh_dokumentu FROM reel_jobs WHERE id = ?', [$f4JobNull])], ['nejasny', 'nejasny']);
+// jediný PN 9801 (druh nejasny): scénář pribeh s ruční kontrolou, uložený i v reel_jobs
+check('claim úlohy s jediným PN 9801: scenar pribeh a scenar_duvod (i v reel_jobs)', [$f4ClaimNull['scenar'] ?? null, $f4ClaimNull['scenar_duvod'] ?? null,
+    db()->value('SELECT scenar FROM reel_jobs WHERE id = ?', [$f4JobNull]), db()->value('SELECT scenar_duvod FROM reel_jobs WHERE id = ?', [$f4JobNull])],
+    ['pribeh', 'pribeh: ruční kontrola (druh nejasny)', 'pribeh', 'pribeh: ruční kontrola (druh nejasny)']);
 // úloha k celému tisku (bez focus_pn) nemá druh
 $rjReset();
 $f4JobWhole = $rjAdd('manual', 311);
@@ -3371,6 +3390,283 @@ db()->run('DELETE FROM pn WHERE id_dokument IN (99801, 99802)');
 db()->run('DELETE FROM pn_vysledek WHERE ct = 311 AND cislo = 9801');
 db()->run('DELETE FROM hlasovani_kluby WHERE id_hlasovani = 99901');
 db()->run('DELETE FROM hlasovani WHERE id_hlasovani = 99901');
+$rjReset();
+
+echo "Scénář videa k PN (ReelScenario)\n";
+// PN pro čisté funkce: druh, vysvětlení v praxi (jako focus_pn_info.v_praxi), příznaky, délka a závažnost AI
+$scPn = fn(array $over = []): array => $over + ['druh_dokumentu' => 'bezny', 'v_praxi' => null, 'priznaky' => [], 'chars' => 800, 'zavaznost' => 2];
+$scVp = fn(array $over = []): array => $over + ['typ' => 'vecna_zmena', 'co_se_meni' => 'Lhůta pro podání se prodlužuje.',
+    'pred' => 'Lhůta je 30 dní.', 'pred_zdroj' => 'zakon', 'po' => 'Lhůta bude 60 dní.', 'v_praxi' => 'Žadatelé mají víc času.',
+    'priklad' => null, 'koho_se_tyka' => [], 'citace' => ['slovy „do 60 dnů“']];
+$scFull = $scVp(['priklad' => 'Například obec podá žádost až 50. den.', 'koho_se_tyka' => ['obce']]);
+$scBoth = ['predpo', 'priklad'];
+check('scénář: věcná změna s pred/po → predpo', [Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scVp()])),
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scVp()]), null, [], [], null, $scBoth)],
+    [['predpo', 'pribeh'], ['scenar' => 'predpo', 'duvod' => 'predpo: věcná změna']]);
+check('scénář: jen příklad → priklad, pribeh', [
+    Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scVp(['pred' => null, 'pred_zdroj' => null, 'priklad' => 'Například obec.', 'koho_se_tyka' => ['obce']])])),
+    Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scVp(['typ' => 'presun_penez', 'priklad' => 'Například obec.', 'koho_se_tyka' => ['obce']])])),
+    Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scVp(['priklad' => 'Například obec.'])])),
+    Hlidac\ReelScenario::candidates($scPn(['v_praxi' => array_merge($scFull, ['citace' => []])])),
+], [['priklad', 'pribeh'], ['priklad', 'pribeh'], ['predpo', 'pribeh'], ['pribeh']]);
+check('scénář: přílepek (signals.other_laws) → pribeh první', [
+    Hlidac\ReelScenario::isProcedural($scPn(['priznaky' => ['other_laws' => ['1/2000']]])),
+    Hlidac\ReelScenario::order(Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scFull, 'priznaky' => ['other_laws' => ['1/2000']]])), true),
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull, 'priznaky' => ['other_laws' => ['1/2000']]]), null, [], [], null, $scBoth),
+], [true, ['pribeh', 'predpo', 'priklad'], ['scenar' => 'pribeh', 'duvod' => 'pribeh: procedurální nález']]);
+check('scénář: jen new_sections → není procedurální', [
+    Hlidac\ReelScenario::isProcedural($scPn(['priznaky' => ['new_sections' => 2], 'zavaznost' => 4])),
+    Hlidac\ReelScenario::isProcedural($scPn(['priznaky' => new stdClass()])),
+    Hlidac\ReelScenario::isProcedural($scPn(['priznaky' => (object)['retro' => ['i přede dnem nabytí účinnosti']]])),
+    Hlidac\ReelScenario::isProcedural($scPn(['zavaznost' => 5])),
+    Hlidac\ReelScenario::isProcedural($scPn(['zavaznost' => null])),
+    Hlidac\ReelScenario::order(['pribeh', 'priklad', 'predpo'], false),
+], [false, false, true, true, false, ['predpo', 'priklad', 'pribeh']]);
+check('scénář: large → bez predpo', [
+    Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scFull, 'chars' => 6001])),
+    Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scFull, 'priznaky' => ['large' => 15000]])),
+    Hlidac\ReelScenario::candidates($scPn(['v_praxi' => $scFull, 'chars' => 6000])),
+], [['priklad', 'pribeh'], ['priklad', 'pribeh'], ['predpo', 'priklad', 'pribeh']]);
+check('scénář: stopa → [stopa]', [Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'stopa', 'v_praxi' => $scFull])),
+    Hlidac\ReelScenario::choose($scPn(['druh_dokumentu' => 'stopa']), 'stopa', ['stopa'], [], null, [])],
+    [['stopa'], ['scenar' => 'stopa', 'duvod' => 'stopa: legislativní stopa (druh stopa)']]);
+check('scénář: nejasny → [pribeh] + důvod ruční kontrola', [Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'nejasny', 'v_praxi' => $scFull])),
+    Hlidac\ReelScenario::choose($scPn(['druh_dokumentu' => 'nejasny', 'v_praxi' => $scFull]), 'pribeh', ['pribeh'], [], null, $scBoth)],
+    [['pribeh'], ['scenar' => 'pribeh', 'duvod' => 'pribeh: ruční kontrola (druh nejasny)']]);
+check('scénář: oprava → [pribeh]', [Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'oprava', 'v_praxi' => $scFull])),
+    Hlidac\ReelScenario::choose($scPn(['druh_dokumentu' => 'oprava']), null, [], [], null, $scBoth)['duvod']],
+    [['pribeh'], 'pribeh: ruční kontrola (druh oprava)']);
+check('scénář: stazeny → []', [Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'stazeny', 'v_praxi' => $scFull])),
+    Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'dodatek'])), Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'bez_textu'])),
+    Hlidac\ReelScenario::candidates($scPn(['druh_dokumentu' => 'neznamy'])),
+    Hlidac\ReelScenario::choose($scPn(['druh_dokumentu' => 'stazeny']), null, [], [], 'priklad', $scBoth)],
+    [[], [], [], [], ['scenar' => null, 'duvod' => null]]);
+check('scénář: po predpo celkově → priklad', Hlidac\ReelScenario::pick(['predpo', 'priklad', 'pribeh'], 'predpo', []),
+    ['scenar' => 'priklad', 'duvod' => 'priklad: poslední video bylo predpo']);
+check('scénář: u tisku poslední predpo, priklad → pribeh', Hlidac\ReelScenario::pick(['predpo', 'priklad', 'pribeh'], 'priklad', ['priklad', 'predpo']),
+    ['scenar' => 'pribeh', 'duvod' => 'pribeh: poslední video bylo priklad, u tisku naposledy priklad, predpo']);
+check('scénář: pick s jediným kandidátem, bez kandidáta a s podkladem důvodu', [
+    Hlidac\ReelScenario::pick(['pribeh'], 'pribeh', ['pribeh']),
+    Hlidac\ReelScenario::pick([], null, []),
+    Hlidac\ReelScenario::pick(['predpo', 'priklad', 'pribeh'], 'pribeh', [], 'věcná změna'),
+    Hlidac\ReelScenario::pick(['predpo', 'pribeh'], null, []),
+], [['scenar' => 'pribeh', 'duvod' => 'pribeh: jediný možný scénář'], ['scenar' => null, 'duvod' => 'žádný možný scénář'],
+    ['scenar' => 'predpo', 'duvod' => 'predpo: věcná změna, poslední video bylo pribeh'], ['scenar' => 'predpo', 'duvod' => 'predpo: první v pořadí']]);
+check('scénář: worker bez predpo a priklad a vyzkoušené scénáře', [
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull]), null, [], [], null, [])['scenar'],
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull]), null, [], ['predpo'], null, $scBoth)['scenar'],
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull]), null, [], ['predpo', 'priklad'], null, $scBoth)['scenar'],
+    Hlidac\ReelScenario::choose($scPn(['druh_dokumentu' => 'stopa']), null, [], ['stopa'], null, $scBoth),
+], ['pribeh', 'priklad', 'pribeh', ['scenar' => null, 'duvod' => null]]);
+check('scénář: vynucený scénář (format_hint)', [
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull]), 'priklad', ['priklad'], [], 'priklad', $scBoth),
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scVp()]), null, [], [], 'priklad', $scBoth),
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull]), null, [], [], 'predpo', []),
+    Hlidac\ReelScenario::choose($scPn(['v_praxi' => $scFull]), null, [], [], 'zmena', $scBoth),
+], [['scenar' => 'priklad', 'duvod' => 'priklad: vynucený scénář'],
+    ['scenar' => 'predpo', 'duvod' => 'vynucený scénář priklad nemá data: predpo: věcná změna'],
+    ['scenar' => 'pribeh', 'duvod' => 'vynucený scénář predpo worker zatím neumí: pribeh: věcná změna, jediný možný scénář'],
+    ['scenar' => 'predpo', 'duvod' => 'predpo: věcná změna']]);
+check('scénář: seznam scénářů z claim a ze sloupce scenar_tried', [
+    Hlidac\ReelScenario::workerScenarios('predpo, priklad,prehled,x'), Hlidac\ReelScenario::workerScenarios('priklad,priklad'),
+    Hlidac\ReelScenario::workerScenarios(null), Hlidac\ReelScenario::workerScenarios(['predpo']),
+    Hlidac\ReelScenario::parseList(' predpo , ,priklad,predpo'), Hlidac\ReelScenario::parseList(null), Hlidac\ReelScenario::parseList(''),
+], [['predpo', 'priklad'], ['priklad'], [], [], ['predpo', 'priklad'], [], []]);
+
+// claim: PN 9811 má data pro predpo i priklad, 9812 jen pro predpo, 9813 je stopa; tisk 311 má titulek z rozboru AI
+$scText = "Pozměňovací návrh poslance Test Poslance k vládnímu návrhu zákona (sněmovní tisk 999)\n\nV § 5 odst. 2 se slova „do 30 dnů“ nahrazují slovy „do 60 dnů“.";
+$scPraxe = json_encode($scFull + ['podle_predkladatele' => 'Předkladatel chce víc času.', 'nejiste' => null], JSON_UNESCAPED_UNICODE);
+$scPraxeP = json_encode($scVp(), JSON_UNESCAPED_UNICODE);
+$scKindSig = json_encode(['ma_text' => true, 'zmena' => true, 'odkaz_pn' => []]);
+foreach ([9811 => [$scPraxe, 'bezny'], 9812 => [$scPraxeP, 'bezny'], 9813 => [null, 'stopa']] as $scCislo => [$scPj, $scKind]) {
+    db()->run("INSERT INTO pn (id_dokument, cislo, ct, id_osoba, osoba, cas, klub) VALUES (?, ?, 311, 6150, 'Test Poslanec', '2026-03-20 10:00:00', 'ANO2011')",
+        [90000 + $scCislo, $scCislo]);
+    db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, signals, rule_score, ai_json, druh_dokumentu, druh_signaly, praxe_json, praxe_zobrazit)
+        VALUES (?, 311, ?, ?, 800, '{}', 0, ?, ?, ?, ?, 1)",
+        [90000 + $scCislo, $scCislo, $scText, json_encode(['zavaznost' => 2]), $scKind, $scKindSig, $scPj]);
+}
+$scJob = function (array $pns, array $cols = []) use ($rjAdd, $f3Set): int {
+    $id = $rjAdd('manual', 311);
+    $f3Set($id, ['focus_pn' => '{' . implode(',', $pns) . '}'] + $cols);
+    return $id;
+};
+$scRow = fn(int $id) => db()->one('SELECT status, attempts, error, fail_kind, scenar, scenar_duvod, scenar_tried FROM reel_jobs WHERE id = ?', [$id]);
+$scDone = function (string $scenar, int $ct = 311, int $age = 120, string $status = 'done') use ($rjAdd, $f3Set): int {
+    $id = $rjAdd('manual', $ct, ['status' => $status, 'age' => $age]);
+    $f3Set($id, ['scenar' => $scenar]);
+    return $id;
+};
+
+// worker ohlásí, které scénáře umí (?scenare=); starší worker bez parametru dostane jen pribeh / stopa
+$rjReset();
+$scA = $scJob([9811]);
+[$scSt, $scRes] = $api->handle('GET', 'claim', ['scenare' => 'predpo,priklad'], '', $raH());
+$scInfo = $scRes['job']['focus_pn_info'][0] ?? [];
+check('scénář: worker s predpo a priklad dostane predpo', [$scSt, $scRes['job']['job_id'] ?? null, $scRes['job']['scenar'] ?? null,
+    $scRes['job']['scenar_duvod'] ?? null, db()->value('SELECT scenar FROM reel_jobs WHERE id = ?', [$scA])],
+    [200, $scA, 'predpo', 'predpo: věcná změna', 'predpo']);
+check('scénář: focus_pn_info nese v_praxi (jen pole pro video) a příznaky', [$scInfo['v_praxi'] ?? null, json_encode($scInfo['priznaky'] ?? null)],
+    [['typ' => 'vecna_zmena', 'co_se_meni' => 'Lhůta pro podání se prodlužuje.', 'pred' => 'Lhůta je 30 dní.', 'pred_zdroj' => 'zakon',
+        'po' => 'Lhůta bude 60 dní.', 'v_praxi' => 'Žadatelé mají víc času.', 'priklad' => 'Například obec podá žádost až 50. den.',
+        'koho_se_tyka' => ['obce'], 'citace' => ['slovy „do 60 dnů“']], '{}']);
+$rjReset();
+$scB = $scJob([9811]);
+$scRes = $api->handle('GET', 'claim', [], '', $raH())[1];
+check('scénář: starší worker bez parametru scenare dostane pribeh', [$scRes['job']['job_id'] ?? null, $scRes['job']['scenar'] ?? null,
+    $scRes['job']['scenar_duvod'] ?? null], [$scB, 'pribeh', 'pribeh: věcná změna, jediný možný scénář']);
+
+// příznaky, délka a závažnost z pn_text a rozboru AI; skryté vysvětlení se nebere
+$scClaimOne = function (array $pns = [9811], array $cols = []) use ($rjReset, $scJob, $jobs, $scBoth): ?array {
+    $rjReset();
+    $scJob($pns, $cols);
+    return $jobs->claim($scBoth);
+};
+db()->run('UPDATE pn_text SET signals = ? WHERE id_dokument = 99811', [json_encode(['other_laws' => ['1/2000']])]);
+$scP = $scClaimOne();
+db()->run("UPDATE pn_text SET signals = '{}', chars = 7000 WHERE id_dokument = 99811");
+$scLarge = $scClaimOne();
+db()->run('UPDATE pn_text SET chars = 800, ai_json = ? WHERE id_dokument = 99811', [json_encode(['zavaznost' => 6])]);
+$scAi = $scClaimOne();
+db()->run('UPDATE pn_text SET ai_json = ?, praxe_zobrazit = 0 WHERE id_dokument = 99811', [json_encode(['zavaznost' => 2])]);
+$scHidden = $scClaimOne();
+db()->run('UPDATE pn_text SET praxe_zobrazit = 1 WHERE id_dokument = 99811');
+check('scénář: claim podle příznaků, délky, závažnosti a viditelnosti vysvětlení', [
+    [$scP['scenar'] ?? null, $scP['scenar_duvod'] ?? null, $scP['focus_pn_info'][0]['priznaky'] ?? null],
+    [$scLarge['scenar'] ?? null], [$scAi['scenar'] ?? null], [array_key_exists('v_praxi', $scHidden['focus_pn_info'][0] ?? []) ? $scHidden['focus_pn_info'][0]['v_praxi'] : 'x', $scHidden['scenar'] ?? null],
+], [['pribeh', 'pribeh: procedurální nález', ['other_laws' => ['1/2000']]], ['priklad'], ['pribeh'], [null, 'pribeh']]);
+
+// historie: poslední video celkem (jiný tisk) a poslední u tisku; neúspěšná úloha se nepočítá
+$rjReset();
+$scDone('predpo', 311, 300);
+$scDone('priklad', 221, 200);
+$scDone('pribeh', 311, 100, 'failed');
+$scJob([9811]);
+$scHist = $jobs->claim($scBoth);
+check('scénář: historie z reel_jobs (celkem priklad, u tisku predpo) → pribeh', [$scHist['scenar'] ?? null, $scHist['scenar_duvod'] ?? null],
+    ['pribeh', 'pribeh: věcná změna, poslední video bylo priklad, u tisku naposledy predpo']);
+
+// fail scenar_data: náhrada bez spotřeby pokusu, po pribeh konec
+$rjReset();
+$scF = $scJob([9811]);
+$scBefore = (int)$scRow($scF)['attempts'];
+$scEvFrom = (int)db()->value('SELECT COALESCE(MAX(id), 0) FROM reel_events'); // SQLite po DELETE čísluje úlohy znovu od 1
+$scC1 = $jobs->claim($scBoth);
+$scK1 = $jobs->fail($scF, (string)($scC1['claim_token'] ?? ''), 'data: stav před nejde zkrátit', 'scenar_data');
+$scR1 = $scRow($scF);
+$scC2 = $jobs->claim($scBoth);
+$scK2 = $jobs->fail($scF, (string)($scC2['claim_token'] ?? ''), 'data: příklad přetekl', 'scenar_data');
+$scR2 = $scRow($scF);
+$scC3 = $jobs->claim($scBoth);
+$scK3 = $jobs->fail($scF, (string)($scC3['claim_token'] ?? ''), 'data: citace nesedí', 'scenar_data');
+$scR3 = $scRow($scF);
+$scEv = array_map(fn(array $r) => json_decode((string)$r['detail'], true)['kind'] ?? null,
+    db()->all("SELECT detail FROM reel_events WHERE job_id = ? AND kind = 'requeued' AND id > ? ORDER BY id", [$scF, $scEvFrom]));
+check('scénář: fail scenar_data → další kandidát, po pribeh failed', [
+    [$scC1['scenar'] ?? null, $scK1, $scR1['status'], (int)$scR1['attempts'], $scR1['scenar'], $scR1['scenar_duvod'], $scR1['scenar_tried'], $scR1['fail_kind']],
+    [$scC2['scenar'] ?? null, $scC2['attempt'] ?? null, $scC2['last_error'] ?? null, $scK2, $scR2['status'], (int)$scR2['attempts'], $scR2['scenar_tried']],
+    [$scC3['scenar'] ?? null, $scK3, $scR3['status'], $scR3['fail_kind'], $scR3['scenar_tried'], $scR3['error']],
+    $scEv,
+], [
+    ['predpo', 'queued', 'queued', $scBefore, null, null, 'predpo', 'scenar_data'],
+    ['priklad', 1, 'data: stav před nejde zkrátit', 'queued', 'queued', $scBefore, 'predpo,priklad'],
+    ['pribeh', 'failed', 'failed', 'data', 'predpo,priklad,pribeh', 'data: citace nesedí (zkoušené scénáře: predpo, priklad, pribeh)'],
+    ['scenar_data', 'scenar_data'],
+]);
+// stopa nemá náhradu (jediný kandidát druhu stopa): konec hned jako po pribeh, bez kola navíc ve frontě
+$rjReset();
+$scS = $scJob([9813]);
+$scEvS = (int)db()->value('SELECT COALESCE(MAX(id), 0) FROM reel_events');
+$scCs = $jobs->claim($scBoth);
+$scKs = $jobs->fail($scS, (string)($scCs['claim_token'] ?? ''), 'data: citace stopy nesedí', 'scenar_data');
+$scRs = $scRow($scS);
+$scCs2 = $jobs->claim($scBoth);
+check('scénář: stopa bez dat → hned failed (data)', [$scCs['scenar'] ?? null, $scKs, $scRs['status'], $scRs['fail_kind'], $scRs['scenar_tried'],
+    $scRs['error'], $scCs2, (int)db()->value("SELECT COUNT(*) FROM reel_events WHERE job_id = ? AND kind = 'requeued' AND id > ?", [$scS, $scEvS])],
+    ['stopa', 'failed', 'failed', 'data', 'stopa', 'data: citace stopy nesedí (zkoušené scénáře: stopa)', null, 0]);
+// úloha bez scénáře (víc PN): scenar_data jako content
+$rjReset();
+$scM = $scJob([9811, 9812]);
+$scCm = $jobs->claim($scBoth);
+check('scénář: fail scenar_data u úlohy bez scénáře (víc PN) → failed jako content', [array_key_exists('scenar', $scCm ?? []) ? $scCm['scenar'] : 'x',
+    $jobs->fail($scM, (string)($scCm['claim_token'] ?? ''), 'data: x', 'scenar_data'), $scRow($scM)['fail_kind']], [null, 'failed', 'content']);
+
+// stálost scénáře: po propadlém vydání a po fail env zůstane, i když by historie teď vybrala jiný
+$rjReset();
+$scL = $scJob([9811]);
+$scCl = $jobs->claim($scBoth);
+$scDone('predpo', 311, 30);
+$rjClock += 61 * 60;
+$jobs->claim($scBoth); // propadlé vydání: zpět do fronty s odkladem 10 min
+$rjClock += 601;
+$scCl2 = $jobs->claim($scBoth);
+check('scénář: lease → stejný scénář', [$scCl['scenar'] ?? null, $scCl2['job_id'] ?? null, $scCl2['scenar'] ?? null, $scCl2['scenar_duvod'] ?? null],
+    ['predpo', $scL, 'predpo', $scCl['scenar_duvod'] ?? 'x']);
+// kontrola: nová úloha se stejnou historií dostane jiný scénář
+$jobs->finish($scL, (string)($scCl2['claim_token'] ?? ''));
+$scJob([9811]);
+check('scénář: nová úloha po predpo dostane priklad', $jobs->claim($scBoth)['scenar'] ?? null, 'priklad');
+$rjReset();
+$scE = $scJob([9811]);
+$scCe = $jobs->claim($scBoth);
+$scKe = $jobs->fail($scE, (string)($scCe['claim_token'] ?? ''), 'limit předplatného', 'env', 60, 'limit');
+$scDone('predpo', 311, 30);
+$rjClock += 61;
+$scCe2 = $jobs->claim($scBoth);
+check('scénář: fail env → stejný scénář', [$scCe['scenar'] ?? null, $scKe, $scCe2['job_id'] ?? null, $scCe2['scenar'] ?? null, $scCe2['scenar_duvod'] ?? null],
+    ['predpo', 'queued', $scE, 'predpo', $scCe['scenar_duvod'] ?? 'x']);
+// uložený scénář platí, jen když je pořád kandidátem podle aktuálního druhu a dat PN a worker ho umí; jinak nový výběr
+// (druh se při claimu přepočítá, např. pn-kind.php --save mezitím změní druh, nebo se vysvětlení skryje)
+$rjReset();
+$scKd = $scJob([9811]);
+$scCk = $jobs->claim($scBoth);
+$rjClock += 61 * 60;
+$jobs->claim($scBoth); // propadlé vydání: zpět do fronty s odkladem 10 min
+db()->run("UPDATE pn_text SET druh_dokumentu = 'stopa', praxe_zobrazit = 0 WHERE id_dokument = 99811");
+$rjClock += 601;
+$scCk2 = $jobs->claim($scBoth);
+db()->run("UPDATE pn_text SET druh_dokumentu = 'bezny', praxe_zobrazit = 1 WHERE id_dokument = 99811");
+check('scénář: uložený predpo, druh mezitím stopa → stopa', [$scCk['scenar'] ?? null, $scCk2['job_id'] ?? null, $scCk2['scenar'] ?? null,
+    $scCk2['scenar_duvod'] ?? null, $scCk2['focus_pn_info'][0]['druh_dokumentu'] ?? null, db()->value('SELECT scenar FROM reel_jobs WHERE id = ?', [$scKd])],
+    ['predpo', $scKd, 'stopa', 'stopa: legislativní stopa (druh stopa)', 'stopa', 'stopa']);
+$rjReset();
+$scZ = $scJob([9811]);
+$scCz = $jobs->claim($scBoth);
+$scKz = $jobs->fail($scZ, (string)($scCz['claim_token'] ?? ''), 'limit předplatného', 'env', 60, 'limit');
+db()->run('UPDATE pn_text SET praxe_zobrazit = 0 WHERE id_dokument = 99811');
+$rjClock += 61;
+$scCz2 = $jobs->claim($scBoth);
+db()->run('UPDATE pn_text SET praxe_zobrazit = 1 WHERE id_dokument = 99811');
+check('scénář: uložený predpo, vysvětlení mezitím skryté → nový výběr', [$scCz['scenar'] ?? null, $scKz, $scCz2['job_id'] ?? null,
+    $scCz2['scenar'] ?? null, $scCz2['scenar_duvod'] ?? null],
+    ['predpo', 'queued', $scZ, 'pribeh', 'pribeh: bez vysvětlení v praxi, jediný možný scénář']);
+$rjReset();
+$scW = $scJob([9811]);
+$scCw = $jobs->claim($scBoth);
+$scKw = $jobs->fail($scW, (string)($scCw['claim_token'] ?? ''), 'limit předplatného', 'env', 60, 'limit');
+$rjClock += 61;
+$scCw2 = $jobs->claim(); // starší worker bez predpo a priklad
+check('scénář: uložený predpo, worker ho neumí → nový výběr', [$scCw['scenar'] ?? null, $scKw, $scCw2['job_id'] ?? null,
+    $scCw2['scenar'] ?? null, $scCw2['scenar_duvod'] ?? null],
+    ['predpo', 'queued', $scW, 'pribeh', 'pribeh: věcná změna, jediný možný scénář']);
+// úloha s jedním PN se pozná podle zadání (focus_pn), ne podle počtu řádků údajů: PN se stejným číslem dvakrát v pn
+db()->run("INSERT INTO pn (id_dokument, cislo, ct, id_osoba, osoba, cas, klub) VALUES (189811, 9811, 311, 6150, 'Test Poslanec', '2026-03-20 10:00:00', 'ANO2011')");
+db()->run('INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, signals, rule_score, ai_json, druh_dokumentu, druh_signaly, praxe_json, praxe_zobrazit)
+    SELECT 189811, ct, cislo, text, chars, signals, rule_score, ai_json, druh_dokumentu, druh_signaly, praxe_json, praxe_zobrazit FROM pn_text WHERE id_dokument = 99811');
+$scDup = $scClaimOne([9811]);
+db()->run('DELETE FROM pn_text WHERE id_dokument = 189811');
+db()->run('DELETE FROM pn WHERE id_dokument = 189811');
+check('scénář: jeden zadaný PN se dvěma řádky v pn → scénář jako u jednoho PN', [count($scDup['focus_pn_info'] ?? []), $scDup['scenar'] ?? null],
+    [2, 'predpo']);
+
+// ruční přepsání (format_hint z /pn 9812 priklad): použije se, jen když má data
+$scHint = $scClaimOne([9812], ['format_hint' => 'priklad']);
+check('scénář: format_hint priklad bez dat → pravidlo + duvod', [$scHint['scenar'] ?? null, $scHint['scenar_duvod'] ?? null],
+    ['predpo', 'vynucený scénář priklad nemá data: predpo: věcná změna']);
+$scHint2 = $scClaimOne([9811], ['format_hint' => 'priklad']);
+check('scénář: format_hint priklad s daty → priklad', [$scHint2['scenar'] ?? null, $scHint2['scenar_duvod'] ?? null], ['priklad', 'priklad: vynucený scénář']);
+
+db()->run('DELETE FROM pn_text WHERE id_dokument IN (99811, 99812, 99813)');
+db()->run('DELETE FROM pn WHERE id_dokument IN (99811, 99812, 99813)');
 $rjReset();
 
 // úklid

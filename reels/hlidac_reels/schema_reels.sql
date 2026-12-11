@@ -97,7 +97,7 @@ ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS wait_reason   text;         -- pr
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS lease_until   timestamptz;  -- vydání platí do (claim, progress)
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS stage         text;         -- fáze: model, kontrola, oprava, render, upload
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS stage_at      timestamptz;
-ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS fail_kind     text;         -- content, timeout, env, infra, data, lease
+ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS fail_kind     text;         -- content, timeout, env, infra, data, lease, scenar_data
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS env_retries   integer NOT NULL DEFAULT 0;  -- návraty do fronty (env, infra)
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS detail        text;         -- JSON výsledku po variantách: {"variants": [n…], "skipped": [{n, format, errors}]}
 ALTER TABLE reel_jobs ADD COLUMN IF NOT EXISTS status_msg_id bigint;       -- stavová zpráva v Telegramu
@@ -156,3 +156,9 @@ ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS exists_checked_at timestamptz;
 -- druh dokumentu PN (bezny, stopa, dodatek, oprava, stazeny, bez_textu, nejasny); zapisuje ho až claim() a inbox
 ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS druh_dokumentu text;
 ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS druh_dokumentu text;
+
+-- scénář videa k jednomu PN (Reels v2 F3): vybírá ho claim() na serveru (app/ReelScenario.php); zapisuje ho až claim()
+ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS scenar       text;  -- pribeh, predpo, priklad, stopa; NULL = víc PN, celý tisk, bez kandidáta
+ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS scenar_duvod text;  -- proč server scénář vybral (řádek pro Telegram)
+ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS scenar_tried text;  -- scénáře, kterým chyběla data (fail scenar_data), čárkami
+ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS scenar_duvod text;  -- kopie reel_jobs.scenar_duvod pro zprávy bota

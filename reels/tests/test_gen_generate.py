@@ -306,6 +306,16 @@ def test_video_k_pn_zadani_a_formaty(tmp_path, fake):
     assert json.loads((out / "tisk.json").read_text(encoding="utf-8"))["focus_pn"] is None
 
 
+def test_generate_scenar_hint_bez_story_variant(tmp_path, fake):
+    # /pn 2315 priklad: format_hint je scénář (vybral ho server v claimu), ne formát v3; když story_variant vrátí
+    # None (starší server bez `scenar` a `vysledek`, PN bez textu), sada se vybere jako bez hintu a nespadne
+    r = _run(tmp_path, focus_pn=[2315], focus_info=FOCUS_INFO, hint="priklad", render=False)
+    assert r.formats == ["pn", "zmena"]
+    info = [dict(FOCUS_INFO[0], has_text=False)]
+    r = _run(tmp_path, focus_pn=[2315], focus_info=info, hint="predpo", render=False)
+    assert r.formats == ["pn"]
+
+
 def test_video_k_pn_karta_bez_pn_vypadne(tmp_path, fake):
     r = _run(tmp_path, focus_pn=[9999], focus_info=[], render=False)
     assert not r.variants[0].ok

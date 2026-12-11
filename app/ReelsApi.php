@@ -2,6 +2,9 @@
 // Rozhraní pro worker generátoru Reels na PC (reels_api.php je jen tenký obal kolem handle()).
 // Token workeru v hlavičce X-Hlidac-Token (config reels.worker_token), token vydané úlohy v X-Claim-Token.
 //   GET  ?action=claim                      → {"job": {...}} nebo {"job": null}
+//        &scenare=predpo,priklad            scénáře videa k PN, které worker umí (čárkami; pole bootstrap.php zahazuje):
+//                                           jen známé z ReelScenario::OPTIONAL, pribeh a stopa umí každý worker; starší
+//                                           worker bez parametru dostane scenar jen pribeh, stopa nebo null
 //   PUT  ?action=video&job_id=N&n=1..3      tělo = MP4 (≤ 30 MB) → <inbox>/<job_id>/variant-<n>.mp4
 //        &orientation=landscape             video na šířku 16:9 (volitelné) → variant-<n>-sirka.mp4
 //   POST ?action=progress {"job_id","stage"?,"note"?}  → {"ok": true, "lease_s": 900}: vydání platí 15 min od hlášení,
@@ -12,7 +15,8 @@
 //        podle nahraného videa na šířku
 //   POST ?action=fail    {"job_id","error","kind"?,"retry_after_s"?,"reason"?}  → {"status": "queued"|"failed"},
 //        složka úlohy se smaže; kind content|timeout = konečné, env|infra = zpět do fronty s odkladem retry_after_s
-//        (bez kind = 3 pokusy jako u staršího workeru); reason "limit" u env = čeká se na limit předplatného
+//        (bez kind = 3 pokusy jako u staršího workeru); reason "limit" u env = čeká se na limit předplatného;
+//        scenar_data = scénáři chybí data, úloha se vrátí bez odkladu a claim vybere další scénář (ReelJobs::fail)
 //   POST ?action=heartbeat  tělo prázdné (starší worker) nebo {"state": "running"|"paused","reason"?,"detail"?,"until"?}
 //        → {"ok": true}; stav workeru do reel_state.worker_state
 //   GET  ?action=x_pending                  → {"wanted": [{"id","set_id","variant","ct"}], "remove": [id…]} (app/ReelsX.php)
@@ -101,7 +105,7 @@ final class ReelsApi
             if ($inbox === null) {
                 return $noInbox;
             }
-            $job = $this->jobs->claim();
+            $job = $this->jobs->claim(ReelScenario::workerScenarios($query['scenare'] ?? null));
             // zbytky předchozího pokusu (vypršel bez fail) by se jinak mohly dostat do nové sady
             if ($job !== null) {
                 self::removeDir($inbox . '/' . (int)$job['job_id']);

@@ -6,8 +6,10 @@
     "hlasovani": [{"cislo": 400, "schuze": 34, "datum": "2026-04-20", "vysledek": "prijato", "pro": 120,
       "proti": 50, "zdrzel": 10, "nehlasoval": 20, "pismeno": "B1", "varianta": null,
       "url_psp": "https://www.psp.cz/sqw/hlasy.sqw?g=99901",
-      "kluby": [{"klub": "ANO", "pro": 70, "proti": 0, "zdrzel": 2}, {"klub": "ODS", "pro": 0, "proti": 30, "zdrzel": 0}]}]}},
+      "kluby": [{"klub": "ANO", "pro": 70, "proti": 0, "zdrzel": 2}, {"klub": "ODS", "pro": 0, "proti": 30, "zdrzel": 0}]}]},
+   "v_praxi": null, "priznaky": {}},
   {"cislo": 9802, "osoba": "Test Ministr", "cas": "2026-03-16 09:00:00", "titulek": null,
    "url_psp": "https://www.psp.cz/sqw/sd.sqw?cd=9802&o=10", "id_osoba": null, "klub": null,
-   "klub_ke_dni": null, "has_text": false, "spolu": null, "druh_dokumentu": "bez_textu", "druh_signaly": null, "k_pn": null, "vysledek": null}
+   "klub_ke_dni": null, "has_text": false, "spolu": null, "druh_dokumentu": "bez_textu", "druh_signaly": null, "k_pn": null, "vysledek": null,
+   "v_praxi": null, "priznaky": {}}
 ]

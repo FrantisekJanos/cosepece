@@ -165,8 +165,11 @@ SKIP_KEYS = {"url", "url_psp", "klic", "key", "quote", "citace", "reasons", "pre
              "typ_navrhu", "predlozeno", "kdo", "autor", "jmeno", "klub", "kluby", "recnik", "datum", "date",
              "cislo", "podano", "stav", "typ", "zdroj", "hlasovani", "spolu", "count", "ai", "pn",
              "own", "hot", "prijmeni_osob",
-             # blok stopa: konstanty šablony a doslovné části dokumentu (viz _doc_quotes), druh a režim podnětu
-             "veta", "veta_oduvodneni", "casti", "druh", "rezim"}
+             # blok stopa: věta o odůvodnění od systému, doslovné části dokumentu (viz _doc_quotes), druh a režim
+             "veta_oduvodneni", "casti", "druh", "rezim"}
+# pole přeskočená jen na jednom místě karty: klíč `veta` je konstanta šablony jen v bloku stopa; větu
+# priklad.koho.veta píše model a kontroluje se jako ostatní volný text
+SKIP_PATHS = {"stopa.zakon.veta"}
 # blok `pn` (formát pn): volný text jen tyto položky; pn.top[].autor a pruhy autorů jsou jména
 PN_TEXT_KEYS = {"top", "titulek", "note", "sub", "pozn", "popis", "lab", "text"}
 
@@ -772,7 +775,8 @@ def attribution_errors(text: str, *, where: str, people: list[str], docs: list[s
 
 
 def texts_of_card(card: dict) -> list[tuple[str, str]]:
-    """(cesta, text) volných textů karty od modelu; bez odkazů, klíčů, dat, údajů serveru a doslovných citací."""
+    """(cesta, text) volných textů karty od modelu; bez odkazů, klíčů, dat, údajů serveru a doslovných citací
+    (SKIP_KEYS kdekoli v kartě, SKIP_PATHS jen na dané cestě)."""
     out: list[tuple[str, str]] = []
 
     def walk(value, path: str, in_pn: bool) -> None:
@@ -782,7 +786,10 @@ def texts_of_card(card: dict) -> list[tuple[str, str]]:
                     continue
                 if k in SKIP_KEYS and not (k == "pn" and not path):
                     continue
-                walk(v, f"{path}.{k}" if path else k, in_pn or (k == "pn" and not path))
+                child = f"{path}.{k}" if path else k
+                if child in SKIP_PATHS:
+                    continue
+                walk(v, child, in_pn or (k == "pn" and not path))
         elif isinstance(value, list):
             for i, v in enumerate(value):
                 walk(v, f"{path}[{i}]", in_pn)
@@ -794,33 +801,50 @@ def texts_of_card(card: dict) -> list[tuple[str, str]]:
     return out
 
 
+# pole s klíčem doslovné citace, která doslovná nejsou: predpo.zmena.pred/po zkracuje model (návrh 3.2), v „…“
+# by se tvářila jako text PN; jako volný text karty je kontroluje texts_of_card
+DOC_SKIP_PATHS = {"predpo.zmena.pred", "predpo.zmena.po"}
+
+
 def _doc_quotes(card: dict) -> list[str]:
-    """Doslovné citace dokumentů z karty (quote, všechna pole citace mimo predkladatel, název tisku,
-    u bloku stopa i doslovné části podnětu `casti`)."""
+    """Doslovné citace dokumentů z karty (quote, všechna pole citace mimo predkladatel, tedy i predpo.zmena.citace
+    a priklad.doklad.citace, název tisku, pred/po mimo DOC_SKIP_PATHS, u bloku stopa i doslovné části `casti`)."""
     out: list[str] = []
 
-    def walk(value, key: str | None) -> None:
+    def walk(value, key: str | None, path: str) -> None:
         if isinstance(value, dict):
             for k, v in value.items():
                 if k in ("predkladatel", "citace_projevu"):
                     continue
-                walk(v, k)
+                child = f"{path}.{k}" if path else k
+                if child in DOC_SKIP_PATHS:
+                    continue
+                walk(v, k, child)
         elif isinstance(value, list):
             if key == "casti" and all(isinstance(v, str) and v.strip() for v in value) and value:
                 out.append(" […] ".join(value))  # sousední části podnětu: citace smí přeskočit jen mezi nimi
                 return
             for v in value:
-                walk(v, key)
+                walk(v, key, path)
         elif isinstance(value, str) and key in ("quote", "citace", "nazev", "pred", "po", "bez_pred", "casti") \
                 and value.strip():
             out.append(value)
 
-    walk(card, None)
+    walk(card, None, "")
     return out
 
 
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+# bloky karet k jednomu PN, které nesou autora PN (`autor.jmeno`) ze serveru
+AUTHOR_BLOCKS = ("pribeh", "stopa", "predpo", "priklad")
+
+
 def known_people(card: dict) -> list[str]:
-    """Jména osob z karty: autoři PN, předkladatel, autoři v pn.top a pn.autori, pribeh.autor, stopa.autor, řečníci."""
+    """Jména osob z karty: autoři PN, předkladatel, autoři v pn.top a pn.autori, autor bloku pribeh, stopa, predpo
+    a priklad, řečníci."""
     names: list[str] = []
 
     def add(value) -> None:
@@ -838,19 +862,15 @@ def known_people(card: dict) -> list[str]:
     who = card.get("predkladatel")
     if isinstance(who, dict) and str(who.get("typ", "")).startswith("Poslanec"):
         add(who.get("jmeno"))
-    pn = card.get("pn") if isinstance(card.get("pn"), dict) else {}
+    pn = _dict(card.get("pn"))
     for row in pn.get("top") or []:
         if isinstance(row, dict):
             add(row.get("autor"))
     for row in pn.get("autori") or []:
         if isinstance(row, dict):
             add(row.get("jmeno"))
-    story = card.get("pribeh") if isinstance(card.get("pribeh"), dict) else {}
-    if isinstance(story.get("autor"), dict):
-        add(story["autor"].get("jmeno"))
-    footprint = card.get("stopa") if isinstance(card.get("stopa"), dict) else {}
-    if isinstance(footprint.get("autor"), dict):
-        add(footprint["autor"].get("jmeno"))
+    for name in AUTHOR_BLOCKS:
+        add(_dict(_dict(card.get(name)).get("autor")).get("jmeno"))
     for sp in card.get("citace_projevu") or []:
         if isinstance(sp, dict):
             add(sp.get("recnik"))
@@ -862,25 +882,44 @@ def known_people(card: dict) -> list[str]:
     return names
 
 
+def _filled(value) -> bool:
+    """Neprázdný text nebo seznam s aspoň jedním neprázdným textem."""
+    if isinstance(value, list):
+        return any(_filled(v) for v in value)
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _ai_labelled(part: dict, *keys: str) -> bool:
+    """Část bloku template_pn_v2 se štítkem AI: šablona ho ukáže, když `ai` není výslovně false
+    (`ai !== false`); bez textu v `keys` se nepočítá."""
+    return part.get("ai") is True or (part.get("ai") is not False and any(_filled(part.get(k)) for k in keys))
+
+
 def _needs_ai(card: dict) -> bool:
     """Karta stojí na hodnocení AI: v2 (titulek a perex z rozboru AI), pn.top s titulky AI, znak nebo dopad AI
-    v příběhu, shrnutí AI k PN ve stopě (stopa.k_pn.ai)."""
+    v příběhu, shrnutí AI k PN ve stopě (stopa.k_pn.ai), shrnutí „v praxi“ v predpo (praxe), věta „koho se týká“
+    a modelový příklad v priklad (koho, priklad). Modelový příklad má v šabloně štítek AI vždy, i s `ai: false`."""
     if not isinstance(card, dict) or not card:
         return False
     if not card.get("format") and card.get("title"):
         return True
-    pn = card.get("pn") if isinstance(card.get("pn"), dict) else {}
+    pn = _dict(card.get("pn"))
     if pn.get("top"):
         return True
-    story = card.get("pribeh") if isinstance(card.get("pribeh"), dict) else {}
+    story = _dict(card.get("pribeh"))
     if any(isinstance(z, dict) and (z.get("typ") == "ai" or z.get("ai") is True) for z in story.get("znaky") or []):
         return True
-    dopad = story.get("dopad")
-    if isinstance(dopad, dict) and dopad.get("ai") is True:
+    if _dict(story.get("dopad")).get("ai") is True:
         return True
-    footprint = card.get("stopa") if isinstance(card.get("stopa"), dict) else {}
-    k_pn = footprint.get("k_pn") if isinstance(footprint.get("k_pn"), dict) else {}
-    return k_pn.get("ai") is True
+    if _dict(_dict(card.get("stopa")).get("k_pn")).get("ai") is True:
+        return True
+    if _ai_labelled(_dict(_dict(card.get("predpo")).get("praxe")), "text", "koho"):
+        return True
+    example = _dict(card.get("priklad"))
+    if _ai_labelled(_dict(example.get("koho")), "veta", "stitky"):
+        return True
+    model = _dict(example.get("priklad"))
+    return model.get("ai") is True or _filled(model.get("kroky"))
 
 
 def _has_ai(text: str) -> bool:

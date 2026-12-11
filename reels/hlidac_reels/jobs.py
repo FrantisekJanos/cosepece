@@ -66,7 +66,7 @@ class Job:
     lease_until: datetime | None = None  # vydání platí do; None = claimed_at + 60 min
     stage: str | None = None  # fáze: model, kontrola, oprava, render, upload
     stage_at: datetime | None = None
-    fail_kind: str | None = None  # content, timeout, env, infra, data, lease
+    fail_kind: str | None = None  # content, timeout, env, infra, data, lease, scenar_data
     env_retries: int = 0  # návraty do fronty po chybě env/infra
     detail: str | None = None  # JSON výsledku po variantách (vzniklé varianty, vynechané s důvody); zapisuje PHP result
     status_msg_id: int | None = None  # stavová zpráva v Telegramu
@@ -78,6 +78,11 @@ _COLS = ", ".join(f.name for f in dc_fields(Job))
 def add(conn, *, source: str, ct: int | None = None, format_hint: str | None = None,
         reason_keys: list[str] | None = None, focus_pn: list[int] | None = None,
         autopilot: bool = False) -> int:
+    """Nová úloha ve frontě; vrací její id. Stejné aktivní zadání (tisk a množina PN) = ActiveJobExists.
+
+    format_hint = formát v3 z /video (generator.formats.FORMATS), nebo u úlohy s jedním PN scénář z /pn N <scénář>
+    (bot.PN_SCENARIOS); scénář bere server v claimu a generátor ho jako formát v3 nepoužije.
+    """
     try:
         with conn.cursor() as cur:
             new_id = _insert(cur, source=source, ct=ct, format_hint=format_hint, reason_keys=reason_keys,

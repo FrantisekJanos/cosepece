@@ -2,9 +2,10 @@
    Rozvržení: kotva y 150–480, panel y 510–1480, průběh y 1500–1540, patka y 1545–1580 (bezpečná zóna Instagramu:
    150 px nahoře, 340 px dole, 60 px po stranách). Kotvu a štítek AI staví a posouvá reel.js (transform), proto
    left/top 0. Veškerý pohyb nastavuje reel.js v seek(t); žádné transition ani animation.
-   Žádný prvek s neprůhledným pozadím nepřekryje víc než polovinu snímku (panel je průhledný, stěrka není). */
+   Žádný prvek s neprůhledným pozadím nepřekryje víc než polovinu snímku (panel je průhledný, stěrka není).
+   Výjimka jen ve stylu podpis: červená stěrka #wipe v posledních 0,2 s před závěrem a červený závěr #frame.end. */
 :root { --ink: #0E0E10; --paper: #F4F1EA; --yellow: #FFD400; --grey: #8A8D91; --line: #2A2B2F; --soft: #C9C6BF;
-  --red: #E4002B; /* jen úsek hlasů proti v pruhu hlasování (predpo); jinde se nepoužije */ }
+  --red: #E4002B; /* úsek hlasů proti v pruhu hlasování (predpo); ve stylu podpis navíc stěrka a závěr */ }
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 1080px; height: 1920px; background: var(--ink); overflow: hidden; }
 i { font-style: normal; display: block; }
@@ -126,3 +127,20 @@ i { font-style: normal; display: block; }
 /* patka: zdroj a datum dat, stálá */
 #footer { position: absolute; left: 60px; width: 960px; top: 1545px; height: 34px; font: 500 24px/34px 'IBM Plex Mono', monospace;
   color: var(--grey); white-space: nowrap; overflow: hidden; z-index: 2; }
+
+/* styl podpis: červená stěrka a závěr jako template_pn_v1 (reel.js nastaví #wipe a třídu end na #frame) */
+#wipe { position: absolute; inset: 0; display: none; background: var(--red); z-index: 5; transform-origin: 0 0; transform: scaleX(0); }
+.k-big { transform-origin: 0 60%; }
+#frame.end { background: var(--red); }
+#frame.end #bg { display: none; }
+#frame.end #anchor, #frame.end .k-lab, #frame.end .k-big .of, #frame.end .k-big .big, #frame.end .k-when,
+#frame.end .pna, #frame.end .k-meta { color: var(--ink); }
+#frame.end .k-lab .sq { background: var(--ink); }
+#frame.end .aichip, #frame.end .klub { color: var(--paper); background: var(--ink); }
+#frame.end .pi, #frame.end .pi.now, #frame.end #footer { color: var(--ink); }
+#frame.end .pd { border-color: var(--ink); }
+#frame.end .pi.done .pd, #frame.end .pi.now .pd { background: var(--ink); border-color: var(--ink); }
+#frame.end .logo, #frame.end .motto, #frame.end .src { color: var(--ink); }
+#frame.end .url { background: var(--ink); }
+.chip.dark { background: var(--ink); color: var(--paper); }
+.logo span { display: inline-block; }

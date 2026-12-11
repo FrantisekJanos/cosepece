@@ -3,6 +3,11 @@
 // a od 4. s se nemění ani nehýbe. Mění se jen panel (nejvýš 3 kroky, kroky se odhalují a zůstávají); přechod panelu
 // = starý obsah zeslábne (0,2 s), nový vyjede o 24 px zdola (0,3 s). Pod panelem průběh (tečky a nadpisy panelů),
 // dole stálá patka. Stěrka přes celou obrazovku se nepoužívá.
+// Vizuální styly (karta.styl, majitel 2026-12-11): zaklad = popsaný vzhled; podpis = podpis značky podle posudku Fabla
+// (reels-iterace-2026-12/08, doporučení 1–3): úvodní úder (číslo PN v úvodu zvětšené, pop + hit, blikající čtverec
+// rubriky), zvuk ke každému prvku panelu, červený závěr jako template_pn_v1 (červená stěrka přes posledních 0,2 s
+// před závěrem, celý snímek #E4002B, kotva zůstane na místě a ztmavne, logo padá po písmenech) a „Hlídač zákonů“
+// v patce. Červená a stěrka jen v závěru; délka videa je v obou stylech stejná.
 // Rozhraní shodné s v1–v3: loadCard(card, orientation), fit(), seek(t), duration(), sceneIds(), measureBlocks(),
 // audioCues(), coverTime(); navíc panelTimes() (délky panelů pro test). Stav obrazu závisí jen na t.
 // Formáty (FORMATS): F2 = stopa, F3 = predpo a priklad; F4 přidá jen další položku s vlastními panely.
@@ -47,6 +52,11 @@
     landscape: { k: 0.8, x: 80, mid: 520, safe: [60, 60, 1860, 1020] }
   };
   var BANNER_GAP = 24;    // mezera mezi velkou kotvou a štítkem AI pod ní
+  // styl podpis
+  var WIPE = 0.2;         // červená stěrka přes konec posledního panelu (s)
+  var INTRO_ZOOM = 1.6;   // zvětšení řádku s číslem PN v úvodu (zmenší se, když by se kotva nevešla)
+  var BLINK = 2.5;        // blikání čtverce rubriky v úvodu (Hz), po SHRINK_AT stojí
+  var LOGO = 'cosepece.cz';
 
   // pevné texty formátu stopa (model ani karta je nepíší; {cislo} = číslo dokumentu)
   var STOPA = {
@@ -84,6 +94,7 @@
   var SC = {};            // id scény -> {beats: [fn(L)], cues: []}
   var total = 0;
   var LAND = false;
+  var PODPIS = false;     // styl podpis (karta.styl === 'podpis'); jinak zaklad
   var geo = null;         // spočtená poloha kotvy a štítku AI (layoutAnchor)
 
   function $(id) { return document.getElementById(id); }
@@ -91,6 +102,7 @@
   function P(local, t0, d) { return clamp((local - t0) / d); }
   function out3(x) { return 1 - Math.pow(1 - x, 3); }
   function inOut(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function back(x) { var c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
 
   function mk(tag, cls, text) {
     var e = document.createElement(tag);
@@ -239,7 +251,15 @@
     paper._reveal = function (a, t0) {
       a.show(paper, t0);
       var n = q.querySelectorAll('.qp').length;
-      for (var i = 0; i < n; i++) a.cue(t0 + 0.25 + i * 0.6, 'type', 0.5, { pos: n > 1 ? i / (n - 1) : 0.5 });
+      if (PODPIS) {
+        // podpis: psaní po řádcích (3–5 úderů podle délky citace) přes celé odhalování
+        var lines = Math.max(3, Math.min(5, Math.round(q.dataset.full.length / 40)));
+        for (var j = 0; j < lines; j++) {
+          a.cue(t0 + 0.25 + j * (n * 0.6) / lines, 'type', 0.5, { pos: lines > 1 ? j / (lines - 1) : 0.5 });
+        }
+      } else {
+        for (var i = 0; i < n; i++) a.cue(t0 + 0.25 + i * 0.6, 'type', 0.5, { pos: n > 1 ? i / (n - 1) : 0.5 });
+      }
       a.at(t0, 0.25 + n * 0.6, function (p, L) {
         var k = -1;
         Array.prototype.forEach.call(q.children, function (ch) {
@@ -269,7 +289,9 @@
     var els = items.map(function (x, i) { return box.appendChild(block('tag', String(x), m + '.' + i)); });
     box._reveal = function (a, t0) {
       els.forEach(function (e, i) {
-        a.show(e, t0 + i * 0.35).cue(t0 + i * 0.35, 'tick', 0.35, { pos: (i + 1) / 3 });
+        a.show(e, t0 + i * 0.35);
+        if (PODPIS) a.cue(t0 + i * 0.35, 'pop', 0.5, { pos: (i + 1) / 3 });
+        else a.cue(t0 + i * 0.35, 'tick', 0.35, { pos: (i + 1) / 3 });
       });
     };
     return box;
@@ -426,6 +448,8 @@
     po._reveal = function (a, t0) {
       a.show(po, t0);
       a.at(t0, 0.4, function (p) { predVal.style.color = mix(PAPER, GREY, p); });
+      // podpis: hodnota před zešedne se zvukem škrtu, žlutá hodnota po se zvýrazní
+      if (PODPIS) a.cue(t0, 'strike', 0.5).cue(t0 + 0.15, 'highlight', 0.6);
     };
     out.push(panel('s2-pp-zmena', 'Změna', [
       [pred],
@@ -529,6 +553,17 @@
     return a;
   }
 
+  function blockCue(a, el, t) {
+    // podpis: zvuk ke každému bloku panelu bez vlastního odhalení (posudek Fabla 08, doporučení 2): odstavec line,
+    // zvýrazněný poslední krok a rozdíl highlight, poznámka tiše line, zdroj tick, stav pop
+    var cl = el.classList;
+    if (cl.contains('pt')) a.cue(t, cl.contains('hl') ? 'highlight' : 'line', 0.6, { pos: 0.4 });
+    else if (cl.contains('cdiff')) a.cue(t, 'highlight', 0.6);
+    else if (cl.contains('pn') || cl.contains('crow') || cl.contains('pblock')) a.cue(t, 'line', cl.contains('pn') ? 0.4 : 0.6, { pos: 0.6 });
+    else if (cl.contains('chip')) a.cue(t, 'tick', 0.4, { pos: 0.8 });
+    else if (cl.contains('state')) a.cue(t, 'pop', 0.6);
+  }
+
   // ---------- kotva ----------
 
   function fillAnchor(c, rub, info) {
@@ -550,10 +585,27 @@
 
     var a = A('s2-kotva');
     a.show($('anchor').querySelector('.k-rub'), 0);
-    if (info.big) a.show($('hk-row'), 0.15).cue(0.15, 'pop', 0.7);
+    if (info.big && PODPIS) {
+      // úvodní úder: číslo PN přijde s překmitem, pop a hit jako v template_pn_v1
+      a.at(0.1, 0.35, function (p) {
+        var r = $('hk-row');
+        r.style.opacity = clamp(p * 3);
+        r.style.transform = 'scale(' + (p <= 0 ? 0 : back(p)) + ')';
+      }).cue(0.1, 'pop', 0.9).cue(0.34, 'hit', 0.8);
+    } else if (info.big) {
+      a.show($('hk-row'), 0.15).cue(0.15, 'pop', 0.7);
+    }
+    if (PODPIS) {
+      // čtverec rubriky bliká do zmenšení kotvy, pak stojí (kotva se od 4. s nemění)
+      a.at(0, 1, function (p, L) {
+        $('anchor').querySelector('.sq').style.opacity = L < SHRINK_AT && Math.floor(Math.max(0, L) * BLINK) % 2 ? 0.25 : 1;
+      });
+    }
     a.show($('hk-title'), 0.45).cue(0.45, 'slide', 0.6, { dur: 0.6 });
     if (authors) a.show($('hk-pn'), 1.0).cue(1.0, 'line', 0.6, { pos: 0.3 });
     a.show($('hk-meta'), 1.2);
+    // podpis: zvuk i ke štítku AI a názvu tisku
+    if (PODPIS) a.cue(0.2, 'pop', 0.45, { pos: 0.5 }).cue(1.2, 'tick', 0.4, { pos: 0.7 });
     // štítek AI pod velkou kotvou (poloha z layoutAnchor): objeví se hned, zmizí před zmenšením kotvy
     a.at(0.2, SLIDE, function (p, L) {
       var b = $('hk-ai');
@@ -563,25 +615,46 @@
     a.cue(SHRINK_AT, 'slide', 0.5, { dur: SHRINK });
   }
 
+  function setIntroZoom(z) {
+    // podpis: řádek s číslem PN zvětšený přes CSS zoom (mění rozvržení kotvy, proto bez max-height); z = 1 = konečný stav
+    var row = $('hk-row'), el = $('anchor');
+    row.style.zoom = z === 1 ? '' : String(z);
+    el.style.maxHeight = z === 1 ? '' : 'none';
+  }
+
   function layoutAnchor() {
     // poloha kotvy v úvodu (velká, uprostřed bezpečné zóny, štítek AI pod ní) a po zmenšení; počítá se z rozměrů
-    // bez transformací (offset*), proto po fit() znovu
+    // bez transformací (offset*), proto po fit() znovu. Podpis: v úvodu větší číslo PN (zoom z), jen pokud se
+    // kotva se štítkem vejde do bezpečné zóny a řádek do šířky; jinak menší zoom (až 1).
     var g = GEO[LAND ? 'landscape' : 'portrait'];
-    var el = $('anchor'), banner = $('hk-ai');
-    var w = el.offsetWidth, h = el.offsetHeight, hb = banner.offsetHeight;
+    var el = $('anchor'), banner = $('hk-ai'), row = $('hk-row');
     var s = g.safe;
-    var yi = (s[1] + s[3]) / 2 - (h + BANNER_GAP + hb) / 2;
+    setIntroZoom(1);
+    var w = el.offsetWidth, h = el.offsetHeight, hb = banner.offsetHeight;
+    var z = 1, hi = h;
+    if (PODPIS && row.style.display !== 'none') {
+      for (z = INTRO_ZOOM; z > 1.001; z = Math.round((z - 0.1) * 10) / 10) {
+        setIntroZoom(z);
+        hi = el.offsetHeight;
+        if (hi + BANNER_GAP + hb <= s[3] - s[1] && row.scrollWidth <= row.clientWidth + 1) break;
+      }
+      if (z <= 1.001) { z = 1; hi = h; }
+      setIntroZoom(1);
+    }
+    var yi = (s[1] + s[3]) / 2 - (hi + BANNER_GAP + hb) / 2;
     geo = {
-      k: g.k,
+      k: g.k, z: z,
       xi: (s[0] + s[2]) / 2 - w / 2, yi: yi,
       xn: g.x, yn: g.y != null ? g.y : g.mid - h * g.k / 2,
-      bx: (s[0] + s[2]) / 2 - w / 2, by: yi + h + BANNER_GAP
+      bx: (s[0] + s[2]) / 2 - w / 2, by: yi + hi + BANNER_GAP
     };
   }
 
   function placeAnchor(t) {
     var p = inOut(P(t, SHRINK_AT, SHRINK));
     var x = geo.xi + (geo.xn - geo.xi) * p, y = geo.yi + (geo.yn - geo.yi) * p, k = 1 + (geo.k - 1) * p;
+    // podpis: zvětšené číslo se zmenšuje spolu s kotvou, od konce zmenšení je kotva stejná jako v zaklad
+    setIntroZoom(geo.z > 1 && p < 1 ? 1 + (geo.z - 1) * (1 - p) : 1);
     $('anchor').style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
   }
 
@@ -607,16 +680,22 @@
 
     // kroky se odhalují podle podílu slov (čas na přečtení předchozích), první hned po přechodu; zůstávají
     var a = A(def.id);
-    a.cue(0, 'tick', 0.45, { pos: 0.5 });
+    // výměna panelu: zaklad tiché ťuknutí, podpis krátký přesun
+    if (PODPIS) a.cue(0, 'slide', 0.4, { dur: 0.3 });
+    else a.cue(0, 'tick', 0.45, { pos: 0.5 });
     a.show(head, FADE);
+    if (PODPIS && def.label) a.cue(FADE + 0.1, 'pop', 0.45, { pos: 0.8 });
     var budget = dur - FADE - 0.6, read = countWords(head), last = -1;
     stepEls.forEach(function (st, i) {
       var t0 = i ? Math.min(dur - 1.2, Math.max(last + 0.8, FADE + budget * read / words)) : FADE;
       Array.prototype.forEach.call(st.children, function (b, j) {
         if (b._reveal) b._reveal(a, t0 + j * 0.15);
-        else a.show(b, t0 + j * 0.15);
+        else {
+          a.show(b, t0 + j * 0.15);
+          if (PODPIS) blockCue(a, b, t0 + j * 0.15);
+        }
       });
-      a.cue(t0, 'tick', 0.35, { pos: (i + 1) / MAX_STEPS });
+      a.cue(t0, 'tick', PODPIS ? 0.55 : 0.35, { pos: (i + 1) / MAX_STEPS });
       read += countWords(st);
       last = t0;
     });
@@ -628,7 +707,9 @@
     sec.id = 's2-end';
     sec.dataset.panel = 's2-end';
     var body = mk('div', 'pbody');
-    var logo = mk('div', 'logo', 'cosepece.cz');
+    var logo = mk('div', 'logo', PODPIS ? null : LOGO);
+    // podpis: logo po písmenech (padají jako v template_pn_v1)
+    if (PODPIS) LOGO.split('').forEach(function (ch) { logo.appendChild(mk('span', '', ch)); });
     var url = add(mk('div', 'url'), mk('span', '', cutWords(String(c.url || ('cosepece.cz/tisk/' + c.ct)).replace(/^https?:\/\//, ''), 60)),
       mk('i', 'cursor'));
     url.id = 'end-url-box';
@@ -638,7 +719,7 @@
     var noteText = c.ai_note && /(^|[^\w])AI([^\w]|$)/.test(String(c.ai_note)) && !/bez\s+(\S+\s+){0,2}AI/i.test(String(c.ai_note))
       ? String(c.ai_note) : 'Data: psp.cz · popisky: shrnutí AI';
     if (!/může se mýlit/.test(noteText)) noteText += ' · může se mýlit';
-    var ai = mk('div', 'chip', cutWords(noteText, 90));
+    var ai = mk('div', PODPIS ? 'chip dark' : 'chip', cutWords(noteText, 90));
     ai.id = 'ai-note';
     ai.dataset.m = 'ai_note';
     var src = block('src', cutWords(String(c.zdroje || 'Zdroj: psp.cz, sněmovní dokumenty'), 110), 'zdroje');
@@ -648,10 +729,30 @@
     $('panels').appendChild(sec);
 
     var a = A('s2-end');
-    a.cue(0, 'outro').cue(0, 'tick', 0.45, { pos: 0.5 });
-    a.show(logo, FADE).show(url, FADE + 0.15).cue(FADE + 0.15, 'pop', 0.6);
-    a.show(motto, FADE + 0.35).show(ai, FADE + 0.55).show(src, FADE + 0.7);
     a.at(0, 1, function (p, L) { url.lastChild.style.opacity = Math.floor(Math.max(0, L) * 2.5) % 2 ? 0 : 1; });
+    if (PODPIS) {
+      // červený závěr: písmena loga padají shora s překmitem (drop u každého), pak adresa, motto, štítek AI a zdroje;
+      // whoosh stěrky patří ke konci předchozí scény (loadCard)
+      a.cue(0, 'outro');
+      var letters = logo.children;
+      a.at(0.05, 0.9, function (q, L) {
+        for (var i = 0; i < letters.length; i++) {
+          var r = P(L, 0.05 + i * 0.04, 0.4);
+          letters[i].style.opacity = clamp(r * 3);
+          letters[i].style.transform = 'translateY(' + (-140 * (1 - (r <= 0 ? 0 : back(r)))) + 'px)';
+        }
+      });
+      for (var e = 0; e < letters.length; e++) {
+        a.cue(0.05 + e * 0.04 + 0.26, 'drop', e === letters.length - 1 ? 1 : 0.7, { pos: e / (letters.length - 1) });
+      }
+      a.show(url, 0.75).cue(0.75, 'pop', 0.7);
+      a.show(motto, 0.95).cue(0.95, 'line', 0.6).show(ai, 1.15).cue(1.15, 'tick', 0.4, { pos: 0.3 })
+        .show(src, 1.3).cue(1.3, 'tick', 0.35, { pos: 0.7 });
+    } else {
+      a.cue(0, 'outro').cue(0, 'tick', 0.45, { pos: 0.5 });
+      a.show(logo, FADE).show(url, FADE + 0.15).cue(FADE + 0.15, 'pop', 0.6);
+      a.show(motto, FADE + 0.35).show(ai, FADE + 0.55).show(src, FADE + 0.7);
+    }
     return { id: 's2-end', kind: 'end', el: sec, dur: END };
   }
 
@@ -681,12 +782,15 @@
 
   window.loadCard = function (c, orientation) {
     if (orientation) setOrientation(orientation);
+    PODPIS = c.styl === 'podpis';
     SC = {};
     var f = FORMATS[c.format] || null;
     var d = f ? f.data(c) : null;
     var info = d ? f.anchor(c, d) : { when: 'tisk ' + c.ct };
     fillAnchor(c, d ? f.rubrika(d) : 'Hlídač zákonů', info);
-    $('footer').textContent = 'tisk ' + c.ct + ' · cosepece.cz · psp.cz · data k ' + czDate(c.data_date);
+    // podpis: jméno značky v patce (psp.cz zůstává v závěru ve zdrojích a štítku AI)
+    $('footer').textContent = (PODPIS ? 'Hlídač zákonů · tisk ' + c.ct + ' · cosepece.cz' : 'tisk ' + c.ct + ' · cosepece.cz · psp.cz')
+      + ' · data k ' + czDate(c.data_date);
 
     $('panels').innerHTML = '';
     var defs = d ? f.panels(c, d) : [];
@@ -696,6 +800,11 @@
     var before = KOTVA;
     scenes.forEach(function (s) { if (s.kind === 'panel') before += s.dur; });
     end.dur = Math.max(END, MIN_TOTAL - before);
+    if (PODPIS) {
+      // whoosh stěrky do červené: posledních WIPE s scény před závěrem
+      var prev = scenes[scenes.length - 1];
+      SC[prev.id].cues.push({ t: prev.dur - WIPE, type: 'whoosh', gain: 1, pos: 0 });
+    }
     scenes.push(end);
     buildProgress(defs);
 
@@ -769,6 +878,7 @@
   }
 
   window.fit = function () {
+    setIntroZoom(1);   // vměstnání měří kotvu v konečném stavu (bez úvodního zvětšení)
     fitBox($('anchor'));
     scenes.forEach(function (s) {
       if (!s.el) return;
@@ -880,13 +990,25 @@
       cur.el.style.opacity = 1;
       SC[cur.id].beats.forEach(function (b) { b(L); });
       var prev = scenes[cur.index - 1];
-      if (prev && prev.el && L < FADE) {
+      // podpis: do závěru vede stěrka, předchozí panel na červené nedoznívá
+      if (prev && prev.el && L < FADE && !(PODPIS && cur.kind === 'end')) {
         prev.el.style.display = 'block';
         prev.el.style.opacity = 1 - L / FADE;
         SC[prev.id].beats.forEach(function (b) { b(prev.dur); });
       }
     }
     setProgress(cur.kind === 'kotva' ? -1 : cur.kind === 'end' ? Infinity : cur.index - 1, t);
+
+    // podpis: červená stěrka přes posledních WIPE s před závěrem, v závěru celý snímek červený a kotva, průběh
+    // a patka tmavé (#frame.end); v zaklad nic z toho
+    var endScene = scenes[scenes.length - 1], wipe = $('wipe'), d = t - endScene.start;
+    $('frame').classList.toggle('end', PODPIS && d >= 0);
+    if (PODPIS && d >= -WIPE && d < 0) {
+      wipe.style.display = 'block';
+      wipe.style.transform = 'scaleX(' + inOut((d + WIPE) / WIPE) + ')';
+    } else {
+      wipe.style.display = 'none';
+    }
 
     // pozadí v pomalém pohybu
     $('dots').style.transform = 'translate(' + (-(t * 6) % 54) + 'px,' + (-(t * 9) % 54) + 'px)';

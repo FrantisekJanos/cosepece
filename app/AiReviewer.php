@@ -457,6 +457,12 @@ TXT;
         ]);
     }
 
+    /** Prompt rozboru PN ze řádku pn_text (+ tisky.uplny_nazev) stejně jako ve frontě; pro eval (bin/eval-rozbor.php). */
+    public function pnPromptForRow(array $row): string
+    {
+        return $this->pnPrompt($row, PnText::normativePart((string)$row['text']), $this->config['ai'] ?? []);
+    }
+
     private function pnPrompt(array $row, string $text, array $cfg): string
     {
         // jména předkladatelů PN i projednávaného návrhu model nedostává (#7, PersonNames)

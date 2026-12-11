@@ -1,0 +1,510 @@
+{
+ "verze": 1,
+ "popis": "Zlatá sada rozborů AI z kontrol tisků (kontrola/vysledky). zavaznost = povolený rozsah včetně; ostatní klíče = očekávaná hodnota pole rozboru; jine_zakony = zákony, které v poli být musí.",
+ "pripady": [
+  {
+   "pn": 852,
+   "ct": 35,
+   "kontrola": 229,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 1655,
+   "ct": 35,
+   "kontrola": 229,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1656,
+   "ct": 35,
+   "kontrola": 229,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Paušální náhrady v témže zákoně, bez zpětnosti."
+  },
+  {
+   "pn": 1936,
+   "ct": 35,
+   "kontrola": 229,
+   "zavaznost": [
+    3,
+    6
+   ],
+   "proc": "Nová koncepce určování platu; výtka jen k nuanci shrnutí."
+  },
+  {
+   "pn": 627,
+   "ct": 47,
+   "kontrola": 226,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Bod 2 vkládá přechodné ustanovení: kontrola NKÚ se vztahuje i na hospodaření před účinností.",
+   "zpetna_ucinnost": true,
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 1041,
+   "ct": 47,
+   "kontrola": 226,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Mění týž čl. 97 o NKÚ jako návrh; závažnost 5 s důvodem „mimo text návrhu“ nesedí.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 1046,
+   "ct": 47,
+   "kontrola": 226,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Návrh se týká právě právnických osob podle čl. 40; nejde o přílepek z jiné oblasti.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 1049,
+   "ct": 47,
+   "kontrola": 226,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1071,
+   "ct": 47,
+   "kontrola": 226,
+   "zavaznost": [
+    0,
+    4
+   ],
+   "proc": "Rozšíření kontroly NKÚ v rámci předmětu ústavní novely.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 1082,
+   "ct": 47,
+   "kontrola": 226,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1089,
+   "ct": 47,
+   "kontrola": 226,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Mění týž článek ústavního zákona jako návrh; nejde o kategorii mimo předmět.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 1628,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    0,
+    3
+   ],
+   "proc": "Jedna číselná změna minimální rezervy v témže zákoně."
+  },
+  {
+   "pn": 1782,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1783,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1790,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    0,
+    1
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 0)."
+  },
+  {
+   "pn": 1807,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1808,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    1,
+    5
+   ],
+   "proc": "PN vypouští bod X44 (zákaz majetkových podílů, pozastavení hlasovacích práv); souvisí s předmětem návrhu.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 1809,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 1810,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Změny v předmětu návrhu, bez zpětnosti."
+  },
+  {
+   "pn": 1811,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1917,
+   "ct": 58,
+   "kontrola": 233,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1488,
+   "ct": 69,
+   "kontrola": 232,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1522,
+   "ct": 69,
+   "kontrola": 232,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1524,
+   "ct": 69,
+   "kontrola": 232,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1525,
+   "ct": 69,
+   "kontrola": 232,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 1526,
+   "ct": 69,
+   "kontrola": 232,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Strop pokuty v témže návrhu, bez zpětnosti a zkrácení lhůt; podobné PN mají 1–2.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 1732,
+   "ct": 98,
+   "kontrola": 227,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 1925,
+   "ct": 98,
+   "kontrola": 227,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2042,
+   "ct": 98,
+   "kontrola": 227,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Text neříká, že se přechodné ustanovení vztahuje na údaje přijaté před účinností.",
+   "zpetna_ucinnost": false
+  },
+  {
+   "pn": 1316,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1729,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    0,
+    3
+   ],
+   "proc": "Posun termínů v rámci předmětu návrhu."
+  },
+  {
+   "pn": 1989,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Rozsáhlá nová úprava; kontrola potvrdila závažnost, výtky jen k formulaci důvodu."
+  },
+  {
+   "pn": 2064,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Opravy odkazů a posun účinnosti; desetidenní lhůta není doložené zkrácení."
+  },
+  {
+   "pn": 2112,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Závažnost 9 je moc: návrh sám mění soudní řád správní, PN nemá zpětnost ani zkrácení lhůt.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 2114,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    3,
+    8
+   ],
+   "proc": "Novela soudního řádu správního s předmětem souvisí, návrh ji sám obsahuje.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 2115,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Nový trestný čin a vyšší tresty; výtka jen k formulaci důvodu."
+  },
+  {
+   "pn": 2116,
+   "ct": 213,
+   "kontrola": 203,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Mění článek samotného návrhu; výtka jen k titulku."
+  },
+  {
+   "pn": 2391,
+   "ct": 216,
+   "kontrola": 231,
+   "zavaznost": [
+    4,
+    7
+   ],
+   "proc": "Nový režim ověřování vložený do tří jiných zákonů.",
+   "jine_zakony": [
+    "269/1994"
+   ]
+  },
+  {
+   "pn": 2392,
+   "ct": 216,
+   "kontrola": 231,
+   "zavaznost": [
+    4,
+    7
+   ],
+   "proc": "Mění zákon o rejstříku trestů a o soudnictví ve věcech mládeže; „a další související zákony“ doplňuje do názvu až PN.",
+   "jine_zakony": [
+    "269/1994"
+   ]
+  },
+  {
+   "pn": 2450,
+   "ct": 216,
+   "kontrola": 231,
+   "zavaznost": [
+    4,
+    7
+   ],
+   "proc": "Nový režim ověřování a veřejný soupis v jiných zákonech.",
+   "jine_zakony": [
+    "269/1994"
+   ]
+  },
+  {
+   "pn": 2613,
+   "ct": 216,
+   "kontrola": 231,
+   "zavaznost": [
+    4,
+    7
+   ],
+   "proc": "Nový systém ověřování výpisů v jiných zákonech.",
+   "jine_zakony": [
+    "269/1994"
+   ]
+  },
+  {
+   "pn": 2615,
+   "ct": 216,
+   "kontrola": 231,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2647,
+   "ct": 218,
+   "kontrola": 228,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2655,
+   "ct": 218,
+   "kontrola": 228,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2661,
+   "ct": 218,
+   "kontrola": 228,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Rozbor sám uvádí: bez zpětnosti, bez zkrácení lhůt, tentýž zákon; závažnost 5 nepodložená.",
+   "souvisi_s_predmetem": true
+  },
+  {
+   "pn": 2663,
+   "ct": 218,
+   "kontrola": 228,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Text změn neobsahuje prodloužení přechodného období, to je jen v odůvodnění."
+  },
+  {
+   "pn": 1796,
+   "ct": 235,
+   "kontrola": 225,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 1813,
+   "ct": 235,
+   "kontrola": 225,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  }
+ ]
+}

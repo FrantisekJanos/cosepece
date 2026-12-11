@@ -162,3 +162,8 @@ ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS scenar       text;  -- pribeh, p
 ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS scenar_duvod text;  -- proč server scénář vybral (řádek pro Telegram)
 ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS scenar_tried text;  -- scénáře, kterým chyběla data (fail scenar_data), čárkami
 ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS scenar_duvod text;  -- kopie reel_jobs.scenar_duvod pro zprávy bota
+
+-- vizuální styl šablony template_pn_v2 (zaklad, podpis; majitel 2026-12-11): vybírá ho claim() na serveru
+-- (app/ReelScenario.php) a střídá 50/50 mezi videi šablony v2; reel_queue nese styl hotového videa pro porovnání
+ALTER TABLE reel_jobs  ADD COLUMN IF NOT EXISTS styl text;  -- zaklad, podpis; NULL = jiná šablona nebo před zavedením stylů
+ALTER TABLE reel_queue ADD COLUMN IF NOT EXISTS styl text;  -- kopie reel_jobs.styl u videa šablony template_pn_v2

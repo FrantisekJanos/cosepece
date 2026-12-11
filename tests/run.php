@@ -2170,7 +2170,7 @@ $rjPnType = db()->driver === 'pgsql' ? 'INTEGER[]' : 'TEXT';
 $rjF3Cols = ['not_before' => $rjTs, 'wait_reason' => 'VARCHAR(40)', 'lease_until' => $rjTs, 'stage' => 'VARCHAR(20)',
     'stage_at' => $rjTs, 'fail_kind' => 'VARCHAR(20)', 'env_retries' => 'INTEGER NOT NULL DEFAULT 0', 'detail' => 'TEXT',
     'status_msg_id' => 'BIGINT', 'druh_dokumentu' => 'VARCHAR(20)', 'scenar' => 'VARCHAR(20)', 'scenar_duvod' => 'TEXT',
-    'scenar_tried' => 'VARCHAR(100)'];
+    'scenar_tried' => 'VARCHAR(100)', 'styl' => 'VARCHAR(20)'];
 $rjF3Ddl = implode(', ', array_map(fn(string $c, string $t) => "$c $t", array_keys($rjF3Cols), $rjF3Cols));
 db()->run("CREATE TABLE IF NOT EXISTS reel_jobs (id $rjId, source VARCHAR(20) NOT NULL, ct INTEGER, format_hint VARCHAR(40), reason_keys TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'queued', claimed_at $rjTs, claim_token VARCHAR(64), attempts INTEGER NOT NULL DEFAULT 0, error TEXT,
@@ -3697,6 +3697,67 @@ check('scénář: format_hint priklad bez dat → pravidlo + duvod', [$scHint['s
     ['predpo', 'vynucený scénář priklad nemá data: predpo: věcná změna']);
 $scHint2 = $scClaimOne([9811], ['format_hint' => 'priklad']);
 check('scénář: format_hint priklad s daty → priklad', [$scHint2['scenar'] ?? null, $scHint2['scenar_duvod'] ?? null], ['priklad', 'priklad: vynucený scénář']);
+
+// vizuální styl šablony v2 (zaklad, podpis): střídání 50/50 mezi videi šablony v2 podle historie, pribeh styl nemá
+echo "Styl videa šablony v2 (ReelScenario::style)\n";
+check('styl: čisté funkce', [
+    Hlidac\ReelScenario::style(null, null, ['podpis']), Hlidac\ReelScenario::style('pribeh', 'zaklad', ['podpis']),
+    Hlidac\ReelScenario::style('predpo', null, []), Hlidac\ReelScenario::style('predpo', 'zaklad', []),
+    Hlidac\ReelScenario::style('predpo', null, ['podpis']), Hlidac\ReelScenario::style('stopa', 'podpis', ['podpis']),
+    Hlidac\ReelScenario::style('priklad', 'zaklad', ['podpis']),
+    Hlidac\ReelScenario::workerStyles('podpis, x,podpis'), Hlidac\ReelScenario::workerStyles(null),
+    Hlidac\ReelScenario::workerStyles(['podpis']), Hlidac\ReelScenario::workerStyles('zaklad'),
+], [null, null, 'zaklad', 'zaklad', 'podpis', 'zaklad', 'podpis', ['podpis'], [], [], []]);
+// řada úloh jednoho workeru se styly: podpis, zaklad (stopa), pribeh bez stylu, pak zase podpis
+$rjReset();
+$stSeq = [];
+foreach ([[9811], [9813], [9811], [9811]] as $stPns) {
+    $stId = $scJob($stPns);
+    $stC = $jobs->claim($scBoth, ['podpis']);
+    $stSeq[] = [$stC['scenar'] ?? null, array_key_exists('styl', $stC ?? []) ? $stC['styl'] : 'x',
+        db()->value('SELECT styl FROM reel_jobs WHERE id = ?', [$stId])];
+    $jobs->finish($stId, (string)($stC['claim_token'] ?? ''));
+}
+check('styl: střídání podpis, zaklad, (pribeh bez stylu), podpis', $stSeq,
+    [['predpo', 'podpis', 'podpis'], ['stopa', 'zaklad', 'zaklad'], ['pribeh', null, null], ['priklad', 'podpis', 'podpis']]);
+// úloha z doby před styly (scenar v2, styl NULL) se počítá jako zaklad; úloha k celému tisku styl nemá
+$rjReset();
+$scDone('stopa', 311, 300);
+$scDone('pribeh', 221, 200);
+$scJob([9811]);
+$stOld = $jobs->claim($scBoth, ['podpis']);
+$rjReset();
+$rjAdd('manual', 311);
+$stWhole = $jobs->claim($scBoth, ['podpis']);
+check('styl: po videu bez stylu podpis; celý tisk bez stylu', [$stOld['styl'] ?? null, array_key_exists('styl', $stWhole ?? []),
+    ($stWhole ?? [])['styl'] ?? null], ['podpis', true, null]);
+// starší worker (bez ?styly=) dostane zaklad; přes API s ?styly=podpis podpis
+$rjReset();
+$stA = $scJob([9811]);
+$stRes = $api->handle('GET', 'claim', ['scenare' => 'predpo,priklad'], '', $raH())[1];
+$jobs->finish($stA, (string)($stRes['job']['claim_token'] ?? ''));
+$rjReset();
+$scJob([9811]);
+$stRes2 = $api->handle('GET', 'claim', ['scenare' => 'predpo,priklad', 'styly' => 'podpis'], '', $raH())[1];
+check('styl: API bez styly → zaklad, se styly=podpis → podpis', [$stRes['job']['scenar'] ?? null, $stRes['job']['styl'] ?? null,
+    $stRes2['job']['styl'] ?? null], ['predpo', 'zaklad', 'podpis']);
+// stálost: po propadlém vydání zůstane podpis, i když mezitím vyšel jiný podpis; worker bez podpis dostane zaklad
+$rjReset();
+$stL = $scJob([9811]);
+$stC1 = $jobs->claim($scBoth, ['podpis']);
+$f3Set($scDone('predpo', 221, 30), ['styl' => 'podpis']);
+$rjClock += 61 * 60;
+$jobs->claim($scBoth, ['podpis']); // propadlé vydání: zpět do fronty s odkladem 10 min
+$rjClock += 601;
+$stC2 = $jobs->claim($scBoth, ['podpis']);
+$rjClock += 61 * 60;
+$jobs->claim($scBoth); // propadlé vydání
+$rjClock += 601;
+$stC3 = $jobs->claim($scBoth);
+check('styl: lease → stejný styl; worker bez podpis → zaklad', [$stC1['styl'] ?? null, $stC2['job_id'] ?? null, $stC2['styl'] ?? null,
+    $stC3['job_id'] ?? null, $stC3['styl'] ?? null, db()->value('SELECT styl FROM reel_jobs WHERE id = ?', [$stL])],
+    ['podpis', $stL, 'podpis', $stL, 'zaklad', 'zaklad']);
+$rjReset();
 
 db()->run('DELETE FROM pn_text WHERE id_dokument IN (99811, 99812, 99813)');
 db()->run('DELETE FROM pn WHERE id_dokument IN (99811, 99812, 99813)');

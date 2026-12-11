@@ -5,6 +5,8 @@
 //        &scenare=predpo,priklad            scénáře videa k PN, které worker umí (čárkami; pole bootstrap.php zahazuje):
 //                                           jen známé z ReelScenario::OPTIONAL, pribeh a stopa umí každý worker; starší
 //                                           worker bez parametru dostane scenar jen pribeh, stopa nebo null
+//        &styly=podpis                      vizuální styly šablony v2, které worker umí (ReelScenario::OPTIONAL_STYLES);
+//                                           worker bez parametru dostane styl jen zaklad (odpověď "styl", null mimo v2)
 //   PUT  ?action=video&job_id=N&n=1..3      tělo = MP4 (≤ 30 MB) → <inbox>/<job_id>/variant-<n>.mp4
 //        &orientation=landscape             video na šířku 16:9 (volitelné) → variant-<n>-sirka.mp4
 //   POST ?action=progress {"job_id","stage"?,"note"?}  → {"ok": true, "lease_s": 900}: vydání platí 15 min od hlášení,
@@ -105,7 +107,8 @@ final class ReelsApi
             if ($inbox === null) {
                 return $noInbox;
             }
-            $job = $this->jobs->claim(ReelScenario::workerScenarios($query['scenare'] ?? null));
+            $job = $this->jobs->claim(ReelScenario::workerScenarios($query['scenare'] ?? null),
+                ReelScenario::workerStyles($query['styly'] ?? null));
             // zbytky předchozího pokusu (vypršel bez fail) by se jinak mohly dostat do nové sady
             if ($job !== null) {
                 self::removeDir($inbox . '/' . (int)$job['job_id']);

@@ -1,0 +1,133 @@
+{
+  "verze_schematu": 1,
+  "tisk": 301,
+  "datum": "2026-12-11",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována všechna vysvětlení „v praxi“ (11 PN), rozbory AI všech 12 PN i návrhu a oba důvody skóre. Vysvětlení jsou věcně správná (pokuty, procenta z obratu, lhůty i stav před změnou sedí), jen u PN 2387 a 2478 drobnosti. Hlavní nálezy mimo vysvětlení: popis důvodu deadline_cut („lhůta pro výbory 30 dní místo 60“) kroky nedokládají, rozbor AI u PN 2478 tvrdí, že PN doplňuje zákaz činnosti, ačkoli ho návrh už obsahuje, v textu návrhu chybí označení písmen v § 2 odst. 1 a „PN“ 2675 je jen doplnění legislativní stopy k PN 2589.",
+  "vysvetleni": [
+    {"pn": 2567, "verze": "2026-12-04 23:25:57", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2389, "verze": "2026-11-28 21:52:45", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2570, "verze": "2026-11-28 15:42:07", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2568, "verze": "2026-12-04 23:25:47", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2387,
+      "verze": "2026-11-28 15:43:22",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Věta, že platforma by chatovací skupinu sama nezakládala, pochází z odůvodnění, ne z textu změn; text změn o chatovací skupině nic neříká.",
+          "doklad": "nevyplývá, že by platforma měla vytvářet např. chatovací skupinu",
+          "zdroj_dokladu": "pn:2387:oduvodneni",
+          "oprava": "Například: platforma by pracovníkům zpřístupnila údaje potřebné ke kontaktování ostatních pracovníků a zástupců zaměstnanců přes nezávislou službu třetí osoby; ke komunikaci by neměla přístup a nemonitorovala by ji."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Text změn ukládá poskytnout údaje nutné ke kontaktování ostatních pracovníků a zástupců zaměstnanců, neříká, že se údaje dávají zástupcům zaměstnanců. Navíc jde jen o podmínku, pokud by platforma zvolila službu třetí osoby, což věta „musela by dát“ nezdůrazňuje.",
+          "doklad": "platforma poskytne údaje nutné pro možnost prostřednictvím této služby kontaktovat ostatní platformové pracovníky a zástupce zaměstnanců",
+          "zdroj_dokladu": "pn:2387:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2589, "verze": "2026-11-28 21:52:53", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2569, "verze": "2026-11-28 21:53:10", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2566, "verze": "2026-11-28 21:53:20", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2481, "verze": "2026-12-04 23:26:08", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2479, "verze": "2026-11-28 21:53:28", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2478,
+      "verze": "2026-11-28 21:53:48",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Výčet přestupků se stropem 2 % obratu vynechává porušení povinností lidského dohledu podle § 35 odst. 1 písm. b), c) a e) (nově 5 000 000 Kč nebo 2 % obratu). Výčet není uveden jako příklad, takže působí úplně.",
+          "doklad": "b) 5 000 000 Kč, nebo, jde-li o právnickou nebo podnikající fyzickou osobu, do výše 2 % z celkového ročního obratu",
+          "zdroj_dokladu": "pn:2478:text_zmen",
+          "oprava": "Doplnit do výčtu „neprovedení lidského dohledu nebo nápravných opatření“, nebo výčet uvést slovem „například“."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "deadline_cut",
+      "verdikt": "nelze_overit",
+      "popis": "Popis tvrdí zkrácenou lhůtu pro výbory na 30 dní místo 60, ale kroky žádné zkrácení lhůty pro výbory neobsahují (1. čtení 16. 10. 2026 jen „přikázán“). Jediná změna lhůty v krocích je 26. 11. 2026 u pozměňovacích návrhů. Body za zkrácenou lhůtu tak mají oporu, popis ale neodpovídá kroku, ze kterého vychází.",
+      "doklad": "2026-11-26 00:00:00 Pozměňovací návrhy změna lhůty pozmň. návrhu",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "short_gap",
+      "verdikt": "sedi",
+      "popis": "Souhrn PN rozeslán 26. 11. 2026 (Garanční výbor – rozeslán), 3. čtení podle kroků 1. 12. 2026, tedy 5 dní. Hlasování ve 3. čtení ale proběhlo až 9. 12. 2026 (viz jiné).",
+      "doklad": "2026-11-26 00:00:00 Garanční výbor rozeslán",
+      "zdroj_dokladu": "tisk:kroky"
+    }
+  ],
+  "rozbor_ai": [
+    {"pn": null, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2567, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2389, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2570, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2568, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2387, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2589, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2569, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2566, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2481, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2479, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2478,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí tvrdí, že PN u některých přestupků doplňuje zákaz činnosti. Zákaz činnosti v § 41 a § 42 ale obsahuje už projednávaný návrh; PN jen zvyšuje pokutu a zákaz činnosti ponechává.",
+          "doklad": "(2) Za přestupek podle odstavce 1 lze uložit pokutu do 3 000 000 Kč nebo zákaz činnosti.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Mění výši pokut za přestupky v § 32 a § 34 až 42 vládního návrhu: zvyšuje pevné horní hranice a u většiny přestupků doplňuje alternativní strop 1 % nebo 2 % ročního obratu; zákaz činnosti u § 41 a § 42 zůstává."
+        }
+      ]
+    },
+    {"pn": 2675, "verze": 2, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "Chyba dělení/převodu textu návrhu: v § 2 odst. 1 (definice platformy) chybí označení písmen a) až d), ačkoli PN 2566 a 2589 odkazují na „§ 2 odst. 1 písm. b) a c)“ a „písm. c)“. Totéž v dotcena-cast.txt. Podobně v § 15 odst. 1 písm. b) je vidět jen bod „4.“, body 1. až 3. chybí. Zřejmě se ztrácí automatické číslování seznamů z DOCX.",
+      "doklad": "Platformou je osoba poskytující službu, která je alespoň zčásti poskytována na dálku pomocí elektronických prostředků",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "popis": "„PN“ 2675 není pozměňovací návrh, ale doplňující informace (legislativní stopa podle zákona o regulaci lobbování) k PN 2589. Web ho počítá mezi 12 písemných PN (upozornění „Písemných pozměňovacích návrhů: 12“ i oznámení o novém PN) a dává mu rozbor se závažností 2. Rozbor sám obsah popisuje správně.",
+      "doklad": "Doplňující informace poslankyně Moniky Brzeskové k pozměňovacímu návrhu č. 2589",
+      "zdroj_dokladu": "pn:2675:text_zmen"
+    },
+    {
+      "popis": "Podle doplnění 2675 poskytla podnět i textové znění PN 2589 společnost jednající v zájmu konkrétní firmy. Rozbor AI u PN 2589 (závažnost 1, „bez … úzce vymezeného prospěchu“) tuto legislativní stopu nezohledňuje; z textu samotného PN prospěch úzké skupiny ověřit nelze, takže to není chyba rozboru, jen chybějící propojení.",
+      "doklad": "Podnět k předložení pozměňovacího návrhu č. 2589 včetně návrhu jeho textového znění poskytla společnost CEC Group",
+      "zdroj_dokladu": "pn:2675:text_zmen"
+    },
+    {
+      "popis": "Kroky uvádějí 1. 12. 2026 „3. čtení – projednávání ukončeno“, ale všechna hlasování 3. čtení včetně závěrečného (id 89574) jsou z 9. 12. 2026. Krok 1. 12. byl spíš přerušením; pokud by se za 3. čtení počítal 9. 12., byla by mezera 13 dní a short_gap by neplatil. Z podkladů nelze rozhodnout.",
+      "doklad": "2026-12-01 00:00:00 3. čtení projednávání ukončeno",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "popis": "U PN 2387, 2389, 2478, 2481, 2566 a 2568 je výsledek 3. čtení „neurceno“ bez hlasování, přestože 9. 12. 2026 proběhlo šest hlasování nepřiřazených k žádnému PN (89565, 89566, 89569, 89570, 89572, 89573), z toho dvě přijatá (89569, 89570). Některý z těchto PN mohl být přijat; z podkladů nelze určit který.",
+      "doklad": null,
+      "zdroj_dokladu": null
+    },
+    {
+      "popis": "PN 2387: přiložené znění uvádí jiné znění nového § 24 odst. 4 než text změn (přiložené znění: „Poskytnutím možnosti komunikace … platforma nepřebírá odpovědnost za obsah komunikace mezi jejími účastníky“, text změn: „nezakládá odpovědnost platformy za obsah této komunikace“). Rozhodující je text změn; vysvětlení se ho drží. Nesoulad je ve zdrojovém dokumentu.",
+      "doklad": "platforma nepřebírá odpovědnost za obsah komunikace mezi jejími účastníky",
+      "zdroj_dokladu": "pn:2387:prilozene_zneni"
+    }
+  ]
+}

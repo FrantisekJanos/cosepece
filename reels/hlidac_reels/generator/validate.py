@@ -16,6 +16,10 @@ V3_REQUIRED = V2_REQUIRED[:6] + ("reasons", "format", "hook", "zdroje")
 PRESENT = ("verified", "quote", "quote_source")
 # bezpečné zóny na výšku (Instagram): 150 px nahoře, 340 px dole, 60 px po stranách
 SAFE = {"top": 150, "bottom": 1920 - 340, "left": 60, "right": 1020}
+# texty chyb rozvržení (check_layout); podle nich as_data_errors pozná chyby z délky textu
+LAYOUT_OVERFLOW = "přetéká"
+LAYOUT_CUT = "text useknutý uprostřed slova"
+LAYOUT_SAFE = "mimo bezpečnou zónu"
 
 
 def _empty(value) -> bool:
@@ -864,12 +868,19 @@ def _priklad_block(card: dict, caption: str, focus_info: list[dict] | None) -> l
     return list(dict.fromkeys(errs))
 
 
+# chyby rozvržení z délky textu (texty check_layout): přetečení i po fit() a text useknutý uprostřed slova
+_TEXT_LENGTH_LAYOUT = re.compile(rf"^scene:\S+: (?:{LAYOUT_OVERFLOW} o \d+ px|text {LAYOUT_OVERFLOW}|{LAYOUT_CUT})")
+
+
 def as_data_errors(fmt: str | None, errors: list[str]) -> list[str]:
-    """Chyby rozvržení (přetečení po fit(), bezpečná zóna) jsou ve formátech predpo a priklad chybou dat: texty karty
-    stojí na vysvětlení ze serveru a do panelu se nevejdou (návrh, oddíl 4). Ostatní formáty beze změny."""
+    """Chyby rozvržení z délky textu (přetečení po fit(), text useknutý uprostřed slova) jsou ve formátech predpo
+    a priklad chybou dat: texty karty stojí na vysvětlení ze serveru a do panelu se nevejdou (návrh, oddíl 4).
+    Bezpečná zóna a ostatní chyby (pád kontroly) jsou chyba šablony a předponu „data:“ nedostanou, aby se neschovaly
+    za náhradu scénáře. Ostatní formáty beze změny."""
     if fmt not in PRACTICE_FORMATS:
         return errors
-    return [e if e.startswith("data:") else f"data: {fmt}: rozvržení: {e}" for e in errors]
+    return [f"data: {fmt}: rozvržení: {e}" if not e.startswith("data:") and _TEXT_LENGTH_LAYOUT.match(e) else e
+            for e in errors]
 
 
 def _mentions(value, nums: set[int]) -> bool:
@@ -1127,7 +1138,7 @@ def validate_variant(card: dict, caption: str, *, template: str, ct: int, reason
 def _overflow_text(box: dict) -> str:
     """„přetéká o 3 px (hook.unit 7 znaků, title 41 znaků)“: o kolik a která pole karty to způsobují."""
     px = box.get("overflow_px") or 0
-    text = f"přetéká o {px} px" if px > 0 else "text přetéká"
+    text = f"{LAYOUT_OVERFLOW} o {px} px" if px > 0 else f"text {LAYOUT_OVERFLOW}"
     fields = [f"{o['m']} {o['len']} znaků" for o in box.get("over") or []]
     return f"{text} ({', '.join(fields)})" if fields else text
 
@@ -1153,7 +1164,7 @@ def check_layout(card: dict, template: str, orientation: str = "portrait") -> li
         if b.get("overflow"):
             errs.append(f"{name}: {_overflow_text(b)}")
         if b.get("cut_mid_word"):
-            errs.append(f"{name}: text useknutý uprostřed slova")
+            errs.append(f"{name}: {LAYOUT_CUT}")
         if b["top"] < safe["top"] or b["bottom"] > safe["bottom"] or b["left"] < safe["left"] or b["right"] > safe["right"]:
-            errs.append(f"{name}: mimo bezpečnou zónu")
+            errs.append(f"{name}: {LAYOUT_SAFE}")
     return errs

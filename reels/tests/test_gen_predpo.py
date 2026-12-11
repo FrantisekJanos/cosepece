@@ -716,6 +716,46 @@ def test_generate_preteceni_je_chyba_dat(tmp_path, fake):
                                     "(predpo.praxe.text 190 znaků)"]
 
 
+@pytest.mark.parametrize("err, data", [
+    ("scene:s2-pp-praxe: přetéká o 40 px (predpo.praxe.text 190 znaků)", True),
+    ("scene:s2-pr-priklad: text přetéká", True),
+    ("scene:s2-pp-zmena: text useknutý uprostřed slova", True),
+    ("scene:s2-pp-stav: mimo bezpečnou zónu", False),
+    ("kontrola rozvržení selhala: RuntimeError: Chromium spadl", False),
+])
+def test_as_data_errors_jen_delka_textu(err, data):
+    # chybou dat je jen přetečení po fit() a text useknutý kvůli délce; bezpečná zóna a ostatní jsou chyba šablony
+    # a předponu „data:“ nedostanou (jinak by se schovaly za náhradu scénáře)
+    from hlidac_reels.generator.validate import as_data_errors
+    for fmt in ("predpo", "priklad"):
+        assert as_data_errors(fmt, [err]) == ([f"data: {fmt}: rozvržení: {err}"] if data else [err])
+    assert as_data_errors("stopa", [err]) == [err] and as_data_errors(None, [err]) == [err]
+
+
+def test_as_data_errors_z_check_layout(monkeypatch):
+    # texty chyb z check_layout: přetečení a useknuté slovo jsou chyba dat, bezpečná zóna ne
+    import hlidac_reels.render as render
+    from hlidac_reels.generator.validate import as_data_errors, check_layout
+    boxes = {"scene:s2-pp-praxe": {"top": 300, "bottom": 900, "left": 60, "right": 1020, "overflow": True,
+                                   "overflow_px": 12, "over": [{"m": "predpo.praxe.text", "len": 190}],
+                                   "cut_mid_word": True},
+             "scene:s2-pp-stav": {"top": 100, "bottom": 900, "left": 60, "right": 1020, "overflow": False,
+                                  "cut_mid_word": False}}
+    monkeypatch.setattr(render, "measure_blocks", lambda card, template, orientation="portrait": boxes)
+    errs = as_data_errors("predpo", check_layout({**_card_1796(), "score": 45}, "template_pn_v2"))
+    assert errs == ["data: predpo: rozvržení: scene:s2-pp-praxe: přetéká o 12 px (predpo.praxe.text 190 znaků)",
+                    "data: predpo: rozvržení: scene:s2-pp-praxe: text useknutý uprostřed slova",
+                    "scene:s2-pp-stav: mimo bezpečnou zónu"], errs
+
+
+def test_generate_bezpecna_zona_neni_chyba_dat(tmp_path, fake):
+    # chyba šablony (mimo bezpečnou zónu) se nehlásí jako chyba dat: běh není data_only, server nezkouší jiný scénář
+    fake["layout"] = ["scene:s2-pp-stav: mimo bezpečnou zónu"]
+    r = _run(tmp_path, render=True)
+    assert not r.ok and not r.data_only, r.variants[0].errors
+    assert r.variants[0].errors == ["scene:s2-pp-stav: mimo bezpečnou zónu"]
+
+
 def test_generate_stopa_bez_ciloveho_pn_je_data_only(tmp_path, fake):
     from test_gen_stopa import _info, _server_card
     r = gen.generate(ct=999, card_v2=_server_card(), reason_keys=[], has_amendments=False, out=tmp_path / "out",

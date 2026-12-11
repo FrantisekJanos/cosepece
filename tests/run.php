@@ -3572,15 +3572,17 @@ check('scénář: fail scenar_data → další kandidát, po pribeh failed', [
     ['pribeh', 'failed', 'failed', 'data', 'predpo,priklad,pribeh', 'data: citace nesedí (zkoušené scénáře: predpo, priklad, pribeh)'],
     ['scenar_data', 'scenar_data'],
 ]);
-// stopa nemá náhradu: další claim úlohu bez kandidáta ukončí (data)
+// stopa nemá náhradu (jediný kandidát druhu stopa): konec hned jako po pribeh, bez kola navíc ve frontě
 $rjReset();
 $scS = $scJob([9813]);
+$scEvS = (int)db()->value('SELECT COALESCE(MAX(id), 0) FROM reel_events');
 $scCs = $jobs->claim($scBoth);
 $scKs = $jobs->fail($scS, (string)($scCs['claim_token'] ?? ''), 'data: citace stopy nesedí', 'scenar_data');
-$scCs2 = $jobs->claim($scBoth);
 $scRs = $scRow($scS);
-check('scénář: stopa bez dat → další claim nemá kandidáta, failed (data)', [$scCs['scenar'] ?? null, $scKs, $scCs2, $scRs['status'], $scRs['fail_kind'], $scRs['error']],
-    ['stopa', 'queued', null, 'failed', 'data', 'žádný další scénář videa k PN (zkoušeno: stopa): data: citace stopy nesedí']);
+$scCs2 = $jobs->claim($scBoth);
+check('scénář: stopa bez dat → hned failed (data)', [$scCs['scenar'] ?? null, $scKs, $scRs['status'], $scRs['fail_kind'], $scRs['scenar_tried'],
+    $scRs['error'], $scCs2, (int)db()->value("SELECT COUNT(*) FROM reel_events WHERE job_id = ? AND kind = 'requeued' AND id > ?", [$scS, $scEvS])],
+    ['stopa', 'failed', 'failed', 'data', 'stopa', 'data: citace stopy nesedí (zkoušené scénáře: stopa)', null, 0]);
 // úloha bez scénáře (víc PN): scenar_data jako content
 $rjReset();
 $scM = $scJob([9811, 9812]);

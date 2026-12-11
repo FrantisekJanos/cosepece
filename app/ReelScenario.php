@@ -25,6 +25,8 @@ final class ReelScenario
     public const LARGE_CHARS = 6000;
     /** nejvýš tolik náhrad scénáře po fail scenar_data (počet položek reel_jobs.scenar_tried) */
     public const MAX_REPLACEMENTS = 2;
+    /** scénáře bez náhrady: po fail scenar_data úloha hned selže (pribeh je záloha, stopa jediný kandidát druhu stopa) */
+    public const NO_REPLACEMENT = ['pribeh', 'stopa'];
     /** druhy, u kterých video vzniká jen jako příběh se schválením člověka */
     private const MANUAL_KINDS = ['nejasny', 'oprava'];
     /** popisky typu vysvětlení do důvodu výběru (řádek v Telegramu) */

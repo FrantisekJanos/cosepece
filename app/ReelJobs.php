@@ -572,7 +572,8 @@ final class ReelJobs
      *   návratech failed;
      * - scenar_data (scénáři chybí data): scénář jde do scenar_tried, scenar a scenar_duvod se vynulují a úloha se vrátí
      *   do fronty bez odkladu; pokus nespotřebuje (attempts − 1, env_retries beze změny), další claim vybere jiný scénář.
-     *   Neprošel-li pribeh (záloha), nebo by šlo o víc než ReelScenario::MAX_REPLACEMENTS náhrad, failed (data). Úloha
+     *   Neprošel-li scénář bez náhrady (ReelScenario::NO_REPLACEMENT: pribeh = záloha, stopa = jediný kandidát druhu
+     *   stopa), nebo by šlo o víc než ReelScenario::MAX_REPLACEMENTS náhrad, failed (data) hned. Úloha
      *   bez scénáře (víc PN, celý tisk) jako content;
      * - bez druhu nebo neznámý (starší worker): do 3 pokusů zpět do fronty bez odkladu, potom failed; fail_kind content.
      */
@@ -599,7 +600,8 @@ final class ReelJobs
                 if (!in_array($scenario, $tried, true)) {
                     $tried[] = $scenario;
                 }
-                if ($scenario === 'pribeh' || count($tried) > ReelScenario::MAX_REPLACEMENTS) {
+                // pribeh a stopa náhradu nemají: konec hned, bez kola ve frontě, které by selhalo až při claimu
+                if (in_array($scenario, ReelScenario::NO_REPLACEMENT, true) || count($tried) > ReelScenario::MAX_REPLACEMENTS) {
                     $stmt = $this->db->run(
                         "UPDATE reel_jobs SET status = 'failed', error = ?, finished_at = ?, claim_token = NULL, fail_kind = 'data', scenar_tried = ?
                           WHERE $where",

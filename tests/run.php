@@ -5415,12 +5415,27 @@ try {
 }
 check('API: verze rozboru AI je číslo z historie, bez historie null, po zásahu pojistek (resanitizeStored) se zvýší',
     [$apiNoHistory, $apiFirst, $apiResanitized, $apiAfterGuards], [[null, null], [1, 1], true, [2, 2]]);
+// ?rozbor_verze=N: konkrétní verze rozboru z historie, i nahrazená (kontrola/overit.py podle ní ověří úryvek)
+db()->run("UPDATE pn_text SET ai_score = 5, ai_json = ? WHERE id_dokument = 99981", [json_encode(['titulek' => 'Nový titulek', 'shrnuti' => 'Nové shrnutí.', 'citace' => ['y']], JSON_UNESCAPED_UNICODE)]);
+Hlidac\Revisions::recordAi(db(), 'pn', 99981);
+$apiRevision = fn(array $q): mixed => $apiX->handle($q)[1]['rozbor'] ?? null;
+check('API rozbor_verze: nahrazená verze PN s původním obsahem', $apiRevision(['pn' => '9981', 'rozbor_verze' => '1']),
+    ['pn' => 9981, 'ct' => 9980, 'verze' => 1, 'aktualni' => false, 'zavaznost' => 4, 'titulek' => 'Vyšší poplatek', 'shrnuti' => 'Zvyšuje poplatek.',
+        'duvod' => null, 'citace' => ['x'], 'model' => 'claude-haiku-5-5']);
+check('API rozbor_verze: poslední verze je aktuální, totéž u návrhu zákona', [
+    array_intersect_key($apiRevision(['pn' => '9981', 'rozbor_verze' => '2']) ?? [], ['aktualni' => 1, 'shrnuti' => 1]),
+    array_intersect_key($apiRevision(['tisk' => '9980', 'rozbor_verze' => '1']) ?? [], ['pn' => 1, 'aktualni' => 1, 'shrnuti' => 1])],
+    [['aktualni' => true, 'shrnuti' => 'Nové shrnutí.'], ['pn' => null, 'aktualni' => true, 'shrnuti' => 'Zvyšuje poplatek.']]);
+check('API rozbor_verze: neznámá verze, neznámý návrh a neplatný dotaz jsou 404', array_map(fn(array $q): int => $apiX->handle($q)[0], [
+    ['pn' => '9981', 'rozbor_verze' => '3'], ['pn' => '999999', 'rozbor_verze' => '1'], ['pn' => '9981', 'rozbor_verze' => 'abc'],
+    ['rozbor_verze' => '1'], ['pn' => '9981', 'tisk' => '9980', 'rozbor_verze' => '1']]), [404, 404, 404, 404, 404]);
 // nové znění tisku: tisk_text bez rozboru, historie starého rozboru zůstává
 db()->run('UPDATE tisk_text SET ai_json = NULL, ai_score = NULL, ai_at = NULL WHERE ct = 9980');
 db()->run('UPDATE pn_text SET ai_json = NULL, ai_score = NULL, ai_at = NULL WHERE id_dokument = 99981');
 check('API: bez aktuálního rozboru je verze null, i když historie má starší rozbor',
     [$apiVersionOf($apiX->handle(['tisk' => '9980'])[1]['tisk']['rozbor_navrhu'] ?? []), (fn(array $pn): mixed => array_key_exists('rozbor_ai', $pn) ? $pn['rozbor_ai'] : 'chybí')($apiX->handle(['pn' => '9981'])[1]['pn'] ?? [])],
     [null, null]);
+check('API rozbor_verze: poslední verze bez aktuálního rozboru není aktuální', $apiRevision(['tisk' => '9980', 'rozbor_verze' => '1'])['aktualni'] ?? null, false);
 check('API tisk: kroky, rozbor návrhu a text jen s text=1', [array_column($apiBill['tisk']['kroky'], 'akce'), $apiBill['tisk']['rozbor_navrhu']['ai_zavaznost'],
     $apiBill['tisk']['rozbor_navrhu']['zpetne_pouziti'], array_key_exists('text_navrhu', $apiBill['tisk']), str_starts_with((string)($apiBillText['tisk']['text_navrhu'] ?? ''), 'Vládní návrh ZÁKON')],
     [['změna lhůty pozmň. návrhu'], 3, ['platí i zpětně'], false, true]);

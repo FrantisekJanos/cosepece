@@ -6,7 +6,8 @@
   HLIDAC_URL=http://127.0.0.1:8103 python3 overit.py …   jiný server (výchozí https://cosepece.cz)
 
 Každý úryvek v poli „doklad“ musí být doslova ve zdroji z pole „zdroj_dokladu“ (staženém z veřejného API);
-rozdíly v bílých znacích, druhu uvozovek a pomlček se nepočítají. Chyba = návratový kód 1, varování ne.
+rozdíly v bílých znacích, druhu uvozovek a pomlček se nepočítají. Úryvek z rozboru AI, který se od kontroly změnil,
+se hledá i ve verzi uvedené u rozboru v poli „verze“ (nález = jen varování). Chyba = návratový kód 1, varování ne.
 Jen standardní knihovna Pythonu 3.9+; obsah souborů se jen čte jako JSON, nic z něj se nespouští.
 """
 import json
@@ -94,6 +95,16 @@ class Api:
         data = self.get(("tisk", ct), {"tisk": ct, "text": 1})
         return (data or {}).get("tisk")
 
+    def analysis_text(self, pn, ct, version):
+        """Text starší verze rozboru AI (pn = číslo PN, None = návrh zákona), nebo None, když ji historie nemá."""
+        params = {"tisk": ct} if pn is None else {"pn": pn}
+        data = self.get(("rozbor", pn, ct, version), dict(params, rozbor_verze=version))
+        analysis = (data or {}).get("rozbor")
+        # server, který parametr nezná, vrátí běžný detail bez pole „rozbor“
+        if not isinstance(analysis, dict) or analysis.get("verze") != version or analysis.get("ct") != ct:
+            return None
+        return "\n".join(normalize(s) for s in strings(analysis))
+
     def source_text(self, source, ct):
         """Text zdroje pro úryvek (normalizovaný), nebo None, když zdroj neexistuje."""
         m = SOURCE.match(source)
@@ -127,7 +138,14 @@ def check_text(errors, where, value, field, required=True, max_len=1000):
         errors.append("%s: pole „%s“ je delší než %d znaků" % (where, field, max_len))
 
 
-def check_evidence(errors, where, item, ct, api, required):
+def analysis_versions(items):
+    """Verze rozborů AI, které kontrolor četl: {číslo PN nebo None (návrh zákona): verze}."""
+    return {i.get("pn"): i["verze"] for i in items
+            if isinstance(i, dict) and (i.get("pn") is None or isinstance(i.get("pn"), int))
+            and isinstance(i.get("verze"), int) and not isinstance(i["verze"], bool) and i["verze"] > 0}
+
+
+def check_evidence(errors, warnings, where, item, ct, api, versions, required):
     doklad = item.get("doklad")
     zdroj = item.get("zdroj_dokladu")
     if doklad in (None, "") and not required:
@@ -147,9 +165,19 @@ def check_evidence(errors, where, item, ct, api, required):
         errors.append("%s: PN %s nepatří k tisku %d" % (where, m.group(1), ct))
         return
     text = api.source_text(zdroj, ct)
+    if text is not None and normalize(doklad) in text:
+        return
+    if m.group(2) == "rozbor_ai" or m.group(3) == "rozbor_navrhu":
+        # rozbor se mohl od kontroly přegenerovat: rozhoduje verze, kterou kontrolor četl
+        cited = int(m.group(1)) if m.group(1) else None
+        version = versions.get(cited)
+        older = api.analysis_text(cited, ct, version) if version is not None else None
+        if older is not None and normalize(doklad) in older:
+            warnings.append("%s: úryvek je jen ve starší verzi rozboru (%s, verze %d)" % (where, zdroj, version))
+            return
     if text is None:
         errors.append("%s: zdroj %s neexistuje" % (where, zdroj))
-    elif normalize(doklad) not in text:
+    else:
         errors.append("%s: úryvek není doslova ve zdroji %s: %r" % (where, zdroj, doklad[:120]))
 
 
@@ -166,7 +194,7 @@ def check_ai_version(errors, warnings, where, item, current):
         warnings.append("%s: rozbor se od kontroly změnil (verze %d, teď %d)" % (where, version, current))
 
 
-def check_problems(errors, where, problems, ct, api):
+def check_problems(errors, warnings, where, problems, ct, api, versions):
     if not isinstance(problems, list) or len(problems) > 20:
         errors.append("%s: „problemy“ musí být seznam (nejvýš 20 položek)" % where)
         return []
@@ -184,7 +212,7 @@ def check_problems(errors, where, problems, ct, api):
             continue
         if p["zavaznost"] != "nizka":
             serious.append(p)
-        check_evidence(errors, w, p, ct, api, required=p["zavaznost"] != "nizka")
+        check_evidence(errors, warnings, w, p, ct, api, versions, required=p["zavaznost"] != "nizka")
     return serious
 
 
@@ -222,6 +250,7 @@ def validate(path, api):
         if not isinstance(items, list):
             errors.append("%s: „%s“ musí být seznam" % (name, key))
             sections[key] = []
+    versions = analysis_versions(sections["rozbor_ai"])
     if not any(sections.values()):
         errors.append("%s: výsledek nic neobsahuje (vysvetleni, duvody_skore, rozbor_ai ani jine)" % name)
 
@@ -237,7 +266,7 @@ def validate(path, api):
             continue
         if item.get("verdikt") not in VERDICTS:
             errors.append("%s: „verdikt“ musí být v_poradku, drobnost nebo chyba" % w)
-        serious = check_problems(errors, w, item.get("problemy", []), ct, api)
+        serious = check_problems(errors, warnings, w, item.get("problemy", []), ct, api, versions)
         if item.get("verdikt") == "chyba" and not serious:
             errors.append("%s: verdikt chyba potřebuje aspoň jeden problém se závažností vysoka nebo stredni" % w)
         if item.get("verdikt") == "v_poradku" and serious:
@@ -259,7 +288,7 @@ def validate(path, api):
         if item.get("verdikt") not in REASON_VERDICTS:
             errors.append("%s: „verdikt“ musí být sedi, nesedi nebo nelze_overit" % w)
         check_text(errors, w, item, "popis", max_len=1000)
-        check_evidence(errors, w, item, ct, api, required=item.get("verdikt") == "nesedi")
+        check_evidence(errors, warnings, w, item, ct, api, versions, required=item.get("verdikt") == "nesedi")
 
     for i, item in enumerate(sections["rozbor_ai"], 1):
         w = "%s: rozbor AI %d" % (name, i)
@@ -271,7 +300,7 @@ def validate(path, api):
             continue
         if item.get("verdikt") not in VERDICTS:
             errors.append("%s: „verdikt“ musí být v_poradku, drobnost nebo chyba" % w)
-        serious = check_problems(errors, w, item.get("problemy", []), ct, api)
+        serious = check_problems(errors, warnings, w, item.get("problemy", []), ct, api, versions)
         if item.get("verdikt") == "chyba" and not serious:
             errors.append("%s: verdikt chyba potřebuje aspoň jeden problém se závažností vysoka nebo stredni" % w)
         analysis = (api.pn(item["pn"]) or {}).get("rozbor_ai") if item.get("pn") is not None else bill.get("rozbor_navrhu")
@@ -283,7 +312,7 @@ def validate(path, api):
             errors.append("%s: musí být objekt" % w)
             continue
         check_text(errors, w, item, "popis", max_len=1000)
-        check_evidence(errors, w, item, ct, api, required=False)
+        check_evidence(errors, warnings, w, item, ct, api, versions, required=False)
     return errors, warnings
 
 
@@ -337,6 +366,28 @@ def self_test():
         ok = not errors and any("rozbor se od kontroly změnil" in w for w in warnings)
         failures += 0 if ok else 1
         print(("OK   " if ok else "FAIL ") + "starší verze rozboru AI → varování")
+        # úryvek z rozboru, který se od kontroly přegeneroval: rozhoduje verze, kterou kontrolor četl
+        revisions = {"1": "Staré shrnutí s chybou."}
+        with_history = Api(fetch=lambda params: ({"rozbor": {"pn": 2569, "ct": 301, "verze": params["rozbor_verze"],
+                                                             "shrnuti": revisions[str(params["rozbor_verze"])]}}
+                                                 if str(params["rozbor_verze"]) in revisions else None)
+                           if "rozbor_verze" in params else api.fetch(params))
+        for label, version, quote, server, expect_errors in (
+                ("úryvek ze starší verze rozboru → varování", 1, "Staré shrnutí s chybou.", with_history, 0),
+                ("úryvek, který ve starší verzi není → chyba", 1, "Vymyšlené shrnutí.", with_history, 1),
+                ("verze, kterou historie nemá → chyba", 7, "Staré shrnutí s chybou.", with_history, 1),
+                ("úryvek ze starší verze bez uvedené verze → chyba", None, "Staré shrnutí s chybou.", with_history, 1),
+                ("server bez historie rozborů → chyba", 1, "Staré shrnutí s chybou.", api, 1)):
+            cited = json.loads(json.dumps(good))
+            cited["rozbor_ai"][0].update(verze=version, verdikt="chyba", problemy=[
+                {"pole": "shrnuti", "zavaznost": "stredni", "popis": "Shrnutí nesedí.", "doklad": quote, "zdroj_dokladu": "pn:2569:rozbor_ai"}])
+            path = os.path.join(tmp, "301-2026-11-29-citace.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(cited, f, ensure_ascii=False)
+            errors, warnings = validate(path, server)
+            ok = len(errors) == expect_errors and (expect_errors > 0 or any("jen ve starší verzi rozboru" in w for w in warnings))
+            failures += 0 if ok else 1
+            print(("OK   " if ok else "FAIL ") + label + ("" if ok else ": " + "; ".join(errors + warnings)))
         pn["rozbor_ai"]["verze"] = None
         errors, warnings = validate(os.path.join(tmp, "301-2026-11-29-test.json"), api)
         pn["rozbor_ai"]["verze"] = 2

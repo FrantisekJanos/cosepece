@@ -64,6 +64,8 @@ $endpoints = [
         ['pn', 'text'], ['tisk' => (string)$exampleCt]],
     'pn' => ['Pozměňovací návrh', 'api.php?pn={číslo}', 'Jeden pozměňovací návrh se vším, z čeho vznikl rozbor a vysvětlení: text změn, odůvodnění předkladatele a přiložené znění zvlášť, dotčená část projednávaného návrhu, příznaky pravidel, rozbor AI a vysvětlení „v praxi“. Slouží i ke kontrole rozborů zvenčí (složka kontrola v repozitáři).',
         [], ['pn' => (string)$examplePn]],
+    'rozbor_verze' => ['Starší verze rozboru AI', 'api.php?pn={číslo}&rozbor_verze={verze}', 'Jedna verze rozboru AI z historie, i když ji už nahradila novější. U rozboru návrhu zákona api.php?tisk={číslo}&rozbor_verze={verze}. Nahrazená verze má aktualni = false, může obsahovat chyby, které novější rozbor opravil, a do skóre se nepočítá. Slouží k ověření citací v kontrolách zvenčí.',
+        [], ['pn' => (string)$examplePn, 'rozbor_verze' => '1']],
     'kontrola' => ['Tisky ke kontrole', 'api.php?kontrola=1', 'Všechny tisky od nejvyššího skóre s počtem pozměňovacích návrhů a zobrazených vysvětlení, aby si dobrovolní kontroloři mohli rozdělit práci (návod na stránce Zapojte se do kontroly). Jiné filtry nemá.',
         [], ['kontrola' => '1']],
     'upozorneni' => ['Upozornění', 'api.php?upozorneni=1', 'Upozornění na kroky v projednávání (nové pozměňovací návrhy, § 90/2, zkrácené lhůty, schválení, vyhlášení) a na připravované zákony u vlády (krátké připomínky, mimo plán), od nejnovějších. Bez min_score jen od úrovně „Pozor“ (' . (int)$w['level_watch'] . ' bodů).',
@@ -121,6 +123,11 @@ $fields = [
         ['rozbor_ai', 'objekt nebo null', 'procedurální rozbor AI: zavaznost (0–10), titulek, shrnuti, duvod, citace (doslova z textu), model, verze (číslo verze rozboru v historii na webu, mění se i po opravě pojistkami; null = zatím bez historie), posouzen_jen_zacatek (true = rozbor vychází jen ze začátku dlouhého textu změn)'],
         ['v_praxi', 'objekt nebo null', 'vysvětlení, co by se změnilo (pole jako u detailu tisku) a navíc verze (čas uložení) a kontrola (verdikt nezávislé kontroly: v_poradku, drobnost, chyba nebo null), posouzen_jen_zacatek (true = vysvětlení vychází jen ze začátku dlouhého textu změn); null, dokud není nebo když ho kontrola nepustila'],
         ['vysledek_3_cteni, docx_url, psp_url, url', 'text nebo null, odkazy', 'výsledek ve 3. čtení (stav jako u vysledky_pn), Word s textem na psp.cz, stránka na psp.cz a na webu'],
+    ],
+    'Verze rozboru AI (api.php?pn=…&rozbor_verze=…)' => [
+        ['pn, ct', 'číslo nebo null, číslo', 'číslo pozměňovacího návrhu (null = rozbor návrhu zákona) a číslo tisku'],
+        ['verze, aktualni', 'číslo, ano/ne', 'číslo verze v historii na webu; aktualni = false znamená, že verzi nahradila novější nebo že nové znění textu na rozbor teprve čeká'],
+        ['zavaznost, titulek, shrnuti, duvod, citace, model', 'číslo nebo null, texty', 'obsah rozboru v této verzi, stejná pole jako rozbor_ai; titulek má jen pozměňovací návrh'],
     ],
     'Upozornění' => [
         ['id', 'text', 'jednoznačný klíč upozornění (vhodný k odstranění duplicit)'],

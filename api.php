@@ -5,6 +5,7 @@
 //   api.php?upozorneni=1          upozornění (since, min_score, zakon, ct=221, limit)
 //   api.php?tisk=221&text=1       detail tisku i s textem návrhu zákona (normativní část)
 //   api.php?pn=2589               pozměňovací návrh: texty, příznaky, rozbor AI, vysvětlení „v praxi“
+//   api.php?pn=2589&rozbor_verze=1   jedna verze rozboru AI z historie (u návrhu zákona ?tisk=221&rozbor_verze=1)
 //   api.php?kontrola=1            tisky ke kontrole zvenčí (kontrola/AGENTS.md): skóre, počet PN a vysvětlení
 
 declare(strict_types=1);

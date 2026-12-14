@@ -152,8 +152,9 @@ Jeden soubor JSON, kódování UTF-8:
   - `tisk:kroky`, `tisk:text_navrhu`, `tisk:rozbor_navrhu`, `tisk:duvody`.
 - `rozbor_ai[].pn` je číslo PN, nebo `null` pro rozbor samotného návrhu zákona.
 - `rozbor_ai[].verze` je číslo verze rozboru: `rozbor_ai.verze` z `pn-<číslo>.json`, u návrhu zákona
-  `rozbor_navrhu.verze` z `tisk.json`. Pole je nepovinné, ale pomůže: rozbor se po opravách mění a podle verze
-  poznáme, ke kterému znění výtka patří.
+  `rozbor_navrhu.verze` z `tisk.json`. Pole je nepovinné, ale vyplň ho: rozbor se po opravách mění a podle verze
+  poznáme, ke kterému znění výtka patří. Úryvek z rozboru, který se mezitím změnil, hledá `overit.py` právě v této
+  verzi; bez ní ho nahlásí jako chybu. Když cituješ rozbor jiného PN, uveď v `rozbor_ai` i jeho položku s verzí.
 - `jine`: cokoli dalšího, co nesedí (chybný údaj o tisku, chybějící krok…), se stejnými poli `popis`, `doklad`,
   `zdroj_dokladu`.
 - Položky, které jsou v pořádku, zapisovat nemusíš, ale pomůže to (`"verdikt": "v_poradku", "problemy": []`):

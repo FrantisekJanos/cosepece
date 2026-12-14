@@ -1,0 +1,461 @@
+{
+  "verze_schematu": 1,
+  "tisk": 311,
+  "datum": "2026-12-14",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována vysvětlení všech 29 PN s vysvětlením, rozbor AI návrhu a všech 30 PN a důvody skóre. Vysvětlení jsou většinou přesná; výtky se týkají hlavně příkladů počítaných se sazbami daně nebo slevami, které v textu změn nejsou (2314, 2317, 2318, 2319), a výkladu zrušeného odstavce u 2301. Rozbory AI u zemědělských PN 2312–2318 v shrnutí přisuzují každé variantě celý balík (stabilizační rezerva, investiční odpočet, odpisy), ačkoli každá obsahuje jen společnou část a jedno opatření.",
+  "vysvetleni": [
+    {"pn": 2312, "verze": "2026-12-04 15:05:03", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2313, "verze": "2026-11-28 21:51:45", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2314,
+      "verze": "2026-11-27 08:44:04",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "stredni",
+          "popis": "Příklad počítá se sazbou daně 21 %, která v textu změn ani v návrhu není (údaj z paměti o dnešním zákoně).",
+          "doklad": "daň při sazbě 21 % by klesla z 1,05 mil. na 126 tis. Kč",
+          "zdroj_dokladu": "pn:2314:v_praxi",
+          "oprava": "Například: společnost se zemědělským výsledkem 5 mil. Kč by si mohla vytvořit rezervu nejvýše 4,4 mil. Kč (100 % z prvních 2 mil. a 80 % ze zbývajících 3 mil.); krytí penězi by muselo činit alespoň 440 tis. Kč."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Prodloužení do patnáctého období po dvou mimořádných událostech je možnost na oznámení poplatníka, ne automatický důsledek.",
+          "doklad": "může jedním oznámením ve lhůtě pro přiznání za desáté období prodloužit lhůtu příslušného ročníku do patnáctého následujícího zdaňovacího období",
+          "zdroj_dokladu": "pn:2314:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "PN 2314 nezavádí pravidla pro zvláštní odpisy; obsahuje stabilizační odpočet a společnou část.",
+          "doklad": null,
+          "zdroj_dokladu": null,
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2315,
+      "verze": "2026-11-28 21:51:27",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad předpokládá, že čtvrtletní záloha je čtvrtina očekávané daně; tento výpočet záloh v textu změn není (vychází z § 38a, který v podkladech není). Výsledek jinak sedí se stropem v odst. 3.",
+          "doklad": "Součet dalších záloh za dotčené období nesmí převýšit kladný rozdíl mezi očekávanou daní podléhající zálohování a zálohami již uhrazenými",
+          "zdroj_dokladu": "pn:2315:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2316, "verze": "2026-12-04 16:15:17", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2317,
+      "verze": "2026-11-28 21:51:16",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "stredni",
+          "popis": "Příklad počítá „trvalé snížení daně“ se sazbou 21 %, která v textu změn není; text také omezuje odpočet zbývajícím kladným zemědělským výsledkem a základem daně.",
+          "doklad": "což by při 21% dani znamenalo trvalé snížení daně o 315 tis. Kč",
+          "zdroj_dokladu": "pn:2317:v_praxi",
+          "oprava": "Například: zemědělec by pořídil robotizační zařízení za 5 mil. Kč bez dotace a odpočitatelné DPH. Při sazbě 30 % by měl dodatečný odpočet 1,5 mil. Kč od základu daně, uplatnitelný nejvýše do zbývajícího kladného zemědělského výsledku; nevyužitou část by šlo přenést."
+        }
+      ]
+    },
+    {
+      "pn": 2318,
+      "verze": "2026-11-28 21:50:58",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "stredni",
+          "popis": "Částky daní 710 tis. a 630 tis. Kč jsou spočtené ze sazeb a hranic daně fyzických osob, které v textu změn nejsou (údaje z paměti).",
+          "doklad": "běžné daně celkem 710 tis. Kč. Při rovnoměrném rozložení by daně činily 630 tis. Kč",
+          "zdroj_dokladu": "pn:2318:v_praxi",
+          "oprava": "Například: fyzická osoba se zemědělskými základy 3 mil., 0,6 mil. a 0,6 mil. Kč by porovnala skutečnou zemědělskou daň s daní z průměru 1,4 mil. Kč ročně; kladný rozdíl by dostala jako vyrovnání v přiznání za třetí rok."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení říká, že odpočty by přiznával „až jiný předpis“; text mluví o odpočtech, které přiznává tento zákon.",
+          "doklad": "Od základu daně lze dále odečíst zvláštní zemědělské odpočty, které tento zákon výslovně přiznává oprávněnému zemědělskému poplatníkovi.",
+          "zdroj_dokladu": "pn:2318:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2329, "verze": "2026-11-28 21:50:48", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2300,
+      "verze": "2026-11-27 10:41:44",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Ministerstvo financí by podle textu vyhlásilo průměrnou cenu emisní povolenky, ne prahovou cenu, jak vyznívá věta s „ji“.",
+          "doklad": "Ministerstvo financí vyhlásí průměrnou cenu emisní povolenky vypočtenou podle odstavce 6 sdělením ve Sbírce zákonů",
+          "zdroj_dokladu": "pn:2300:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Chybí, že uhelná část se má použít i na období roku 2027 započatá před účinností zákona (podstatné pro posouzení postupu).",
+          "doklad": "a to i tehdy, započala-li tato období přede dnem nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "pn:2300:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2303, "verze": "2026-11-27 08:43:02", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2311, "verze": "2026-12-04 18:52:30", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2305, "verze": "2026-12-04 15:05:19", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2301,
+      "verze": "2026-11-28 14:44:16",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "stredni",
+          "popis": "Tvrzení, že se ruší „odstavec o dítěti, které uzavřelo manželství“, nemá v podkladech oporu; text jen ruší § 35c odst. 8 bez uvedení jeho obsahu (údaj z paměti).",
+          "doklad": "V § 35c se odstavec 8 zrušuje.",
+          "zdroj_dokladu": "pn:2301:text_zmen",
+          "oprava": "Zrušil by se také § 35c odst. 8, jehož obsah v podkladech není."
+        },
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Že jde o slevu na manžela či manželku, plyne jen z odůvodnění; text změn ruší § 35ba odst. 1 písm. b) a § 35bb bez pojmenování. Hranice 68 000 Kč v poli koho_se_tyka je také jen z odůvodnění.",
+          "doklad": "Ruší slevu na manžela nebo manželku (§ 35ba odst. 1 písm. b) a § 35bb)",
+          "zdroj_dokladu": "pn:2301:oduvodneni",
+          "oprava": null
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení pomíjí zrušení § 13 odst. 4 písm. c), které PN také obsahuje.",
+          "doklad": "V § 13 odst. 4 se písmeno c) zrušuje.",
+          "zdroj_dokladu": "pn:2301:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2298, "verze": "2026-11-27 10:41:51", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2263, "verze": "2026-11-27 10:41:58", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2040, "verze": "2026-11-28 15:05:00", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2330, "verze": "2026-11-28 14:42:45", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2327, "verze": "2026-11-27 08:42:49", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2319,
+      "verze": "2026-11-28 14:43:16",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "stredni",
+          "popis": "Příklad počítá se základní slevou 30 840 Kč, která v textu tohoto PN ani v návrhu není, a nezmiňuje podmínku příjmu alespoň šestinásobku minimální mzdy.",
+          "doklad": "zaměstnanec s daní 36 000 Kč, základní slevou 30 840 Kč a školkovným 12 000 Kč",
+          "zdroj_dokladu": "pn:2319:v_praxi",
+          "oprava": "Například: zaměstnanci, kterému po ostatních slevách zbývá daň 5 160 Kč a který má nárok na slevu za umístění dítěte 12 000 Kč a splňuje příjmovou podmínku, by se daň snížila na nulu a zbylých 6 840 Kč by dostal jako bonus."
+        }
+      ]
+    },
+    {
+      "pn": 2320,
+      "verze": "2026-11-28 14:43:09",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad je převzatý z odůvodnění („Podle odůvodnění“) a neověřuje příjmovou podmínku trojnásobku minimální mzdy, jejíž výši text neuvádí.",
+          "doklad": "Podle odůvodnění by dostal bonus 12 000 Kč.",
+          "zdroj_dokladu": "pn:2320:v_praxi",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2308, "verze": "2026-12-04 19:59:57", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2306, "verze": "2026-12-04 18:53:00", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2304, "verze": "2026-12-04 18:53:16", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2015, "verze": "2026-11-28 21:53:38", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2326, "verze": "2026-12-04 18:52:22", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2309, "verze": "2026-11-28 14:43:34", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2307, "verze": "2026-11-28 21:53:17", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2262, "verze": "2026-11-27 10:42:05", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2322, "verze": "2026-11-28 21:53:08", "verdikt": "v_poradku", "problemy": []}
+  ],
+  "duvody_skore": [
+    {"klic": "ai", "verdikt": "sedi", "popis": "Rozbor PN 2312 má závažnost 7; závažnost ≥ 6 mají PN 2312–2315, 2317, 2318 (7) a 2329, 2300 (6), tedy 8 z 30.", "doklad": "Rozbor AI u PN č. 2312: závažnost 7/10; 8 z 30 PN se závažností ≥ 6", "zdroj_dokladu": "tisk:duvody"},
+    {"klic": "ai_bill", "verdikt": "sedi", "popis": "Rozbor návrhu má závažnost 6; návrh se podle čl. II bodu 2 použije již za období započaté v roce 2026.", "doklad": "se použije již za zdaňovací období započaté v kalendářním roce 2026", "zdroj_dokladu": "tisk:text_navrhu"},
+    {"klic": "deadline_cut", "verdikt": "sedi", "popis": "Krok 13. 11. 2026 mění lhůtu k pozměňovacím návrhům. Údaj „30 dní místo 60“ pro výbory z kroků ověřit nelze (viz jiné).", "doklad": "změna lhůty pozmň. návrhu", "zdroj_dokladu": "tisk:kroky"},
+    {"klic": "late_pn", "verdikt": "sedi", "popis": "Podrobná rozprava skončila 13. 11. 2026; v ten den bylo podáno 26 z 30 PN (všechny kromě 2015, 2040, 2262, 2263).", "doklad": "2. čtení - podrobná rozprava", "zdroj_dokladu": "tisk:kroky"},
+    {"klic": "surge", "verdikt": "sedi", "popis": "26 PN podáno 13. 11. 2026 mezi 8:31 a 12:14.", "doklad": "26 z 30 pozměňovacích návrhů podáno v den konce podrobné rozpravy", "zdroj_dokladu": "tisk:duvody"},
+    {"klic": "pn_large", "verdikt": "sedi", "popis": "PN 2312–2318 a 2329 mají příznak rozsáhlé úpravy (text změn přes 20 000 znaků; nové daňové režimy pro zemědělce a nová daň z nadměrných zisků).", "doklad": "Poplatníkem daně z nadměrných zisků je poplatník daně z příjmů právnických osob, který je členem tuzemské části velké skupiny.", "zdroj_dokladu": "pn:2329:text_zmen"},
+    {"klic": "watched", "verdikt": "nelze_overit", "popis": "Seznam sledovaných zákonů v podkladech není; tisk mění zákon č. 586/1992 Sb.", "doklad": null, "zdroj_dokladu": null},
+    {"klic": "pn_many", "verdikt": "nelze_overit", "popis": "Kritérium „problematický“ v podkladech není; závažnost ≥ 6 má 8 PN, příznak rozsáhlé úpravy nebo zpětného použití má 9 PN (2300, 2312–2318, 2329). Body jsou 0, na skóre to nemá vliv.", "doklad": null, "zdroj_dokladu": null}
+  ],
+  "rozbor_ai": [
+    {"pn": null, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2312,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí tvrdí, že PN zavádí stabilizační a předběžné investiční odpočty; PN 2312 obsahuje jen společné limity pro ně a výslovně uvádí, že právo na odpočet nezakládá. Zavádí zvláštní odpisování (§ 30h).",
+          "doklad": "Toto ustanovení samo o sobě nezakládá právo na odpočet.",
+          "zdroj_dokladu": "pn:2312:text_zmen",
+          "oprava": "Pozměňovací návrh zavádí zvláštní odpisování zemědělského majetku (§ 30h), vymezení oprávněného zemědělského poplatníka, společné limity zemědělských odpočtů a podmínky podle práva EU."
+        }
+      ]
+    },
+    {
+      "pn": 2313,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí uvádí stabilizační rezervu a předběžný investiční odpočet; PN 2313 obsahuje modernizační odpisy (§ 30i) a k odpočtům jen společné limity.",
+          "doklad": "Toto ustanovení samo o sobě nezakládá právo na odpočet.",
+          "zdroj_dokladu": "pn:2313:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2314,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí uvádí předběžný investiční odpočet a zvláštní odpisy; PN 2314 zavádí jen stabilizační odpočet (§ 34j, 34k) a společnou část.",
+          "doklad": "Zemědělský stabilizační odpočet",
+          "zdroj_dokladu": "pn:2314:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2315,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí uvádí „zvláštní odpočty a odpisy“; PN 2315 kromě společné části zavádí jen oznamovací snížení záloh (§ 38zl), žádné odpisy ani odpočty.",
+          "doklad": "Zálohy podle aktuálního zemědělského hospodaření",
+          "zdroj_dokladu": "pn:2315:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 7 je u úpravy záloh vysoká: snížení záloh lze použít až od 1. 1. 2028 a zpětně nemění zálohy splatné dříve.",
+          "doklad": "Nelze jí zpětně změnit zálohy splatné před 1. lednem 2028",
+          "zdroj_dokladu": "pn:2315:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2316,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek zmiňuje stabilizační rezervu a rychlejší odpisy; PN 2316 zavádí předběžný investiční odpočet (§ 34l, 34m).",
+          "doklad": "Předběžný zemědělský investiční odpočet",
+          "zdroj_dokladu": "pn:2316:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 3 nesouhlasí se 7 u sesterských PN 2312–2315, 2317, 2318 se stejnou společnou částí a stejnou volbou za rok 2027.",
+          "doklad": null,
+          "zdroj_dokladu": null,
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2317,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí uvádí stabilizační a předběžný investiční odpočet; PN 2317 zavádí jen modernizační a ekologický odpočet (§ 34i) a společnou část.",
+          "doklad": "Zemědělský modernizační a ekologický odpočet",
+          "zdroj_dokladu": "pn:2317:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2318,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí uvádí zvláštní odpisy, stabilizační a investiční odpočty; PN 2318 zavádí jen tříleté vyrovnání (§ 38zi až 38zk) a společnou část.",
+          "doklad": "Volba tříletého zemědělského vyrovnání",
+          "zdroj_dokladu": "pn:2318:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2329, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2300, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2303,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Lhůta pro stanovení daně se neprodlužuje „o 3 roky“; nesmí skončit dříve než 3 roky od konce lhůty pro dodatečné přiznání.",
+          "doklad": "lhůta pro stanovení daně za toto období neskončí dříve než uplynutím 3 let od konce lhůty pro podání tohoto dodatečného daňového přiznání",
+          "zdroj_dokladu": "pn:2303:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2311,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Zrušení § 20bc až 20be není novinka PN; vládní návrh už ruší § 20bb až 20be. PN jen místo zrušení § 20bb vkládá nové znění § 20bb.",
+          "doklad": "§ 20bb až 20be se včetně nadpisů zrušují.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2310, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2305, "verze": 6, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2301, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2298,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "PN mění srovnávaný (odst. 3) i srovnávací (odst. 4) základ a přidává derivátové operace; shrnutí a titulek zmiňují jen srovnávací základ.",
+          "doklad": "V čl. I bodě 2 ustanovení § 20ba odst. 3 zní:",
+          "zdroj_dokladu": "pn:2298:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2263, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2040, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2330, "verze": 6, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2327, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2319, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2320, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2308,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí říká, že PN doplňuje náklady na služební byt „mezi nedaňové výdaje“, a že osvobození „omezuje“. Text doplňuje bod 5 do výjimky v § 25 odst. 1 písm. k) a odůvodnění uvádí opak (daňová uznatelnost). Směr z textu změn bez dnešního znění jednoznačně neplyne.",
+          "doklad": "Daňově uznatelným nákladem zaměstnavatele je výše nájemného, které zaměstnavatel hradí třetí straně",
+          "zdroj_dokladu": "pn:2308:oduvodneni",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2306, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2304, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2015, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2326,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "PN přidává derivátové operace do srovnávaného i srovnávacího základu (odst. 3 i 4); shrnutí a titulek zmiňují jen srovnávací základ.",
+          "doklad": "Srovnávaným základem daně se rozumí součet",
+          "zdroj_dokladu": "pn:2326:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2309, "verze": 5, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2307,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Že jde o plnění, „která nejsou příjmem“, a o „nezdanitelné výdaje“, z podkladů nelze ověřit; význam výčtů v § 6 odst. 9 a § 24 odst. 2 v podkladech není (vysvětlení to správně uvádí jako nejisté).",
+          "doklad": null,
+          "zdroj_dokladu": null,
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2262, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2322, "verze": 3, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "Popis důvodu deadline_cut („lhůta pro výbory: 30 dní místo 60“) neodpovídá kroku, který ho zakládá: krok 13. 11. 2026 je změna lhůty k pozměňovacím návrhům, ne zkrácení lhůty pro výbory. Pravidlo zřejmě ke každé akci „změna lhůty“ přiřazuje stejný text.",
+      "doklad": "Zkrácená lhůta pro výbory: 30 dní místo 60",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "popis": "Citace v rozboru AI i ve vysvětlení se zkracují na 600 znaků uprostřed slova (PN 2306 „úhrnu těcht“, PN 2304 „období neb“). Kód webu by měl zkracovat na hranici slova nebo věty, případně s výpustkou.",
+      "doklad": "převyšující 40 000 000 Kč a úhrnu těcht",
+      "zdroj_dokladu": "pn:2306:rozbor_ai"
+    },
+    {
+      "popis": "Důvody ai a pn_many uvádějí různé počty problematických PN (8 z 30 se závažností ≥ 6 vs. 9 z 30); kritérium pro pn_many není na webu vysvětleno.",
+      "doklad": "9 z 30 pozměňovacích návrhů je problematických",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "popis": "Rozbory AI u PN 2312–2318 zřejmě vznikly ze společné části (§ 21j až 21m), kterou všech sedm variant sdílí; shrnutí proto každé variantě přisuzují celý balík opatření. Pomohlo by dát modelu najevo, které části textu jsou pro PN specifické (bod 14).",
+      "doklad": "V čl. I se za bod 10 doplňuje bod 11, který zní:",
+      "zdroj_dokladu": "pn:2313:text_zmen"
+    }
+  ]
+}

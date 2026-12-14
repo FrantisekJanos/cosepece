@@ -316,16 +316,40 @@ def validate(path, api):
     return errors, warnings
 
 
+def run_isolated(script):
+    """Spustí skript bez argumentů jako v konzoli Windows (výstup v cp1250) a vrátí jeho stdout. Běží s -I: Python
+    pak nenačítá moduly ze složky skriptu ani z pracovní složky a nečte PYTHON* z prostředí (kódování konzole proto
+    nastaví zavaděč, ne PYTHONIOENCODING)."""
+    import subprocess
+    loader = ("import runpy, sys\n"
+              "for stream in (sys.stdout, sys.stderr):\n"
+              "    stream.reconfigure(encoding='cp1250', errors='replace')\n"
+              "sys.argv = sys.argv[1:]\n"
+              "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+    return subprocess.run([sys.executable, "-I", "-c", loader, script], capture_output=True, timeout=60).stdout
+
+
 def utf8_output_check(script):
     """Výstup skriptu přesměrovaný v kódování konzole Windows (cp1250) musí zůstat UTF-8. Vrací chybu, nebo None."""
-    import subprocess
-    env = dict(os.environ, PYTHONIOENCODING="cp1250")
-    out = subprocess.run([sys.executable, script], env=env, capture_output=True, timeout=60).stdout
+    out = run_isolated(script)
     try:
         out.decode("utf-8")
     except UnicodeDecodeError as ex:
         return "výstup není UTF-8 (%s)" % ex.reason
-    return None
+    return None if out.strip() else "skript nic nevypsal"
+
+
+def isolation_check():
+    """Podproces testu nesmí načíst modul podstrčený vedle skriptu (json.py ve složce kontroly). Vrací chybu, nebo None."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        with open(os.path.join(folder, "json.py"), "w", encoding="utf-8") as f:
+            f.write("print('PODSTRCENO')\n")
+        script = os.path.join(folder, "skript.py")
+        with open(script, "w", encoding="utf-8") as f:
+            f.write("import json\nprint('hotovo', hasattr(json, 'dumps'))\n")
+        out = run_isolated(script).decode("utf-8", "replace")
+    return None if "PODSTRCENO" not in out and "hotovo True" in out else "načetl se modul ze složky skriptu: " + out.strip()
 
 
 def self_test():
@@ -410,6 +434,9 @@ def self_test():
     error = utf8_output_check(os.path.abspath(__file__))
     failures += 1 if error else 0
     print(("FAIL " if error else "OK   ") + "výstup v UTF-8 i v konzoli Windows" + (": " + error if error else ""))
+    error = isolation_check()
+    failures += 1 if error else 0
+    print(("FAIL " if error else "OK   ") + "podproces testu nenačte modul podstrčený vedle skriptu" + (": " + error if error else ""))
     print("VŠE OK" if failures == 0 else "CHYB: %d" % failures)
     return 1 if failures else 0
 

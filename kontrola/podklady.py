@@ -23,6 +23,8 @@ import urllib.request
 BASE = os.environ.get("HLIDAC_URL", "https://cosepece.cz").rstrip("/")
 PULLS_PATH = "/repos/FrantisekJanos/cosepece/pulls"
 SHARED_CONTEXT_FILE = "dotcena-cast.txt"
+PER_PAGE = 100  # nejvíc položek na stránku, kolik GitHub dovolí
+MAX_PAGES = 5  # strop stránek jednoho seznamu (500 PR nebo souborů), ať výběr nevyčerpá limit dotazů
 MAX_PULLS = 40  # u kolika otevřených PR bez čísla tisku v názvu se načtou soubory: GitHub bez tokenu dovolí 60 dotazů za hodinu
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAUSE = 1.2  # s mezi dotazy: 50 za minutu, pod limitem 60
@@ -82,31 +84,46 @@ def github_get(path):
 RESULT_FILE = re.compile(r"^kontrola/vysledky/(\d+)-\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.json$")
 
 
-BILL_IN_TITLE = re.compile(r"^\s*Kontrola tisku (\d+)\b", re.IGNORECASE)
+# „Kontrola tisku 311 (GPT-5)“, i víc tisků v jednom PR: „Kontrola tisku 174 a 213“, „Kontrola tisků 174, 213“
+BILL_IN_TITLE = re.compile(r"^\s*Kontrola tisk[uů]\s+(\d+(?:\s*(?:,|a|\+|&)\s*\d+)*)\b", re.IGNORECASE)
 # chyby sítě, přerušená nebo nečekaná odpověď GitHubu: výběr pak pokračuje s tím, co je zjištěné
 GITHUB_ERRORS = (RuntimeError, OSError, ValueError, http.client.HTTPException, KeyError, TypeError, AttributeError)
+
+
+def all_pages(github, path):
+    """Celý seznam z GitHub API po stránkách (PER_PAGE položek, nejvýš MAX_PAGES stránek); jiná odpověď než seznam je chyba."""
+    items = []
+    for page in range(1, MAX_PAGES + 1):
+        batch = github("%s%sper_page=%d&page=%d" % (path, "&" if "?" in path else "?", PER_PAGE, page))
+        if not isinstance(batch, list):
+            raise ValueError("nečekaná odpověď GitHubu")
+        items += batch
+        if len(batch) < PER_PAGE:
+            return items
+    print("VAROVÁNÍ: seznam z GitHubu je delší než %d položek, čtu jen ty." % (PER_PAGE * MAX_PAGES), file=sys.stderr)
+    return items
 
 
 def claimed_bills(github):
     """Tisky, jejichž výsledek čeká v otevřeném pull requestu (někdo je právě kontroluje).
 
-    Číslo tisku se bere z názvu PR („Kontrola tisku 311 (GPT-5)“), soubory se načtou jen u ostatních PR.
-    Když GitHub selže, vrátí tisky zjištěné do té doby a vypíše varování.
+    Čísla tisků se berou z názvu PR („Kontrola tisku 311 (GPT-5)“, „Kontrola tisku 174 a 213“), soubory se načtou
+    jen u ostatních PR. Když GitHub selže, vrátí tisky zjištěné do té doby a vypíše varování.
     """
     claimed = set()
     try:
         untitled = []
-        for pull in github(PULLS_PATH + "?state=open&per_page=100"):
+        for pull in all_pages(github, PULLS_PATH + "?state=open"):
             m = BILL_IN_TITLE.match(pull.get("title") or "")
             if m:
-                claimed.add(int(m.group(1)))
+                claimed |= {int(n) for n in re.findall(r"\d+", m.group(1))}
             else:
                 untitled.append(pull["number"])
         if len(untitled) > MAX_PULLS:
             print("VAROVÁNÍ: otevřených pull requestů bez čísla tisku v názvu je %d, prohlížím jen %d nejnovějších."
                   % (len(untitled), MAX_PULLS), file=sys.stderr)
         for number in untitled[:MAX_PULLS]:
-            claimed |= bills_in_files(github(PULLS_PATH + "/%d/files?per_page=100" % number))
+            claimed |= bills_in_files(all_pages(github, PULLS_PATH + "/%d/files" % number))
     except GITHUB_ERRORS as ex:
         print("VAROVÁNÍ: otevřené pull requesty se nepodařilo zjistit celé (%s), tisk může už někdo kontrolovat." % ex,
               file=sys.stderr)
@@ -147,13 +164,19 @@ def write_json(path, data):
         json.dump(data, f, ensure_ascii=False, indent=1)
 
 
-def fetch_amendments(api, amendments):
-    """Detaily PN z API v daném pořadí (neznámé vynechá), s průběhem na obrazovce."""
+def amendment_file(detail):
+    return "pn-%d.json" % detail["pn"]["cislo"]
+
+
+def fetch_amendments(api, amendments, folder):
+    """Detaily PN z API v daném pořadí (neznámé vynechá), s průběhem na obrazovce. Každý PN zapíše hned
+    po stažení: když API uprostřed vypadne, stažené soubory ve složce zůstanou."""
     details = []
     for i, p in enumerate(amendments, 1):
         detail = api({"pn": p["cislo"]})
         if detail is not None:
             details.append(detail)
+            write_json(os.path.join(folder, amendment_file(detail)), detail)
         print("\r%d/%d PN" % (i, len(amendments)), end="", flush=True)
     print()
     return details
@@ -177,6 +200,14 @@ def share_common_context(details, folder):
     return True
 
 
+def display_path(path):
+    """Cesta pro výpis: relativní k pracovní složce; na Windows mezi dvěma disky relativní cesta není, pak celá."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:
+        return path
+
+
 def download(ct, api, downloads_dir):
     data = api({"tisk": ct, "pn": 1, "text": 1})
     if data is None or "tisk" not in data:
@@ -188,7 +219,7 @@ def download(ct, api, downloads_dir):
     amendments = bill.get("pozmenovaci_navrhy") or []
     # nejdřív PN s vysvětlením, pak od nejvyšší závažnosti rozboru AI
     amendments.sort(key=lambda p: (p.get("v_praxi") is None, -(p.get("ai_zavaznost") or 0)))
-    details = fetch_amendments(api, amendments)
+    details = fetch_amendments(api, amendments, folder)
     shared = share_common_context(details, folder)
     lines = ["# Tisk %d: %s" % (ct, bill.get("nazev")), "",
              "Skóre %s, fáze %s. Důvody skóre: %s" % (bill.get("skore"), bill.get("faze"), ", ".join(d["klic"] for d in bill.get("duvody", [])) or "žádné"), ""]
@@ -197,25 +228,50 @@ def download(ct, api, downloads_dir):
     lines += ["| PN | vysvětlení | závažnost AI | soubor |", "|---|---|---|---|"]
     for detail in details:
         pn = detail["pn"]
-        name = "pn-%d.json" % pn["cislo"]
-        write_json(os.path.join(folder, name), detail)
+        name = amendment_file(detail)
+        if shared:
+            write_json(os.path.join(folder, name), detail)  # sdílená část se z PN přesunula do souboru
         lines.append("| %d | %s | %s | %s |" % (pn["cislo"], "ano" if pn.get("v_praxi") else "ne",
                                                (pn.get("rozbor_ai") or {}).get("zavaznost", "–"), name))
     with open(os.path.join(folder, "prehled.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print("Podklady jsou v %s (tisk.json, %d× pn-*.json, prehled.md%s)." % (os.path.relpath(folder), len(details), ", " + SHARED_CONTEXT_FILE if shared else ""))
+    print("Podklady jsou v %s (tisk.json, %d× pn-*.json, prehled.md%s)." % (display_path(folder), len(details), ", " + SHARED_CONTEXT_FILE if shared else ""))
+
+
+def run_isolated(script):
+    """Spustí skript bez argumentů jako v konzoli Windows (výstup v cp1250) a vrátí jeho stdout. Běží s -I: Python
+    pak nenačítá moduly ze složky skriptu ani z pracovní složky a nečte PYTHON* z prostředí (kódování konzole proto
+    nastaví zavaděč, ne PYTHONIOENCODING)."""
+    import subprocess
+    loader = ("import runpy, sys\n"
+              "for stream in (sys.stdout, sys.stderr):\n"
+              "    stream.reconfigure(encoding='cp1250', errors='replace')\n"
+              "sys.argv = sys.argv[1:]\n"
+              "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+    return subprocess.run([sys.executable, "-I", "-c", loader, script], capture_output=True, timeout=60).stdout
 
 
 def utf8_output_check(script):
     """Výstup skriptu přesměrovaný v kódování konzole Windows (cp1250) musí zůstat UTF-8. Vrací chybu, nebo None."""
-    import subprocess
-    env = dict(os.environ, PYTHONIOENCODING="cp1250")
-    out = subprocess.run([sys.executable, script], env=env, capture_output=True, timeout=60).stdout
+    out = run_isolated(script)
     try:
         out.decode("utf-8")
     except UnicodeDecodeError as ex:
         return "výstup není UTF-8 (%s)" % ex.reason
-    return None
+    return None if out.strip() else "skript nic nevypsal"
+
+
+def isolation_check():
+    """Podproces testu nesmí načíst modul podstrčený vedle skriptu (json.py ve složce kontroly). Vrací chybu, nebo None."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        with open(os.path.join(folder, "json.py"), "w", encoding="utf-8") as f:
+            f.write("print('PODSTRCENO')\n")
+        script = os.path.join(folder, "skript.py")
+        with open(script, "w", encoding="utf-8") as f:
+            f.write("import json\nprint('hotovo', hasattr(json, 'dumps'))\n")
+        out = run_isolated(script).decode("utf-8", "replace")
+    return None if "PODSTRCENO" not in out and "hotovo True" in out else "načetl se modul ze složky skriptu: " + out.strip()
 
 
 def run_main(argv, **sources):
@@ -251,16 +307,22 @@ def read_json(path):
 
 
 def fake_github(pulls, files_by_pr, fail=None, fail_files=()):
-    """Falešné GitHub API: seznam PR, soubory PR; fail = chyba každého dotazu, fail_files = PR, u kterých /files selže."""
+    """Falešné GitHub API: seznam PR, soubory PR (obojí po stránkách jako GitHub); fail = chyba každého dotazu,
+    fail_files = PR, u kterých /files selže."""
+    def paged(items, path):
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)
+        size, page = int(query.get("per_page", ["30"])[0]), int(query.get("page", ["1"])[0])
+        return items[(page - 1) * size:page * size]
+
     def github(path):
         if fail:
             raise fail
         if path.startswith(PULLS_PATH + "?"):
-            return pulls
+            return paged(pulls, path)
         number = int(path[len(PULLS_PATH) + 1:].split("/")[0])
         if number in fail_files:
             raise RuntimeError("HTTP 403 rate limit")
-        return [{"filename": f, "status": "added"} for f in files_by_pr.get(number, [])]
+        return paged([{"filename": f, "status": "added"} for f in files_by_pr.get(number, [])], path)
     return github
 
 
@@ -281,6 +343,8 @@ def self_test():
 
     error = utf8_output_check(os.path.abspath(__file__))
     check("výstup v UTF-8 i v konzoli Windows", error is None, error or "")
+    error = isolation_check()
+    check("podproces testu nenačte modul podstrčený vedle skriptu", error is None, error or "")
     with tempfile.TemporaryDirectory() as results:
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=no_prs, results_dir=results)
         check("--vyber: tisk s nejvyšším skóre bez výsledku", code == 0 and "Vybraný tisk: 301" in out, out + err)
@@ -303,6 +367,21 @@ def self_test():
         titled = fake_github([{"number": 9, "title": "Kontrola tisku 301 (GPT-5)"}], {}, fail_files=(9,))
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=titled, results_dir=results)
         check("--vyber: číslo tisku z názvu PR, bez dotazu na soubory", code == 0 and "Vybraný tisk: 174" in out and "VAROVÁNÍ" not in err, out + err)
+        two_bills = fake_github([{"number": 9, "title": "Kontrola tisku 301 a 174 (GPT-5)"}], {}, fail_files=(9,))
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=two_bills, results_dir=results)
+        check("--vyber: název PR se dvěma tisky zarezervuje oba", code == 0 and "rozpracované" in err, out + err)
+        titles = [BILL_IN_TITLE.match(t) for t in ("Kontrola tisků 174, 213 + 5", "kontrola tisku 311(GPT-5)", "Kontrola tisku", "Oprava kontroly tisku 12")]
+        check("číslo tisku v názvu PR: výčet ano, jiný název ne",
+              [m and m.group(1) for m in titles] == ["174, 213 + 5", "311", None, None], str(titles))
+        second_page = fake_github([{"number": n, "title": "Oprava %d" % n} for n in range(1, 101)] + [{"number": 101, "title": "Kontrola tisku 301"}], {})
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=second_page, results_dir=results)
+        check("--vyber: pull request až na druhé stránce seznamu", code == 0 and "Vybraný tisk: 174" in out, out + err)
+        long_pr = fake_github([{"number": 7}], {7: ["docs/%d.md" % n for n in range(110)] + ["kontrola/vysledky/301-2026-12-01-gpt-5.json"]})
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=long_pr, results_dir=results)
+        check("--vyber: výsledek až na druhé stránce souborů PR", code == 0 and "Vybraný tisk: 174" in out, out + err)
+        endless = fake_github([{"number": n, "title": "Kontrola tisku 301"} for n in range(PER_PAGE * MAX_PAGES)], {})
+        code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=endless, results_dir=results)
+        check("--vyber: seznam delší než strop stránek → varování", code == 0 and "Vybraný tisk: 174" in out and "delší než" in err, out + err)
         code, out, err = run_main(["podklady.py", "--vyber"], api=fake_api(bills), github=many_prs, results_dir=results)
         check("--vyber: víc otevřených PR než strop → varování", code == 0 and "VAROVÁNÍ" in err and str(MAX_PULLS) in err, out + err)
     with tempfile.TemporaryDirectory() as downloads:
@@ -322,6 +401,35 @@ def self_test():
         pn = read_json(os.path.join(folder, "pn-12.json"))["pn"]["texty"] if code == 0 else {}
         check("různé dotčené části → zůstanou u PN",
               not os.path.exists(os.path.join(folder, SHARED_CONTEXT_FILE)) and pn.get("dotcena_cast_navrhu") == "Čl. II", out + err)
+    with tempfile.TemporaryDirectory() as downloads:
+        whole = fake_api(bills, {11: "Čl. I", 12: "Čl. II", 13: "Čl. III"})
+
+        def outage(params):
+            if params.get("pn") == 13:
+                raise SystemExit("API nedostupné")
+            return whole(params)
+        try:
+            run_main(["podklady.py", "301"], api=outage, downloads_dir=downloads)
+            stopped = False
+        except SystemExit:
+            stopped = True
+        folder = os.path.join(downloads, "301")
+        kept = sorted(n for n in os.listdir(folder) if n.startswith("pn-")) if os.path.isdir(folder) else []
+        check("výpadek API uprostřed → stažené PN zůstanou", stopped and kept == ["pn-11.json", "pn-12.json"], str(kept))
+    with tempfile.TemporaryDirectory() as downloads:
+        relpath = os.path.relpath
+
+        def other_drive(path, start=None):
+            raise ValueError("path is on mount 'D:', start on mount 'C:'")
+        os.path.relpath = other_drive
+        try:
+            code, out, err = run_main(["podklady.py", "301"], api=fake_api(bills, {11: "Čl. I"}), downloads_dir=downloads)
+        except ValueError as ex:
+            code, out, err = 1, "", "ValueError: %s" % ex
+        finally:
+            os.path.relpath = relpath
+        check("složka podkladů na jiném disku než pracovní složka → vypíše celou cestu",
+              code == 0 and os.path.join(downloads, "301") in out, out + err)
     print("VŠE OK" if failures == 0 else "CHYB: %d" % failures)
     return 1 if failures else 0
 

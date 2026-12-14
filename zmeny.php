@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-14', 'Starší verze rozborů AI jsou dostupné v API',
+        'Rozbory AI se po opravách vytvářejí znovu a API dosud vydávalo jen poslední verzi. Kontrola přispěvatele, která citovala předchozí znění, pak neprošla ověřením, protože citovaná věta už v rozboru nebyla. API teď na požádání vrátí i starší verzi (api.php?pn=číslo&rozbor_verze=verze) a označí, že ji nahradila novější. Ověřovací skript pro dobrovolníky v ní citaci dohledá. Skóre se nemění.',
+        [251], false],
     ['2026-12-10', 'MCP: tisky a projevy k bodu programového prohlášení',
         'AI asistenti připojení přes MCP mají nový nástroj souvisejici_k_bodu. K bodu programového prohlášení vlády najde návrhy zákonů a projevy, které s ním mohou souviset, a u každého uvede důvod nálezu: bod jmenuje zákon, který návrh mění, sdílí s ním slova, nebo je mu blízký významem. Nástroj nic nehodnotí. Souvislost není důkaz, že se bod plní, a prázdný výsledek neznamená, že se neplní. Při hledání podle významu odchází text bodu do OpenAI. Nástroj připravil přispěvatel.',
         [237], false],

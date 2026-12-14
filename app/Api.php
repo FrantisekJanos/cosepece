@@ -22,6 +22,11 @@ final class Api
     public function handle(array $q): array
     {
         try {
+            if (isset($q['rozbor_verze'])) {
+                // ?pn=1046&rozbor_verze=1 nebo ?tisk=47&rozbor_verze=1: jedna verze rozboru AI z historie (kontrola zvenčí)
+                $analysis = $this->analysisVersion($q);
+                return $analysis === null ? [404, ['error' => 'Verze rozboru nenalezena']] : [200, $this->wrap(['rozbor' => $analysis])];
+            }
             if (isset($q['tisk'])) {
                 $ct = (int)$q['tisk'];
                 // ?pn=1 přidá seznam pozměňovacích návrhů s vysvětlením „v praxi“ (u tisků se stovkou PN stovky kB),
@@ -225,6 +230,48 @@ final class Api
             'docx_url' => $x['docx_url'] ?? null,
             'psp_url' => View::pspSdUrl($cislo, $obdobi),
             'url' => absUrl('tisk', ['ct' => $ct], 'pn-' . $cislo),
+        ];
+    }
+
+    /**
+     * Jedna verze rozboru AI z historie (ai_revize), i když ji už nahradila novější: výtka z kontroly zvenčí cituje
+     * verzi, kterou kontrolor četl, a kontrola/overit.py podle ní úryvek ověří. Právě jeden z parametrů pn a tisk;
+     * null = neplatný dotaz, neznámý návrh nebo verze, která v historii není.
+     */
+    private function analysisVersion(array $q): ?array
+    {
+        $number = fn(string $key): ?int => is_string($q[$key] ?? null) && preg_match('~^\d{1,6}$~', $q[$key]) ? (int)$q[$key] : null;
+        $version = $number('rozbor_verze');
+        $kind = isset($q['pn']) ? 'pn' : 'tisk';
+        $id = $number($kind);
+        if ($version === null || $id === null || (isset($q['pn']) && isset($q['tisk']))) {
+            return null;
+        }
+        $cislo = null;
+        if ($kind === 'pn') {
+            $cislo = $id;
+            $id = (int)$this->db->value('SELECT id_dokument FROM pn WHERE cislo = ? ORDER BY id_dokument DESC LIMIT 1', [$cislo]);
+        }
+        $row = Revisions::aiVersion($this->db, $kind, $id, Revisions::period($this->db), $version);
+        if ($row === null) {
+            return null;
+        }
+        // aktuální = poslední verze v historii a položka rozbor právě má (nové znění textu může na rozbor teprve čekat)
+        [$table, $column] = Revisions::target($kind);
+        $current = $this->db->value("SELECT ai_at FROM $table WHERE $column = ?", [$id]) !== null
+            && Revisions::latestAiVersion($this->db, $kind, $id) === $version;
+        $ai = $row['ai'];
+        return [
+            'pn' => $cislo,
+            'ct' => (int)$row['ct'],
+            'verze' => $version,
+            'aktualni' => $current,
+            'zavaznost' => $row['ai_score'] !== null ? (int)$row['ai_score'] : null,
+            'titulek' => is_string($ai['titulek'] ?? null) ? $ai['titulek'] : null,
+            'shrnuti' => is_string($ai['shrnuti'] ?? null) ? $ai['shrnuti'] : null,
+            'duvod' => is_string($ai['duvod'] ?? null) ? $ai['duvod'] : null,
+            'citace' => array_values(array_filter((array)($ai['citace'] ?? []), 'is_string')),
+            'model' => $row['ai_model'],
         ];
     }
 

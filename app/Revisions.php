@@ -231,6 +231,13 @@ final class Revisions
         return $rows;
     }
 
+    public static function aiVersion(Db $db, string $kind, int $id, int $obdobi, int $verze): ?array
+    {
+        $r = $db->one('SELECT ct, ai_json, ai_score, ai_model FROM ai_revize WHERE druh = ? AND obdobi = ? AND ref_id = ? AND verze = ?',
+            [$kind, $obdobi, $id, $verze]);
+        return $r === null ? null : $r + ['ai' => json_decode((string)$r['ai_json'], true) ?: []];
+    }
+
     public static function versionsLabel(int $n): string
     {
         // „2 verze“, „5 verzí“

@@ -143,8 +143,8 @@
      "pole": "v_praxi",
      "zavaznost": "nizka",
      "popis": "Text změn říká, že náklady „hradí obci stát“, tj. úhrada obci; tvrzení, že obce by na kastrace vůbec nevydávaly peníze ze svých rozpočtů, je silnější než text (obec může platit a dostat úhradu).",
-     "doklad": "Obce by na kastrace nevydávaly peníze ze svých rozpočtů, ale žádaly by jejich úhradu od státu.",
-     "zdroj_dokladu": "pn:2062:v_praxi",
+     "doklad": null,
+     "zdroj_dokladu": null,
      "oprava": "Obce by náklady na kastrace nenesly ze svých rozpočtů, účelně vynaložené náklady by jim uhradil stát."
     }
    ]
@@ -386,13 +386,6 @@
  ],
  "duvody_skore": [
   {
-   "klic": "pn_other_law",
-   "verdikt": "sedi",
-   "popis": "PN 1740 (P. Bendl) vkládá novou část měnící zákon č. 242/2000 Sb., o ekologickém zemědělství; priznaky.jine_zakony = 242/2000. Že s předmětem nesouvisí, je úsudek rozboru; nový § 2a ale zmiňuje i životní podmínky zvířat, takže je to hraniční.",
-   "doklad": "Zákon č. 242/2000 Sb., o ekologickém zemědělství a o změně zákona č. 368/1992 Sb., o správních poplatcích",
-   "zdroj_dokladu": "pn:1740:text_zmen"
-  },
-  {
    "klic": "mp_bill",
    "verdikt": "sedi",
    "popis": "Typ návrhu poslanecký, navrhovatelé poslanci.",
@@ -405,11 +398,6 @@
    "popis": "Souhrn PN rozeslán garančním výborem 21. 10. 2026, 3. čtení 27. 10. 2026 = 6 dní.",
    "doklad": "2026-10-21 16:18:00 Garanční výbor rozeslán",
    "zdroj_dokladu": "tisk:kroky"
-  },
-  {
-   "klic": "ai_bill",
-   "verdikt": "sedi",
-   "popis": "Odpovídá rozboru návrhu (závažnost 5); obě citované změny jiných zákonů (Policie, občanský zákoník) v textu návrhu jsou."
   },
   {
    "klic": "ai",
@@ -464,7 +452,8 @@
      "zdroj_dokladu": "pn:2052:rozbor_ai",
      "oprava": "Závažnost kolem 2–3."
     }
-   ]
+   ],
+   "verze": 3
   },
   {
    "pn": 2050,
@@ -478,7 +467,8 @@
      "zdroj_dokladu": "pn:2050:rozbor_ai",
      "oprava": "Zákaz výcviku psů na liškách by platil i pro dosavadní souhlasy (bez přechodného období)"
     }
-   ]
+   ],
+   "verze": 2
   },
   {
    "pn": 2044,

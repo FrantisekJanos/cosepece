@@ -1,0 +1,234 @@
+{
+  "verze_schematu": 1,
+  "tisk": 270,
+  "datum": "2026-12-11",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována všechna vysvětlení „v praxi“ (13 PN), rozbory AI všech 13 PN i návrhu a všechny 4 důvody skóre. Vysvětlení jsou věcně správná, jen drobnosti u PN 2213, 1982, 1977 a 1981. Nejzávažnější: shrnutí rozboru AI u PN 1982 tvrdí, že PN vypouští „zvyšování věku odchodu do důchodu“, ve skutečnosti vypouští zvýšení důchodu podle věku; přijatý PN 2230 mění zákon o státní sociální podpoře, ale web to jako jiný zákon (přílepek) nezachytil; popis deadline_cut („lhůta pro výbory 30 dní místo 60“) kroky nedokládají.",
+  "vysvetleni": [
+    {
+      "pn": 2213,
+      "verze": "2026-12-04 17:41:28",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení říká, že ocenění za každou souběžnou dobu náleží u péče o děti do 4 let „stejně u dalších dvou vyjmenovaných druhů náhradních dob“. Text vyjmenovává vedle písm. c) ještě tři další druhy: písm. h), j) a § 104 odst. 1.",
+          "doklad": "Kryje-li se v kalendářním roce více náhradních dob pojištění podle § 5 odst. 2 písm. c), h) nebo j) nebo § 104 odst. 1, náleží ocenění za péči za každou z nich.",
+          "zdroj_dokladu": "pn:2213:text_zmen",
+          "oprava": "…stejně u dalších tří vyjmenovaných druhů náhradních dob…"
+        }
+      ]
+    },
+    {
+      "pn": 1982,
+      "verze": "2026-12-04 18:50:08",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Věta, že by se „zrušil dříve schválený příkaz převést jeho peníze do příjmů rozpočtu a účet zrušit“, pochází z odůvodnění. Text změn jen ruší čl. III bod 2 zákona č. 155/2026 Sb. bez uvedení obsahu. Totéž platí pro „zachoval by se účet“ v co_se_meni.",
+          "doklad": "V zákoně č. 155/2026 Sb., kterým se mění některé zákony v oblasti veřejných rozpočtů, se v čl. III bod 2 zrušuje.",
+          "zdroj_dokladu": "pn:1982:text_zmen",
+          "oprava": "…a zrušilo by se ustanovení čl. III bod 2 zákona č. 155/2026 Sb. (podle předkladatele jde o příkaz účet zrušit a jeho peníze převést do příjmů rozpočtu)…"
+        }
+      ]
+    },
+    {"pn": 1979, "verze": "2026-12-04 18:50:42", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2210, "verze": "2026-12-04 18:49:51", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2230, "verze": "2026-12-04 17:41:05", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2211, "verze": "2026-12-04 18:49:32", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2212, "verze": "2026-11-27 14:32:25", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1980, "verze": "2026-12-04 17:42:52", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 1977,
+      "verze": "2026-11-28 15:37:07",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "koho_se_tyka",
+          "zavaznost": "nizka",
+          "popis": "Skupina „pojištěnci s 25 až 34 lety pojištění“ vychází z dnešního zákona (horní hranice 34 let v textu změn není). Text stanoví jen dolní hranici 25 let.",
+          "doklad": "l) 25 let a dosáhl důchodového věku po roce 2027.",
+          "zdroj_dokladu": "pn:1977:text_zmen",
+          "oprava": "pojištěnci s nejméně 25 lety pojištění"
+        }
+      ]
+    },
+    {"pn": 2204, "verze": "2026-11-27 14:33:02", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2171, "verze": "2026-11-28 21:56:21", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 1981,
+      "verze": "2026-12-04 18:50:26",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Pole má pred_zdroj „zakon“, ale poslední věta popisuje projednávaný vládní návrh (žádost u zvýšení za samostatnou výdělečnou činnost podle nového § 67ac odst. 5), ne dnešní zákon. Zdroje stavu před změnou jsou smíchané.",
+          "doklad": "se zvýšení podle odstavců 1 a 2 za tuto výdělečnou činnost přizná na základě jeho písemné žádosti",
+          "zdroj_dokladu": "pn:1981:dotcena_cast_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 1978, "verze": "2026-12-05 00:30:37", "verdikt": "v_poradku", "problemy": []}
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Závažnost 6 mají podle pn-*.json PN 1982 a 2213, tedy 2 z 13. U PN 2213 je ale závažnost 6 sporná (viz rozbor_ai).",
+      "doklad": "Rozbor AI u PN č. 1982: závažnost 6/10; 2 z 13 PN se závažností ≥ 6",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "deadline_cut",
+      "verdikt": "nelze_overit",
+      "popis": "Popis tvrdí zkrácenou lhůtu pro výbory na 30 dní místo 60, kroky ale žádné zkrácení lhůty pro výbory neobsahují. Jediná změna lhůty v krocích je 4. 11. 2026 u pozměňovacích návrhů (3. čtení pak 12. 11. 2026, 7 dní po rozeslání PN 5. 11.). Body za zkrácení lhůty tak oporu mají, popis neodpovídá kroku. Stejný popis byl i u tisku 301, zřejmě jde o pevný text v kódu.",
+      "doklad": "změna lhůty pozmň. návrhu",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "Několik PN zavádí rozsáhlou novou úpravu (priznaky.rozsahly u PN 1979, 1980, 1981, 1982, 2211), např. PN 1982 nový dotační režim § 4a a nový § 36a rozpočtových pravidel.",
+      "doklad": "Za § 4 se vkládá nový § 4a, který včetně nadpisu zní:",
+      "zdroj_dokladu": "pn:1982:text_zmen"
+    },
+    {
+      "klic": "pn_many",
+      "verdikt": "nelze_overit",
+      "popis": "Číslo 6 odpovídá počtu PN se závažností AI ≥ 3 (2213, 1982, 1979, 2210, 2230, 2211). Prahová hodnota v podkladech není, ověřit ji jde jen na stránce metodiky.",
+      "doklad": "6 z 13 pozměňovacích návrhů je problematických",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí říká, že se důchod zvyšuje o procenta za výdělečnou činnost „od 1. 1. 2027“. Od 1. 1. 2027 nabývá zákon účinnosti, zvýšení za výdělečnou činnost se ale poprvé provede v lednu 2028. Shrnutí také vynechává možnost výplaty důchodu v cizí měně (§ 64 odst. 10).",
+          "doklad": "se provede poprvé v lednu 2028",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "…a o procenta za výdělečnou činnost pracujících důchodců, poprvé v lednu 2028…"
+        }
+      ]
+    },
+    {
+      "pn": 1982,
+      "verze": 5,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "vysoka",
+          "popis": "Shrnutí (zobrazené i v seznamu PN v tisk.json) tvrdí, že návrh „vypouští rozšíření zvyšování věku odchodu do důchodu“. PN ale vypouští zvýšení důchodu podle dosaženého věku (500/1 000 Kč od 80 let, čl. I body 4 až 6 a čl. II body 2 a 3). S důchodovým věkem nijak nesouvisí.",
+          "doklad": "Mimořádné investice místo rozšíření věkového zvýšení důchodů",
+          "zdroj_dokladu": "pn:1982:text_zmen",
+          "oprava": "Návrh vypouští z vládního návrhu nové zvýšení důchodu podle dosaženého věku a místo toho zavádí…"
+        }
+      ]
+    },
+    {
+      "pn": 2213,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "stredni",
+          "popis": "Závažnost 6 je vysoká: text nemá zpětné použití ani zkrácení lhůt a mění jen zákony, které mění už návrh (155/1995 a 582/1991). Rozbor sám uznává, že změna věcně souvisí s předmětem návrhu. Jde o rozsáhlou věcnou změnu, ne o vadu postupu. Závažnost přitom vstupuje do důvodu skóre „ai“ (2 PN ≥ 6). Citace a shrnutí sedí.",
+          "doklad": "V § 118a odst. 3 se na konci textu věty první doplňují slova",
+          "zdroj_dokladu": "pn:2213:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1979,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 5 nesedí s vlastním zdůvodněním, které uvádí, že úprava je bez zpětné účinnosti a bez zkrácení lhůt. Jiné než návrhem dotčené zákony PN nemění. Citace a shrnutí sedí.",
+          "doklad": "bez zpětné účinnosti a bez zkrácení lhůt",
+          "zdroj_dokladu": "pn:1979:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2210, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2230,
+      "verze": 6,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí i titulek říkají obecně, že se „neprezenční vysokoškolské studium“ nepovažuje za soustavnou přípravu. Text se ale týká jen studia podle § 21 odst. 1 písm. a) bodů 1 až 3, tedy studia na zahraničních školách (v cizině nebo zahraniční VŠ v ČR). Čtenář může nabýt dojmu, že se to týká i českých vysokých škol. Vysvětlení „v praxi“ to uvádí správně.",
+          "doklad": "1. studium na středních a vysokých školách v cizině, pokud je podle rozhodnutí Ministerstva školství, mládeže a tělovýchovy",
+          "zdroj_dokladu": "pn:2230:oduvodneni",
+          "oprava": "Neprezenční studium na zahraničních vysokých školách se nepovažuje za soustavnou přípravu dítěte na povolání…"
+        }
+      ]
+    },
+    {"pn": 2211, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2212,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Text PN 2212 je doslova stejný jako PN 2204, rozbor 2212 má ale závažnost 2 a rozbor 2204 závažnost 1. Nekonzistence bez věcného důvodu.",
+          "doklad": "V čl. XVI písm. f) se text „ , 65 a 67“ zrušuje.",
+          "zdroj_dokladu": "pn:2212:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 1980, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1977, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2204, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2171, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 1981,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Zdůvodnění uvádí jako zpětný prvek „zvýšení za roky před účinností“. Text ale doplatek za dobu před 1. 7. 2027 vylučuje a práci před 1. 1. 2028 hodnotí podle dosavadního znění. Zpětně se upravuje jen výplata dříve přiznaných důchodů, a to až od účinnosti.",
+          "doklad": "Za dobu před 1. červencem 2027 doplatek z důvodu této změny nenáleží.",
+          "zdroj_dokladu": "pn:1981:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 1978, "verze": 2, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "Přijatý PN 2230 (jediný přijatý PN) mění v nové části čtvrté zákon č. 117/1995 Sb., o státní sociální podpoře, který vládní návrh nemění. Přesto má priznaky.jine_zakony prázdné a mezi důvody skóre chybí pn_other_law. Detekce jiných zákonů zřejmě nezachytí formulaci „V § 12 zákona č. … se …“ (bez věty „Zákon č. … se mění takto“).",
+      "doklad": "V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, ve znění pozdějších předpisů, se za odstavec 3 vkládá nový odstavec 4, který zní:",
+      "zdroj_dokladu": "pn:2230:text_zmen"
+    },
+    {
+      "popis": "Chyba převodu textu návrhu (a dotcena-cast.txt): chybí automatické číslování. V čl. I jsou očíslované jen body 1 a 8, v čl. III žádný bod, v § 67ac chybí označení odstavců (1) a (2) i písmen a) a b). PN 2171 a 1982 přitom odkazují na „body 5, 6 a 7“ a „body 4 až 6“, takže čtenář nemůže dohledat, co vypouštějí. Totéž v textu změn PN 2210, kde v článku o účinnosti chybí písmeno a).",
+      "doklad": "Procentní výměra vypláceného důchodu se zvyšuje oprávněnému, který splnil podmínky nároku na starobní důchod podle",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ]
+}

@@ -15,7 +15,8 @@ final class ReelScenario
     public const OPTIONAL = ['predpo', 'priklad'];
     /** scénáře, které smí vynutit ruční zadání (reel_jobs.format_hint, /pn 1234 priklad) */
     public const FORCEABLE = ['pribeh', 'predpo', 'priklad'];
-    /** klíče pn_text.signals, které dělají PN procedurálním nálezem (new_sections ne, posudek D14) */
+    /** klíče focus_pn_info.priznaky, které dělají PN procedurálním nálezem (new_sections ne, posudek D14);
+     *  other_laws tam ReelJobs::ruleSignals nechá, jen když přílepek počítá i skóre (#250) */
     public const PROCEDURAL_SIGNALS = ['other_laws', 'large', 'retro', 'deadline', 'retro_deadline'];
     /** nové scénáře šablony v2, které se u běžného PN střídají se starým pribeh (mix 50/50, majitel 2026-12-11) */
     public const NEW_SCENARIOS = ['predpo', 'priklad'];

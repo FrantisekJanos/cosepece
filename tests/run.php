@@ -1088,6 +1088,39 @@ db()->run('DELETE FROM tisk_text WHERE ct = 221');
 db()->run("INSERT INTO tisk_text (ct, text, chars, signals) VALUES (221, 'x', 1, ?)", [json_encode(['laws' => ['89/2012']])]);
 $rescore();
 check('zákon mění i text návrhu → není přílepek', isset($reasonsOf(221)['pn_other_law']), false);
+// #250: štítek „Přílepek“, popisek nad seznamem PN a API (priznaky.jine_zakony) berou stejný seznam jako skóre
+$olId = (int)$pnRow['id_dokument'];
+$olCislo = (int)db()->value('SELECT cislo FROM pn WHERE id_dokument = ?', [$olId]);
+$olState = function (array $signals, ?array $ai = null, string $laws = '') use ($olId, $olCislo, $rescore, $reasonsOf): array {
+    db()->run('UPDATE pn_text SET signals = ?, ai_json = ?, laws = ? WHERE id_dokument = ?', [json_encode($signals), $ai !== null ? json_encode($ai) : null, $laws, $olId]);
+    $rescore();
+    preg_match_all('~(\d+/\d{4}) Sb\.~u', (string)($reasonsOf(221)['pn_other_law']['label'] ?? ''), $inScore);
+    preg_match('~Přílepek: ([^<]*)</span>~u', Hlidac\View::pnChips((new Hlidac\Repo(db()))->pnTexts(221)[$olId]), $chip);
+    $_GET = ['ct' => '221'];
+    ob_start();
+    (function (string $file): void {
+        require $file;
+    })(APP_ROOT . '/tisk.php');
+    $html = (string)ob_get_clean();
+    $api = (new Hlidac\Api(db(), new Hlidac\Repo(db()), config()))->handle(['pn' => (string)$olCislo])[1]['pn']['priznaky']['jine_zakony'] ?? null;
+    return ['skore' => $inScore[1], 'stitek' => isset($chip[1]) ? explode(', ', $chip[1]) : [], 'api' => $api,
+        'popisek' => str_contains($html, 'č. ' . $olCislo . ' · přílepek'), 'stitek_na_strance' => str_contains($html, 'Přílepek: 89/2012')];
+};
+$olSame = fn(array $laws, bool $onPage = false): array => ['skore' => $laws, 'stitek' => $laws, 'api' => $laws, 'popisek' => $laws !== [], 'stitek_na_strance' => $onPage];
+check('přílepek: zákon měněný samotným návrhem nemá štítek, popisek ani API', $olState(['other_laws' => ['89/2012']]), $olSame([]));
+check('přílepek: z více zákonů zůstane jen ten mimo návrh, všude stejně', $olState(['other_laws' => ['89/2012', '1/2001']]), $olSame(['1/2001']));
+check('přílepek: souvislost potvrzená rozborem AI štítek ruší jako ve skóre', $olState(['other_laws' => ['89/2012', '1/2001']], ['souvisi_s_predmetem' => true]), $olSame([]));
+check('přílepek: bez příznaku pravidla nic nevznikne ani ze seznamu zákonů PN', $olState(['large' => 20000], null, '1/2001,89/2012'), $olSame([]));
+db()->run('DELETE FROM tisk_text WHERE ct = 221');
+check('přílepek: tisk bez staženého textu nic neodečítá', $olState(['other_laws' => ['89/2012']]), $olSame(['89/2012'], true));
+db()->run("INSERT INTO tisk_text (ct, text, chars, signals) VALUES (221, 'x', 1, ?)", [json_encode(['laws' => ['89/2012']])]);
+// sdílený kontrakt (čte ho i rag/tests/test_jine_zakony.py, stejné pravidlo v MCP)
+foreach (json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-other-laws.json'), true) as $c) {
+    check("přílepek (kontrakt): {$c['nazev']}", Hlidac\Scorer::pnOtherLaws($c['signals'] ?? [], $c['ai'] ?? [],
+        Hlidac\Scorer::billLaws($c['tisk_signals'] !== null ? json_encode($c['tisk_signals']) : null)), $c['jine_zakony']);
+}
+check('přílepek: zákony návrhu z JSON, pole i prázdna', [Hlidac\Scorer::billLaws('{"laws":["1/2001"]}'), Hlidac\Scorer::billLaws(['laws' => ['1/2001', 5]]),
+    Hlidac\Scorer::billLaws(null), Hlidac\Scorer::billLaws('[]'), Hlidac\Scorer::billLaws('x'), Hlidac\Scorer::billLaws(false)], [['1/2001'], ['1/2001'], [], [], [], []]);
 check('zákony z textu návrhu', Hlidac\TiskText::analyze("Část druhá\nV zákoně č. 89/2012 Sb., občanský zákoník, se § 1 mění takto:")['signals']['laws'] ?? [], ['89/2012']);
 db()->run('DELETE FROM pn_text WHERE id_dokument = ?', [(int)$pnRow['id_dokument']]);
 db()->run('DELETE FROM tisk_text WHERE ct = 221');
@@ -3554,6 +3587,22 @@ $scClaimOne = function (array $pns = [9811], array $cols = []) use ($rjReset, $s
     $scJob($pns, $cols);
     return $jobs->claim($scBoth);
 };
+// #250: příznak other_laws v zadání Reels jen tam, kde přílepek počítá skóre (bez zákonů měněných návrhem, ne při
+// souvislosti potvrzené rozborem AI); jinak video přílepek netvrdí a PN není procedurální nález
+$olBill = db()->value('SELECT signals FROM tisk_text WHERE ct = 311');
+db()->run('UPDATE tisk_text SET signals = ? WHERE ct = 311', [json_encode(['laws' => ['1/2000']])]);
+$olClaim = function (array $signals, array $ai = ['zavaznost' => 2]) use ($scClaimOne): array {
+    db()->run('UPDATE pn_text SET signals = ?, ai_json = ? WHERE id_dokument = 99811', [json_encode($signals), json_encode($ai)]);
+    $job = $scClaimOne();
+    return [json_encode($job['focus_pn_info'][0]['priznaky'] ?? null, JSON_UNESCAPED_SLASHES), $job['scenar_duvod'] ?? null];
+};
+check('scénář: zákon měněný návrhem není přílepek ani procedurální nález, ostatní příznaky zůstávají', [
+    $olClaim(['other_laws' => ['1/2000']]), $olClaim(['other_laws' => ['1/2000'], 'new_sections' => 2]),
+    $olClaim(['other_laws' => ['1/2000', '2/2000']]), $olClaim(['other_laws' => ['2/2000']], ['zavaznost' => 2, 'souvisi_s_predmetem' => true]),
+], [['{}', 'predpo: věcná změna'], ['{"new_sections":2}', 'predpo: věcná změna'],
+    ['{"other_laws":["2/2000"]}', 'pribeh: procedurální nález'], ['{}', 'predpo: věcná změna']]);
+db()->run('UPDATE tisk_text SET signals = ? WHERE ct = 311', [$olBill]);
+db()->run('UPDATE pn_text SET ai_json = ? WHERE id_dokument = 99811', [json_encode(['zavaznost' => 2])]);
 db()->run('UPDATE pn_text SET signals = ? WHERE id_dokument = 99811', [json_encode(['other_laws' => ['1/2000']])]);
 $scP = $scClaimOne();
 db()->run("UPDATE pn_text SET signals = '{}', chars = 7000 WHERE id_dokument = 99811");

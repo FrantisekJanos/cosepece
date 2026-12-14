@@ -94,7 +94,7 @@ final class Balance
         $aiMin = (int)$w['pn_flag_ai_min'];
         $billLaws = [];
         foreach ($db->all('SELECT ct, signals FROM tisk_text') as $x) {
-            $billLaws[(int)$x['ct']] = (array)((json_decode((string)$x['signals'], true) ?: [])['laws'] ?? []);
+            $billLaws[(int)$x['ct']] = Scorer::billLaws($x['signals']);
         }
         $byPnClub = [];
         foreach ($db->all('SELECT p.ct, p.klub, x.ai_score, x.ai_model, x.ai_json, x.signals FROM pn p

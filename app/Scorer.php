@@ -284,7 +284,7 @@ final class Scorer
         // počet PN k tisku: podané PN, a kdyby jejich seznam chyběl, aspoň stažené texty
         $pnTotal = max(count($pnDates), count($pnText));
         // zákony, které mění samotný text návrhu: PN k nim není přílepek (#7 bod 8)
-        $billLawsInText = $billText !== null ? (array)((json_decode((string)$billText['signals'], true) ?: [])['laws'] ?? []) : [];
+        $billLawsInText = self::billLaws($billText['signals'] ?? null);
         $billSignals = $billText !== null ? (json_decode((string)$billText['signals'], true) ?: []) : [];
         // body jen když text obsahuje změnu lhůty i ustanovení se zpětným použitím u vymáhání nebo kontroly (#2 bod 9)
         // když tentýž nález potvrdil rozbor AI (body „ai_bill“/„ai“), pravidlové body se nepřičítají podruhé (#7 bod 4)
@@ -394,9 +394,27 @@ final class Scorer
     }
 
     /**
-     * Zákony, které PN mění mimo předmět návrhu, tak jak je počítá skóre (přílepek): bez zákonů, které mění sám
-     * text návrhu (#7 bod 8), a žádné, když rozbor AI výslovně potvrdil souvislost s předmětem návrhu (#7 bod 1).
-     * $signals a $aiJson jsou dekódované pn_text.signals a pn_text.ai_json.
+     * Zákony, které mění sám text návrhu (tisk_text.signals → laws, TiskText::analyze): PN k nim není přílepek.
+     * $billSignals je uložený JSON nebo už dekódované pole; tisk bez staženého textu nebo bez zákonů v textu = [].
+     *
+     * @return list<string>
+     */
+    public static function billLaws(mixed $billSignals): array
+    {
+        if (is_string($billSignals)) {
+            $billSignals = json_decode($billSignals, true);
+        }
+        $laws = is_array($billSignals) ? ($billSignals['laws'] ?? []) : [];
+        return array_values(array_filter(is_array($laws) ? $laws : [], 'is_string'));
+    }
+
+    /**
+     * Zákony, které PN mění mimo předmět návrhu (přílepek): bez zákonů, které mění sám text návrhu (#7 bod 8),
+     * a žádné, když rozbor AI výslovně potvrdil souvislost s předmětem návrhu (#7 bod 1). Jediný seznam pro skóre,
+     * štítek „Přílepek“ na webu (Repo::pnTexts), API (priznaky.jine_zakony), tabulku vyváženosti a zadání Reels
+     * (ReelJobs::pnInfo); surové signals.other_laws jinde nečti (#250). Stejné pravidlo má MCP (rag tools.py,
+     * _jine_zakony), shodu hlídá tests/contract/pn-other-laws.json.
+     * $signals a $aiJson jsou dekódované pn_text.signals a pn_text.ai_json, $billLawsInText dává billLaws().
      *
      * @return list<string>
      */
@@ -405,7 +423,8 @@ final class Scorer
         if (($aiJson['souvisi_s_predmetem'] ?? null) === true) {
             return [];
         }
-        return array_values(array_diff((array)($signals['other_laws'] ?? []), $billLawsInText));
+        $other = array_filter((array)($signals['other_laws'] ?? []), 'is_string');
+        return array_values(array_diff($other, $billLawsInText));
     }
 
     /**

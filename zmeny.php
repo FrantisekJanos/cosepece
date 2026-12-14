@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-14', 'Štítek „Přílepek“ u pozměňovacího návrhu odpovídá skóre',
+        'Skóre nepočítá jako přílepek zákon, který mění už sám projednávaný návrh, ani změnu, u které rozbor AI potvrdil, že s návrhem souvisí. Štítek „Přílepek“ u pozměňovacího návrhu ale takové zákony dál uváděl, stejně jako veřejné API (pole jine_zakony), server MCP a podklady pro videa. Všechna tato místa teď berou stejný seznam jako skóre. Štítek tak zmizí třeba u pozměňovacích návrhů, které mění zákon novelizovaný už samotným návrhem. Skóre se nemění.',
+        [252], false],
     ['2026-12-14', 'Starší verze rozborů AI jsou dostupné v API',
         'Rozbory AI se po opravách vytvářejí znovu a API dosud vydávalo jen poslední verzi. Kontrola přispěvatele, která citovala předchozí znění, pak neprošla ověřením, protože citovaná věta už v rozboru nebyla. API teď na požádání vrátí i starší verzi (api.php?pn=číslo&rozbor_verze=verze) a označí, že ji nahradila novější. Ověřovací skript pro dobrovolníky v ní citaci dohledá. Skóre se nemění.',
         [251], false],

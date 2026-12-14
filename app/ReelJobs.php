@@ -382,7 +382,8 @@ final class ReelJobs
      * PnKind::verify; PN bez textu = bez_textu, text bez uloženého druhu = nejasny) a signály, ze kterých druh vyšel
      * (`druh_signaly`, uložený JSON; null = neuloženy), vysvětlení v praxi (`v_praxi`: pole z pn_text.praxe_json, která
      * potřebují scénáře videa, jen když se vysvětlení zobrazuje; jinak null) a signály pravidel z textu PN (`priznaky`:
-     * pn_text.signals, prázdné nebo neplatné = objekt {}). Tvar drží tests/contract/focus-pn-info.json (čte ho i test
+     * pn_text.signals, prázdné nebo neplatné = objekt {}; `other_laws` jen zákony počítané ve skóre, viz ruleSignals).
+     * Tvar drží tests/contract/focus-pn-info.json (čte ho i test
      * generátoru v Pythonu). Starší worker nová pole ignoruje; nový worker podle klíče `vysledek` pozná server, který
      * přijme šablonu template_pn_v1. Do $extra zapíše podle čísla PN údaje pro výběr scénáře, které worker nedostává:
      * chars (délka normativní části, pn_text.chars) a zavaznost (rozbor AI, null = bez rozboru).
@@ -390,7 +391,10 @@ final class ReelJobs
     private function pnInfo(int $ct, array $pns, array &$extra = []): array
     {
         $outcomes = $this->pnOutcomes($ct, $pns);
-        $obdobi = (new Repo($this->db))->obdobi();
+        $repo = new Repo($this->db);
+        $obdobi = $repo->obdobi();
+        // zákony měněné samotným návrhem: jeden dotaz na tisk, ne na PN (příznak other_laws jako ve skóre, #250)
+        $billLaws = $repo->billLaws($ct);
         $marks = implode(', ', array_fill(0, count($pns), '?'));
         $rows = $this->db->all(
             "SELECT p.cislo, p.osoba, p.cas, p.id_osoba, p.klub, x.ai_json, SUBSTR(x.text, 1, 1000) AS hlavicka,
@@ -401,7 +405,7 @@ final class ReelJobs
             [$ct, ...$pns]
         );
         $extra = [];
-        return array_map(function (array $r) use ($obdobi, $outcomes, $ct, &$extra): array {
+        return array_map(function (array $r) use ($obdobi, $outcomes, $ct, $billLaws, &$extra): array {
             $ai = json_decode((string)($r['ai_json'] ?? ''), true);
             $title = is_array($ai) ? trim((string)($ai['titulek'] ?? '')) : '';
             $cas = $r['cas'] !== null ? (string)$r['cas'] : null;
@@ -448,7 +452,7 @@ final class ReelJobs
                 'k_pn' => $targetPn,
                 'vysledek' => $outcomes[(int)$r['cislo']] ?? null,
                 'v_praxi' => $praxe !== null ? self::practiceForVideo($praxe) : null,
-                'priznaky' => self::ruleSignals($r['signals'] ?? null),
+                'priznaky' => self::ruleSignals($r['signals'] ?? null, is_array($ai) ? $ai : [], $billLaws),
             ];
             if ($documentText !== null) {
                 $item['text_dokumentu'] = $documentText;
@@ -478,11 +482,23 @@ final class ReelJobs
     /**
      * Signály pravidel z textu PN (pn_text.signals, PnText::analyze: other_laws, large, new_sections, retro, …) jako
      * objekt JSON: neprázdný slovník jako pole, prázdný nebo neplatný jako stdClass, aby worker dostal {} a ne [].
+     * other_laws nese jen zákony, které jako přílepek počítá skóre (Scorer::pnOtherLaws: bez zákonů měněných samotným
+     * návrhem, nic při souvislosti potvrzené rozborem AI); když žádný nezbyde, klíč chybí. Výběr scénáře
+     * (ReelScenario::isProcedural) i generátor (řádek zadání, znak predpo) tak přílepek netvrdí tam, kde ho
+     * skóre nepočítá (#250). $aiJson = dekódovaný rozbor AI téhož PN, $billLaws = Repo::billLaws tisku.
      */
-    private static function ruleSignals(mixed $json): array|\stdClass
+    private static function ruleSignals(mixed $json, array $aiJson = [], array $billLaws = []): array|\stdClass
     {
         $signals = json_decode((string)($json ?? ''), true);
-        return is_array($signals) && $signals !== [] && !array_is_list($signals) ? $signals : new \stdClass();
+        if (!is_array($signals) || $signals === [] || array_is_list($signals)) {
+            return new \stdClass();
+        }
+        $other = Scorer::pnOtherLaws($signals, $aiJson, $billLaws);
+        unset($signals['other_laws']);
+        if ($other !== []) {
+            $signals['other_laws'] = $other;
+        }
+        return $signals !== [] ? $signals : new \stdClass();
     }
 
     /**

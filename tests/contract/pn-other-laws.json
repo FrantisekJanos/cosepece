@@ -1,0 +1,19 @@
+[
+  {"nazev": "zákon mimo předmět návrhu zůstává", "signals": {"other_laws": ["586/1992"]}, "ai": null,
+   "tisk_signals": {"laws": ["235/2004"]}, "jine_zakony": ["586/1992"]},
+  {"nazev": "zákon, který mění sám návrh, se odečte", "signals": {"other_laws": ["586/1992", "235/2004"]}, "ai": null,
+   "tisk_signals": {"laws": ["235/2004"]}, "jine_zakony": ["586/1992"]},
+  {"nazev": "všechny zákony mění už návrh", "signals": {"other_laws": ["111/1994"], "large": 15000}, "ai": {"zavaznost": 3},
+   "tisk_signals": {"laws": ["111/1994", "13/1997"], "retro": ["x"]}, "jine_zakony": []},
+  {"nazev": "rozbor AI potvrdil souvislost", "signals": {"other_laws": ["586/1992"]}, "ai": {"souvisi_s_predmetem": true},
+   "tisk_signals": {"laws": []}, "jine_zakony": []},
+  {"nazev": "rozbor AI souvislost popřel", "signals": {"other_laws": ["586/1992"]}, "ai": {"souvisi_s_predmetem": false},
+   "tisk_signals": null, "jine_zakony": ["586/1992"]},
+  {"nazev": "tisk bez staženého textu nic neodečte", "signals": {"other_laws": ["89/2012", "273/2008"]}, "ai": null,
+   "tisk_signals": null, "jine_zakony": ["89/2012", "273/2008"]},
+  {"nazev": "tisk bez čísla zákona v názvu: pravidlo příznak nedalo, nic nevznikne", "signals": {"large": 20000}, "ai": null,
+   "tisk_signals": {"laws": ["40/2009"]}, "jine_zakony": []},
+  {"nazev": "bez signálů", "signals": null, "ai": null, "tisk_signals": null, "jine_zakony": []},
+  {"nazev": "neplatné hodnoty se zahodí", "signals": {"other_laws": ["586/1992", 7, null]}, "ai": {"souvisi_s_predmetem": "ano"},
+   "tisk_signals": {"laws": "235/2004"}, "jine_zakony": ["586/1992"]}
+]

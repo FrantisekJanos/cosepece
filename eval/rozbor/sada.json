@@ -119,6 +119,298 @@
    "souvisi_s_predmetem": true
   },
   {
+   "pn": 824,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 867,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 4)."
+  },
+  {
+   "pn": 868,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 870,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 871,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 872,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 7)."
+  },
+  {
+   "pn": 873,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    0,
+    3
+   ],
+   "proc": "Vypuštění části návrhu; závažnost je podle kontroly nadsazená."
+  },
+  {
+   "pn": 874,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    0,
+    3
+   ],
+   "proc": "Vypuštění části návrhu jako PN 873; závažnost je podle kontroly nadsazená."
+  },
+  {
+   "pn": 876,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 7)."
+  },
+  {
+   "pn": 877,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 1317,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 7)."
+  },
+  {
+   "pn": 1319,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 1324,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 1325,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 1382,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 1383,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 1737,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 2041,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2054,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 2066,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2072,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2073,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    0,
+    4
+   ],
+   "proc": "Změna platí až od účinnosti, nejde o zpětnost.",
+   "zpetna_ucinnost": false
+  },
+  {
+   "pn": 2074,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2075,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Závažnost je podle kontroly nadsazená."
+  },
+  {
+   "pn": 2077,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2079,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2081,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2082,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    0,
+    4
+   ],
+   "proc": "Změna platí až od účinnosti, nejde o zpětnost.",
+   "zpetna_ucinnost": false
+  },
+  {
+   "pn": 2091,
+   "ct": 48,
+   "kontrola": 247,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
    "pn": 1628,
    "ct": 58,
    "kontrola": 233,
@@ -300,6 +592,669 @@
    ],
    "proc": "Text neříká, že se přechodné ustanovení vztahuje na údaje přijaté před účinností.",
    "zpetna_ucinnost": false
+  },
+  {
+   "pn": 1997,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2098,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    3,
+    6
+   ],
+   "proc": "Ruší strop 25 % výnosů z dražeb na kompenzace a mění zákon č. 383/2012 Sb.; závažnost 2 to nezohledňuje.",
+   "jine_zakony": [
+    "383/2012"
+   ]
+  },
+  {
+   "pn": 2626,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 2632,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2646,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2648,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2649,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2651,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2652,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2653,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2654,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2662,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2664,
+   "ct": 114,
+   "kontrola": 241,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 5)."
+  },
+  {
+   "pn": 923,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 924,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 925,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 926,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 927,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 2)."
+  },
+  {
+   "pn": 1406,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 1417,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 1418,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 1422,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 1503,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 1504,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 1506,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1508,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1572,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 1581,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 1582,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 5)."
+  },
+  {
+   "pn": 1718,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1719,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1720,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1784,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1786,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 1787,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 1793,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1798,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1846,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 1919,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1928,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1931,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 1932,
+   "ct": 115,
+   "kontrola": 246,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 2)."
+  },
+  {
+   "pn": 1345,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Změna téhož zákona bez zpětnosti a zkrácení lhůt; srovnatelné PN mají 3."
+  },
+  {
+   "pn": 1428,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 1445,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 1446,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    6,
+    10
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 8)."
+  },
+  {
+   "pn": 1447,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Změna téhož zákona bez zpětnosti a zkrácení lhůt; srovnatelné PN mají 3."
+  },
+  {
+   "pn": 1492,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 1493,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 4)."
+  },
+  {
+   "pn": 1515,
+   "ct": 116,
+   "kontrola": 242,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 2630,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    1
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 0)."
+  },
+  {
+   "pn": 2633,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 4)."
+  },
+  {
+   "pn": 2635,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2636,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2637,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2638,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2639,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2641,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    1
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 0)."
+  },
+  {
+   "pn": 2642,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2643,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    2,
+    5
+   ],
+   "proc": "Sponzorování návrh nezakazuje, jen řadí mezi reklamu; závažnost 5 je na horní hranici."
+  },
+  {
+   "pn": 2645,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2658,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2659,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2666,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 1)."
+  },
+  {
+   "pn": 2667,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 2668,
+   "ct": 153,
+   "kontrola": 245,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
   },
   {
    "pn": 1316,
@@ -505,6 +1460,536 @@
     7
    ],
    "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 1977,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1978,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 1979,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Závažnost 5 nesedí s vlastním zdůvodněním rozboru."
+  },
+  {
+   "pn": 1980,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 1981,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 1)."
+  },
+  {
+   "pn": 1982,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 6)."
+  },
+  {
+   "pn": 2171,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2204,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2210,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2211,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2213,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    1,
+    4
+   ],
+   "proc": "Bez zpětného použití, zkrácení lhůt i změny jiného zákona; závažnost 6 je moc."
+  },
+  {
+   "pn": 2230,
+   "ct": 270,
+   "kontrola": 240,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 2387,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2389,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2478,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 1)."
+  },
+  {
+   "pn": 2479,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2481,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2566,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2567,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2568,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2569,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2570,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2589,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2675,
+   "ct": 301,
+   "kontrola": 243,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2015,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2040,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2262,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2263,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2298,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 4)."
+  },
+  {
+   "pn": 2300,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 2301,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2303,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 5)."
+  },
+  {
+   "pn": 2304,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2305,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 4)."
+  },
+  {
+   "pn": 2306,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2307,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 2)."
+  },
+  {
+   "pn": 2308,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 3)."
+  },
+  {
+   "pn": 2309,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 2)."
+  },
+  {
+   "pn": 2310,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 5)."
+  },
+  {
+   "pn": 2311,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    3,
+    7
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 5)."
+  },
+  {
+   "pn": 2312,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 2313,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 2314,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 2315,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    5
+   ],
+   "proc": "Jen upravuje zálohy od roku 2028 bez zpětného účinku; závažnost 7 je moc."
+  },
+  {
+   "pn": 2317,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 2318,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    5,
+    9
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 7)."
+  },
+  {
+   "pn": 2319,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2320,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2322,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    0,
+    2
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 1)."
+  },
+  {
+   "pn": 2326,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    1,
+    3
+   ],
+   "proc": "Kontrola závažnost nerozporovala, výtky jen k textu rozboru (závažnost 2)."
+  },
+  {
+   "pn": 2327,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2329,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    4,
+    8
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 6)."
+  },
+  {
+   "pn": 2330,
+   "ct": 311,
+   "kontrola": 248,
+   "zavaznost": [
+    2,
+    4
+   ],
+   "proc": "Kontrola rozbor potvrdila (závažnost 3)."
   }
  ]
 }

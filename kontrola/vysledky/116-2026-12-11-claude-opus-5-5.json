@@ -1,0 +1,216 @@
+{
+  "verze_schematu": 1,
+  "tisk": 116,
+  "datum": "2026-12-11",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována vysvětlení, rozbory AI všech 8 PN, rozbor návrhu a důvody skóre. Vysvětlení jsou věcně správná (jen drobnosti). Rozbor návrhu i důvod ai_bill chybně označují zrušení novelizačních částí zákonů 412/2023 a 35/2025 za přílepek, přestože jde o novely samotného nominačního zákona; naopak PN 1446 (zákon o VZP) a PN 1428 (kompetenční zákon) mění jiné zákony, ale příznak jine_zakony je prázdný. U PN 1345 skončilo odůvodnění a platné znění v poli text_zmen.",
+  "vysvetleni": [
+    {
+      "pn": 1446,
+      "verze": "2026-11-28 21:55:00",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení uvádí, že osoba jmenovaná bez předložení Výboru nebo po odmítnutí by se považovala za nejmenovanou, ale vynechává výhradu, že práva třetích osob nabytá v dobré víře nejsou dotčena.",
+          "doklad": "hledí se na takovou osobu, jako by jmenována do funkce nebyla. Práva třetích osob nabytá v dobré víře tím nejsou dotčena.",
+          "zdroj_dokladu": "pn:1446:text_zmen",
+          "oprava": "Doplnit: „…by se považovala za nejmenovanou; práva třetích osob nabytá v dobré víře by tím nebyla dotčena.“"
+        }
+      ]
+    },
+    {
+      "pn": 1447,
+      "verze": "2026-11-27 14:35:11",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1428,
+      "verze": "2026-11-28 22:10:57",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Specifické odborné předpoklady nemusí stanovit jen vláda; vláda může rozhodnout, že je stanoví příslušné ministerstvo.",
+          "doklad": "Vláda může rozhodnout, že předpoklady pro členy orgánu určité právnické osoby stanoví ministerstvo, do jehož působnosti tato právnická osoba spadá.",
+          "zdroj_dokladu": "pn:1428:text_zmen",
+          "oprava": "„…specifické odborné předpoklady stanovené vládou, případně z jejího rozhodnutí ministerstvem…“"
+        }
+      ]
+    },
+    {
+      "pn": 1345,
+      "verze": "2026-12-04 23:25:38",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1493,
+      "verze": "2026-11-28 15:39:41",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1445,
+      "verze": "2026-12-04 18:51:21",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1515,
+      "verze": "2026-11-28 15:39:24",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1492,
+      "verze": "2026-11-28 15:39:51",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "mp_bill",
+      "verdikt": "sedi",
+      "popis": "Návrh podali poslanci (typ_navrhu „poslanecký“).",
+      "doklad": "k návrhu poslanců Zuzany Ožanové, Patrika Pařila a Renaty Vesecké na vydání zákona",
+      "zdroj_dokladu": "pn:1446:text_zmen"
+    },
+    {
+      "klic": "ai_bill",
+      "verdikt": "nesedi",
+      "popis": "Důvod tvrdí, že zrušení částí zákonů 412/2023 a 35/2025 „odpovídá přílepku“. Podklady ale ukazují, že nominační zákon byl novelizován právě těmito dvěma zákony; zrušení jejich novelizačních částí spolu se zrušením novelizovaného zákona je běžná legislativní technika, ne úprava jiné oblasti. Název návrhu navíc ruší zákon „ve znění pozdějších předpisů“. Závažnost 5/10 bez zpětnosti, zkrácení lhůt i skutečného přílepku je nadsazená.",
+      "doklad": "(nominační zákon), ve znění zákona č. 412/2023 Sb. a zákona č. 35/2025 Sb., se mění takto",
+      "zdroj_dokladu": "pn:1515:text_zmen"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "PN 1446 mění kromě nominačního zákona i zákon o VZP (nová úprava jmenování ředitele a správní rady), takže vysoká závažnost je podložená.",
+      "doklad": "Změna zákona o Všeobecné zdravotní pojišťovně České republiky",
+      "zdroj_dokladu": "pn:1446:text_zmen"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor označuje zrušení části 23. zákona 412/2023 a části 13. zákona 35/2025 za přílepek. Podle podkladů jde o zákony, které nominační zákon novelizovaly; jejich novelizační části se ruší spolu s ním. Zpětnost ani zkrácení lhůt text neobsahuje, závažnost 5 je proto nadsazená.",
+          "doklad": "(nominační zákon), ve znění zákona č. 412/2023 Sb. a zákona č. 35/2025 Sb., se mění takto",
+          "zdroj_dokladu": "pn:1445:text_zmen",
+          "oprava": "Návrh ruší nominační zákon včetně částí zákonů, kterými byl novelizován; zpětnost, zkrácení lhůt ani přílepek text neobsahuje (závažnost nízká)."
+        }
+      ]
+    },
+    {
+      "pn": 1446,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1447,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 5 nesedí s vlastním zdůvodněním rozboru (žádný jiný zákon, žádná zpětnost) ani s hodnocením obdobných PN téhož zákona (1515 a 1492 mají 3).",
+          "doklad": "přestože se nemění jiný zákon ani se nejedná o zpětnou účinnost",
+          "zdroj_dokladu": "pn:1447:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1428,
+      "verze": 6,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1345,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 5 je u změny jediného ustanovení téhož zákona bez zpětnosti, zkrácení lhůt či přílepku vyšší než u srovnatelných PN (1515, 1492: 3).",
+          "doklad": "Pozměňovací návrh zavádí zásadní změnu režimu, kdy je nedoporučení Výboru závazné",
+          "zdroj_dokladu": "pn:1345:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1493,
+      "verze": 3,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Důvod tvrdí, že PN „zavádí neurčitou výjimku“. PN ale žádnou výjimku nezavádí: existující výjimku z povinnosti konat výběrové řízení zužuje o další podmínku (vážná újma). Směr změny je obrácený.",
+          "doklad": "se za slovo „předvídat“ vkládají slova „, a prodlení by způsobilo vážnou újmu“",
+          "zdroj_dokladu": "pn:1493:text_zmen",
+          "oprava": "Změna zpřísňuje podmínky existující výjimky z výběrového řízení doplněním podmínky vážné újmy; nemá zpětný účinek ani nezkracuje lhůty."
+        }
+      ]
+    },
+    {
+      "pn": 1445,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1515,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí uvádí vypuštění bezdlužnosti „z § 7 odst. 1 písm. d)“ jako úpravu předpokladů výběru; § 7 ale upravuje zánik funkce člena Výboru. Podmínka bezdlužnosti pro výběr se ruší v § 6 odst. 1 a § 11 odst. 2.",
+          "doklad": "V § 11 odst. 2 se písmeno d) zrušuje a písmena e) a f) se označují jako písmena d) a e).",
+          "zdroj_dokladu": "pn:1515:text_zmen",
+          "oprava": "…vypouští podmínku bezdlužnosti pro členy Výboru (§ 6) a uchazeče (§ 11) i z důvodů zániku funkce člena Výboru (§ 7)…"
+        }
+      ]
+    },
+    {
+      "pn": 1492,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Příznak jine_zakony je u PN 1446 prázdný, ačkoli PN mění i zákon č. 551/1991 Sb., o VZP (přílepek). Důvod pn_other_law proto ve skóre chybí. Pravděpodobně detekce v kódu webu nezachytí jiný zákon, když PN nahrazuje celý text návrhu („Text zákona nově zní“).",
+      "doklad": "Zákon České národní rady č. 551/1991 Sb., o Všeobecné zdravotní pojišťovně České republiky",
+      "zdroj_dokladu": "pn:1446:text_zmen"
+    },
+    {
+      "popis": "Příznak jine_zakony je prázdný i u PN 1428, který mění zákon č. 2/1969 Sb. (kompetenční zákon). Stejná chyba detekce jako u PN 1446.",
+      "doklad": "Změna zákona o zřízení ministerstev a jiných ústředních orgánů státní správy České republiky",
+      "zdroj_dokladu": "pn:1428:text_zmen"
+    },
+    {
+      "popis": "Dělení textu PN 1345: pole oduvodneni a prilozene_zneni jsou prázdná, odůvodnění i platné znění s vyznačením změn zůstaly v poli text_zmen. Rozdělení zřejmě nepoznalo nadpis „Odůvodnění pozměňovacího návrhu“.",
+      "doklad": "Odůvodnění pozměňovacího návrhu",
+      "zdroj_dokladu": "pn:1345:text_zmen"
+    }
+  ]
+}

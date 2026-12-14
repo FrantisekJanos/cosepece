@@ -21,6 +21,7 @@ CREATE TABLE {SCHEMA}.pn (id_dokument int PRIMARY KEY, cislo int NOT NULL, ct in
 CREATE TABLE {SCHEMA}.pn_text (id_dokument int PRIMARY KEY, ct int NOT NULL, cislo int NOT NULL, docx_url varchar(255),
   chars int NOT NULL DEFAULT 0, laws text, signals text, ai_json text, ai_score int, ai_model varchar(80),
   praxe_json text, praxe_model varchar(80), praxe_zobrazit int NOT NULL DEFAULT 1);
+CREATE TABLE {SCHEMA}.tisk_text (ct int PRIMARY KEY, signals text);
 CREATE TABLE {SCHEMA}.pn_vysledek (ct int NOT NULL, cislo int NOT NULL, pismena varchar(120), stav varchar(20) NOT NULL,
   hlasovani text, stanovisko varchar(40), updated_at varchar(19), PRIMARY KEY (ct, cislo));
 CREATE TABLE {SCHEMA}.alerts (alert_key varchar(190) PRIMARY KEY, kind varchar(20) NOT NULL, ct int NOT NULL,
@@ -93,6 +94,19 @@ def test_get_pn_ma_vysledek(conn):
 def test_get_pn_bez_vysledku_je_none(conn):
     pn(conn, 501)
     assert tools.get_pn(conn, 501)["vysledek"] is None
+
+
+@pg
+def test_get_pn_prilepek_jako_skore(conn):
+    # #250: zákon, který mění sám text návrhu (tisk_text.signals → laws), v priznaky.other_laws není
+    pn(conn, 502)
+    conn.execute("INSERT INTO pn_text (id_dokument, ct, cislo, signals) VALUES (502, 231, 502, %s)",
+                 (json.dumps({"other_laws": ["111/1994", "89/2012"], "large": 15000}),))
+    assert tools.get_pn(conn, 502)["priznaky"] == {"other_laws": ["111/1994", "89/2012"], "large": 15000}
+    conn.execute("INSERT INTO tisk_text (ct, signals) VALUES (231, %s)", (json.dumps({"laws": ["111/1994"]}),))
+    assert tools.get_pn(conn, 502)["priznaky"] == {"other_laws": ["89/2012"], "large": 15000}
+    conn.execute("UPDATE tisk_text SET signals = %s WHERE ct = 231", (json.dumps({"laws": ["111/1994", "89/2012"]}),))
+    assert tools.get_pn(conn, 502)["priznaky"] == {"large": 15000}
 
 
 @pg

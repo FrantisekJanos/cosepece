@@ -62,7 +62,7 @@ foreach ($pn as $p) {
     $ai = $x['ai_score'] !== null ? (int)$x['ai_score'] : null;
     $label = match (true) {
         $ai !== null && $ai >= 6 => 'AI ' . $ai . '/10',
-        !empty($x['signals']['other_laws']) => 'přílepek',
+        !empty($x['other_laws']) => 'přílepek',
         !empty($x['signals']['retro_deadline']) && !empty($x['signals']['deadline']) => 'lhůta a zpětné použití',
         !empty($x['signals']['large']) => 'rozsáhlý',
         default => null,

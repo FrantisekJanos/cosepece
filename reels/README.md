@@ -333,7 +333,8 @@ vyrobil příběh PN).
   drží scénář, dokud je kandidátem. `predpo` a `priklad` server nabídne jen workeru, který je ohlásí
   (`claim&scenare=predpo,priklad`, `formats.WORKER_SCENARIOS`); worker se starším serverem bez `scenar` volí
   postaru. Položky `focus_pn_info` nesou `v_praxi` (zobrazované vysvětlení v praxi, jinak null) a `priznaky`
-  (signály pravidel z textu PN, prázdné `{}`). Nasazení: nejdřív migrace `scenar`, `scenar_duvod`, `scenar_tried`
+  (signály pravidel z textu PN, prázdné `{}`; `other_laws` jen zákony, které jako přílepek počítá skóre: bez zákonů
+  měněných samotným návrhem a nic, když rozbor AI potvrdil souvislost). Nasazení: nejdřív migrace `scenar`, `scenar_duvod`, `scenar_tried`
   (`schema_reels.sql`, migruje bot při startu) a kontrola sloupců, pak kód serveru, nakonec worker.
 - `fail` s `kind` `scenar_data` (scénáři chybí data): server zkusí další scénář bez odkladu a pokus nespotřebuje;
   nejvýš 2 náhrady, `pribeh` a `stopa` skončí `failed` (`data`). Generátor u `stopa`, `predpo` a `priklad` skončí

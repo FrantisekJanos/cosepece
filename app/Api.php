@@ -204,7 +204,9 @@ final class Api
                 'zkraceno' => mb_strlen($text) >= PnText::STORED_MAX,
             ],
             'priznaky' => [
-                'jine_zakony' => array_values(array_filter((array)($signals['other_laws'] ?? []), 'is_string')),
+                // stejný seznam jako skóre a štítek „Přílepek“: bez zákonů, které mění sám návrh, a prázdný,
+                // když rozbor AI potvrdil souvislost s předmětem návrhu (#250)
+                'jine_zakony' => Scorer::pnOtherLaws($signals, $ai ?? [], $this->repo->billLaws($ct)),
                 'rozsahly' => !empty($signals['large']),
                 'zmena_lhut' => array_values(array_filter((array)($signals['deadline'] ?? []), 'is_string')),
                 'zpetne_pouziti' => array_values(array_filter((array)($signals['retro'] ?? []), 'is_string')),

@@ -320,15 +320,29 @@ final class Repo
 
     public function pnTexts(int $ct): array
     {
+        // other_laws = zákony mimo předmět návrhu tak, jak je počítá skóre (Scorer::pnOtherLaws); štítek „Přílepek“
+        // se řídí jím, ne surovým signals.other_laws (#250). Zákony z textu návrhu jedním dotazem pro celý tisk.
+        $billLaws = $this->billLaws($ct);
         $out = [];
         foreach ($this->db->all('SELECT id_dokument, chars, rule_score, ai_score, signals, ai_json, ai_model, ai_prev_score, ai_prev_model, error, praxe_json, praxe_model, praxe_zobrazit FROM pn_text WHERE ct = ?', [$ct]) as $x) {
             $x['signals'] = json_decode((string)$x['signals'], true) ?: [];
             $x['ai'] = json_decode((string)$x['ai_json'], true) ?: null;
+            $x['other_laws'] = Scorer::pnOtherLaws($x['signals'], $x['ai'] ?? [], $billLaws);
             // vysvětlení „v praxi“ (PnPractice), jen k zobrazení; skryté (kontrola ho nepustila) jako by nebylo
             $x['praxe'] = (int)$x['praxe_zobrazit'] === 1 ? (json_decode((string)$x['praxe_json'], true) ?: null) : null;
             $out[(int)$x['id_dokument']] = $x;
         }
         return $out;
+    }
+
+    /**
+     * Zákony, které mění sám text návrhu (Scorer::billLaws nad tisk_text.signals); tisk bez textu = [].
+     *
+     * @return list<string>
+     */
+    public function billLaws(int $ct): array
+    {
+        return Scorer::billLaws($this->db->value('SELECT signals FROM tisk_text WHERE ct = ?', [$ct]));
     }
 
     public function prep(int $ct): ?array

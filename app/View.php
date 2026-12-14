@@ -778,12 +778,15 @@ final class View
         <?php
     }
 
-    /** Štítky pozměňovacího návrhu z řádku Repo::pnTexts(): přílepek, lhůta se zpětným použitím, rozsáhlý, AI N/10. */
+    /**
+     * Štítky pozměňovacího návrhu z řádku Repo::pnTexts(): přílepek, lhůta se zpětným použitím, rozsáhlý, AI N/10.
+     * Přílepek jen ze seznamu other_laws, který počítá i skóre (Scorer::pnOtherLaws), ne ze surových signálů (#250).
+     */
     public static function pnChips(array $x): string
     {
         $out = '';
-        if (!empty($x['signals']['other_laws'])) {
-            $out .= '<span class="chip chip-cut">Přílepek: ' . e(implode(', ', $x['signals']['other_laws'])) . '</span>';
+        if (!empty($x['other_laws'])) {
+            $out .= '<span class="chip chip-cut">Přílepek: ' . e(implode(', ', $x['other_laws'])) . '</span>';
         }
         if (!empty($x['signals']['retro_deadline']) && !empty($x['signals']['deadline'])) {
             $out .= '<span class="chip chip-cut">Lhůta a zpětné použití</span>';

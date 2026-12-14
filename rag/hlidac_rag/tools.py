@@ -465,10 +465,24 @@ def pn_k_tisku(conn, ct: int, id_osoba: int | None = None, limit: int = 100, off
     return out
 
 
+def _jine_zakony(priznaky, ai, priznaky_tisku) -> list[str]:
+    """Zákony, které PN mění mimo předmět návrhu, stejně jako skóre webu (PHP Scorer::pnOtherLaws): other_laws
+    z pravidel bez zákonů, které mění sám text návrhu (tisk_text.signals → laws), a nic, když rozbor AI potvrdil
+    souvislost s předmětem návrhu. Shodu s PHP hlídá tests/contract/pn-other-laws.json."""
+    if isinstance(ai, dict) and ai.get("souvisi_s_predmetem") is True:
+        return []
+    raw = priznaky.get("other_laws") if isinstance(priznaky, dict) else None
+    tisk = priznaky_tisku.get("laws") if isinstance(priznaky_tisku, dict) else None
+    tisk = {z for z in tisk if isinstance(z, str)} if isinstance(tisk, list) else set()
+    return [z for z in raw if isinstance(z, str) and z not in tisk] if isinstance(raw, list) else []
+
+
 def get_pn(conn, cislo: int) -> dict:
-    """Detail PN. Text se čte po celcích přes osnova_textu(pn=…) a get_cel(pn=…); osnova_dostupna říká, zda už je."""
+    """Detail PN. Text se čte po celcích přes osnova_textu(pn=…) a get_cel(pn=…); osnova_dostupna říká, zda už je.
+    priznaky.other_laws nese jen zákony, které jako přílepek počítá skóre webu (_jine_zakony)."""
     r = _one(conn, """SELECT p.cislo, p.ct, p.id_osoba, p.osoba, p.klub, p.cas, t.ai_score, t.ai_model, t.ai_json, t.signals,
                              t.laws, t.chars, t.docx_url,
+                             (SELECT tt.signals FROM tisk_text tt WHERE tt.ct = p.ct) AS tisk_signals,
                              CASE WHEN t.praxe_zobrazit = 0 THEN NULL ELSE t.praxe_json END AS praxe_json, t.praxe_model,
                              v.stav AS v_stav, v.pismena AS v_pismena, v.hlasovani AS v_hlasovani,
                              v.stanovisko AS v_stanovisko
@@ -486,6 +500,12 @@ def get_pn(conn, cislo: int) -> dict:
         r["ai_score"] = r["ai_model"] = None
         r["poznamka"] = BEZ_ZNENI
     r["priznaky"] = _json(r.pop("signals"))
+    # přílepek stejně jako skóre, štítek a API webu (#250); bez zákona mimo předmět klíč other_laws chybí
+    jine = _jine_zakony(r["priznaky"], ai, _json(r.pop("tisk_signals", None)))
+    if isinstance(r["priznaky"], dict):
+        r["priznaky"].pop("other_laws", None)
+        if jine:
+            r["priznaky"]["other_laws"] = jine
     # AI rozbor (ai, model v ai_model) a vysvětlení v_praxi napsal jazykový model (AI Act čl. 50, #170)
     ai_pole = [k for k in ("ai", "v_praxi") if r.get(k)]
     if ai_pole:

@@ -1,0 +1,586 @@
+{
+  "verze_schematu": 1,
+  "tisk": 115,
+  "datum": "2026-12-14",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována všechna vysvětlení (28 PN), rozbory AI u 29 PN i návrhu a důvody skóre. Vysvětlení jsou většinou přesná; časté jsou drobnosti, kdy se tvrzení z odůvodnění vydávají za text (nejvýrazněji PN 1503, 1504, 1719). Chybné jsou rozbory AI u PN 1406 (kuplířství označeno jako obchodování s lidmi), 1932 (obrácené „nezapočítává“) a 1787 (mylný titulek); detektor jiných zákonů v kódu webu přehlíží změny ve tvaru „V § X zákona č. …“.",
+  "vysvetleni": [
+    {
+      "pn": 1581,
+      "verze": "2026-11-27 14:13:57",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Text odkazuje jen na podmínky § 71a odst. 1 exekučního řádu; že jde o podmínky řidičského oprávnění a o vymáhání výživného/náhradního výživného, plyne z odůvodnění, ne z textu změn.",
+          "doklad": "Exekuční příkaz k pozastavení zbrojního oprávnění povinného může exekutor vydat za podmínek uvedených v § 71a odst. 1.",
+          "zdroj_dokladu": "pn:1581:text_zmen",
+          "oprava": "Exekutor by mohl vydat exekuční příkaz k pozastavení zbrojního oprávnění za podmínek uvedených v § 71a odst. 1 exekučního řádu (podle předkladatele jde o stejné podmínky jako u řidičského oprávnění)."
+        }
+      ]
+    },
+    {
+      "pn": 1572,
+      "verze": "2026-11-27 14:14:05",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Stejně jako u PN 1581: obsah podmínek § 71a odst. 1 (vymáhání výživného) text změn neuvádí, převzato z odůvodnění. V poli po navíc chybí podmínka, že odevzdání policii připadá v úvahu jen tehdy, když povinný nemůže zajistit úschovu (v_praxi ji uvádí správně).",
+          "doklad": "Exekuční příkaz k pozastavení zbrojního oprávnění povinného může exekutor vydat za podmínek uvedených v § 71a odst. 1.",
+          "zdroj_dokladu": "pn:1572:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1503,
+      "verze": "2026-11-27 14:14:29",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "stredni",
+          "popis": "Podmínky vydání příkazu („pokud se vymáhá nedoplatek výživného na nezletilé dítě, na zletilé dítě do 26 let ... nebo náhradní výživné“) vysvětlení převzalo z odst. 5, který upravuje důvody ZRUŠENÍ příkazu. Pro vydání text odkazuje jen na § 71a odst. 1, jehož obsah v podkladech není.",
+          "doklad": "Exekuční příkaz k pozastavení platnosti zbrojního průkazu povinného může exekutor vydat za podmínek uvedených v § 71a odst. 1.",
+          "zdroj_dokladu": "pn:1503:text_zmen",
+          "oprava": "Exekutor by mohl vydat exekuční příkaz k pozastavení platnosti zbrojního průkazu za podmínek uvedených v § 71a odst. 1 exekučního řádu."
+        },
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Stav před (exekutor může pozastavit řidičské oprávnění) je jen z odůvodnění, ne z textu změn; pole tvrdí „z poskytnutých textů plyne“ a pred_zdroj je zakon.",
+          "doklad": "vedle již zavedené exekuce pozastavením řidičského oprávnění podle § 71a exekučního řádu",
+          "zdroj_dokladu": "pn:1503:oduvodneni",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1418,
+      "verze": "2026-12-04 16:18:18",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1417,
+      "verze": "2026-12-04 16:18:34",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1422,
+      "verze": "2026-12-04 16:18:00",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1931,
+      "verze": "2026-12-04 16:16:28",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1582,
+      "verze": "2026-11-28 21:53:18",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Označení „vražda s rozmyslem“ a „prostá vražda“ text změn nepoužívá, pracuje jen s § 140 odst. 1 a 2; přívlastky jsou z paměti či odůvodnění.",
+          "doklad": "d) za trestný čin vraždy podle § 140 odst. 2 a trestné činy, za které trestní zákon dovoluje uložení výjimečného trestu",
+          "zdroj_dokladu": "pn:1582:text_zmen",
+          "oprava": "Vražda podle § 140 odst. 2 a úmyslná usmrcení, za která lze uložit výjimečný trest, by se nepromlčovala; třicetiletá lhůta by u vraždy zůstala jen pro § 140 odst. 1."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Tvrzení, že teror by byl nepromlčitelný podle nového písmene d), a údaj o privatizačním projektu nejsou v textu změn; jde o odvození z odůvodnění.",
+          "doklad": "se slova „, teroristického útoku (§ 311) a teroru (§ 312)“ nahrazují slovy „a teroristického útoku (§ 311)“",
+          "zdroj_dokladu": "pn:1582:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1504,
+      "verze": "2026-11-27 14:14:20",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "stredni",
+          "popis": "Popis dnešního vymáhání (Úřad práce vyzve oprávněnou osobu k návrhu na vstup státu) je převzat z odůvodnění a vydáván za fakt o zákoně; text změn jen doplňuje § 15a. Totéž „nejen cestou exekuce ... vedeného Úřadem práce“ ve v_praxi.",
+          "doklad": "Úřad práce ji vymáhá tím, že vstupuje namísto oprávněné osoby do již probíhajícího exekučního řízení",
+          "zdroj_dokladu": "pn:1504:oduvodneni",
+          "oprava": "Text změn dnešní způsob vymáhání neuvádí; podle předkladatele Úřad práce dnes pohledávku vymáhá jen vstupem do probíhající exekuce."
+        }
+      ]
+    },
+    {
+      "pn": 1919,
+      "verze": "2026-12-04 16:16:41",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1793,
+      "verze": "2026-11-28 15:14:51",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Popis dnešního dělení první třetiny podle pořadí pochází z odůvodnění, které je (kvůli chybnému dělení textu) vloženo přímo do text_zmen; v samotném novelizačním bodu není.",
+          "doklad": "Z první třetiny zbytku čisté mzdy se totiž uspokojují jednotlivé pohledávky podle pořadí určeného okamžikem doručení nařízení výkonu rozhodnutí plátci mzdy.",
+          "zdroj_dokladu": "pn:1793:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1506,
+      "verze": "2026-11-27 14:14:13",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta o druhé třetině („výživné se uspokojuje jako první“) i vysvětlení pořadí podle dne doručení v poli pred jsou jen z odůvodnění, text změn mění pouze § 280 odst. 1.",
+          "doklad": "jim přiznává absolutní prioritu před ostatními přednostními pohledávkami (§ 280 odst. 2)",
+          "zdroj_dokladu": "pn:1506:oduvodneni",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 926,
+      "verze": "2026-11-28 21:54:23",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1928,
+      "verze": "2026-11-27 14:12:53",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "„Pracovníci v sociálních službách“ je doplněno z paměti; text uvádí jen osoby podle § 79 odst. 2 zákona č. 108/2006 Sb. bez názvu zákona.",
+          "doklad": "Osoba uvedená v § 79 odst. 2 písm. a) nebo b) zákona č. 108/2006 Sb., ve znění účinném ode dne 1. ledna 2027",
+          "zdroj_dokladu": "pn:1928:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1798,
+      "verze": "2026-12-04 16:17:01",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Obsah dosud neúčinného pravidla zákona č. 270/2025 Sb. pro školy v přírodě (výpis ne starší 3 měsíců) je převzat z odůvodnění; text změn jen ruší čl. XX a vkládá nový § 10 odst. 4. pred_zdroj „navrh“ přitom neodpovídá.",
+          "doklad": "Podle současné platné, byť neúčinné úpravy může být fyzická osoba činná při škole v přírodě nebo zotavovací akci pouze tehdy",
+          "zdroj_dokladu": "pn:1798:oduvodneni",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1786,
+      "verze": "2026-12-04 16:17:30",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1784,
+      "verze": "2026-11-28 15:15:02",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1720,
+      "verze": "2026-12-04 21:11:00",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1719,
+      "verze": "2026-11-28 21:54:54",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Závěr „okruh osob by se tím nerozšířil“ je odhad dopadu, který z textu nevyplývá; text změn jen doplňuje „podle trestního zákoníku“ a ruší hranici roku 2005.",
+          "doklad": "se za slova „za trestný čin“ vkládají slova „podle trestního zákoníku“ a slova „k pravomocnému odsouzení za takový trestný čin došlo nejdříve v roce 2005 a“ se zrušují",
+          "zdroj_dokladu": "pn:1719:text_zmen",
+          "oprava": "Zpětný záznam by se týkal jen odsouzení za trestný čin podle trestního zákoníku a podmínka, že k odsouzení došlo nejdříve v roce 2005, by odpadla."
+        }
+      ]
+    },
+    {
+      "pn": 1718,
+      "verze": "2026-12-05 01:38:22",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Omezení změn v zákoně o soudnictví ve věcech mládeže na „děti mladší patnácti let“ text změn neobsahuje; § 90, 92 a 93a se jen zbavují možnosti rozhodnout, že se záznam neprovede.",
+          "doklad": "V § 90 odst. 3 se slova „ , nebo o tom, že takový záznam nemá být proveden“ zrušují.",
+          "zdroj_dokladu": "pn:1718:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1406,
+      "verze": "2026-11-27 14:25:33",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 924,
+      "verze": "2026-11-28 15:16:09",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1932,
+      "verze": "2026-12-05 01:38:47",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1508,
+      "verze": "2026-11-28 15:15:39",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 927,
+      "verze": "2026-11-28 21:55:04",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 925,
+      "verze": "2026-11-28 21:55:12",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 923,
+      "verze": "2026-11-28 15:16:20",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1846,
+      "verze": "2026-12-04 21:10:47",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "pn_other_law",
+      "verdikt": "sedi",
+      "popis": "PN 1581/1572/1503 mění exekuční řád, PN 1504 zákon o náhradním výživném, PN 1418 daňový řád.",
+      "doklad": "Zákon č. 120/2001 Sb., o soudních exekutorech a exekuční činnosti (exekuční řád) a o změně dalších zákonů, ve znění pozdějších předpisů, se mění takto:",
+      "zdroj_dokladu": "pn:1581:text_zmen"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Závažnost 6/10 mají PN 1581, 1572, 1503 a 1418, tedy 4 z 29.",
+      "doklad": "Pozměňovací návrh vkládá rozsáhlou novou úpravu trestního práva a prolomení daňové mlčenlivosti i odposlechů do tří dalších zákonů",
+      "zdroj_dokladu": "pn:1418:rozbor_ai"
+    },
+    {
+      "klic": "mp_bill",
+      "verdikt": "sedi",
+      "popis": "Návrh podali poslanci (typ_navrhu „poslanecký“), vláda jen zaslala vyjádření.",
+      "doklad": "Vyjádření vlády",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "p90_requested",
+      "verdikt": "sedi",
+      "popis": "Krok 4. 3. 2026 je 1. čtení podle § 90 odst. 2; 21. 4. 2026 následoval nesouhlas a přikázání do 2. čtení, takže p90_passed správně chybí.",
+      "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "pn_many",
+      "verdikt": "nelze_overit",
+      "popis": "Podle rozborů má závažnost ≥ 5 devět PN a ≥ 4 třináct PN; podle jakého pravidla jich je právě 10 „problematických“, z podkladů nevyplývá.",
+      "doklad": "10 z 29 pozměňovacích návrhů je problematických",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1581,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1572,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1503,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1418,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1417,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1422,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1931,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1504,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1919,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1582,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí uvádí, že se ruší odkaz „na terorismus a teror“; text vypouští jen teror (§ 312), teroristický útok (§ 311) ve výčtu zůstává.",
+          "doklad": "se slova „, teroristického útoku (§ 311) a teroru (§ 312)“ nahrazují slovy „a teroristického útoku (§ 311)“",
+          "zdroj_dokladu": "pn:1582:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1793,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1506,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 926,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1798,
+      "verze": 7,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1928,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1786,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Titulek i shrnutí mluví jen o „přesunu do jiného výčtu“ a nezmiňují, že § 35 upravuje nepromlčitelnost, takže čtenář nepozná podstatu změny (vražda by se přestala promlčovat).",
+          "doklad": "Pozměňovací návrh rozšiřuje okruh nepromlčitelných trestných činů podle § 35 trestního zákoníku o trestný čin vraždy",
+          "zdroj_dokladu": "pn:1786:oduvodneni",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1787,
+      "verze": 6,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Titulek tvrdí, že se vražda přesouvá „mezi trestné činy s výjimečným trestem u mladistvých i firem“, a shrnutí mluví o „věku pachatele“. PN ve skutečnosti mění promlčení: věk 18 → 30 let se týká oběti a vražda se přesouvá do § 35 (nepromlčitelné činy).",
+          "doklad": "doba, po kterou oběť trestného činu těžkého",
+          "zdroj_dokladu": "pn:1787:prilozene_zneni",
+          "oprava": "Vražda a úmyslná usmrcení s možným výjimečným trestem by se nepromlčovala; u vybraných činů na nezletilých by se do promlčecí doby nezapočítávala doba do 30 let věku oběti; obdobně u právnických osob."
+        }
+      ]
+    },
+    {
+      "pn": 1784,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1720,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1719,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1718,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1406,
+      "verze": 4,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Rozbor tvrdí, že se rozšiřuje skutková podstata obchodování s lidmi; PN ale mění § 189 – kuplířství, nikoli obchodování s lidmi (§ 168).",
+          "doklad": "V § 189 odstavec 1 zní:",
+          "zdroj_dokladu": "pn:1406:text_zmen",
+          "oprava": "Rozšiřuje kuplířství (§ 189) o zjednání nebo vytěžování placeného sexuálního jednání na dálku přes informační technologii."
+        }
+      ]
+    },
+    {
+      "pn": 924,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Důvod zmiňuje „zpětné použití“, text změn ale žádné přechodné ustanovení ani zpětnou účinnost neobsahuje (priznaky.zpetne_pouziti je prázdné).",
+          "doklad": "V § 34 odst. 3 písm. c) se za slova “doba, po kterou” vkládá slovo “byla”",
+          "zdroj_dokladu": "pn:924:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1932,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí obrací smysl: tvrdí, že se doba, kdy byla oběť mladší 35 let, „započítává“. Doplněk patří do výčtu dob, které se do promlčecí doby NEzapočítávají.",
+          "doklad": "(3) Do promlčecí doby se nezapočítává",
+          "zdroj_dokladu": "pn:1932:prilozene_zneni",
+          "oprava": "U obchodování s lidmi podle § 168 odst. 1 písm. a) a u znásilnění a sexuálního útoku na dítěti by se do promlčecí doby nezapočítávala doba, po kterou byla oběť mladší 35 let."
+        }
+      ]
+    },
+    {
+      "pn": 1508,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 927,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek uvádí „v zákoně o obětech“, ale § 34 a § 35 mění v části první, tedy v trestním zákoníku.",
+          "doklad": "V části první čl. I se vkládá nové novelizační body, které zní:",
+          "zdroj_dokladu": "pn:927:text_zmen",
+          "oprava": "Vražda, znásilnění a obchodování s lidmi se přesouvají do § 35 trestního zákoníku."
+        }
+      ]
+    },
+    {
+      "pn": 925,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 923,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1846,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Chyba v kódu webu (priznaky.jine_zakony): detektor přílepků nezachytí změny jiného zákona ve tvaru „V § X zákona č. N Sb.“. Chybí např. 141/1961 a 273/2008 u PN 1417/1418/1422, 269/1994 a 82/1998 u PN 1919, 269/1994 u PN 1720 a 1784, 270/2025 u PN 1719. U PN 926 chybí 269/1994 (chybí čárka za „Sb.“), u PN 1793 chybí 99/1963 (zákon je jmenován jen v názvu a dále „tohoto zákona“).",
+      "doklad": "V § 71a zákona č. 273/2008 Sb., o Policii České republiky, ve znění zákona č. 341/2011 Sb., se za slova „hospodářské kriminalitě,“ vkládají slova",
+      "zdroj_dokladu": "pn:1418:text_zmen"
+    },
+    {
+      "popis": "Chyba dělení textu u PN 1793: odůvodnění je celé v texty.text_zmen a pole texty.oduvodneni je prázdné; vysvětlení i rozbor pak berou tvrzení odůvodnění za text změn.",
+      "doklad": "Odůvodnění pozměňovacího návrhu:",
+      "zdroj_dokladu": "pn:1793:text_zmen"
+    }
+  ]
+}

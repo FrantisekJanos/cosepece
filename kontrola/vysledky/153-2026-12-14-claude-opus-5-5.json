@@ -1,0 +1,260 @@
+{
+  "verze_schematu": 1,
+  "tisk": 153,
+  "datum": "2026-12-14",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována všechna vysvětlení (17 PN), rozbory AI všech PN i návrhu a oba důvody skóre. Vysvětlení jsou věcně správná; výtky jsou drobné: chybná tvrzení v poli nejiste o chybějících sazbách pokut a znění § 8a (2650, 2658, 2636), způsobená tím, že dotčená část návrhu je uříznutá na 40 000 znaků, a nepřesné čtení § 2a u PN 2630. Rozbory AI u PN 2643, 2667 a 2633 mají nepřesná shrnutí (zákaz vs. zařazení mezi reklamu, směr variant, údajně nový přestupek).",
+  "vysvetleni": [
+    {
+      "pn": 2643,
+      "verze": "2026-12-03 02:35:31",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Tvrzení, že na programy v § 5 odst. 3 se pravidla reklamy nevztahují, vychází z odůvodnění; úvodní věta § 5 odst. 3 v podkladech není (text změn jen doplňuje písmeno h) do výčtu).",
+          "doklad": "Navrhuje se pacientské programy systematicky podřadit pod výčet nereklamních aktivit",
+          "zdroj_dokladu": "pn:2643:oduvodneni",
+          "oprava": "Programy pro pacienty by se přesunuly do výčtu v § 5 odst. 3, kam podle odůvodnění patří aktivity, které nejsou reklamou."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení neuvádí vedlejší dopad bodu 4 PN: z § 5 odst. 8 (pravidla pohostinnosti) by vypadl odkaz na § 5 odst. 3 písm. f) (vzdělávací programy pro nelékařské zdravotnické pracovníky), protože se nahrazuje odkazem na nové písm. h).",
+          "doklad": "§ 5 odst. 8 slova „nebo f)“ zrušují a slova „§ 5 odst. 3 písm. f)“ se nahrazují slovy „§ 5 odst. 3 písm. h).“",
+          "zdroj_dokladu": "pn:2643:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2668, "verze": "2026-12-03 15:19:37", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2667, "verze": "2026-12-03 15:20:21", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2650,
+      "verze": "2026-12-03 10:08:50",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Sazby pokut v projednávaném návrhu jsou (§ 8 odst. 6): přestupek zdravotnického pracovníka (nové odst. 5 písm. e) by spadl pod sazbu do 100 000 Kč, výrobce, distributora a poskytovatele či sdružení (písm. d) a f) pod sazbu do 2 000 000 Kč. Tvrzení, že výše pokut z textů neplyne, je chybné; příčinou je uříznutá dotčená část návrhu (viz jine).",
+          "doklad": "do 100 000 Kč, jde-li o přestupek podle odstavce 5 písm. a)",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Za porušení by zdravotnickému pracovníkovi hrozila pokuta do 100 000 Kč, výrobcům, distributorům, poskytovatelům a sdružením zdravotníků do 2 000 000 Kč."
+        }
+      ]
+    },
+    {
+      "pn": 2658,
+      "verze": "2026-12-03 11:12:37",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Stejně jako u PN 2650: sazby v § 8 odst. 6 návrhu jsou známé (do 100 000 Kč pro zdravotnického pracovníka, do 2 000 000 Kč pro výrobce, distributory, poskytovatele a sdružení). Model je neviděl kvůli uříznuté dotčené části návrhu.",
+          "doklad": "do 2 000 000 Kč, jde-li o přestupek podle odstavce 1 písm. b), c), d), e), f), g), h), i), k), n) nebo o)",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Za porušení by zdravotnickému pracovníkovi hrozila pokuta do 100 000 Kč, výrobcům, distributorům, poskytovatelům a sdružením zdravotníků do 2 000 000 Kč."
+        }
+      ]
+    },
+    {"pn": 2633, "verze": "2026-12-03 02:35:40", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2659, "verze": "2026-12-03 12:13:50", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2636,
+      "verze": "2026-12-03 02:36:57",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Znění § 8a odst. 2 písm. c) v návrhu je: po vypuštění odkazů na § 5m by přestupek nadále pokrýval vyžadování nebo přijímání výhod podle § 5b odst. 5 a 6 (léčiva) a u veterinárních léčiv. Tvrzení, že znění v textech není, je chybné; příčinou je uříznutá dotčená část návrhu.",
+          "doklad": "vyžaduje nebo přijímá v souvislosti s reklamou výhody, které jsou zakázané podle § 5b odst. 5 nebo § 5m odst. 2",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Přestupek podle § 8a odst. 2 písm. c) by se dál vztahoval na výhody v rozporu s § 5b odst. 5 a 6 (léčiva) a na výhody u veterinárních léčiv, ne už na zdravotnické prostředky."
+        }
+      ]
+    },
+    {"pn": 2635, "verze": "2026-12-05 00:33:30", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2666,
+      "verze": "2026-12-09 22:23:35",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Rušené body 8, 32 a 33 v textu návrhu jsou, jen bez čísel: podle pořadí jde o poznámky pod čarou č. 10a a 55 a změnu odkazu v § 7 písm. f), tedy odkazy na dosud nepřijatý zákon o digitální ekonomice (což uvádí i odůvodnění). Tvrzení, že obsah bodů v textech není a nelze říct, co se mění, je nepřesné.",
+          "doklad": "V § 7 písm. f) se slovo „prostředky10a)“ nahrazuje slovem „prostředky55)“",
+          "zdroj_dokladu": "pn:2666:dotcena_cast_navrhu",
+          "oprava": "Vypuštěné body 8, 32 a 33 by podle pořadí v návrhu byly odkazy na zákon o digitální ekonomice (poznámky pod čarou č. 10a a 55); jejich vypuštění by pravidla věcně neměnilo."
+        },
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Účinnost 1. ledna 2027 stanoví přímo text návrhu, ne „poznámky PN“.",
+          "doklad": "Tento zákon nabývá účinnosti dnem 1. ledna 2027.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Návrh zákona obsahuje body 8, 32 a 33, které PN ruší. Bod 26 návrhu ruší § 5e a 5f i s poznámkami pod čarou č. 25 a 26. Účinnost návrhu je 1. ledna 2027."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Změna odkazu 27a na 21a v § 8 odst. 3 písm. h) a odst. 4 písm. g) se týká přestupků u reklamy na přípravky na ochranu rostlin, zatímco poznámka č. 21a v návrhu odkazuje na nařízení o výživových a zdravotních tvrzeních. Poznámky pod čarou nejsou závazné, takže „formální“ je obhajitelné, ale čtenář by mohl vědět, že nový odkaz věcně nesedí.",
+          "doklad": "21a) Nařízení Evropského parlamentu a Rady (ES) č. 1924/2006 ze dne 20. prosince 2006 o výživových a zdravotních tvrzeních",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2645, "verze": "2026-12-03 02:36:05", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2642, "verze": "2026-12-05 00:32:55", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2641, "verze": "2026-12-05 00:33:01", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2639, "verze": "2026-12-05 01:37:29", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2638, "verze": "2026-12-05 00:33:17", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2637, "verze": "2026-12-03 02:36:48", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2630,
+      "verze": "2026-12-03 02:37:15",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Slova „anebo tyto zdravotní služby poskytovat“ se v § 2a odst. 1 vztahují ke srovnávací reklamě na zdravotní služby, ne k reklamě na léčivé přípravky. Srovnávací reklama na léky podle návrhu nemíří „případně na poskytovatele zdravotních služeb“.",
+          "doklad": "je-li zaměřena na osoby oprávněné tyto humánní léčivé přípravky předepisovat nebo vydávat (dále jen „odborníci“) anebo tyto zdravotní služby poskytovat",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Podle vládního návrhu je srovnávací reklama na humánní léčivé přípravky přípustná (při splnění podmínek občanského zákoníku), jen když je zaměřena na osoby oprávněné je předepisovat nebo vydávat."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Rozbor AI u PN 2643 má závažnost 5 a důvod v popisu odpovídá rozboru; jiný PN závažnost 5 nemá. Samotná závažnost 5 je na horní hranici (viz rozbor_ai).",
+      "doklad": "Pozměňovací návrh zavádí novou výjimku z reklamního zákazu pro programy organizované výrobci a distributory léčiv",
+      "zdroj_dokladu": "pn:2643:rozbor_ai"
+    },
+    {
+      "klic": "surge",
+      "verdikt": "sedi",
+      "popis": "Dne 2. 12. 2026 bylo podáno 11 PN (2630–2645) a 3. 12. 2026 dalších 6, v den uzavření podrobné rozpravy.",
+      "doklad": "Nával pozměňovacích návrhů",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {"pn": null, "verze": 6, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2643,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí i titulek mluví o zrušení „zákazu sponzorování“. § 5 odst. 2 návrhu sponzorování programů nezakazuje, jen ho řadí mezi reklamu; PN toto zařazení ruší.",
+          "doklad": "Za reklamu na humánní léčivé přípravky se bez ohledu na její účel považuje",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Vyjímá sponzorování a podporu programů pro pacienty z výčtu toho, co je reklamou, a přesouvá programy pro pacienty do nového písm. h) § 5 odst. 3, nově i s výrobci a distributory jako pořadateli."
+        },
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 5 bez zpětného použití, zkrácení lhůt a přílepku je na horní hranici; obdobný PN 2633 pro zdravotnické prostředky má 4. Prospěch výrobců léčiv ji částečně odůvodňuje.",
+          "doklad": null,
+          "zdroj_dokladu": null,
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2668, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2667,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "PN nenahrazuje „nový odstavec 9“, ale celý bod 15 návrhu (doplnění § 5a odst. 3) novým odstavcem 9. Výjimka se týká přípravků podle § 5a odst. 2 (na předpis, s omamnými či psychotropními látkami), ne obecně „přípravků s registrací“. Titulek tvrdí, že varianta c) výjimku omezuje, ale písm. c) je další alternativní podmínka, která ji pro přípravky bez omamných a psychotropních látek rozšiřuje.",
+          "doklad": "lze u přípravku uvedeného v odstavci 2 provádět program pro pacienty",
+          "zdroj_dokladu": "pn:2667:text_zmen",
+          "oprava": "Nahrazuje bod 15 návrhu novým § 5a odst. 9: programy a informace pro pacienty o lécích na předpis nebo s omamnými a psychotropními látkami by byly přípustné jen bez propagačního účelu a při splnění jedné z podmínek (povinnost ze zákona či registrace, nezávislost na průmyslu, ve variantách 2 a 3 také přípravek bez omamných a psychotropních látek)."
+        }
+      ]
+    },
+    {
+      "pn": 2650,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Text změn je totožný s PN 2658 (liší se jen jmény předkladatelek), rozbor 2658 má závažnost 3, tento 4. PN 2650 navíc podle stavu v podkladech nezazněl.",
+          "doklad": null,
+          "zdroj_dokladu": null,
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2658, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2633,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "PN v § 62b nepřidává sankční ustanovení, jen mění odkaz z písm. e) na písm. f) po přečíslování; nová podmínka o okruhu pořadatelů postihována není.",
+          "doklad": "V části druhé v čl. III v bodu 3 navrhované znění § 62b odst. 1 písmeno e) zní",
+          "zdroj_dokladu": "pn:2633:text_zmen",
+          "oprava": "Zároveň upravuje odkazy na písmena včetně odkazu v přestupku podle § 62b."
+        }
+      ]
+    },
+    {"pn": 2659, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2636, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2635, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2666,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "PN bod 26 neruší, ale dává mu nové znění (zrušení § 5e a 5f i s poznámkou č. 24).",
+          "doklad": "V části první čl. I novelizační bod 26 zní:",
+          "zdroj_dokladu": "pn:2666:text_zmen",
+          "oprava": "Ruší body 8, 32 a 33 čl. I, mění znění bodu 26 (§ 5e a 5f se ruší i s poznámkami č. 24 až 26), upravuje odkazy na poznámky pod čarou a posouvá účinnost z 1. ledna na 1. července."
+        }
+      ]
+    },
+    {"pn": 2645, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2642, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2641, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2639, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2638, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2637, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2630, "verze": 2, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "Chyba dělení textu: texty.dotcena_cast_navrhu (u všech PN shodná, 40 011 znaků) je uříznutá uprostřed § 8 odst. 2, ačkoli texty.zkraceno je false. Chybí tak § 8 odst. 3 až 6 (sazby pokut) a § 8a, které PN 2650, 2658, 2636, 2659, 2643 a 2666 mění. Modely pak v poli nejiste chybně tvrdí, že sazby nebo znění § 8a v textech nejsou.",
+      "doklad": "v rozporu s § 5k odst. 7 šíří reklam (zkráceno)",
+      "zdroj_dokladu": "pn:2658:dotcena_cast_navrhu"
+    },
+    {
+      "popis": "Chyba dělení textu: v text_navrhu chybí automatické číslování z dokumentu (čísla novelizačních bodů, písmena a čísla v seznamech). Odkazy PN typu „bod 15“, „písm. f)“ nebo „body 8, 32 a 33“ tak nejde spolehlivě dohledat; například výčet v novém § 5 odst. 2 začíná rovnou textem bez písmene a).",
+      "doklad": "Za reklamu na humánní léčivé přípravky se bez ohledu na její účel považuje návštěva obchodního zástupce s humánními léčivými přípravky",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ]
+}

@@ -1,7 +1,13 @@
 """Testy vyhodnocení nástroje souvisejici_k_bodu (eval/souvisejici.py) a označené sady bodů; bez databáze."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from eval import souvisejici as e
+from hlidac_rag.programy.parser import dekoduj, rozdel
+from hlidac_rag.programy.zdroje import ZDROJE
+
+STRANKA = Path(__file__).parent / "fixtures" / "programy" / "vlada-2026.html"
 
 SADA = {"program": "vlada-2026", "tisky_do": 300, "body": [
     {"poradi": 3, "text": "A", "tisky": [{"ct": 10, "nazev": "N", "souvisi": "ano", "proc": "x"},
@@ -69,3 +75,12 @@ def test_nalezy_bodu_odmitnou_bod_s_jinym_textem_nez_v_sade(monkeypatch):
         "bod": {"poradi": poradi, "kapitola": "K", "text": "Jiný text."}, "tisky": []})
     with pytest.raises(ValueError, match="bod 3 .* má v databázi jiný text"):
         e.nalezy_bodu(None, "vlada-2026", 3, "Text ze sady.")
+
+
+def test_sada_v_repu_odpovida_bodum_ulozene_stranky():
+    """Vyhodnocení bod hledá podle pořadí a odmítne jiný text: po změně rozdělení stránky se musí sada přečíslovat."""
+    sada = e.nacti_sadu()
+    zdroj = next(z for z in ZDROJE if z.klic == sada["program"])
+    body = {b.poradi: b for b in rozdel(dekoduj(STRANKA.read_bytes()), zdroj)}
+    for b in sada["body"]:
+        assert (body[b["poradi"]].kapitola, body[b["poradi"]].text) == (b["kapitola"], b["text"]), b["poradi"]

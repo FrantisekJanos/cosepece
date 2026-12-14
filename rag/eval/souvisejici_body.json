@@ -1,7 +1,7 @@
 {
  "popis": "Označená sada k nástroji souvisejici_k_bodu: u každého bodu programu (celý text a kapitola) sněmovní tisky, které s ním souvisí. ano = tisk upravuje to, o čem bod mluví (bez ohledu na to, jestli bod plní, nebo jde proti němu); castecne = tisk mění zákon, který bod jmenuje, ale v jiné věci. Bod bez tisků = k datu označení k němu žádný tisk nebyl. Tisky s vyšším číslem než tisky_do označené nejsou a vyhodnocení je vynechá.",
  "program": "vlada-2026",
- "vyber": "každý desátý bod prohlášení (poradi % 10 == 3), bez dalšího výběru",
+ "vyber": "každý desátý bod prohlášení podle rozdělení z 9. 12. 2026 (tehdy poradi % 10 == 3), bez dalšího výběru; po spojení vět rozdělených do dvou odstavců jsou tytéž body přečíslované a dva mají celou větu",
  "oznaceno": "2026-12-09",
  "tisky_do": 381,
  "body": [
@@ -68,7 +68,7 @@
   {
    "poradi": 103,
    "kapitola": "6. Právo a spravedlnost",
-   "text": "Předložíme protidrogovou novelu trestního zákona, která omezí možnosti snížení trestu pro intoxikovaného pachatele. Zpřísníme tresty osobám, které při řízení",
+   "text": "Předložíme protidrogovou novelu trestního zákona, která omezí možnosti snížení trestu pro intoxikovaného pachatele. Zpřísníme tresty osobám, které při řízení pod vlivem alkoholu nebo drog způsobí těžkou újmu na zdraví nebo smrt jiné osoby. Organizátoři drogových obchodů, výrobci a distributoři drog budou čelit vyšším trestním sazbám.",
    "tisky": [
     {
      "ct": 376,
@@ -121,9 +121,9 @@
    ]
   },
   {
-   "poradi": 113,
+   "poradi": 112,
    "kapitola": "6. Právo a spravedlnost",
-   "text": "Zmodernizujeme trestní řád a občanský soudní řád, aby odpovídaly potřebám",
+   "text": "Zmodernizujeme trestní řád a občanský soudní řád, aby odpovídaly potřebám 21. století a zajistily spravedlnost všem stranám. Občanský zákoník přiblížíme potřebám digitální doby.",
    "tisky": [
     {
      "ct": 355,
@@ -159,30 +159,54 @@
      "ct": 342,
      "nazev": "Novela z. - občanský zákoník",
      "souvisi": "castecne",
-     "proc": "v jedné části mění občanský soudní řád, hlavně ale občanský zákoník"
+     "proc": "mění občanský zákoník a v jedné části občanský soudní řád, které bod jmenuje, ale v jiné věci (domácí násilí)"
     },
     {
      "ct": 196,
      "nazev": "Novela z. o mezinárodní justiční spolupráci ve věcech trest.",
      "souvisi": "castecne",
      "proc": "mění i trestní řád, hlavně ale zákon o mezinárodní justiční spolupráci"
+    },
+    {
+     "ct": 295,
+     "nazev": "Novela z. - občanský zákoník",
+     "souvisi": "ano",
+     "proc": "odpovědnost za vadu výrobku v občanském zákoníku nově i pro programové vybavení a digitální verze věcí, s pravidlem pro online platformy"
+    },
+    {
+     "ct": 36,
+     "nazev": "Novela z. - občanský zákoník",
+     "souvisi": "castecne",
+     "proc": "mění novelu občanského zákoníku č. 268/2025 Sb., ne v souvislosti s digitalizací"
+    },
+    {
+     "ct": 53,
+     "nazev": "Novela z. o ochraně spotřebitele",
+     "souvisi": "castecne",
+     "proc": "v jedné části mění občanský zákoník (záruka a oprava zboží), hlavně ale zákon o ochraně spotřebitele"
+    },
+    {
+     "ct": 294,
+     "nazev": "Novela z. - občanský zákoník",
+     "souvisi": "castecne",
+     "proc": "mění občanský zákoník, který bod jmenuje, ale v jiné věci (veřejné opatrovnictví)"
     }
    ]
   },
   {
-   "poradi": 123,
+   "poradi": 121,
    "kapitola": "7. Hospodářství, průmysl a energetika › Regulovaná cena elektřiny férově",
    "text": "Lidé a firmy nebudou dále platit poplatek za POZE, poplatky za tuto složku regulované elektřiny na sebe převezme stát, podobně jako je tomu v jiných zemích. Další zdroje pro snížení regulované složky ceny energií se budou hledat ve fondech, např. v Modernizačním fondu. Platby za regulované složky se tak férověji přerozdělí mezi stát a zákazníky.",
    "tisky": []
   },
   {
-   "poradi": 133,
+   "poradi": 131,
    "kapitola": "7. Hospodářství, průmysl a energetika › Obnovitelné zdroje",
    "text": "Vytvoříme podmínky pro rozvoj obnovitelných zdrojů. Zaměříme se na podporu moderních akumulačních technologií. Jejich rozvoj ale musí být v souladu s udržením stability přenosové a distribuční soustavy. Podpoříme rozvoj vodních přečerpávacích elektráren jako významného regulačního a akumulačního prvku elektrické soustavy.",
    "tisky": []
   },
   {
-   "poradi": 143,
+   "poradi": 141,
    "kapitola": "7. Hospodářství, průmysl a energetika › Ochrana spotřebitele",
    "text": "Důsledně budeme hlídat i činnost zahraničních tržišť a e-shopů ve vazbě na kvalitu, daňové povinnosti a férové konkurenční prostředí.",
    "tisky": [
@@ -201,31 +225,31 @@
    ]
   },
   {
-   "poradi": 153,
+   "poradi": 151,
    "kapitola": "8. Doprava",
    "text": "Prioritou u železnice budou stávající koridory, kde postupně zvýšíme rychlost na 200 km/hod, a to na úsecích v délce min. 70 km. Rozšíříme elektrifikaci železnice, rozšíříme stávající železniční síť i o třetí kolej na nejvytíženějších úsecích hlavních koridorů.",
    "tisky": []
   },
   {
-   "poradi": 163,
+   "poradi": 161,
    "kapitola": "8. Doprava",
    "text": "Začneme sjednocovat systém veřejné dopravy a vytvoříme jednotná pravidla v celé České republice. Podpoříme vznik přestupních terminálů integrujících městskou, regionální, dálkovou i individuální dopravu.",
    "tisky": []
   },
   {
-   "poradi": 173,
+   "poradi": 169,
    "kapitola": "9. Vzdělávání",
    "text": "Zajistíme větší dostupnost školního sportu (nejen podporou školních sportovních klubů, ale především podporou výstavby moderní sportovní infrastruktury u škol), aby měly všechny děti rovné šance na zdravý a aktivní rozvoj.",
    "tisky": []
   },
   {
-   "poradi": 183,
+   "poradi": 178,
    "kapitola": "9. Vzdělávání › Stabilní a lepší příprava učitelů a vyšší kvalita vzdělávání",
    "text": "Vyhodnotíme funkčnost financování nepedagogických pracovníků přes rozpočtové určení daní. Zajistíme kuchařkám, uklízečkám, školníkům a dalším nepedagogickým pracovníkům platy odpovídající jejich významu, a tím i provozní stabilitu a udržení chodu škol.",
    "tisky": []
   },
   {
-   "poradi": 193,
+   "poradi": 188,
    "kapitola": "10. Sociální politika a zaměstnanost › Důchody",
    "text": "Upravíme legislativu, která umožní dřívější odchod do důchodu pro občany vykonávající náročné profese, a zajistíme jim adekvátní a spravedlivý důchod.",
    "tisky": [
@@ -238,19 +262,19 @@
    ]
   },
   {
-   "poradi": 203,
+   "poradi": 198,
    "kapitola": "10. Sociální politika a zaměstnanost › Sociální dávky",
    "text": "Zajistíme účast obcí na řešení situace jejich občanů pobírajících dávky.",
    "tisky": []
   },
   {
-   "poradi": 213,
+   "poradi": 208,
    "kapitola": "10. Sociální politika a zaměstnanost › Sociální služby",
    "text": "Zjednodušíme a sjednotíme proces posuzování žádostí o invalidní důchody tak, aby řízení bylo rychlé, přehledné a jednotné.",
    "tisky": []
   },
   {
-   "poradi": 223,
+   "poradi": 218,
    "kapitola": "10. Sociální politika a zaměstnanost › Péče o znevýhodněné děti",
    "text": "Zlepšíme systém včasného záchytu dětí ohrožených zanedbáváním, týráním nebo zneužíváním.",
    "tisky": [
@@ -269,37 +293,37 @@
    ]
   },
   {
-   "poradi": 233,
+   "poradi": 228,
    "kapitola": "11. Zdravotnictví › Dostupnost a kvalita zdravotních služeb",
    "text": "Chceme dále pokračovat ve financování navýšení kapacit lékařských fakult a vzdělávacích kapacit pro nelékařské obory.",
    "tisky": []
   },
   {
-   "poradi": 243,
+   "poradi": 238,
    "kapitola": "11. Zdravotnictví › Dostupnost a kvalita zdravotních služeb",
    "text": "V rámci úhrad zdravotních služeb budeme podporovat modely založené na disease managementu, výsledcích léčby a kvalitě poskytované péče – nikoliv pouze na objemu výkonů.",
    "tisky": []
   },
   {
-   "poradi": 253,
+   "poradi": 248,
    "kapitola": "11. Zdravotnictví › Elektronizace a práce s daty",
    "text": "Vytvoříme podmínky pro zavádění ověřených nástrojů umělé inteligence v českém zdravotnictví, které pomohou s efektivním zpracováním dat, vyšší mírou automatizace procesů ve zdravotnictví a lepší diagnostikou a léčbou pacientů.",
    "tisky": []
   },
   {
-   "poradi": 263,
+   "poradi": 258,
    "kapitola": "11. Zdravotnictví › Důraz na efektivitu a finanční stabilitu",
    "text": "Reformujeme systém veřejného zdravotního pojištění tak, aby mezi zdravotními pojišťovnami vzniklo skutečné konkurenční prostředí. Pojišťovny získají větší prostor pro samostatné hospodaření a odpovědnost za kvalitu služeb, které svým pojištěncům poskytují. Posílíme smluvní volnost mezi zdravotními pojišťovnami a poskytovateli péče a umožníme tak pojišťovnám diferencovat platby podle kvality a efektivity péče.",
    "tisky": []
   },
   {
-   "poradi": 273,
+   "poradi": 268,
    "kapitola": "11. Zdravotnictví › Posílení odolnosti zdravotnického systému",
    "text": "Nedopustíme přenášení rozhodovacích pravomocí z ČR na WHO – zajistíme národní suverenitu v legislativních a rozhodovacích procesech v návaznosti na tuto mezinárodní instituci.",
    "tisky": []
   },
   {
-   "poradi": 283,
+   "poradi": 278,
    "kapitola": "12. Zemědělství",
    "text": "Podpoříme ochranu zvířat včetně podpory dobrých životních podmínek zvířat v chovech a ochrany proti týrání. Podpoříme obce v péči o toulavá, týraná a zanedbaná domácí zvířata. Zvýšíme tresty za týrání zvířat, policie a další státní orgány budou vybaveny kompetencemi tak, aby mohly nekompromisně postupovat vůči nelegálním množírnám zvířat.",
    "tisky": [
@@ -318,31 +342,31 @@
    ]
   },
   {
-   "poradi": 293,
+   "poradi": 288,
    "kapitola": "12. Zemědělství",
    "text": "Podpoříme lesnictví a dřevozpracující průmysl, zachováme veřejné vlastnictví lesů a investujeme do jejich obnovy. Podpoříme výsadbu odolných dřevin a posílení zadržování vody v krajině, rozvineme programy na podporu dřevostaveb, využití dřeva a biomasy.",
    "tisky": []
   },
   {
-   "poradi": 303,
+   "poradi": 298,
    "kapitola": "13. Životní prostředí › Odpady a oběhové hospodářství",
    "text": "Podpoříme rozvoj zařízení pro energetické využití odpadu (ZEVO), která snižují objem skládkovaného odpadu a současně s vysokou účinností produkují teplo a elektrickou energii. Na evropské úrovni budeme prosazovat, aby se systém emisních povolenek nerozšiřoval na energetické využití odpadu.",
    "tisky": []
   },
   {
-   "poradi": 313,
+   "poradi": 308,
    "kapitola": "13. Životní prostředí › Ochrana přírody není ideologie",
    "text": "Budeme prosazovat vizi životního prostředí, které slouží lidem, přírodě i ekonomice. Odmítneme přehnané regulace, které jdou nad rámec evropské legislativy.",
    "tisky": []
   },
   {
-   "poradi": 323,
+   "poradi": 318,
    "kapitola": "14. Kultura › Podpora tradic a folkloru",
    "text": "Prostřednictvím mikrograntů zajistíme udržení a rozvoj tradičních řemesel, výrobků a folklorních aktivit.",
    "tisky": []
   },
   {
-   "poradi": 333,
+   "poradi": 328,
    "kapitola": "15. Bydlení a regionální rozvoj › Stavební právo a bydlení",
    "text": "V návaznosti na nový stavební zákon zajistíme efektivní digitalizaci stavebního řízení, založenou na modulovém řešení. Zabezpečíme kvalitní personální řízení a dostatečnou metodickou podporu uživatelům včetně adekvátního pilotního ověření celého projektu.",
    "tisky": [
@@ -361,25 +385,25 @@
    ]
   },
   {
-   "poradi": 343,
+   "poradi": 338,
    "kapitola": "15. Bydlení a regionální rozvoj › Regionální rozvoj a EU fondy",
    "text": "Dokončíme přípravu na čerpání fondů pro období 2028+ tak, aby byla podporována témata, která budou odrážet skutečné potřeby nejen státu, ale i regionů, měst a obcí.",
    "tisky": []
   },
   {
-   "poradi": 353,
+   "poradi": 347,
    "kapitola": "16. Sport, prevence a zdraví",
    "text": "Pravidelný pohyb v každodenním životě je jedním z nejúčinnějších a zároveň nejdostupnějších nástrojů pro podporu zdraví, prevence nemocí a posílení psychické i fyzické odolnosti. Význam pohybové aktivity však zdaleka nekončí u individuálního prospěchu. Stále častěji je vnímána jako strategický faktor ovlivňující i oblasti, jako jsou ekonomika, obranyschopnost, vzdělávání, sociální soudržnost nebo životní prostředí. Chceme, aby sport a pohybové aktivity byly skutečně dostupné všem občanům bez ohledu na věk, zdravotní stav či finanční možnosti. Zaměříme se na rozšiřování dostupnosti sportovních aktivit, modernizaci sportovní infrastruktury a podporu zdravého životního stylu jako přirozené součásti života. Naším cílem je zvýšit pohybovou a zdravotní gramotnost populace, omezit výskyt civilizačních onemocnění a vytvořit prostředí, které povede k celkově zdravější společnosti. Podpora pohybových aktivit musí být chápána jako meziresortní priorita, zasahující oblasti zdravotnictví, školství, práce a sociálních věcí, obrany, životního prostředí, zemědělství a regionálního rozvoje.",
    "tisky": []
   },
   {
-   "poradi": 363,
+   "poradi": 357,
    "kapitola": "16. Sport, prevence a zdraví › Děti a mládež",
    "text": "Zlepšíme podmínky a prestiž pedagogů tělesné výchovy i sportovních trenérů, aby se stali respektovanou součástí vzdělávacího systému.",
    "tisky": []
   },
   {
-   "poradi": 373,
+   "poradi": 366,
    "kapitola": "16. Sport, prevence a zdraví › Změna legislativy",
    "text": "Připravíme nový komplexní zákon o sportu, který vytvoří potřebný rámec pro vnímání podpory sportu z veřejných rozpočtů jakožto veřejné služby a který umožní řešit relevantní problematiku koncentrovaně a efektivně z jednoho místa. Cílem je zajistit, aby zákon o sportu a související národní legislativní úprava odpovídaly nejen potřebám sportovního prostředí, ale také dalším subjektům, které ovlivňují podmínky pro život občanů, a to bez ohledu na věk, fyzickou a duševní kondici, úroveň vzdělání i socioekonomický status.",
    "tisky": [
@@ -398,13 +422,13 @@
    ]
   },
   {
-   "poradi": 383,
+   "poradi": 376,
    "kapitola": "16. Sport, prevence a zdraví › Zdravá výživa",
    "text": "Zdravé potraviny nesmí být luxusem, ale běžnou součástí každodenního života. Podpoříme jasné a férové značení potravin, stejně tak zdravé stravování ve školách, nemocnicích i v provozovnách veřejného stravování. Zdravá výživa musí být přirozenou součástí prevence a podpory celkového zdraví společnosti.",
    "tisky": []
   },
   {
-   "poradi": 393,
+   "poradi": 386,
    "kapitola": "17. Věda, výzkum a inovace › Podpora talentů",
    "text": "Česká věda musí být atraktivní nejen pro domácí talenty, ale také pro mladé výzkumníky ze zahraničí. Usnadníme příchod doktorandů, postdoktorandů a mladých vědců odstraněním administrativních bariér, zrychleným uznáním jejich kvalifikace a vytvořením motivujících podmínek pro práci v českých výzkumných institucích.",
    "tisky": [
@@ -417,7 +441,7 @@
    ]
   },
   {
-   "poradi": 403,
+   "poradi": 396,
    "kapitola": "18. Digitalizace › Umělá inteligence a automatizace",
    "text": "Nastavíme bezpečné a etické využití AI ve státní správě – od interních asistentů pro úředníky přes automatizaci rutinních úkonů až po chytré proaktivní služby.",
    "tisky": []

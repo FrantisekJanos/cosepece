@@ -53,9 +53,9 @@ def test_udaje_zdroje_jsou_na_strance_zdroje():
 
 
 def test_prohlaseni_vlady_pocet_a_rozsah_bodu(body):
-    assert len(body) == 410
-    assert [b.poradi for b in body] == list(range(1, 411))
-    assert sum(len(b.text) for b in body) == 93310
+    assert len(body) == 403
+    assert [b.poradi for b in body] == list(range(1, 404))
+    assert sum(len(b.text) for b in body) == 93317
     assert max(len(b.text) for b in body) == 1145
     assert all(b.text == " ".join(b.text.split()) and b.text for b in body)
 
@@ -114,6 +114,19 @@ def test_polozka_seznamu_je_jeden_bod_i_s_radkovym_zlomem(body):
     b = next(b for b in body if b.text.startswith("Spravedlivé důchody a funkční sociální systém:"))
     assert "Důchodový věk bude zastropován na 65 letech. Vláda obnoví spravedlivý systém valorizací" in b.text
     assert b.kapitola == "1. Preambule a zásadní priority vlády › Hlavní strategické směry vlády"
+
+
+def test_prohlaseni_vlady_veta_rozdelena_do_dvou_odstavcu_je_jeden_bod(body):
+    """Stránka má sedm vět rozdělených do dvou odstavců (<p>…při řízení</p><p>pod vlivem alkoholu…</p>).
+    Odstavec, ve kterém věta neskončila, není celý bod: pokračuje dalším odstavcem."""
+    assert all(b.text[-1] in ".:" for b in body)
+    b = next(b for b in body if b.text.startswith("Předložíme protidrogovou novelu trestního zákona"))
+    assert "Zpřísníme tresty osobám, které při řízení pod vlivem alkoholu nebo drog způsobí těžkou újmu" in b.text
+    assert b.text.endswith(".") and b.kapitola == "6. Právo a spravedlnost" and b.kotva == "pravo_a_spravedlnost"
+    b = next(b for b in body if b.text.startswith("Zmodernizujeme trestní řád a občanský soudní řád"))
+    assert "aby odpovídaly potřebám 21. století a zajistily spravedlnost všem stranám." in b.text
+    assert sum("jejich využívání však musí být vždy se souhlasem vyučujícího." in b.text for b in body) == 1
+    assert not any(b.text.startswith(("pod vlivem alkoholu", "21. století", "souhlasem vyučujícího")) for b in body)
 
 
 def test_otisk_je_stabilni_a_pozna_zmenu(body):
@@ -201,8 +214,9 @@ def upravene():
 
 
 def test_rozsireni_parseru_nemeni_body_prohlaseni_2026(body):
-    """Dokument vlada-2026 je v produkci uložený: jiný otisk by ingest odmítl jako změnu textu."""
-    assert otisk(body) == "e78ec1c924a3f90af9bbc10eb2239726832813dae740671ca54d610dffda1dfb"
+    """Dokument vlada-2026 je v produkci uložený: jiný otisk by ingest odmítl jako změnu textu. Otisk se změnil
+    jednou, spojením sedmi vět rozdělených do dvou odstavců (410 → 403 bodů); do té doby platil e78ec1c9…"""
+    assert otisk(body) == "4bd94ee5ca83b1b514d702becff68fd591f6048812046099faac5d306eb26d47"
 
 
 def test_upravene_zneni_udaje_zdroje_jsou_na_strance():
@@ -301,3 +315,63 @@ def test_tucny_odstavec_bez_bodu_pod_sebou_se_neztrati():
     assert [(b.poradi, b.kapitola, b.text) for b in rozdel(html, maly(tucny_odstavec_je_oddil=True))] == [
         (1, "1. První › Oddíl", "Bod."), (2, "1. První", "Tučná věta na konci kapitoly."),
         (3, "2. Druhá", "A"), (4, "2. Druhá", "B")]
+
+
+def nedokoncena(telo: str) -> str:
+    return f'<article class="article"><h2 id="a">1. Kapitola</h2>{telo}</article>'
+
+
+def test_odstavec_bez_konce_vety_pokracuje_dalsim_odstavcem():
+    """Věta rozdělená do dvou i tří odstavců je jeden bod; spojuje se mezerou a text se jinak nemění."""
+    body = rozdel(nedokoncena("<p>První bod.</p><p>Zpřísníme tresty osobám, které při řízení</p>"
+                              "<p>pod vlivem alkoholu,</p><p>nebo drog způsobí újmu. Druhá věta.</p><p>Třetí bod.</p>"),
+                  maly())
+    assert [(b.poradi, b.text) for b in body] == [
+        (1, "První bod."),
+        (2, "Zpřísníme tresty osobám, které při řízení pod vlivem alkoholu, nebo drog způsobí újmu. Druhá věta."),
+        (3, "Třetí bod.")]
+    assert {(b.kapitola, b.kotva) for b in body} == {("1. Kapitola", "a")}
+
+
+def test_odstavec_ukonceny_interpunkci_se_nespojuje():
+    """Tečka, dvojtečka, středník, otazník, vykřičník a výpustka větu končí, i když za nimi stojí uvozovka nebo
+    závorka; bod uvozující výčet dvojtečkou zůstává samostatný."""
+    texty = ["Zajistíme:", "více peněz;", "Proč?", "Hotovo!", "A tak dále…", "Program „Trenéři do škol.“",
+             "Zákon (viz kapitola 2.)", "Poslední bod."]
+    body = rozdel(nedokoncena("".join(f"<p>{x}</p>" for x in texty)), maly())
+    assert [b.text for b in body] == texty
+
+
+def test_polozka_seznamu_bez_tecky_se_nespojuje():
+    """Položky výčtu se často píšou bez tečky: spojují se jen odstavce, ne položky seznamu ani odstavec s položkou."""
+    body = rozdel(nedokoncena("<p>Odstavec bez tečky</p><ul><li>první položka</li><li>druhá položka</li></ul>"
+                              "<p>odstavec za seznamem.</p>"), maly())
+    assert [b.text for b in body] == ["Odstavec bez tečky", "první položka", "druhá položka", "odstavec za seznamem."]
+
+
+def test_nedokonceny_odstavec_se_pres_nadpis_nespojuje():
+    """Odstavec bez konce věty před nadpisem oddílu nebo kapitoly zůstane sám: text pod jiným nadpisem je jiný bod."""
+    body = rozdel(nedokoncena("<p>Odstavec bez tečky</p><h4>Oddíl</h4><p>bod oddílu bez tečky</p>"
+                              '<h2 id="b">2. Druhá</h2><p>bod druhé kapitoly.</p>'), maly())
+    assert [(b.kapitola, b.text) for b in body] == [
+        ("1. Kapitola", "Odstavec bez tečky"), ("1. Kapitola › Oddíl", "bod oddílu bez tečky"),
+        ("2. Druhá", "bod druhé kapitoly.")]
+
+
+def test_odstavec_cely_tucne_se_nespojuje_ani_kdyz_neni_oddil():
+    """Odstavec celý tučně je mezititulek psaný odstavcem: větu nezačíná ani nedokončuje, i když ho zdroj za oddíl
+    nepovažuje. Odstavec tučný jen zčásti je běžný text."""
+    body = rozdel(nedokoncena("<p>Odstavec bez tečky</p><p><strong>Mezititulek</strong></p><p>Bod pod ním.</p>"
+                              "<p><strong>Zčásti</strong> tučný bez tečky</p><p>s pokračováním.</p>"), maly())
+    assert [b.text for b in body] == ["Odstavec bez tečky", "Mezititulek", "Bod pod ním.",
+                                      "Zčásti tučný bez tečky s pokračováním."]
+
+
+def test_nedokonceny_odstavec_se_s_tucnym_oddilem_nespojuje():
+    """Na stránce s oddíly z tučných odstavců je tučný odstavec nadpis oddílu, ne pokračování věty, a jeho text se
+    k dalšímu bodu nepřipojí; tučný odstavec bez bodu pod sebou zůstane samostatný bod."""
+    body = rozdel(nedokoncena("<p>Odstavec bez tečky</p><p><strong>Finance</strong></p><p>Bod financí.</p>"
+                              "<p><strong>Oddíl bez bodu</strong></p>"), maly(tucny_odstavec_je_oddil=True))
+    assert [(b.kapitola, b.text) for b in body] == [
+        ("1. Kapitola", "Odstavec bez tečky"), ("1. Kapitola › Finance", "Bod financí."),
+        ("1. Kapitola", "Oddíl bez bodu")]

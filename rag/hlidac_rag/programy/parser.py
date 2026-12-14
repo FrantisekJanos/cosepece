@@ -6,6 +6,9 @@ Stránka, která oddíly nepíše nadpisy, ale odstavci celými tučně (`Zdroj.
 odstavce; dva po sobě bez bodu mezi nimi se skládají („Finance › Zdravé veřejné finance“), další za bodem cestu
 oddílů nahradí. Tučný odstavec, za kterým žádný bod nejde (konec kapitoly nebo programu), zůstane jako bod.
 Bod nese cestu „kapitola › oddíl“ a kotvu kapitoly, tedy místo na stránce zdroje, kam vede jeho odkaz.
+Odstavec, ve kterém věta neskončila (nekončí tečkou ani jinou interpunkcí konce věty), není celý bod: stránka má
+větu rozdělenou do dvou odstavců a bod pokračuje dalším odstavcem téhož oddílu. Položky seznamu a odstavce celé
+tučně (mezititulek psaný odstavcem) se nespojují.
 Text bodu se nemění, jen se sjednotí mezery a vypustí neviditelné znaky (mezera nulové šířky, měkký rozdělovník:
 slovo s nimi by fulltext nenašel). Stránka, na které kontejner neskončil (uříznutá odpověď serveru), je chyba
 NeuplnaStranka, ne kratší program. Funkce jsou čisté: bez sítě a bez databáze.
@@ -30,6 +33,8 @@ TUCNE = {"strong", "b"}
 ODDELOVAC = " › "
 RE_ZNAKOVA_SADA = re.compile(rb"charset=[\"']?([\w-]+)", re.I)
 RE_NEVIDITELNE = re.compile("[\u200b\xad]")    # mezera nulové šířky a měkký rozdělovník (&shy;)
+# konec věty na konci odstavce, i s uvozovkou nebo závorkou za ním; dvojtečka uvozuje výčet, bod s ní je celý
+RE_KONEC_VETY = re.compile(r"[.!?:;…][\"“”’')\]]*$")
 
 
 class NeuplnaStranka(ValueError):
@@ -50,6 +55,7 @@ class _Blok:
     text: str
     kotva: str | None    # jen u nadpisu: jeho id, nebo id či name odkazu uvnitř něj
     tucny: bool = False  # odstavec, jehož celý text je tučně
+    odstavec: bool = False    # blok je odstavec <p> (ne položka seznamu ani buňka tabulky)
 
 
 class _Bloky(HTMLParser):
@@ -134,7 +140,8 @@ class _Bloky(HTMLParser):
             return
         znacka = self.otevrene[-1] if self.otevrene else None
         nadpis = znacka in NADPISY
-        self.bloky.append(_Blok(nadpis, text, self.kotva if nadpis else None, tucny=vse_tucne and znacka == "p"))
+        self.bloky.append(_Blok(nadpis, text, self.kotva if nadpis else None, tucny=vse_tucne and znacka == "p",
+                                odstavec=znacka == "p"))
         if nadpis:
             self.kotva = None
 
@@ -160,6 +167,7 @@ def rozdel(html: str, zdroj: Zdroj) -> list[Bod]:
     kapitola = kotva = None
     oddily: list[str] = []
     za_oddilem = False       # poslední blok byl tučný odstavec s oddílem: další takový se k němu přidá
+    nedokonceny = False      # poslední bod je odstavec, ve kterém věta neskončila: další odstavec je jeho pokračování
     body: list[Bod] = []
 
     def oddily_bez_bodu() -> None:
@@ -178,17 +186,23 @@ def rozdel(html: str, zdroj: Zdroj) -> list[Bod]:
                 kapitola, oddily, kotva = b.text, [], b.kotva
             else:
                 oddily = [b.text]
-            za_oddilem = False
+            za_oddilem = nedokonceny = False
             continue
         if not zacalo:
             continue
         if zdroj.tucny_odstavec_je_oddil and b.tucny:
             oddily = oddily + [b.text] if za_oddilem else [b.text]
-            za_oddilem = True
+            za_oddilem, nedokonceny = True, False
             continue
         za_oddilem = False
-        cesta = ODDELOVAC.join(c for c in (kapitola, *oddily) if c)
-        body.append(Bod(len(body) + 1, cesta, b.text, kotva))
+        veta = b.odstavec and not b.tucny     # odstavec běžného textu: jen ten může větu začít nebo dokončit
+        if nedokonceny and veta:
+            posledni = body[-1]
+            body[-1] = Bod(posledni.poradi, posledni.kapitola, f"{posledni.text} {b.text}", posledni.kotva)
+        else:
+            cesta = ODDELOVAC.join(c for c in (kapitola, *oddily) if c)
+            body.append(Bod(len(body) + 1, cesta, b.text, kotva))
+        nedokonceny = veta and not RE_KONEC_VETY.search(body[-1].text)
     oddily_bez_bodu()
     return body
 

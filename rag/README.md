@@ -56,7 +56,9 @@ načtení, oprava převodu v repozitáři).
 
 Krok ingestu po textech (`hlidac_rag.programy.ingest.sync_programy`, chyba neshodí běh): stránka se stahuje
 nejvýš jednou za 7 dní (po chybě za 24 h) a dělí se na body (`hlidac_rag.programy.parser`): bod je odstavec nebo
-položka seznamu, nese cestu „kapitola › oddíl“ a kotvu kapitoly na stránce zdroje. Tabulky `programy.dokument`
+položka seznamu, nese cestu „kapitola › oddíl“ a kotvu kapitoly na stránce zdroje. Odstavec, ve kterém věta
+neskončila (stránka ji má rozdělenou do dvou odstavců), pokračuje dalším odstavcem jako jeden bod.
+Tabulky `programy.dokument`
 (klíč `vlada-2026`, název, vlastník, datum, adresa, otisk, čas stažení, chyba) a `programy.bod` (pořadí od 1,
 kapitola, text, fulltext nad textem i názvem kapitoly). Body uložené při prvním stažení se už nepřepisují: když se
 text na stránce později změní (jiný otisk bodů), zapíše se chyba a nové znění se přidává ručně jako další dokument.
@@ -160,7 +162,7 @@ Nad programovými dokumenty (schéma `programy`, zatím programové prohlášen�
   `hlasovani_k_tisku`); u projevu řečníka, klub a autorizaci. Nejvýš 10 tisků (podle počtu důvodů) a 10 projevů
   (od nejpodobnějšího). Program z doby před začátkem období vrátí `bez_vysledku` s důvodem. Prahy a přesnost
   důvodů u tisků měří `python -m eval.souvisejici` nad označenou sadou `eval/souvisejici_body.json` (proti kopii
-  dat s embeddingy); poslední výsledek je v `eval/vysledky/2026-12-09-souvisejici.md`.
+  dat s embeddingy); poslední výsledek je v `eval/vysledky/2026-12-14-souvisejici.md`.
 
 Sémantické hledání (embeddingy) přijde v další fázi.
 

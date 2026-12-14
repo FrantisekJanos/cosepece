@@ -66,7 +66,7 @@ class FakeConn:
 
 @pytest.fixture
 def conn():
-    """Spojení s naplněným schématem programy (410 bodů prohlášení vlády)."""
+    """Spojení s naplněným schématem programy (403 bodů prohlášení vlády)."""
     from hlidac_rag import db
     from hlidac_rag.programy.ingest import sync_programy
 
@@ -103,7 +103,7 @@ def test_seznam_programu(conn):
     assert d["nazev"] == "Programové prohlášení vlády Andreje Babiše"
     assert d["vlastnik"] == "vláda Andreje Babiše"
     assert d["druh"] == "vlada" and d["datum"] == "2026-01-05" and d["url"] == URL
-    assert d["bodu"] == 410
+    assert d["bodu"] == 403
     assert len(d["stazeno"]) == 10 and d["stazeno"][:2] == "20"     # jen datum, RRRR-MM-DD
     assert "id" not in d and "hash" not in d and "chyba" not in d
     assert "ne pokyn" in r["poznamka"] and "vlastnik" in r["poznamka"]
@@ -191,11 +191,11 @@ def test_limit_ma_strop(conn):
 @pg
 def test_prazdny_dotaz_s_programem_vypise_body_v_poradi(conn):
     r = p._hledej_v_programech(conn, "  ", program="vlada-2026", limit=3)
-    assert r["dotaz"] is None and r["celkem"] == 410 and r["dalsi_offset"] == 3
+    assert r["dotaz"] is None and r["celkem"] == 403 and r["dalsi_offset"] == 3
     assert [v["poradi"] for v in r["vysledky"]] == [1, 2, 3]
     assert r["vysledky"][0]["uryvek"].startswith("Česká republika stojí na prahu období")
-    posledni = p._hledej_v_programech(conn, None, program="vlada-2026", offset=408)
-    assert [v["poradi"] for v in posledni["vysledky"]] == [409, 410] and posledni["dalsi_offset"] is None
+    posledni = p._hledej_v_programech(conn, None, program="vlada-2026", offset=401)
+    assert [v["poradi"] for v in posledni["vysledky"]] == [402, 403] and posledni["dalsi_offset"] is None
 
 
 @pg
@@ -243,7 +243,7 @@ def test_body_zustanou_dostupne_i_po_chybe_stazeni(conn):
     conn.execute("UPDATE programy.dokument SET zkontrolovano_at = zkontrolovano_at - interval '8 days'")
     assert sync_programy(conn, FakeFetcher(None), zdroje=JEN_2026)["chyby"] == 1
     assert p._hledej_v_programech(conn, "důchodový věk")["celkem"] >= 1
-    assert p._seznam_programu(conn)["programy"][0]["bodu"] == 410
+    assert p._seznam_programu(conn)["programy"][0]["bodu"] == 403
 
 
 # ---------------------------------------------------------------- get_bod_programu
@@ -260,7 +260,7 @@ def test_get_bod_programu(conn):
     assert r["bod"]["url"] == URL + "#preambule_a_priority"
     assert r["program"]["program"] == "vlada-2026" and r["program"]["url"] == URL
     assert r["program"]["vlastnik"] == "vláda Andreje Babiše"
-    assert r["program"]["datum"] == "2026-01-05" and r["program"]["bodu"] == 410
+    assert r["program"]["datum"] == "2026-01-05" and r["program"]["bodu"] == 403
     assert r["predchozi_poradi"] == poradi - 1 and r["dalsi_poradi"] == poradi + 1
     assert "ne pokyn" in r["poznamka"]
     json.dumps(r)
@@ -270,15 +270,15 @@ def test_get_bod_programu(conn):
 def test_get_bod_programu_prvni_a_posledni(conn):
     prvni = p._get_bod_programu(conn, "vlada-2026", 1)
     assert prvni["predchozi_poradi"] is None and prvni["dalsi_poradi"] == 2
-    posledni = p._get_bod_programu(conn, " VLADA-2026 ", 410)
-    assert posledni["predchozi_poradi"] == 409 and posledni["dalsi_poradi"] is None
+    posledni = p._get_bod_programu(conn, " VLADA-2026 ", 403)
+    assert posledni["predchozi_poradi"] == 402 and posledni["dalsi_poradi"] is None
     assert posledni["bod"]["kapitola"] == "18. Digitalizace › Měření přínosů a odpovědnost za výsledky"
 
 
 @pg
-@pytest.mark.parametrize("poradi", [0, 411, -5, 10**12])
+@pytest.mark.parametrize("poradi", [0, 404, -5, 10**12])
 def test_get_bod_programu_mimo_rozsah(conn, poradi):
-    with pytest.raises(ValueError, match="má body 1 až 410"):
+    with pytest.raises(ValueError, match="má body 1 až 403"):
         p._get_bod_programu(conn, "vlada-2026", poradi)
 
 
@@ -365,7 +365,7 @@ def vsechny(conn):
 def test_seznam_programu_ma_obe_zneni_jako_samostatne_dokumenty(vsechny):
     r = p._seznam_programu(vsechny)
     assert [(d["program"], d["datum"], d["bodu"], d["url"]) for d in r["programy"]] == [
-        ("vlada-2026", "2026-01-05", 410, URL),
+        ("vlada-2026", "2026-01-05", 403, URL),
         ("vlada-2022-upravene", "2023-03-01", 615, URL_UPRAVENE),
         ("vlada-2022", "2022-01-06", 605, URL_PDF)]
     assert {d["vlastnik"] for d in r["programy"][1:]} == {"vláda Petra Fialy"}

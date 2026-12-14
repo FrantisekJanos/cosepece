@@ -106,10 +106,10 @@ def test_prvni_beh_stahne_a_rozdeli(conn):
     assert d == [("vlada-2026", "Programové prohlášení vlády Andreje Babiše",
                   "vláda Andreje Babiše", "vlada", "2026-01-05", URL, None)]
     bodu, hash_, stazeno, zkontrolovano, chyba = stav(conn)
-    assert bodu == 410 and len(hash_) == 64 and stazeno is not None and zkontrolovano is not None and chyba is None
+    assert bodu == 403 and len(hash_) == 64 and stazeno is not None and zkontrolovano is not None and chyba is None
     prvni = sql(conn, "SELECT poradi, kapitola, kotva, left(text, 22) FROM programy.bod ORDER BY poradi LIMIT 1")
     assert prvni == [(1, "1. Preambule a zásadní priority vlády", "preambule_a_priority", "Česká republika stojí ")]
-    assert sql(conn, "SELECT min(poradi), max(poradi), count(DISTINCT poradi) FROM programy.bod") == [(1, 410, 410)]
+    assert sql(conn, "SELECT min(poradi), max(poradi), count(DISTINCT poradi) FROM programy.bod") == [(1, 403, 403)]
 
 
 def test_druhy_beh_hned_nic_nestahuje(conn):
@@ -160,9 +160,31 @@ def test_zmena_textu_body_neprepise_a_zapise_chybu(conn):
     f.odpovedi[URL] = ZMENENA
     assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
     bodu, novy_hash, nove_stazeno, _, chyba = stav(conn)
-    assert bodu == 410 and novy_hash == hash_ and nove_stazeno == stazeno and chyba == ZMENA_TEXTU
+    assert bodu == 403 and novy_hash == hash_ and nove_stazeno == stazeno and chyba == ZMENA_TEXTU
     assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE '%%zastropován na 67 letech%%'") == [(0,)]
     assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE '%%zastropován na 65 letech%%'") == [(1,)]
+
+
+def test_dokument_s_jinym_otiskem_se_po_vynulovani_otisku_rozdeli_znovu(conn):
+    """Změna rozdělení (jiný otisk téže stránky) se k uloženému dokumentu sama nedostane, ohlásí se jako změna textu.
+    Nové rozdělení pustí člověk: vynuluje otisk a čas kontroly a další běh body uloží jako při prvním stažení."""
+    from hlidac_rag.programy.ingest import ZMENA_TEXTU, sync_programy
+
+    f = FakeFetcher()
+    sync_programy(conn, f, zdroje=JEN_2026)
+    # stav před změnou rozdělení: jiný otisk a jeden bod rozdělený na dva
+    sql(conn, "UPDATE programy.dokument SET hash = 'otisk-stareho-rozdeleni'")
+    sql(conn, """INSERT INTO programy.bod (dokument_id, poradi, kapitola, text, kotva)
+                 SELECT dokument_id, 404, kapitola, 'zbytek věty ze starého rozdělení.', kotva
+                 FROM programy.bod WHERE poradi = 403""")
+    po_lhute(conn)
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 1}
+    assert stav(conn)[0] == 404 and stav(conn)[4] == ZMENA_TEXTU
+    sql(conn, "UPDATE programy.dokument SET hash = NULL, zkontrolovano_at = NULL WHERE klic = 'vlada-2026'")
+    assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 0}
+    bodu, hash_, _, _, chyba = stav(conn)
+    assert bodu == 403 and len(hash_) == 64 and chyba is None
+    assert sql(conn, "SELECT count(*) FROM programy.bod WHERE text LIKE 'zbytek věty%%'") == [(0,)]
 
 
 def test_prilis_velka_stranka_je_chyba(conn):
@@ -224,7 +246,7 @@ def test_po_chybe_se_zkusi_znovu_za_den_a_chyba_zmizi(conn):
     f.odpovedi[URL] = STRANKA
     assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 0}
     bodu, hash_, stazeno, _, chyba = stav(conn)
-    assert bodu == 410 and hash_ and stazeno is not None and chyba is None
+    assert bodu == 403 and hash_ and stazeno is not None and chyba is None
 
 
 def test_po_chybe_u_dokumentu_s_body_se_zkusi_znovu_za_den(conn):
@@ -238,7 +260,7 @@ def test_po_chybe_u_dokumentu_s_body_se_zkusi_znovu_za_den(conn):
     f.odpovedi[URL] = STRANKA
     po_lhute(conn, 2)       # den po chybě, ne týden
     assert sync_programy(conn, f, zdroje=JEN_2026) == {"zkontrolovano": 1, "zmeneno": 0, "chyby": 0}
-    assert stav(conn)[0] == 410 and stav(conn)[4] is None
+    assert stav(conn)[0] == 403 and stav(conn)[4] is None
 
 
 def test_chyba_zapisu_zdroje_nezastavi_dalsi(conn):
@@ -250,7 +272,7 @@ def test_chyba_zapisu_zdroje_nezastavi_dalsi(conn):
     f = FakeFetcher()
     assert sync_programy(conn, f, zdroje=(vadny, ZDROJE[0])) == {"zkontrolovano": 1, "zmeneno": 1, "chyby": 1}
     assert sql(conn, "SELECT klic FROM programy.dokument") == [("vlada-2026",)]
-    assert stav(conn)[0] == 410
+    assert stav(conn)[0] == 403
 
 
 def test_chyba_jednoho_zdroje_nezastavi_dalsi(conn):
@@ -263,7 +285,7 @@ def test_chyba_jednoho_zdroje_nezastavi_dalsi(conn):
     assert sync_programy(conn, f, zdroje=(prvni, vlada)) == {"zkontrolovano": 2, "zmeneno": 1, "chyby": 1}
     assert f.urls == [prvni.url, URL]
     assert stav(conn, "vadny-zdroj")[0] == 0 and "síť: OSError" in stav(conn, "vadny-zdroj")[4]
-    assert stav(conn)[0] == 410
+    assert stav(conn)[0] == 403
 
 
 def test_zmena_udaju_zdroje_se_propise_a_nova_adresa_se_stahne_hned(conn):
@@ -392,7 +414,7 @@ def test_vadny_datovy_soubor_necha_dosavadni_body(conn, tmp_path, monkeypatch, u
         "zkontrolovano": 1, "zmeneno": 1, "chyby": 1}
     pocet, _, _, _, chyba = stav(conn, "vlada-2022")
     assert pocet == 605 and chyba.startswith("datový soubor: ") and cast_chyby in chyba
-    assert stav(conn)[0] == 410
+    assert stav(conn)[0] == 403
     # po opravě souboru chyba zmizí a body zůstávají
     monkeypatch.setattr(ingest, "ADRESAR_DAT", puvodni_adresar)
     assert ingest.sync_programy(conn, f, zdroje=(VLADA_2022,)) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
@@ -419,7 +441,7 @@ def test_vsechny_zdroje_prvni_beh(conn):
     assert sql(conn, """SELECT d.klic, d.datum::text, count(b.id) FROM programy.dokument d
                         LEFT JOIN programy.bod b ON b.dokument_id = d.id GROUP BY d.id ORDER BY d.datum""") == [
         ("vlada-2022", "2022-01-06", 605), ("vlada-2022-upravene", "2023-03-01", 615),
-        ("vlada-2026", "2026-01-05", 410)]
+        ("vlada-2026", "2026-01-05", 403)]
     assert sync_programy(conn, f) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
 
 

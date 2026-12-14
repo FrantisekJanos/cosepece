@@ -1,0 +1,244 @@
+{
+  "verze_schematu": 1,
+  "tisk": 114,
+  "datum": "2026-12-11",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována vysvětlení a rozbory AI všech 13 PN, rozbor návrhu a čtyři důvody skóre. Vysvětlení jsou převážně v pořádku; nejvážnější je rozbor AI u PN 2098, který přehlíží, že PN mění jiný zákon a ruší strop 25 % kompenzací, a v kódu webu prázdné priznaky.jine_zakony u PN 2626, 2632, 2662, 2664 a 2098, které mění jiné zákony (chybí tak důvod pn_other_law).",
+  "vysvetleni": [
+    {
+      "pn": 2626,
+      "verze": "2026-12-02 04:14:14",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2664,
+      "verze": "2026-12-03 13:17:30",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení vynechává, že by se na dispozici s rezervou z peněz CBAM nevztahovalo rozhodnutí ministra podle zákona o SFŽP; právě tuto změnu rozbor AI uvádí jako hlavní důvod závažnosti.",
+          "doklad": "Rozhodnutí ministra podle věty první se nevztahuje na dispozici s peněžními prostředky podle § 4 odst. 6",
+          "zdroj_dokladu": "pn:2664:text_zmen",
+          "oprava": "Doplnit: Na nakládání s rezervou podle § 4 odst. 6 by se nevztahovalo rozhodnutí ministra podle zákona o fondu."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Tvrzení, že fond by peníze mohl použít „na podporu“, text přímo neříká; odkazuje jen na § 3 odst. 1 písm. a) až h) zákona o SFŽP, jehož znění v podkladech není.",
+          "doklad": "mohou být použity podle § 3 odst. 1 písm. a) až h) pouze v rozsahu peněžních prostředků podle § 4 odst. 7 a 8",
+          "zdroj_dokladu": "pn:2664:text_zmen",
+          "oprava": "Mohl by je použít na účely podle § 3 odst. 1 písm. a) až h) zákona o fondu, ale jen v rozsahu části, která se stala jeho příjmem."
+        }
+      ]
+    },
+    {
+      "pn": 2662,
+      "verze": "2026-12-03 13:17:42",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Stejně jako u PN 2664 (text je totožný) chybí výjimka rezervy z rozhodnutí ministra.",
+          "doklad": "Rozhodnutí ministra podle věty první se nevztahuje na dispozici s peněžními prostředky podle § 4 odst. 6",
+          "zdroj_dokladu": "pn:2662:text_zmen",
+          "oprava": "Doplnit: Na nakládání s rezervou podle § 4 odst. 6 by se nevztahovalo rozhodnutí ministra podle zákona o fondu."
+        }
+      ]
+    },
+    {
+      "pn": 2646,
+      "verze": "2026-12-02 22:27:01",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2649,
+      "verze": "2026-12-03 10:08:25",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2648,
+      "verze": "2026-12-03 10:08:32",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2632,
+      "verze": "2026-12-02 19:25:38",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta mluví o ustanoveních návrhu, která „dnes určují“ ministerstvo, a je v minulém čase; návrh zatím není zákon, správně podmiňovací způsob a „podle návrhu“.",
+          "doklad": "Text PN také neměnil znění ustanovení návrhu, která dnes určují ministerstvo životního prostředí jako příslušné.",
+          "zdroj_dokladu": "pn:2632:v_praxi",
+          "oprava": "PN by neměnil ustanovení návrhu, podle kterých je příslušné ministerstvo životního prostředí."
+        }
+      ]
+    },
+    {
+      "pn": 2098,
+      "verze": "2026-11-28 15:44:30",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1997,
+      "verze": "2026-11-28 15:44:39",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2654,
+      "verze": "2026-12-03 10:07:56",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Výraz „uhlíkové clo“ text nepoužívá; jde o mechanismus uhlíkového vyrovnání, ne o clo.",
+          "doklad": "obcházení pravidel uhlíkového cla",
+          "zdroj_dokladu": "pn:2654:v_praxi",
+          "oprava": "Použít „mechanismus uhlíkového vyrovnání na hranicích (CBAM)“."
+        }
+      ]
+    },
+    {
+      "pn": 2653,
+      "verze": "2026-12-03 10:08:02",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2652,
+      "verze": "2026-12-03 10:08:11",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Výraz „uhlíkové clo“ text nepoužívá; jde o mechanismus uhlíkového vyrovnání, ne o clo.",
+          "doklad": "metodicky pomáhat s uhlíkovým clem",
+          "zdroj_dokladu": "pn:2652:v_praxi",
+          "oprava": "Použít „mechanismus uhlíkového vyrovnání na hranicích (CBAM)“."
+        }
+      ]
+    },
+    {
+      "pn": 2651,
+      "verze": "2026-12-03 10:08:18",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {"klic": "deadline_cut", "verdikt": "sedi", "popis": "Krok 3. 12. 2026 mění lhůtu pro PN.", "doklad": "změna lhůty pozmň. návrhu", "zdroj_dokladu": "tisk:kroky"},
+    {"klic": "p90_requested", "verdikt": "sedi", "popis": "Krok 19. 2. 2026 je 1. čtení podle § 90 odst. 2.", "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava", "zdroj_dokladu": "tisk:kroky"},
+    {"klic": "late_pn", "verdikt": "sedi", "popis": "Podrobná rozprava skončila 3. 12. 2026; toho dne bylo podáno 8 PN (2648, 2649, 2651–2654, 2662, 2664) z 13.", "doklad": "2. čtení - podrobná rozprava", "zdroj_dokladu": "tisk:kroky"},
+    {"klic": "ai", "verdikt": "sedi", "popis": "PN 2626 má závažnost 6 a skutečně mění jiný zákon (č. 383/2012 Sb.); ostatní PN mají závažnost pod 6.", "doklad": "a o změně zákona č. 383/2012 Sb., o podmínkách obchodování s povolenkami na emise skleníkových plynů", "zdroj_dokladu": "pn:2626:text_zmen"}
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Označení roku 2013 u pokut za „nesrovnalost“ z textu nevyplývá; text jen uvádí u § 5 rok 2023 a u § 6 a 7 rok 2013, zda jde o chybu, z podkladů ověřit nelze.",
+          "doklad": "lze uložit pokutu ve výši odpovídající částce 10 až 50 EUR zvýšené od roku 2023",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 2626, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2664,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí zobecňuje: z rozhodnutí ministra se vyjímá jen dispozice s rezervou podle § 4 odst. 6, ne se všemi penězi CBAM.",
+          "doklad": "se nevztahuje na dispozici s peněžními prostředky podle § 4 odst. 6",
+          "zdroj_dokladu": "pn:2664:text_zmen",
+          "oprava": "Vyjímá dispozici s rezervou z peněz CBAM (§ 4 odst. 6) z rozhodnutí ministra."
+        }
+      ]
+    },
+    {"pn": 2662, "verze": 6, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2646, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2649, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2648, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2632, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2098,
+      "verze": 3,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor tvrdí, že zrušená věta v textu uvedena není, ale přiložené znění ji obsahuje: jde o strop 25 % pro výši kompenzací. Hlavní změnou je tedy zrušení stropu, ne jen informační povinnost.",
+          "doklad": "Výše prostředků pro poskytnutí kompenzací nepřekročí částku odpovídající 25 % výnosů z dražeb povolenek za předchozí kalendářní rok.",
+          "zdroj_dokladu": "pn:2098:prilozene_zneni",
+          "oprava": "Ruší zákonný strop 25 % výnosů z dražeb pro kompenzace nepřímých nákladů a při jeho překročení ukládá zveřejnit odůvodnění a další informace."
+        },
+        {
+          "pole": "zavaznost",
+          "zavaznost": "stredni",
+          "popis": "Rozbor nezmiňuje, že PN mění jiný zákon (č. 383/2012 Sb., o povolenkách) než projednávaný návrh, tedy jde o přílepek; závažnost 2 to nezohledňuje.",
+          "doklad": "kterým se mění zákon č. 383/2012 Sb., o podmínkách obchodování s povolenkami na emise skleníkových plynů",
+          "zdroj_dokladu": "pn:2098:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 1997, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2654, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2653, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2652, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2651, "verze": 2, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "Chyba v kódu webu: priznaky.jine_zakony je prázdné u PN 2626, ačkoli PN mění zákon č. 383/2012 Sb. Totéž u PN 2632 (zákon č. 2/1969 Sb.), 2662 a 2664 (zákon č. 388/1991 Sb.) a 2098 (zákon č. 383/2012 Sb.). Proto mezi důvody skóre chybí pn_other_law.",
+      "doklad": "a o změně zákona č. 383/2012 Sb., o podmínkách obchodování s povolenkami na emise skleníkových plynů",
+      "zdroj_dokladu": "pn:2626:text_zmen"
+    },
+    {
+      "popis": "Příklad k předchozímu: PN 2632 mění zákon o zřízení ministerstev, jine_zakony je přesto prázdné.",
+      "doklad": "V § 13 zákona č. 2/1969 Sb., o zřízení ministerstev a jiných ústředních orgánů státní správy České republiky",
+      "zdroj_dokladu": "pn:2632:text_zmen"
+    },
+    {
+      "popis": "Příklad k předchozímu: PN 2664 (a totožný PN 2662) mění zákon o SFŽP, jine_zakony je přesto prázdné.",
+      "doklad": "Zákon č. 388/1991 Sb., o Státním fondu životního prostředí České republiky, ve znění zákona č. 334/1992 Sb.",
+      "zdroj_dokladu": "pn:2664:text_zmen"
+    },
+    {
+      "popis": "Chyba v dělení textu: u PN 2626 je odůvodnění součástí text_zmen a pole oduvodneni je prázdné.",
+      "doklad": "Odůvodnění pozměňovacího návrhu",
+      "zdroj_dokladu": "pn:2626:text_zmen"
+    },
+    {
+      "popis": "Chyba v dělení textu: u PN 2646 je odůvodnění (Část II) součástí text_zmen a pole oduvodneni je prázdné; rozbor AI pak cituje odůvodnění jako text změn.",
+      "doklad": "Odůvodnění k bodu 1 (§ 2",
+      "zdroj_dokladu": "pn:2646:text_zmen"
+    },
+    {
+      "popis": "PN 2662 a 2664 mají totožný text změn (liší se jen předkladateli), ale rozbor AI jim dává různou závažnost (4 a 5).",
+      "doklad": "Vyjímá dispozice s peněžními prostředky CBAM z rozhodnutí ministra",
+      "zdroj_dokladu": "pn:2664:rozbor_ai"
+    }
+  ]
+}

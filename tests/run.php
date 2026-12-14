@@ -415,6 +415,33 @@ check('odůvodnění za každým bodem: co začátek bodu není', array_map(fn(s
     "Čl. I\nV § 5 se odstavec 2 zrušuje.\nDůvodová zpráva\nObecná část.\nK bodu 1\nV § 5 se vkládá nový odstavec.\nOdůvodnění\nText.",
 ]), ['1. V § 5 se odstavec 2 zrušuje.', 'V § 5 se odstavec 2 zrušuje.', "Čl. I\nV § 5 se odstavec 2 zrušuje."]);
 check('rozsáhlý PN', isset($a['signals']['large']), true);
+// zlatá sada rozborů AI (eval/rozbor/sada.json, bin/eval-rozbor.php)
+$evCases = Hlidac\RozborEval::load(__DIR__ . '/../eval/rozbor/sada.json');
+check('zlatá sada: případy mají rozsah 0–10 a PN se neopakují', [count($evCases) >= 40,
+    count(array_unique(array_column($evCases, 'pn'))) === count($evCases),
+    array_filter($evCases, fn(array $c): bool => $c['zavaznost'][0] < 0 || $c['zavaznost'][1] > 10 || !is_string($c['proc'] ?? null)) === []], [true, true, true]);
+$evCase = ['pn' => 1, 'zavaznost' => [4, 7], 'souvisi_s_predmetem' => true, 'jine_zakony' => ['269/1994']];
+check('zlatá sada: vyhovující rozbor', Hlidac\RozborEval::check(['zavaznost' => 5, 'souvisi_s_predmetem' => true, 'jine_zakony' => ['269/1994', '258/2000']], $evCase), []);
+check('zlatá sada: neshody', Hlidac\RozborEval::check(['zavaznost' => 3, 'souvisi_s_predmetem' => false, 'jine_zakony' => []], $evCase),
+    ['závažnost 3 mimo 4–7', 'souvisi_s_predmetem = false, čekáno true', 'jine_zakony bez 269/1994']);
+// tři běhy: medián závažnosti, příznak a zákon podle většiny (jeden ze tří běhů nestačí)
+[$evMerged, $evFails] = Hlidac\RozborEval::checkRuns([
+    ['zavaznost' => 3, 'souvisi_s_predmetem' => false, 'jine_zakony' => ['269/1994']],
+    ['zavaznost' => 6, 'souvisi_s_predmetem' => true, 'jine_zakony' => ['269/1994', '1/2000']],
+    ['zavaznost' => 5, 'souvisi_s_predmetem' => true, 'jine_zakony' => []],
+], $evCase);
+check('zlatá sada: běhy se slučují mediánem a většinou', [$evMerged['zavaznost'], $evMerged['souvisi_s_predmetem'], $evMerged['jine_zakony'], $evFails],
+    [5, true, ['269/1994'], []]);
+$evBad = tempnam(sys_get_temp_dir(), 'sada');
+file_put_contents($evBad, '{"pripady": [{"pn": 1, "zavaznost": [5, 2]}]}');
+try {
+    Hlidac\RozborEval::load($evBad);
+    check('zlatá sada: vadný rozsah se odmítne', false, true);
+} catch (RuntimeException) {
+    check('zlatá sada: vadný rozsah se odmítne', true, true);
+}
+unlink($evBad);
+
 check('skóre pravidel PN', $a['score'], 30);
 db()->run("INSERT INTO pn_text (id_dokument, ct, cislo, text, chars, laws, signals, rule_score, fetched_at) VALUES (31312, 311, 2312, 'x', 15000, '252/1997', ?, 30, ?)",
     [json_encode($a['signals']), date('Y-m-d H:i:s')]);

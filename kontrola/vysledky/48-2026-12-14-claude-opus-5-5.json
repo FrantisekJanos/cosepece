@@ -1,0 +1,338 @@
+{
+  "verze_schematu": 1,
+  "tisk": 48,
+  "datum": "2026-12-14",
+  "model": "claude-opus-5-5",
+  "souhrn": "Zkontrolována všechna vysvětlení „v praxi“ (28 PN), důvody skóre a rozbory AI u 29 PN i u návrhu. Vysvětlení jsou převážně přesná; nejvážnější je zúžení výjimky u PN 2079 (ke zkoušce se lze dostat i po doplňujícím školení) a u PN 2041 fakta převzatá jen z odůvodnění. Rozbor AI u PN 1382 chybně uvádí zákon o rostlinolékařské péči místo zákona na ochranu zvířat, u PN 867 shrnutí míjí hlavní změnu. Detekce jiných zákonů vynechává zákon o myslivosti u šesti PN a u dvou PN je chybně rozdělen text a odůvodnění.",
+  "vysvetleni": [
+    {
+      "pn": 2091,
+      "verze": "2026-11-27 14:25:57",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení neuvádí, že změna vodního zákona (část druhá) by nabyla účinnosti až 1. dubna 2027, ne 1. ledna 2027; z toho plyne i výpočet poplatku za rok 2027 ze čtvrtiny podle staré sazby.",
+          "doklad": "s výjimkou části druhé, která nabývá účinnosti dnem 1. dubna 2027",
+          "zdroj_dokladu": "pn:2091:text_zmen",
+          "oprava": "Doplnit: Změna by platila od 1. dubna 2027."
+        }
+      ]
+    },
+    {"pn": 2054, "verze": "2026-12-04 17:37:30", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1324, "verze": "2026-11-27 14:27:50", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 870, "verze": "2026-12-04 17:38:11", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 871, "verze": "2026-12-04 17:38:33", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 868, "verze": "2026-12-04 18:48:59", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 824, "verze": "2026-11-28 21:51:35", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2075,
+      "verze": "2026-12-04 16:18:44",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad končí oznamovacím způsobem („zanikne“) místo podmiňovacího, jako by PN už platil.",
+          "doklad": "odpovědnost za tuto chybu zanikne",
+          "zdroj_dokladu": "pn:2075:v_praxi",
+          "oprava": "… odpovědnost za tuto chybu by zanikla."
+        }
+      ]
+    },
+    {"pn": 1383, "verze": "2026-11-28 21:50:19", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1382, "verze": "2026-11-27 14:27:27", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 1319,
+      "verze": "2026-11-28 21:50:31",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "„Zrušil by se souhlas k držení lišky pro výcvik psů“ může vyznít, že zaniknou i vydané souhlasy; text ruší jen ustanovení o souhlasu a dříve vydané souhlasy výslovně ponechává (což pole v_praxi správně uvádí).",
+          "doklad": "nezanikají a zůstávají v platnosti",
+          "zdroj_dokladu": "pn:1319:text_zmen",
+          "oprava": "… a zrušilo by se ustanovení o souhlasu k dočasnému držení lišky pro výcvik psů."
+        }
+      ]
+    },
+    {"pn": 1317, "verze": "2026-11-28 21:50:42", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 872, "verze": "2026-12-04 16:19:52", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 876,
+      "verze": "2026-11-27 14:28:57",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta, že těžař by mohl „místo plné rekultivace nechat vyvíjet cennou lokalitu přirozeně“, vychází z odůvodnění (přirozená sukcese), samotná ustanovení § 10 a § 10a to neříkají.",
+          "doklad": "upřednostněním přirozené sukcese",
+          "zdroj_dokladu": "pn:876:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "U veřejnoprávní smlouvy chybí, že jde o změnu v rozsahu větším než 20 % rekultivované plochy a že musí být splněna i třetí podmínka (vyjádření orgánu ochrany přírody o vhodnosti zvláště chráněného území nebo VKP).",
+          "doklad": "v rozsahu větším než 20 % z celkové plochy rekultivovaného území stanovené platným plánem rekultivace lze změnit veřejnoprávní smlouvou",
+          "zdroj_dokladu": "pn:876:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 1325, "verze": "2026-12-04 16:19:20", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2082, "verze": "2026-11-27 14:26:09", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2073, "verze": "2026-12-04 16:18:52", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1737, "verze": "2026-12-09 23:25:17", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 874,
+      "verze": "2026-11-28 21:50:51",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "typ",
+          "zavaznost": "nizka",
+          "popis": "PN jen zachovává dnešní znění (vypouští zrušení bodu 109 z PN 824), stejně jako PN 873, který má typ vypusteni_casti_navrhu; typ vecna_zmena je nekonzistentní.",
+          "doklad": "Zachování novelizačního bodu č. 109 zákona č. 250/2025 Sb.",
+          "zdroj_dokladu": "pn:874:text_zmen",
+          "oprava": "vypusteni_casti_navrhu"
+        }
+      ]
+    },
+    {"pn": 873, "verze": "2026-11-28 21:52:15", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 867, "verze": "2026-12-04 17:39:09", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2081, "verze": "2026-12-04 21:11:13", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2077, "verze": "2026-11-28 21:49:59", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2066, "verze": "2026-12-04 21:11:42", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2079,
+      "verze": "2026-11-28 15:16:42",
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení tvrdí, že při nedoložení podmínek ve lhůtě by se postupovalo „jako dosud, tedy základním kurzem a zkouškou“. Text ale v tomto případě výslovně připouští ke zkoušce i toho, kdo místo základního kurzu absolvoval doplňující školení.",
+          "doklad": "Ke zkoušce se v tomto případě připustí i osoba, která místo základního kurzu absolvovala doplňující školení.",
+          "zdroj_dokladu": "pn:2079:text_zmen",
+          "oprava": "Při nedoložení podmínek ve stanovené lhůtě by se postupovalo podle obecných pravidel pro získání osvědčení, ke zkoušce by však byl připuštěn i ten, kdo místo základního kurzu absolvoval doplňující školení."
+        }
+      ]
+    },
+    {"pn": 2074, "verze": "2026-12-04 21:11:25", "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2072, "verze": "2026-11-28 21:51:50", "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2041,
+      "verze": "2026-11-27 14:27:05",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Tvrzení, že dohody mezi týmž zaměstnancem a podnikatelem by se dál započítávaly dohromady, a že by se to ověřovalo podle evidence využití půdy a registru ekologických podnikatelů, pochází jen z odůvodnění; text změn jen přečíslovává odstavec 3 na 5.",
+          "doklad": "souhrnné započítávání více dohod mezi týmž zaměstnancem a zemědělským podnikatelem",
+          "zdroj_dokladu": "pn:2041:oduvodneni",
+          "oprava": "Vypustit, nebo přesunout do podle_predkladatele."
+        },
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Část o osvobození od daně z nemovitých věcí není v textu změn, ale v poli odůvodnění (připojený cizí dokument); PN 2041 ji neobsahuje.",
+          "doklad": "Změna zákona č.338/1992 Sb. O dani z nemovitých věcí",
+          "zdroj_dokladu": "pn:2041:oduvodneni",
+          "oprava": null
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {"klic": "ai", "verdikt": "sedi", "popis": "PN 824 má závažnost 8; se závažností ≥ 6 je 16 PN (8× osm, 7× sedm, 1× šest). Přílepek lesního zákona je v textu.", "doklad": "se novelizační bod č. 109 zrušuje", "zdroj_dokladu": "pn:824:text_zmen"},
+    {"klic": "pn_other_law", "verdikt": "sedi", "popis": "PN mění vodní, lesní, myslivecký zákon, zákon na ochranu zvířat, zákon o ZPF a zákon č. 250/2025 Sb.", "doklad": "Zákon č. 254/2001 Sb., o vodách a o změně některých zákonů (vodní zákon)", "zdroj_dokladu": "pn:2091:text_zmen"},
+    {"klic": "deadline_cut", "verdikt": "nelze_overit", "popis": "V krocích projednávání není akce „změna lhůty“ ani zmínka o zkrácení lhůty pro výbory na 30 dní; z podkladů to nelze potvrdit ani vyvrátit."},
+    {"klic": "surge", "verdikt": "sedi", "popis": "Dne 20. 10. 2026 bylo podáno 11 PN (2054, 2066, 2072–2075, 2077, 2079, 2081, 2082, 2091), z toho 9 od M. Jurečky."},
+    {"klic": "pn_many", "verdikt": "sedi", "popis": "Podle rozborů AI má závažnost ≥ 6 celkem 16 z 30 PN."}
+  ],
+  "rozbor_ai": [
+    {"pn": null, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2091, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2054, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1324, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 870, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 871, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 868, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 824, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 877, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2075,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 7 je vysoká: PN mění přímo zákon o rostlinolékařské péči (není přílepek) a zpětné použití se týká jen nerozhodnutých přestupků ve prospěch obviněného.",
+          "doklad": "se použijí také při posuzování přestupků spáchaných přede dnem nabytí jejich účinnosti, o nichž nebylo pravomocně rozhodnuto",
+          "zdroj_dokladu": "pn:2075:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1383,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí uvádí, že PN „ruší § 7 zákona o myslivosti“; ruší se jen odstavec 2.",
+          "doklad": "se odstavec 2 zrušuje a zároveň se zrušuje označení odstavce 1",
+          "zdroj_dokladu": "pn:1383:text_zmen",
+          "oprava": "… a ruší § 7 odst. 2 zákona o myslivosti."
+        }
+      ]
+    },
+    {
+      "pn": 1382,
+      "verze": 3,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí tvrdí, že zákaz norování a chovu lišek se doplňuje do § 14 zákona o rostlinolékařské péči. Jde o § 14 zákona na ochranu zvířat proti týrání (část druhá výborového návrhu).",
+          "doklad": "Platné znění zákona č. 246/1992 Sb., na ochranu zvířat proti týrání s vyznačením navrhovaných změn a doplnění",
+          "zdroj_dokladu": "pn:1382:prilozene_zneni",
+          "oprava": "Návrh doplňuje do § 14 zákona na ochranu zvířat proti týrání zákaz …"
+        }
+      ]
+    },
+    {
+      "pn": 1319,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí uvádí, že PN „ruší § 7 zákona o myslivosti“; ruší se jen odstavec 2.",
+          "doklad": "se odstavec 2 zrušuje a zároveň se zrušuje označení odstavce 1",
+          "zdroj_dokladu": "pn:1319:text_zmen",
+          "oprava": "… a ruší § 7 odst. 2 zákona o myslivosti."
+        }
+      ]
+    },
+    {"pn": 1317, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 872, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 876, "verze": 5, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 1325, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 2082,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Titulek a důvod mluví o zpětném použití, ale požadavky prováděcího předpisu se přestanou používat až ode dne účinnosti a nová pravidla se použijí na převádění, předávání a kontrolu prováděné od účinnosti.",
+          "doklad": "se ode dne nabytí účinnosti čl. I bodu 15 tohoto zákona nepoužijí",
+          "zdroj_dokladu": "pn:2082:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2073,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek označuje změnu za zpětnou, ale pravidla se použijí jen na úkony prováděné po účinnosti v již podaných věcech.",
+          "doklad": "se použijí také na úkony prováděné po nabytí jejich účinnosti při vyřizování žádostí a podnětů podaných přede dnem nabytí jejich účinnosti",
+          "zdroj_dokladu": "pn:2073:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {"pn": 1737, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {
+      "pn": 874,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 5 je vysoká: PN jen zachovává dnešní znění lesního zákona, tedy zmenšuje přílepek z PN 824, nic nového nezavádí.",
+          "doklad": "Zachování novelizačního bodu č. 109 zákona č. 250/2025 Sb.",
+          "zdroj_dokladu": "pn:874:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 873,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 5 je vysoká: PN jen zachovává dnešní § 50 lesního zákona, tedy zmenšuje přílepek z PN 824.",
+          "doklad": "Zachování celého § 50 zákona č. 289/1995 Sb.",
+          "zdroj_dokladu": "pn:873:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 867,
+      "verze": 4,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí míjí hlavní změnu (zrušení oprávnění myslivecké stráže usmrcovat toulavé psy a kočky) a změnu § 35 odst. 4 písm. e) připisuje myslivecké stráži, ač jde o oprávnění mysliveckého hospodáře. Navíc stejný text PN 1325 má závažnost 6, tento 4.",
+          "doklad": "(4) Myslivecký hospodář je při své činnosti oprávněn",
+          "zdroj_dokladu": "pn:867:prilozene_zneni",
+          "oprava": "Ruší oprávnění myslivecké stráže usmrcovat toulavé psy a kočky a z oprávnění mysliveckého hospodáře vypouští psy, kočky a zdivočelá domácí zvířata; upravuje informační povinnost stráže."
+        }
+      ]
+    },
+    {"pn": 2081, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2077, "verze": 3, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2066, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2079, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2074, "verze": 2, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2072, "verze": 4, "verdikt": "v_poradku", "problemy": []},
+    {"pn": 2041, "verze": 7, "verdikt": "v_poradku", "problemy": []}
+  ],
+  "jine": [
+    {
+      "popis": "Chyba v detekci jiných zákonů (priznaky.jine_zakony): u PN 1319, 1324 a 1383 je jen 246/1992 a u PN 1317, 1382 a 872 je seznam prázdný, ačkoli všechny mění § 7 zákona č. 449/2001 Sb. Detekce zřejmě nezachytí formulaci „V § 7 zákona č. … se …“ (bez úvodní věty „Zákon č. … se mění takto“) a změny zákona na ochranu zvířat vložené do výborového návrhu. Na skóre to vliv nemá, 449/2001 je v pn_other_law díky jiným PN.",
+      "doklad": "V § 7 zákona č. 449/2001 Sb., o myslivosti, ve znění zákona č. 59/2003 Sb., se odstavec 2 zrušuje",
+      "zdroj_dokladu": "pn:1317:text_zmen"
+    },
+    {
+      "popis": "PN 2075 má prázdné priznaky.zpetne_pouziti, ačkoli přechodné ustanovení výslovně použije nová pravidla na přestupky spáchané před účinností (rozbor AI to správně zmiňuje).",
+      "doklad": "se použijí také při posuzování přestupků spáchaných přede dnem nabytí jejich účinnosti",
+      "zdroj_dokladu": "pn:2075:text_zmen"
+    },
+    {
+      "popis": "Dělení textu u PN 876: pole odůvodnění je prázdné a celé odůvodnění je na konci text_zmen. Text změn je tak delší (může ovlivnit pn_large) a odůvodnění se snadno vydá za text změn.",
+      "doklad": "Odůvodnění pozměňovacího návrhu",
+      "zdroj_dokladu": "pn:876:text_zmen"
+    },
+    {
+      "popis": "Dělení textu u PN 2041: do pole odůvodnění se dostal cizí dokument (ST 67/11 o osvobození od daně z nemovitých věcí), který s PN nesouvisí; vysvětlení AI ho pak mylně považuje za část textu změn.",
+      "doklad": "Změna zákona č.338/1992 Sb. O dani z nemovitých věcí",
+      "zdroj_dokladu": "pn:2041:oduvodneni"
+    }
+  ]
+}

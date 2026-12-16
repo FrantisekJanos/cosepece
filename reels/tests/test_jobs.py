@@ -290,7 +290,7 @@ def test_status_msg(conn):
     a = jobs.add(conn, source="manual", ct=20)
     jobs.set_status_msg(conn, a, 555)
     assert jobs.get(conn, a).status_msg_id == 555
-    # autopilot průběh nehlásí, úloha bez zprávy se nepřepisuje
+    # i úloha s autopilotem má průběh; úloha bez zprávy se nepřepisuje
     b = jobs.add(conn, source="manual", ct=21, autopilot=True)
     jobs.set_status_msg(conn, b, 556)
     jobs.add(conn, source="manual", ct=22)
@@ -304,4 +304,4 @@ def test_status_msg(conn):
     f = jobs.add(conn, source="manual", ct=25)
     jobs.set_status_msg(conn, f, 559)
     _set(conn, f, "status='claimed', claimed_at=now()")
-    assert [j.id for j in jobs.with_status_msg(conn)] == [a, e, f]
+    assert [j.id for j in jobs.with_status_msg(conn)] == [a, b, e, f]

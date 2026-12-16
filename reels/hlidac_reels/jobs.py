@@ -184,10 +184,10 @@ def set_status_msg(conn, job_id: int, msg_id: int | None) -> None:
 
 
 def with_status_msg(conn) -> list[Job]:
-    """Úlohy se stavovou zprávou k přepisu: bez autopilota, aktivní nebo skončené před méně než dnem
+    """Úlohy se stavovou zprávou k přepisu (i s autopilotem), aktivní nebo skončené před méně než dnem
     (konečná událost se vykreslí i po výpadku bota)."""
     with conn.cursor() as cur:
-        cur.execute(f"SELECT {_COLS} FROM reel_jobs WHERE status_msg_id IS NOT NULL AND NOT autopilot "
+        cur.execute(f"SELECT {_COLS} FROM reel_jobs WHERE status_msg_id IS NOT NULL "
                     "AND (status IN ('queued','claimed') OR finished_at > now() - interval '1 day') ORDER BY id")
         out = [Job(*r) for r in cur.fetchall()]
     conn.commit()

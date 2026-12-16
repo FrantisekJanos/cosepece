@@ -189,6 +189,17 @@ def _num(n: int) -> str:
     return f"{n:,}".replace(",", " ")
 
 
+# PN má video, když je v zadání (i společném s jinými PN), které běží (queued, claimed), nebo je hotové a z jeho sady
+# nezůstalo jen zamítnuté, propadlé či stažené (sada, která ještě nedorazila do fronty, se počítá jako video).
+# Alias p = tabulka pn. Používá /pnnew (výpis) a tlačítka „Video k PN“ / „Všechny zvlášť“ (pojistka proti duplikátu).
+_PN_HAS_VIDEO = (
+    "EXISTS (SELECT 1 FROM reel_jobs j WHERE p.cislo = ANY(j.focus_pn) AND ("
+    "j.status IN ('queued', 'claimed') OR (j.status = 'done' AND NOT ("
+    "EXISTS (SELECT 1 FROM reel_queue q WHERE q.set_id = j.id) AND NOT EXISTS (SELECT 1 FROM reel_queue q "
+    "WHERE q.set_id = j.id AND q.status NOT IN ('rejected', 'expired', 'withdrawn'))))))"
+)
+
+
 def _pn_label(pns) -> str:
     return "PN " + "+".join(str(n) for n in pns)
 
@@ -372,7 +383,7 @@ class Bot:
             self._answered = False
             try:
                 if action == "pn":
-                    self._pn_request(raw_id)
+                    self._pn_request(raw_id, button=True)
                 else:
                     self._pn_each(raw_id)
             finally:
@@ -499,14 +510,33 @@ class Bot:
         buttons = retry_buttons(reel_id) if reel.status in ("failed", "unknown") else None
         if reel.status == "published" and reel.set_id is not None:
             buttons = xpost.publish_buttons(reel_id)  # video ze sady je na PC: jde nabídnout na X
+        reply = {}
         if auto and reel.status == "published":
-            text = autopilot_done(reel, jobs.focus_pn(self.conn, reel.set_id) if reel.set_id else None)
+            focus = jobs.focus_pn(self.conn, reel.set_id) if reel.set_id else None
+            text = autopilot_done(reel, focus)
+            # video do chatu: zveřejněné autopilotem se jinak v Telegramu neukáže (15. 12. PN 2693 zadané podruhé)
+            video_id = self._autopilot_video(reel, focus)
+            if video_id:
+                reply = {"reply_to": video_id}
         else:
             text = result_text(reel, threads=self.threads is not None)
-        self._say(self._scrub(text), buttons)
+        self._say(self._scrub(text), buttons, **reply)
         # další jednotku fronty tady neposílat: _autopublish volá _publish v každém cyklu hned po
         # maybe_send_next a odešly by dvě jednotky za cyklus (R3); tlačítka posílají další sama
         return reel
+
+    def _autopilot_video(self, reel: Reel, focus_pn: list[int] | None) -> int | None:
+        """Pošle video na výšku zveřejněné položky autopilota; id zprávy, nebo None (bez souboru, chyba Telegramu).
+
+        Hlášení s odkazy a tlačítkem Na X pak jde jako odpověď na video. Selhání videa publikaci nezastaví."""
+        if not reel.video_path or not Path(reel.video_path).is_file():
+            log.warning("autopilot #%s: video %s pro Telegram chybí", reel.id, reel.video_path)
+            return None
+        what = [_pn_label(focus_pn)] if focus_pn else []
+        if reel.ct is not None:
+            what.append(f"tisk {reel.ct}")
+        caption = f"Autopilot zveřejnil #{reel.id}" + (f" ({', '.join(what)})" if what else "")
+        return self._try("sendVideo", self.tg.send_video, self.chat_id, reel.video_path, caption)
 
     def _publish_crashed(self, reel_id: int, exc: Exception) -> Reel:
         """Výjimka uprostřed publikace: výsledek na sítích je nejistý → unknown (Zkusit znovu nejdřív dohledá)."""
@@ -835,9 +865,9 @@ class Bot:
         """Odpověď na nové zadání (příkaz i Zkusit znovu): událost accepted (pořadí a zadání před ním) a stavová
         zpráva s řádkem stavu PC a tlačítkem Zrušit.
 
-        U úlohy bez autopilota se id zprávy uloží (status_msg_id) a průběh ji pak přepisuje
-        (_update_status_messages); job_status:<id> = poslední vykreslená událost, aby se hned nepřepisovala.
-        Úloha s autopilotem průběh do chatu nehlásí, Zrušit u odpovědi ale má.
+        Id zprávy se uloží (status_msg_id) a průběh ji pak přepisuje (_update_status_messages), i u úlohy
+        s autopilotem (Telegram je místo, kde se zadání sledují); job_status:<id> = poslední vykreslená událost,
+        aby se hned nepřepisovala.
         """
         ids = [j.id for j in jobs.pending(self.conn)]
         position = ids.index(job_id) + 1 if job_id in ids else 0
@@ -850,7 +880,7 @@ class Bot:
         if note:  # např. PN s druhem k ruční kontrole: půjde ke schválení
             text += "\n" + note
         msg_id = self._say(self._clip(self._scrub(text)), messages.job_cancel_buttons(job_id))
-        if msg_id and not autopilot:
+        if msg_id:
             jobs.set_status_msg(self.conn, job_id, msg_id)
             # poslední vykreslená událost (accepted; worker mohl úlohu mezitím převzít)
             queue.set_state(self.conn, f"{JOB_STATUS_KEY}{job_id}", str(history[-1].id))
@@ -984,10 +1014,14 @@ class Bot:
         """Tlačítko Všechny zvlášť („2376,2377“): ke každému PN samostatné zadání (vlastní video), jako /pn 2376 2377."""
         for token in raw.split(","):
             if token.strip().isdigit():
-                self._pn_request(token.strip())
+                self._pn_request(token.strip(), button=True)
 
-    def _pn_request(self, token: str, scenario: str | None = None) -> None:
+    def _pn_request(self, token: str, scenario: str | None = None, button: bool = False) -> None:
         """Jedno zadání z „2376“ nebo „2376+2377“ (příkaz i tlačítko): ověří PN a založí úlohu.
+
+        button = tlačítko ze seznamu /pn či /pnnew: PN, které už video má nebo se dělá (_PN_HAS_VIDEO), odmítne.
+        Starý seznam tlačítko drží dál a druhý stisk by video zveřejnil podruhé (PN 2693, 15. 12.). Příkaz /pn N
+        pojistku nemá: další video k PN jde zadat záměrně.
 
         scenario = scénář z /pn N <scénář> (jen u jednoho PN, hlídá _cmd_pn): PN_SCENARIOS jde do format_hint úlohy
         (server ho v claimu vezme, má-li scénář data, jinak vybere sám a řekne proč); „stopa“ jen u legislativní
@@ -1001,6 +1035,13 @@ class Bot:
         if len(pns) > PN_PER_VIDEO:
             self._say(f"Do jednoho videa nejvýš {PN_PER_VIDEO} PN.")
             return
+        if button:
+            done = self._pns_with_video(pns)
+            if done:
+                verb = "má" if len(done) == 1 else "mají"
+                self._say(f"{_pn_label(done)} už video {verb} nebo se právě dělá, nové nezakládám. "
+                          f"Další video zadej příkazem /pn {token}.")
+                return
         with self.conn.cursor() as cur:
             cur.execute("SELECT DISTINCT ON (cislo) cislo, ct FROM pn WHERE cislo = ANY(%s) ORDER BY cislo, ct",
                         (pns,))
@@ -1062,6 +1103,15 @@ class Bot:
         self._add_job("manual", tisky[0], scenario, focus_pn=pns, autopilot=self._autopilot_on() and not manual,
                       note="\n".join(notes) or None)
 
+    def _pns_with_video(self, pns: list[int]) -> list[int]:
+        """PN z pns, která už video mají nebo se dělá (_PN_HAS_VIDEO), vzestupně."""
+        with self.conn.cursor() as cur:
+            cur.execute(f"SELECT DISTINCT p.cislo FROM pn p WHERE p.cislo = ANY(%s) AND {_PN_HAS_VIDEO} "
+                        "ORDER BY p.cislo", (pns,))
+            out = [r[0] for r in cur.fetchall()]
+        self.conn.commit()
+        return out
+
     @staticmethod
     def _pn_scenario_refusal(pn: int, kind: str | None, scenario: str) -> str | None:
         """Odpověď, když zvolený scénář k druhu PN nepatří; None = scénář jde zadat.
@@ -1097,12 +1147,7 @@ class Bot:
         na konci; ty druhé tak nezaberou místo v PN_LIST. /pn je vypíše s druhem a bez tlačítka. V obou seznamech
         má tlačítko jen PN se shrnutím AI."""
         from .clubs import label as club_label  # import zde: horní blok importů mění souběžná větev
-        new_only = (
-            "AND NOT EXISTS (SELECT 1 FROM reel_jobs j WHERE p.cislo = ANY(j.focus_pn) AND ("
-            "j.status IN ('queued', 'claimed') OR (j.status = 'done' AND NOT ("
-            "EXISTS (SELECT 1 FROM reel_queue q WHERE q.set_id = j.id) AND NOT EXISTS (SELECT 1 FROM reel_queue q "
-            "WHERE q.set_id = j.id AND q.status NOT IN ('rejected', 'expired', 'withdrawn')))))) "
-        ) if only_new else ""
+        new_only = f"AND NOT {_PN_HAS_VIDEO} " if only_new else ""
         with self.conn.cursor() as cur:
             cur.execute(
                 "SELECT p.cislo, p.ct, p.osoba, p.klub, p.cas, left(x.text, 6000), x.ai_json, " + _PN_KIND_COLUMNS
@@ -1259,7 +1304,7 @@ class Bot:
             xpost.mark_notified(self.conn, item.id, item.x_status, msg_id)
 
     def _update_status_messages(self) -> None:
-        """Průběh vyžádaných zadání bez autopilota jen přepisem jejich stavové zprávy (žádné sendMessage)."""
+        """Průběh vyžádaných zadání jen přepisem jejich stavové zprávy (žádné sendMessage)."""
         for job in jobs.with_status_msg(self.conn):
             self._render_status(job)
 
@@ -1285,6 +1330,9 @@ class Bot:
         last = history[-1]
         what = _job_what(job.ct, job.focus_pn)
         text = messages.job_status_text(job.id, what, history, None if final else self._worker_line())
+        if job.autopilot and not final:
+            # aktivní úloha s autopilotem: řádek z odpovědi na zadání zůstane (po /autopilot off příznak zmizí)
+            text += "\n" + AUTOPILOT_QUEUED
         buttons = None if final else messages.job_cancel_buttons(job.id)
         try:
             self.tg.edit_text(self.chat_id, job.status_msg_id, self._clip(self._scrub(text)), buttons)

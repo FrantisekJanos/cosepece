@@ -2972,11 +2972,40 @@ def test_pn_tlacitko(bot, conn, api):
     _pn(conn, 2376, 300)
     _pn(conn, 2377, 300)
     bot.handle(_cb("pn:2376"))
+    # 2376 se už dělá: tlačítko společné video s ním nezaloží (pojistka proti duplikátu ze starého seznamu)
     bot.handle(_cb("pn:2376+2377"))
-    assert [j.focus_pn for j in jobs.pending(conn)] == [[2376], [2376, 2377]]
+    assert [j.focus_pn for j in jobs.pending(conn)] == [[2376]]
+    assert api.texts()[-1] == ("PN 2376 už video má nebo se právě dělá, nové nezakládám. "
+                               "Další video zadej příkazem /pn 2376+2377.")
     assert api.methods().count("answerCallbackQuery") == 2
+    bot.handle(_cb("pn:2377"))
+    assert [j.focus_pn for j in jobs.pending(conn)] == [[2376], [2377]]
     bot.handle(_cb("pn:abc"))
-    assert jobs.pending(conn)[-1].focus_pn == [2376, 2377] and len(jobs.pending(conn)) == 2
+    assert len(jobs.pending(conn)) == 2
+
+
+@pg
+def test_pn_tlacitko_nezdvoji_hotove_video(bot, conn, api):
+    # PN 2693, 15. 12.: tlačítko ze starého seznamu po zveřejnění autopilotem založilo druhé video
+    from hlidac_reels import jobs
+    _pn(conn, 2693, 260)
+    _pn(conn, 2692, 260)
+    done = jobs.add(conn, source="manual", ct=260, focus_pn=[2693])
+    with conn.cursor() as cur:
+        cur.execute("UPDATE reel_jobs SET status='done' WHERE id = %s", (done,))
+        cur.execute("INSERT INTO reel_queue (source, ct, format, video_path, video_sha256, caption, status, set_id) "
+                    "VALUES ('manual', 260, 'pribeh', '/x.mp4', md5(random()::text), 'x', 'published', %s)",
+                    (done,))
+    conn.commit()
+    bot.handle(_cb("pn:2693"))
+    assert jobs.pending(conn) == []
+    assert api.texts()[-1].startswith("PN 2693 už video má nebo se právě dělá")
+    # Všechny zvlášť: PN s videem se přeskočí, ostatní se zadají
+    bot.handle(_cb("pnall:2693,2692"))
+    assert [j.focus_pn for j in jobs.pending(conn)] == [[2692]]
+    # příkaz /pn pojistku nemá: další video k PN jde zadat záměrně
+    bot.handle(_msg("/pn 2693"))
+    assert [j.focus_pn for j in jobs.pending(conn)] == [[2692], [2693]]
 
 
 @pg
@@ -4032,6 +4061,12 @@ def test_autopilot_publikuje_a_hlasi_odkazy(conn, api, meta, media_dir):
     assert done == [f"Autopilot zveřejnil #{ids[0]} (PN 2376, tisk 300, varianta vysledek): "
                     f"FB https://www.facebook.com/reel/V1 · IG https://www.instagram.com/reel/M1/ · "
                     f"Threads {TH_LINK}"]
+    # video zveřejněné autopilotem přijde do chatu; hlášení s odkazy a Na X je odpověď na něj
+    (video,) = api.sent("sendVideo")
+    assert f"Autopilot zveřejnil #{ids[0]} (PN 2376, tisk 300)" in video["_multipart"]
+    report = next(b for b in api.sent() if b["text"].startswith("Autopilot zveřejnil"))
+    assert report["reply_parameters"]["message_id"] == api.next_id - 1
+    assert _buttons(report) == [f"x:{ids[0]}"]
     # nevzniklá varianta se ohlásí až po poslední položce sady
     assert not any("nevznikla" in x for x in api.texts())
     t[0] += 50
@@ -5186,7 +5221,8 @@ def test_stavova_zprava_ceka_na_konecnou_udalost(bot, conn, api):
 
 
 @pg
-def test_automaticka_uloha_bez_prubehu(bot, conn, api):
+def test_automaticka_uloha_s_prubehem(bot, conn, api):
+    # zadání s autopilotem má stavovou zprávu s průběhem jako ruční (Telegram = místo, kde se zadání sledují)
     from hlidac_reels import events, jobs
     from hlidac_reels.messages import AUTOPILOT_QUEUED
     tick = _event_clock(bot)
@@ -5196,9 +5232,9 @@ def test_automaticka_uloha_bez_prubehu(bot, conn, api):
     bot.handle(_msg("/pn 2376"))
     (auto,) = [j for j in jobs.pending(conn) if j.autopilot]
     body = api.sent()[-1]
-    # odpověď na zadání s autopilotem má Zrušit, ale průběh se nepřepisuje
     assert body["text"].endswith("\n" + AUTOPILOT_QUEUED) and _buttons(body) == [f"jobcancel:{auto.id}"]
-    assert jobs.get(conn, auto.id).status_msg_id is None
+    msg_id = jobs.get(conn, auto.id).status_msg_id
+    assert msg_id == api.next_id
     sent = len(api.sent())
     for j in (fresh, auto.id):
         _claim(conn, j)
@@ -5207,7 +5243,17 @@ def test_automaticka_uloha_bez_prubehu(bot, conn, api):
     bot.maybe_events()
     tick()
     bot.maybe_events()
-    assert "editMessageText" not in api.methods() and len(api.sent()) == sent
+    # přepíše se jen zpráva zadání s autopilotem (fresh zprávu nemá), řádek autopilota zůstane; nic nového se nepošle
+    (edit,) = api.sent("editMessageText")
+    assert edit["message_id"] == msg_id and edit["text"].endswith("\n" + AUTOPILOT_QUEUED)
+    assert "generuje se" in edit["text"] and len(api.sent()) == sent
+    # konečný stav: bez řádku autopilota a bez tlačítek
+    _finish(conn, auto.id)
+    events.add(conn, "done", job_id=auto.id, detail={"variants": 1, "skipped": []})
+    tick()
+    bot.maybe_events()
+    last = api.sent("editMessageText")[-1]
+    assert last["message_id"] == msg_id and AUTOPILOT_QUEUED not in last["text"] and _buttons(last) == []
 
 
 @pg
@@ -5271,16 +5317,18 @@ def test_zrusit_tlacitkem_a_prikazem(bot, conn, api):
     assert jobs.get(conn, j).status == "failed" and events.for_job(conn, j)[-1].kind == "failed"
     assert api.sent("editMessageReplyMarkup")[-1] == {"chat_id": CHAT, "message_id": 77,
                                                        "reply_markup": {"inline_keyboard": []}}
-    # Zrušit u odpovědi na zadání s autopilotem (bez stavové zprávy): odpověď přijde o tlačítko
+    # Zrušit u zadání s autopilotem: jeho stavová zpráva se přepíše jako u ručního zadání
     _pn(conn, 2376, 300)
     bot.handle(_msg("/autopilot on"))
     bot.handle(_msg("/pn 2376"))
     (auto,) = jobs.pending(conn)
     reply = api.next_id
+    assert jobs.get(conn, auto.id).status_msg_id == reply
     bot.handle(_cb(f"jobcancel:{auto.id}", msg_id=reply))
     assert api.sent("answerCallbackQuery")[-1]["text"] == "Zrušeno."
     assert jobs.get(conn, auto.id).status == "cancelled"
-    assert api.sent("editMessageReplyMarkup")[-1]["message_id"] == reply
+    edit = api.sent("editMessageText")[-1]
+    assert edit["message_id"] == reply and edit["text"].endswith(" zrušeno") and _buttons(edit) == []
     # /zrus
     _tisk(conn, 223)
     bot.handle(_msg("/video 223"))

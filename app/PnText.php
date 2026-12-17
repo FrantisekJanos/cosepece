@@ -96,7 +96,12 @@ final class PnText
     // nadpis odůvodnění / důvodové zprávy na samostatném řádku; může být číslovaný („II. Odůvodnění“ za „I. Text
     // pozměňovacího návrhu“), jinak by se odůvodnění počítalo do textu změn (délka, rozsáhlý PN, čísla zákonů pro
     // přílepek, text pro rozbor AI)
-    private const JUSTIFICATION_HEAD = '~^\s*(?:(?:[IVX]{1,4}|\d{1,2}|[A-D])\.\s*)?(Odůvodnění|Zdůvodnění|O\s*d\s*ů\s*v\s*o\s*d\s*n\s*ě\s*n\s*í|D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á\s+z\s*p\s*r\s*á\s*v\s*a)\s*:?\s*$~mui';
+    // (kontroly tisků, #254: „Odůvodnění pozměňovacího návrhu:“, „Část II — Odůvodnění“, „II. Odůvodnění (Důvodová
+    // zpráva)“). Podnadpis „Odůvodnění krytí“ nebo „Odůvodnění k bodu 1“ nadpisem není, stojí až uvnitř odůvodnění.
+    private const JUSTIFICATION_HEAD = '~^\s*(?:(?:Část\s+)?(?:[IVX]{1,4}|\d{1,2}|[A-D])(?:\.|\s*[—–-])\s*|[—–-]\s*)?'
+        . '(Odůvodnění|Zdůvodnění|O\s*d\s*ů\s*v\s*o\s*d\s*n\s*ě\s*n\s*í|D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á\s+z\s*p\s*r\s*á\s*v\s*a)'
+        . '(?:[ \t]+(?:pozměňovacího[ \t]+)?návrhu|[ \t]+pozměňovacích[ \t]+návrhů|[ \t]+k[ \t]+pozměňovacímu[ \t]+návrhu|[ \t]+\(důvodová[ \t]+zpráva\))?'
+        . '\s*:?\s*(?:\[[.…]+\])?\s*$~mui';
 
     // začátek dalšího bodu PN v textu mezi dvěma nadpisy „Odůvodnění“ (PN s odůvodněním za každým bodem):
     // číslovaný bod („2.“, „3.	V části první…“), další PN v témže dokumentu („Pozměňovací návrh č. 2“) nebo

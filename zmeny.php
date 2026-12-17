@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-17', 'Odůvodnění pozměňovacího návrhu se nepočítá do textu změn',
+        'Web dělí pozměňovací návrh na text změn a odůvodnění podle nadpisu. Znal ale jen nadpis „Odůvodnění“, ne třeba „Odůvodnění pozměňovacího návrhu:“ nebo „Část II — Odůvodnění“. U víc než stovky pozměňovacích návrhů, nejvíc k tisku 173, tak odůvodnění předkladatele zůstalo v textu změn: rozbor AI z něj mohl citovat jako z navrhovaného znění a krátký návrh s dlouhým odůvodněním mohl dostat body za rozsah. Našly to kontroly přispěvatele u tisků 48, 114, 115 a 116. Teď pravidlo pozná i tyto nadpisy. Dosavadní rozbory se tím samy nezmění, musí se vytvořit znovu.',
+        [], true],
     ['2026-12-14', 'Štítek „Přílepek“ u pozměňovacího návrhu odpovídá skóre',
         'Skóre nepočítá jako přílepek zákon, který mění už sám projednávaný návrh, ani změnu, u které rozbor AI potvrdil, že s návrhem souvisí. Štítek „Přílepek“ u pozměňovacího návrhu ale takové zákony dál uváděl, stejně jako veřejné API (pole jine_zakony), server MCP a podklady pro videa. Všechna tato místa teď berou stejný seznam jako skóre. Štítek tak zmizí třeba u pozměňovacích návrhů, které mění zákon novelizovaný už samotným návrhem. Skóre se nemění.',
         [252], false],

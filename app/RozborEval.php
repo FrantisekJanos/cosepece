@@ -21,8 +21,8 @@ final class RozborEval
         }
         foreach ($data['pripady'] as $i => $case) {
             $range = $case['zavaznost'] ?? null;
-            if (!is_int($case['pn'] ?? null) || !is_array($range) || count($range) !== 2 || $range[0] > $range[1]) {
-                throw new \RuntimeException("sada $path: případ $i nemá pn nebo platný rozsah závažnosti");
+            if (!is_int($case['pn'] ?? null) || !is_int($case['ct'] ?? null) || !is_array($range) || count($range) !== 2 || $range[0] > $range[1]) {
+                throw new \RuntimeException("sada $path: případ $i nemá pn, ct nebo platný rozsah závažnosti");
             }
         }
         return $data['pripady'];
@@ -61,7 +61,9 @@ final class RozborEval
         $merged['zavaznost'] = AiReviewer::median(array_map(fn(array $r): int => (int)($r['zavaznost'] ?? 0), $results));
         foreach (self::FLAGS as $flag) {
             $true = count(array_filter($results, fn(array $r): bool => ($r[$flag] ?? null) === true));
-            $merged[$flag] = $true * 2 > count($results) ? true : (($results[0][$flag] ?? null) === null ? null : false);
+            // null jen když příznak neuvedl žádný běh
+            $known = array_filter($results, fn(array $r): bool => ($r[$flag] ?? null) !== null);
+            $merged[$flag] = $known === [] ? null : $true * 2 > count($results);
         }
         // zákon platí, když ho uvede většina běhů (stejně jako příznaky)
         $counts = [];

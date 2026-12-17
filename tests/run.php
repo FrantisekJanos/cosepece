@@ -432,8 +432,12 @@ check('zlatá sada: neshody', Hlidac\RozborEval::check(['zavaznost' => 3, 'souvi
 ], $evCase);
 check('zlatá sada: běhy se slučují mediánem a většinou', [$evMerged['zavaznost'], $evMerged['souvisi_s_predmetem'], $evMerged['jine_zakony'], $evFails],
     [5, true, ['269/1994'], []]);
+// příznak chybějící jen v prvním běhu je false, ne null; null jen když ho neuvede žádný běh
+$evRun = fn(array $flags): array => ['zavaznost' => 2] + $flags;
+[$evMerged] = Hlidac\RozborEval::checkRuns([$evRun([]), $evRun(['zpetna_ucinnost' => false]), $evRun(['zpetna_ucinnost' => false])], ['zavaznost' => [1, 3]]);
+check('zlatá sada: chybějící příznak v prvním běhu', [$evMerged['zpetna_ucinnost'], $evMerged['zkraceni_lhut']], [false, null]);
 $evBad = tempnam(sys_get_temp_dir(), 'sada');
-file_put_contents($evBad, '{"pripady": [{"pn": 1, "zavaznost": [5, 2]}]}');
+file_put_contents($evBad, '{"pripady": [{"pn": 1, "ct": 2, "zavaznost": [5, 2]}]}');
 try {
     Hlidac\RozborEval::load($evBad);
     check('zlatá sada: vadný rozsah se odmítne', false, true);

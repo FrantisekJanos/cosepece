@@ -1,6 +1,6 @@
 {
  "verze": 1,
- "popis": "Zlatá sada rozborů AI z kontrol tisků (kontrola/vysledky). zavaznost = povolený rozsah včetně; ostatní klíče = očekávaná hodnota pole rozboru; jine_zakony = zákony, které v poli být musí.",
+ "popis": "Zlatá sada rozborů AI z kontrol tisků (kontrola/vysledky). zavaznost = povolený rozsah včetně; ostatní klíče = očekávaná hodnota pole rozboru; jine_zakony = zákony, které v poli být musí. Rozsahy ±1 a ±2 kolem tehdejší závažnosti (proc = kontrola rozbor potvrdila nebo závažnost nerozporovala) měří stabilitu proti promptu v době kontroly, ne správnost; správnost měří jen ručně zadaná očekávání.",
  "pripady": [
   {
    "pn": 852,

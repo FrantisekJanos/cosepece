@@ -9,15 +9,15 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-17', 'Přílepky poznáme i ve větě „V § … zákona č. … se …“',
+        'Pravidlo, které hledá zákony měněné návrhem nebo pozměňovacím návrhem, znalo věty „V zákoně č. …“ a „Zákon č. … se mění“. Novelizační věta ale často začíná rovnou ustanovením, třeba „V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, … se vkládá“. Kontroly přispěvatele to našly u tisků 270, 116 a 114: například jediný přijatý pozměňovací návrh k důchodové novele mění i zákon o státní sociální podpoře a web to neuváděl. Teď pravidlo pozná i tento tvar. Stejně tak věty „Za § 107 zákona č. … se vkládá“ a „V § 10 odst. 4 větě první zákona č. …“. Seznam měněných zákonů se doplní u návrhů zákonů i pozměňovacích návrhů; 17 pozměňovacích návrhů k tiskům 48, 115, 116, 173, 174, 270 a 285 nově mění jiný zákon než projednávaný návrh. Body za přílepek se přičtou jen tam, kde rozbor AI nepotvrdil souvislost s předmětem návrhu.',
+        [244], true],
     ['2026-12-14', 'Štítek „Přílepek“ u pozměňovacího návrhu odpovídá skóre',
         'Skóre nepočítá jako přílepek zákon, který mění už sám projednávaný návrh, ani změnu, u které rozbor AI potvrdil, že s návrhem souvisí. Štítek „Přílepek“ u pozměňovacího návrhu ale takové zákony dál uváděl, stejně jako veřejné API (pole jine_zakony), server MCP a podklady pro videa. Všechna tato místa teď berou stejný seznam jako skóre. Štítek tak zmizí třeba u pozměňovacích návrhů, které mění zákon novelizovaný už samotným návrhem. Skóre se nemění.',
         [252], false],
     ['2026-12-14', 'Starší verze rozborů AI jsou dostupné v API',
         'Rozbory AI se po opravách vytvářejí znovu a API dosud vydávalo jen poslední verzi. Kontrola přispěvatele, která citovala předchozí znění, pak neprošla ověřením, protože citovaná věta už v rozboru nebyla. API teď na požádání vrátí i starší verzi (api.php?pn=číslo&rozbor_verze=verze) a označí, že ji nahradila novější. Ověřovací skript pro dobrovolníky v ní citaci dohledá. Skóre se nemění.',
         [251], false],
-    ['2026-12-11', 'Přílepky poznáme i ve větě „V § … zákona č. … se …“',
-        'Pravidlo, které hledá zákony měněné návrhem nebo pozměňovacím návrhem, znalo věty „V zákoně č. …“ a „Zákon č. … se mění“. Novelizační věta ale často začíná rovnou ustanovením, třeba „V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, … se vkládá“. Kontroly přispěvatele to našly u tisků 270, 116 a 114: například jediný přijatý pozměňovací návrh k důchodové novele mění i zákon o státní sociální podpoře a web to neuváděl. Teď pravidlo pozná i tento tvar. Seznam měněných zákonů se doplní u 32 pozměňovacích návrhů a 12 návrhů zákonů; 17 pozměňovacích návrhů k tiskům 48, 115, 116, 173, 174, 270 a 285 nově mění jiný zákon než projednávaný návrh. Body za přílepek se přičtou jen tam, kde rozbor AI nepotvrdil souvislost s předmětem návrhu.',
-        [244], true],
     ['2026-12-10', 'MCP: tisky a projevy k bodu programového prohlášení',
         'AI asistenti připojení přes MCP mají nový nástroj souvisejici_k_bodu. K bodu programového prohlášení vlády najde návrhy zákonů a projevy, které s ním mohou souviset, a u každého uvede důvod nálezu: bod jmenuje zákon, který návrh mění, sdílí s ním slova, nebo je mu blízký významem. Nástroj nic nehodnotí. Souvislost není důkaz, že se bod plní, a prázdný výsledek neznamená, že se neplní. Při hledání podle významu odchází text bodu do OpenAI. Nástroj připravil přispěvatel.',
         [237], false],

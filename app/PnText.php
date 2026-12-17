@@ -221,9 +221,14 @@ final class PnText
         // zákony, které text výslovně mění: „V zákoně č. X/YYYY Sb.“, „V příloze k zákonu č. X/YYYY Sb.“
         // a „Zákon č. X/YYYY Sb., … se mění“ / „Příloha k zákonu č. X/YYYY Sb., … se mění“
         preg_match_all('~V\s+(?:zákoně|příloze\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m1);
-        // novelizační věta začínající ustanovením: „V § 13 odst. 1 písm. a) zákona č. 2/1969 Sb., … se …“
-        preg_match_all('~\bV\s+§\s*\d+[a-z]?(?:\s+odst\.\s*\d+)?(?:\s+písm\.\s*[a-z]\))?(?:\s+bod(?:u|ě)?\s*\d+)?\s+zákona\s+(?:České\s+národní\s+rady\s+)?č\.\s*(\d+/\d{4})\s*Sb\.~u',
-            $normative, $m3);
+        // novelizační věta začínající ustanovením: „V § 13 odst. 1 písm. a) zákona č. 2/1969 Sb., … se …“,
+        // „Za § 107 zákona č. …“, „V § 10 odst. 4 větě první zákona č. …“, „V § 10 až 12 zákona č. …“;
+        // velké písmeno na začátku odliší odkaz uvnitř věty („uvedená v § 5 zákona č. …“)
+        $more = fn(string $item): string => $item . '(?:(?:\s*,\s*|\s+(?:a|až|nebo)\s+)' . $item . ')*';
+        preg_match_all('~\b(?:V|Za|Před)\s+§\s*' . $more('\d+[a-z]{0,2}')
+            . '(?:\s+odst\.\s*' . $more('\d+[a-z]?') . ')?(?:\s+písm\.\s*' . $more('[a-z]{1,2}\)') . ')?'
+            . '(?:\s+bod(?:u|ě|ech)?\s*' . $more('\d+') . ')?(?:\s+větě\s+\p{L}+)?'
+            . '\s+zákona\s+(?:České\s+národní\s+rady\s+)?č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m3);
         // úsek mezi číslem zákona a „se mění“ bývá výčet novel („ve znění zákona č. …“) dlouhý tisíce znaků (#235);
         // nesmí ale přejít do další věty, dalšího článku, části ani další novelizační věty
         $stop = '(?:[.;:]\s+(?!Sb\.)\p{Lu}|\n\s*\n|\n\s*(?:Čl\.|ČÁST|Část\s|Zákon\s+č\.|Příloha\s+k\s+zákonu|V\s+zákoně|V\s+příloze|\d+\.\s))';

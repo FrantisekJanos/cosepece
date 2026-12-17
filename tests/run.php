@@ -376,9 +376,16 @@ check('„V § … zákona č. …“ je změna jiného zákona', array_map(fn(s
     "V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, ve znění pozdějších předpisů, se za odstavec 3 vkládá nový odstavec 4.",
     "V § 4 odst. 1 zákona České národní rady č. 2/1969 Sb., o zřízení ministerstev, se slova „a“ zrušují.",
     "V § 9d odst. 1 písm. a) zákona č. 269/1994 Sb., o rejstříku trestů, se číslo „5“ nahrazuje číslem „6“.",
-    // odkaz uvnitř věty („podle § 5 zákona č.“) změnou není
+    "V § 12bc odst. 1 písm. d) zákona č. 256/2000 Sb., o Státním zemědělském intervenčním fondu, se slovo „a“ zrušuje.",
+    "Za § 107 zákona č. 111/1998 Sb. se vkládá nový § 107a, který zní:",
+    "V § 10 odst. 4 větě první zákona č. 353/2019 Sb. se slovo „a“ zrušuje.",
+    "V § 5 odst. 1 a 2 písm. ch) zákona č. 1/2001 Sb. se slovo „a“ zrušuje.",
+    "V § 10 až 12 zákona č. 2/2002 Sb. se slovo „a“ zrušuje.",
+    // odkaz uvnitř věty změnou není, ani s malým „v“ nebo „za“
     "Lhůta se počítá podle § 5 zákona č. 500/2004 Sb., správní řád.",
-]), [['117/1995'], ['2/1969'], ['269/1994'], []]);
+    "Lhůta uvedená v § 5 zákona č. 500/2004 Sb., správní řád, se použije obdobně.",
+    "Text se vkládá za § 5 zákona č. 500/2004 Sb., správní řád.",
+]), [['117/1995'], ['2/1969'], ['269/1994'], ['256/2000'], ['111/1998'], ['353/2019'], ['1/2001'], ['2/2002'], [], [], []]);
 check('„V § … zákona č. …“: přílepek u PN', Hlidac\PnText::analyze("1. V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, se odstavec 3 zrušuje.", ['155/1995'], config())['signals']['other_laws'] ?? [], ['117/1995']);
 check('co změnou jiného zákona je', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
     // překlep „Sb. Sb.“ ve výčtu novel větu neukončí

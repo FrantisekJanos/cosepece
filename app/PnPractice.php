@@ -612,7 +612,7 @@ TXT;
         }
         $context = self::billContext(PnText::normativePart($billText), $normative, $s['bill_max']);
         if ($context !== '') {
-            $extra .= "\nDotčená část projednávaného návrhu zákona (kontext pro stav před):\n<<<\n" . $context . "\n>>>\n";
+            $extra .= "\nDotčená část projednávaného návrhu zákona (kontext pro stav před)" . self::gapNote($context) . ":\n<<<\n" . $context . "\n>>>\n";
         }
         $praxe = json_decode($praxeJson, true);
         $praxe = is_array($praxe) ? $praxe : [];
@@ -698,7 +698,8 @@ TXT;
         }
         $context = self::billContext(PnText::normativePart($billText), $normative, $s['bill_max']);
         if ($context !== '') {
-            $blocks .= "\nDotčená část projednávaného návrhu zákona (jen kontext: co PN mění; nevysvětluj ji celou):\n<<<\n$context\n>>>\n";
+            $blocks .= "\nDotčená část projednávaného návrhu zákona (jen kontext: co PN mění; nevysvětluj ji celou)" . self::gapNote($context)
+                . ":\n<<<\n$context\n>>>\n";
         }
         $rejected = self::shorten($rejected, 300);
         return strtr(self::PROMPT, [
@@ -747,9 +748,14 @@ TXT;
         return [$justification, ''];
     }
 
+    /** Značka vynechaného úseku v kontextu: model i kontrola z ní poznají, že kontext není souvislý text. */
+    public const CONTEXT_GAP = '[… vynecháno …]';
+
     /**
      * Kontext z projednávaného návrhu zákona (normativní část): krátký návrh celý, u dlouhého jen články, které
-     * PN výslovně zmiňuje („čl. XXXI“), dokud se vejdou do limitu. Bez shody nebo s limitem 0 prázdný řetězec.
+     * PN výslovně zmiňuje („čl. XXXI“), dokud se vejdou do limitu. Článek delší než zbývající limit (návrh s jediným
+     * velkým čl. I, #254) se zúží na novelizační body, které mění paragrafy nebo body jmenované v PN
+     * (contextPoints). Bez shody nebo s limitem 0 prázdný řetězec.
      */
     public static function billContext(string $bill, string $pnNormative, int $max): string
     {
@@ -778,9 +784,77 @@ TXT;
             if ($left < 500) {
                 break;
             }
+            if (mb_strlen($article) > $left) {
+                $points = self::contextPoints($article, $pnNormative);
+                $article = $points !== '' && mb_strlen($points) < mb_strlen($article) ? $points : $article;
+            }
             $out .= ($out === '' ? '' : "\n\n") . (mb_strlen($article) > $left ? mb_substr($article, 0, $left) . ' (zkráceno)' : $article);
         }
         return $out;
+    }
+
+    // poznámka k výběru z návrhu: vynechané body v návrhu jsou, jen nejsou v kontextu
+    private static function gapNote(string $context): string
+    {
+        return str_contains($context, self::CONTEXT_GAP)
+            ? '; je to výběr bodů, „' . self::CONTEXT_GAP . '“ označuje body návrhu, které tu nejsou, ne text, který by v návrhu chyběl'
+            : '';
+    }
+
+    // začátek novelizačního bodu v článku návrhu: číslo bodu („15.“) nebo novelizační věta na začátku řádku
+    // („V § 5 odst. 1 se…“, „Za § 53a se vkládá…“, „§ 8 a 8a … znějí:“); body z DOCX bývají bez čísla
+    // Číslo bodu platí jen s novelizační větou za ním: „7. úhrnnou hodnotu…“ je výčet uvnitř vkládaného textu.
+    private const POINT_START = '~^[ \t]*(?:\d{1,3}\.[ \t]*(?=(?:V|Ve|Za|Před|Do|Na|Dosavadní|Slova|Text|Příloha|Body?|Část|Čl\.|§)\b|§)|(?=(?:V|Ve|Za|Před|Do|Na)[ \t]+(?:§|čl\.|části|příloze|poznámce)|§[ \t]*\d+[a-z]{0,2}\b[^\n]{0,160}?\b(?:zní|znějí|zrušuj\w*|včetně)\b))~mu';
+
+    /**
+     * Novelizační body článku, které mění paragraf nebo bod jmenovaný v PN; ostatní nahradí značka CONTEXT_GAP.
+     * Úvodní věta článku („Zákon č. … se mění takto:“) zůstává. Bez shody prázdný řetězec.
+     */
+    public static function contextPoints(string $article, string $pnNormative): string
+    {
+        $sections = self::paragraphs($pnNormative);
+        preg_match_all('~\bbod(?:u|ě|y|ech|ům)?\s+(\d{1,3}(?:\s*(?:,|a|až)\s*\d{1,3})*)~u', $pnNormative, $m);
+        $numbers = [];
+        foreach ($m[1] as $list) {
+            preg_match_all('~\d+~', $list, $n);
+            $numbers = array_merge($numbers, $n[0]);
+        }
+        if ($sections === [] && $numbers === []) {
+            return '';
+        }
+        if (!preg_match_all(self::POINT_START, $article, $starts, PREG_OFFSET_CAPTURE) || count($starts[0]) < 2) {
+            return '';
+        }
+        $offsets = array_column($starts[0], 1);
+        $parts = [trim(substr($article, 0, $offsets[0]))];
+        $gap = false;
+        $hit = false;
+        foreach ($offsets as $i => $from) {
+            $point = trim(substr($article, $from, ($offsets[$i + 1] ?? strlen($article)) - $from));
+            $firstLine = strtok($point, "\n");
+            $number = preg_match('~^(\d{1,3})\.~', $point, $nm) ? $nm[1] : null;
+            if (($number !== null && in_array($number, $numbers, true)) || array_intersect(self::paragraphs((string)$firstLine), $sections) !== []) {
+                $parts[] = $point;
+                $gap = false;
+                $hit = true;
+            } elseif (!$gap) {
+                $parts[] = self::CONTEXT_GAP;
+                $gap = true;
+            }
+        }
+        return $hit ? implode("\n", array_filter($parts, fn(string $p): bool => $p !== '')) : '';
+    }
+
+    // čísla paragrafů v textu: „§ 8“, „§ 8 a 8a“, „§§ 5e, 5f“ → ['8', '8a', '5e', '5f']
+    private static function paragraphs(string $text): array
+    {
+        preg_match_all('~§+\s*(\d+[a-z]{0,2}(?:\s*(?:,|a|až|nebo)\s*\d+[a-z]{0,2}\b)*)~u', $text, $m);
+        $out = [];
+        foreach ($m[1] as $list) {
+            preg_match_all('~\d+[a-z]{0,2}~', $list, $n);
+            $out = array_merge($out, $n[0]);
+        }
+        return array_values(array_unique($out));
     }
 
     /**

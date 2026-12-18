@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-18', 'Vysvětlení „v praxi“ vidí i konec dlouhého návrhu',
+        'Model, který píše vysvětlení „v praxi“, dostává vedle pozměňovacího návrhu i dotčenou část projednávaného návrhu zákona, nejvýš 40 000 znaků. U návrhu s jediným dlouhým článkem se dosud uřízl jeho začátek. U novely zákona o regulaci reklamy (tisk 153) tak model neviděl sazby pokut, které pozměňovací návrhy mění, a vysvětlení tvrdila, že v textu nejsou. Teď se z dlouhého článku vyberou body, které mění paragrafy nebo body jmenované v pozměňovacím návrhu, a vynechané body se označí. API to uvádí v poli dotcena_cast_vyber. Platí pro nová vysvětlení.',
+        [], false],
     ['2026-12-14', 'Štítek „Přílepek“ u pozměňovacího návrhu odpovídá skóre',
         'Skóre nepočítá jako přílepek zákon, který mění už sám projednávaný návrh, ani změnu, u které rozbor AI potvrdil, že s návrhem souvisí. Štítek „Přílepek“ u pozměňovacího návrhu ale takové zákony dál uváděl, stejně jako veřejné API (pole jine_zakony), server MCP a podklady pro videa. Všechna tato místa teď berou stejný seznam jako skóre. Štítek tak zmizí třeba u pozměňovacích návrhů, které mění zákon novelizovaný už samotným návrhem. Skóre se nemění.',
         [252], false],

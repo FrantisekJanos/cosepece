@@ -653,6 +653,15 @@ $quotes = Hlidac\AiReviewer::verifyQuotes([
     'Lhůta pro vrácení dotací se zkracuje z 10 na 4 roky.', // vymyšlená citace
 ], $billSample);
 check('ověřená citace zůstane, vymyšlená se zahodí', count($quotes), 1);
+// dlouhá citace se zkrátí na hranici slova s výpustkou, ne uprostřed slova (PN 2306: „úhrnu těcht“)
+$longQuote = str_repeat('Daň se vypočte z úhrnu těchto příjmů, ', 20) . 'konec.';
+$clipped = Hlidac\AiReviewer::verifyQuotes([$longQuote], $longQuote)[0] ?? '';
+$clippedBase = mb_substr($clipped, 0, -1);
+check('dlouhá citace končí celým slovem a výpustkou', [mb_strlen($clipped) <= 600, str_ends_with($clipped, '…'),
+    str_starts_with($longQuote, $clippedBase) && in_array(mb_substr($longQuote, mb_strlen($clippedBase), 1), [' ', ','], true),
+    count(Hlidac\AiReviewer::verifyQuotes([$clipped], $longQuote))], [true, true, true, 1]);
+check('krátký text se nezkracuje, slovo bez mezer se zkrátí natvrdo', [Hlidac\AiReviewer::clipQuote('Krátká citace.', 600),
+    mb_strlen(Hlidac\AiReviewer::clipQuote(str_repeat('x', 700), 600))], ['Krátká citace.', 600]);
 $noQuote = Hlidac\AiReviewer::sanitize(['zavaznost' => 8, 'citace' => [], 'titulek' => 'x']);
 check('nález bez ověřené citace má nejvýš 2', $noQuote['zavaznost'], 2);
 check('snížení bez citace je zapsané', count($noQuote['upravy'] ?? []), 1);

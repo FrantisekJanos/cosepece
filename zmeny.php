@@ -11,7 +11,7 @@ use Hlidac\View;
 $changes = [
     ['2026-12-18', 'Dlouhé citace v rozboru AI končí celým slovem',
         'Citace z textu změn, které rozbor AI uvádí jako doklad, se zkracují na 600 znaků. Řez dosud padl kamkoli, i doprostřed slova („z úhrnu těcht“). Teď se citace zkrátí na hranici slova a končí výpustkou. Platí pro nové rozbory, dřívější citace se nemění.',
-        [], false],
+        [261], false],
     ['2026-12-14', 'Štítek „Přílepek“ u pozměňovacího návrhu odpovídá skóre',
         'Skóre nepočítá jako přílepek zákon, který mění už sám projednávaný návrh, ani změnu, u které rozbor AI potvrdil, že s návrhem souvisí. Štítek „Přílepek“ u pozměňovacího návrhu ale takové zákony dál uváděl, stejně jako veřejné API (pole jine_zakony), server MCP a podklady pro videa. Všechna tato místa teď berou stejný seznam jako skóre. Štítek tak zmizí třeba u pozměňovacích návrhů, které mění zákon novelizovaný už samotným návrhem. Skóre se nemění.',
         [252], false],

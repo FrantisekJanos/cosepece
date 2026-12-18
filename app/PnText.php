@@ -83,11 +83,22 @@ final class PnText
             throw new RuntimeException('Soubor není platný DOCX');
         }
         $xml = (string)$zip->getFromName('word/document.xml');
+        $numbering = new DocxNumbering((string)$zip->getFromName('word/numbering.xml'), (string)$zip->getFromName('word/styles.xml'));
         $zip->close();
         @unlink($tmp);
         // sledované změny: smazaný a přesunutý-odsud text do znění nepatří (#2 bod 9)
         $xml = preg_replace('~<w:(del|moveFrom)\b[^>]*/>|<w:(del|moveFrom)\b[^>]*>.*?</w:\2>~s', '', $xml) ?? $xml;
         $xml = preg_replace('~<w:delText\b[^>]*>.*?</w:delText>~s', '', $xml) ?? $xml;
+        if (!$numbering->isEmpty()) {
+            // automatické číslování („15.“, „a)“) není v textu odstavce, doplní se před něj (#254, bod 2)
+            $xml = preg_replace_callback('~<w:p(?:\s[^>]*[^/>])?>.*?</w:p>~s', function (array $m) use ($numbering): string {
+                $label = $numbering->label($m[0]);
+                if ($label === '' || trim(strip_tags($m[0])) === '') {
+                    return $m[0];
+                }
+                return (string)preg_replace('~^(<w:p\b[^>]*>(?:\s*<w:pPr\b[^>]*>.*?</w:pPr>)?)~s', '${1}' . htmlspecialchars($label, ENT_XML1) . "\t", $m[0], 1);
+            }, $xml) ?? $xml;
+        }
         $xml = str_replace(['</w:p>', '<w:tab/>', '<w:br/>'], ["\n", "\t", "\n"], $xml);
         $text = html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
         return trim(preg_replace("~\n{3,}~", "\n\n", $text) ?? $text);

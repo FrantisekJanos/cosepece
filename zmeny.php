@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-18', 'Text návrhů a pozměňovacích návrhů má čísla bodů z Wordu',
+        'Texty stahujeme z dokumentů ve Wordu. Čísla, která Word doplňuje sám (body novely „15.“, písmena „a)“ až „d)“, odstavce „(2)“), dosud v převedeném textu chyběla. Odkaz pozměňovacího návrhu „v čl. I bodě 15“ pak nešel v textu návrhu dohledat, a to ani pro čtenáře, ani pro rozbor AI. Teď se čísla doplní. Na vzorku 39 návrhů zákonů a 150 pozměňovacích návrhů přibyla čísla u 36 návrhů a 84 pozměňovacích návrhů. Jak se dělí text na změny a odůvodnění, které zákony návrh mění ani jiné příznaky se tím nezměnily. Už stažené texty se převedou znovu, rozbory AI zůstávají.',
+        [], false],
     ['2026-12-14', 'Štítek „Přílepek“ u pozměňovacího návrhu odpovídá skóre',
         'Skóre nepočítá jako přílepek zákon, který mění už sám projednávaný návrh, ani změnu, u které rozbor AI potvrdil, že s návrhem souvisí. Štítek „Přílepek“ u pozměňovacího návrhu ale takové zákony dál uváděl, stejně jako veřejné API (pole jine_zakony), server MCP a podklady pro videa. Všechna tato místa teď berou stejný seznam jako skóre. Štítek tak zmizí třeba u pozměňovacích návrhů, které mění zákon novelizovaný už samotným návrhem. Skóre se nemění.',
         [252], false],

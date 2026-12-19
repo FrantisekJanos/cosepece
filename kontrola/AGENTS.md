@@ -82,7 +82,7 @@ Skóre 0–100 hodnotí postup, ne obsah. Každý důvod má klíč (`klic`), bo
 | `mp_bill`, `senate_bill`, `region_bill` | návrh podali poslanci, Senát, kraj (bez připomínkového řízení) | `navrhovatel`, `typ_navrhu` |
 | `p90_requested`, `p90_passed` | navrženo / schváleno už v 1. čtení (§ 90 odst. 2) | `kroky` (stav „1. čtení podle § 90/2“) |
 | `deadline_cut` | lhůta pro výbory kratší než 60 dní, nebo ji Sněmovna změnila během projednávání | `lhuta_vybory` (`dni` proti `vychozi`, `zkracena`); popis „30 dní místo 60“ musí sedět na `dni` |
-| `short_gap` | mezi PN a 3. čtením méně než 7 dní | `kroky`, `podano` u PN |
+| `short_gap` | mezi rozesláním PN a zahájením 3. čtení méně než 7 dní | `kroky` (stav „3. čtení“, akce „zahájeno“; akce „projednávání ukončeno“ je stanovisko garančního výboru, ne čtení) |
 | `late_pn`, `surge` | mnoho PN na poslední chvíli / v jeden den | `podano` u PN |
 | `pn_other_law` | PN mění jiný zákon než návrh (přílepek) | `priznaky.jine_zakony` a `texty.text_zmen` v `pn-*.json` |
 | `pn_large` | rozsáhlá nová úprava v PN | délka `texty.text_zmen` |

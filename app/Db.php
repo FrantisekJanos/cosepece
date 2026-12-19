@@ -622,7 +622,9 @@ final class Db
 
     public function setMeta(string $key, string $value): void
     {
-        $this->run('DELETE FROM meta WHERE k = ?', [$key]);
-        $this->run('INSERT INTO meta (k, v) VALUES (?, ?)', [$key, $value]);
+        // jeden příkaz: mezi DELETE a INSERT se vešel souběžný požadavek a skončil na duplicitním klíči
+        $this->run('INSERT INTO meta (k, v) VALUES (?, ?) ' . ($this->driver === 'mysql'
+            ? 'ON DUPLICATE KEY UPDATE v = VALUES(v)'
+            : 'ON CONFLICT (k) DO UPDATE SET v = excluded.v'), [$key, $value]);
     }
 }

@@ -2221,6 +2221,24 @@ if (db()->driver === 'sqlite') {
         (int)$fresh->value('SELECT COUNT(*) FROM tisky')], [true, true, false, 0]);
 }
 
+echo "Zápis do meta jedním příkazem (souběžné požadavky na ai_api.php)\n";
+db()->setMeta('zkouska_meta', 'a');
+if (db()->driver === 'sqlite') {
+    // mezi smazáním a vložením by se vešel souběžný zápis téhož klíče (duplicitní klíč meta_pkey)
+    db()->pdo->exec("CREATE TRIGGER meta_bez_mazani BEFORE DELETE ON meta BEGIN SELECT RAISE(ABORT, 'setMeta nesmí mazat'); END");
+}
+try {
+    db()->setMeta('zkouska_meta', 'b');
+    $metaError = null;
+} catch (PDOException $ex) {
+    $metaError = $ex->getMessage();
+}
+if (db()->driver === 'sqlite') {
+    db()->pdo->exec('DROP TRIGGER meta_bez_mazani');
+}
+check('setMeta přepíše hodnotu bez mazání řádku', [$metaError, db()->getMeta('zkouska_meta'), (int)db()->value("SELECT COUNT(*) FROM meta WHERE k = 'zkouska_meta'")], [null, 'b', 1]);
+db()->run("DELETE FROM meta WHERE k = 'zkouska_meta'");
+
 echo "Opakování odeslání při výpadku webu\n";
 check('přechodné stavy: bez odpovědi a 502–504 ano, 500 a 403 ne', array_map([Hlidac\Http::class, 'transient'], [0, 502, 503, 504, 500, 403, 200]), [true, true, true, true, false, false, false]);
 // místní server: první dva dotazy 502 (jako proxy při výměně kontejneru), pak 200

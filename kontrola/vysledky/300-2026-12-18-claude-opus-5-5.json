@@ -1,0 +1,674 @@
+{
+  "verze_schematu": 1,
+  "tisk": 300,
+  "datum": "2026-12-18",
+  "model": "claude-opus-5-5 (Claude Code)",
+  "souhrn": "Zkontrolováno všech 40 vysvětlení „v praxi“, rozbory AI všech 41 PN i návrhu a důvody skóre. Vysvětlení jsou věcně správná včetně tří přijatých PN (2377, 2378, 2565) a PN 2599; vytýkám hlavně údaje převzaté z odůvodnění (PN 2564, 2357) a neúplné vysvětlení PN 2563. U rozborů AI je nadsazená závažnost některých PN, které mění jen části už obsažené ve vládním návrhu (2364, 2368), a nekonzistence: PN 2602 a 2605 mají totožný text, ale závažnost 3 a 5.",
+  "vysvetleni": [
+    {
+      "pn": 2364,
+      "verze": "2026-12-04 15:07:37",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2366,
+      "verze": "2026-11-28 21:40:40",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2367,
+      "verze": "2026-12-04 16:15:30",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2563,
+      "verze": "2026-11-28 21:39:52",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení (posouzeno jen ze začátku textu) vynechává změny daňového řádu a zákona o Finanční správě, které PN také obsahuje: nové § 162a odst. 4 a 5 daňového řádu (neodkladné úkony před přechodem vymáhání, jiná peněžitá plnění jako příslušenství daně) s přechodným ustanovením, které se použije i na úhrady daně před 1. 1. 2028, a nové znění § 10a zákona o Finanční správě. Čtenář se o nich nedozví.",
+          "doklad": "se použije také při určení pořadí úhrady daně, pokud úhrada daně nastala přede dnem 1. ledna 2028",
+          "zdroj_dokladu": "pn:2563:text_zmen",
+          "oprava": "Doplnit: PN by také změnil daňový řád (peněžitá plnění bez úroku z prodlení by se pro správu daní považovala za příslušenství daně, i pro dřívější úhrady) a znovu formuloval působnost finančních úřadů při vymáhání pojistného (§ 10a zákona o Finanční správě)."
+        }
+      ]
+    },
+    {
+      "pn": 2365,
+      "verze": "2026-12-04 15:07:20",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2599,
+      "verze": "2026-12-04 15:06:34",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2384,
+      "verze": "2026-12-04 15:06:51",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2564,
+      "verze": "2026-11-28 21:39:34",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "stredni",
+          "popis": "Výčet údajů (jméno, příjmení, rodné číslo, počet směn) v textu změn není, text odkazuje jen na „údaje podle odstavce 1 písm. a) bodu 1 a 2“; výčet pochází z odůvodnění. Podle odůvodnění se jméno a rodné číslo do jednotného hlášení posílají už dnes a nové je jen hlášení počtu směn a jejich předání ministerstvu a hygienickým stanicím, kdežto vysvětlení podává hlášení jmen a rodných čísel jako novou povinnost.",
+          "doklad": "Navrhovaná změna spočívá pouze v doplnění hlášení také o údaj o počtu odpracovaných směn v rizikové práci",
+          "zdroj_dokladu": "pn:2564:oduvodneni",
+          "oprava": "Zaměstnavatelé by museli přes jednotné měsíční hlášení sdělovat ministerstvu zdravotnictví a krajské hygienické stanici údaje z evidence rizikových prací (podle § 40 odst. 1 písm. a) bodů 1 a 2) u zaměstnanců na pracích třetí a čtvrté kategorie."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Tvrzení, že by ministerstvo a hygienické stanice byly uživateli údajů „i u příslušníků bezpečnostních sborů a vojáků v činné službě“, z textu změn ověřit nelze: text jen doplňuje dva orgány do výčtu v § 31 odst. 4 zákona o jednotném hlášení, jehož obsah v podkladech není.",
+          "doklad": "V § 31 se na konci odstavce 4 tečka nahrazuje čárkou",
+          "zdroj_dokladu": "pn:2564:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2368,
+      "verze": "2026-11-27 13:05:13",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "„Dosavadní měsíční strop 22 000 Kč“ vychází z dnešního znění § 5b odst. 4 a z dělení počtem měsíců; dnešní znění v podkladech není, text změn obsahuje jen nové pravidlo.",
+          "doklad": "Maximální měsíční základ však nemůže být vyšší než podíl vyšší z částek daňového základu",
+          "zdroj_dokladu": "pn:2368:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2363,
+      "verze": "2026-11-27 14:12:24",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2604,
+      "verze": "2026-11-28 03:42:16",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2605,
+      "verze": "2026-12-04 15:06:03",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2378,
+      "verze": "2026-11-28 21:41:59",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2354,
+      "verze": "2026-11-28 15:13:43",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2355,
+      "verze": "2026-12-04 20:02:55",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2586,
+      "verze": "2026-11-27 13:04:47",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2352,
+      "verze": "2026-11-28 15:14:08",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2353,
+      "verze": "2026-12-04 20:03:08",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2350,
+      "verze": "2026-11-27 14:12:33",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2602,
+      "verze": "2026-12-04 15:06:17",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2356,
+      "verze": "2026-11-28 15:13:21",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2360,
+      "verze": "2026-12-04 20:02:39",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2357,
+      "verze": "2026-11-28 15:13:07",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "koho_se_tyka",
+          "zavaznost": "nizka",
+          "popis": "Okruh lidí (péče o dítě do 4 let, o osobu ve II. až IV. stupni závislosti) v textu změn není, text odkazuje jen na „§ 41 odst. 3 písm. c) nebo d)“; údaj pochází z odůvodnění, i v co_se_meni a po je podán jako fakt.",
+          "doklad": "započtením náhradní doby zaměstnání podle § 41 odst. 3 písm. c) nebo d)",
+          "zdroj_dokladu": "pn:2357:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2600,
+      "verze": "2026-11-27 11:20:50",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2358,
+      "verze": "2026-11-28 21:42:48",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Znaky „skutečná podřízenost, osobní výkon a práce jménem zaměstnavatele“ pocházejí z dnešního znění § 2 zákoníku práce, které v podkladech není (text změn ani dotčená část návrhu je neobsahují).",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2400,
+      "verze": "2026-12-04 20:02:03",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2562,
+      "verze": "2026-11-27 11:24:00",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2386,
+      "verze": "2026-11-28 21:41:30",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2351,
+      "verze": "2026-12-04 20:03:22",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2376,
+      "verze": "2026-11-28 15:12:44",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2377,
+      "verze": "2026-12-04 21:08:37",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2571,
+      "verze": "2026-11-28 15:11:17",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2440,
+      "verze": "2026-11-28 21:41:20",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2565,
+      "verze": "2026-11-28 21:41:11",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred_zdroj",
+          "zavaznost": "nizka",
+          "popis": "Druhá věta pole pred popisuje přechodné ustanovení čl. II bodu 2 projednávaného návrhu, ne dnešní zákon; pred_zdroj „zakon“ sedí jen na první větu. Pole v_praxi pak z velké části popisuje pravidlo, které obsahuje už návrh (PN ho jen rozšiřuje na tarify podle zákona o státních zaměstnancích).",
+          "doklad": "Při první změně výše osobního příplatku zaměstnance ode dne nabytí účinnosti tohoto zákona jej může zaměstnavatel snížit",
+          "zdroj_dokladu": "pn:2565:dotcena_cast_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2359,
+      "verze": "2026-11-27 11:34:27",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2532,
+      "verze": "2026-12-04 20:01:49",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1965,
+      "verze": "2026-11-28 21:43:25",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2296,
+      "verze": "2026-12-04 21:08:49",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2398,
+      "verze": "2026-11-28 15:11:49",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2394,
+      "verze": "2026-11-28 15:11:59",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Nejvyšší závažnost PN je 8 (PN 2364, 2366, 2367); závažnost ≥ 6 má 9 PN (2364, 2366, 2367, 2365, 2384, 2563, 2599, 2564, 2368), takže plné body 8 × 3 = 24 sedí. Výhrady k výši některých rozborů viz rozbor_ai.",
+      "doklad": "9 z 41 PN se závažností ≥ 6",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Rozbor návrhu má závažnost 7, citace jsou doslova v textu návrhu, přechodné ustanovení skutečně uplatní nová pravidla na běžící lhůty. 7 × 3 = 21.",
+      "doklad": "a neskončila přede dnem nabytí účinnosti tohoto zákona, se ode dne nabytí účinnosti tohoto zákona posuzuje podle ustanovení zákona č. 280/2009 Sb., daňový řád",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "Kroky obsahují 26. 11. 2026 akci změny lhůty. Samotný údaj „30 dní místo 60“ v krocích není, časová osa (přikázán výborům 20. 10., 2. čtení 26. 11.) mu ale odpovídá.",
+      "doklad": "změna lhůty pozmň. návrhu",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "short_gap",
+      "verdikt": "sedi",
+      "popis": "Garanční výbor rozeslal souhrn 27. 11. 2026, krok 3. čtení je 1. 12. 2026 (4 dny). Samotné hlasování ve 3. čtení proběhlo až 9. 12., tj. 12 dní po rozeslání; popis „3. čtení“ se tedy opírá o první krok 3. čtení, ne o závěrečné hlasování.",
+      "doklad": "projednávání ukončeno",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "surge",
+      "verdikt": "sedi",
+      "popis": "19. 11. 2026 bylo podáno 10 PN (2350–2359), 22. 11. dalších 7 (2363–2368), 24. a 25. 11. po 6."
+    },
+    {
+      "klic": "omnibus",
+      "verdikt": "sedi",
+      "popis": "Návrh mění zákoník práce „a některé další zákony“ (přes 20 částí).",
+      "doklad": "a některé další zákony",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "klic": "pn_other_law",
+      "verdikt": "sedi",
+      "popis": "Výčet zákonů odpovídá příznakům PN: 218/2000 (PN 2363), 219/2000 (2364–2367), 17/2012, 242/2016, 141/1961 (2366), 634/2004 (2367), 258/2000 (2564). Důvod má 0 bodů, i když popis říká, že rozbor nesouvislost potvrdil – viz jine."
+    },
+    {
+      "klic": "pn_many",
+      "verdikt": "nelze_overit",
+      "popis": "Z podkladů lze napočítat 10 problematických PN (9 s AI ≥ 6 a PN 2363 s přílepkem); jedenáctý nelze určit. 11 z 41 je přes 20 %, přesto má důvod 0 bodů a podklady neříkají proč.",
+      "doklad": "11 z 41 pozměňovacích návrhů je problematických",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2364,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Závažnost 8 a tvrzení, že PN s předmětem návrhu nesouvisí, jsou nadsazené: PN z velké části přepisuje části, které obsahuje už vládní návrh (čl. X § 17 odst. 6 zákona o pojistném, čl. XXX daňového řádu, čl. XXXI § 10a zákona o Finanční správě); nový zákon (219/2000 Sb.) přidává jen jedna část. Použití na dříve vzniklé nedoplatky přechodné ustanovení výslovně omezuje.",
+          "doklad": "tímto ustanovením se neobnovuje zaniklé právo ani se neodnímá právo namítnout promlčení",
+          "zdroj_dokladu": "pn:2364:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2366,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2367,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2563,
+      "verze": 6,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "PN nemění žádný zákon, který by vládní návrh už neměnil (příznak jine_zakony je prázdný); upravuje články návrhu o sociálním zabezpečení, daňovém řádu, Finanční správě a jednotném hlášení. Samo odůvodnění uvádí, že projekt jednotného inkasního místa je součástí vládního návrhu. Závažnost 7 je vzhledem k tomu vysoká; zpětný prvek (výzvy k údajům od ledna 2026, pořadí úhrad před 2028) je ale v rozboru uveden správně.",
+          "doklad": "V návaznosti na první fázi projektu Jednotného inkasního místa (JIM), která je součástí vládního návrhu zákona",
+          "zdroj_dokladu": "pn:2563:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2365,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2599,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2384,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2564,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2368,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor tvrdí, že úprava nemá „zjevnou souvislost s předmětem“ návrhu, ale PN mění jen články, které vládní návrh už obsahuje (čl. X zákon o pojistném, čl. XXVI zákon o nemocenském pojištění), jiný zákon nepřidává a sám rozbor uvádí, že zpětnost ani zkrácení lhůt nejsou. Závažnost 6 (PN se tím počítá mezi problematické) je proto nadsazená.",
+          "doklad": "V části sedmnácté čl. XXVI se za bod 1 vkládají nové body 2 a 3",
+          "zdroj_dokladu": "pn:2368:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2363,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Přechodné ustanovení, které rozbor uvádí jako použití na pohledávky před účinností, ukládá jen vykazovat údaje „v rozsahu, který lze zjistit z dosavadních evidencí“; nemění práva ani povinnosti dlužníků. Označit to za zpětné použití je nadsazené.",
+          "doklad": "uvádějí v rozsahu, který lze zjistit z dosavadních evidencí",
+          "zdroj_dokladu": "pn:2363:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2604,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2605,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "stredni",
+          "popis": "Text změn PN 2605 je doslova stejný jako u PN 2602 (rozbor verze 5, závažnost 3), ale rozbor PN 2605 mu dává závažnost 5. Jde o úpravu § 16 zákoníku práce přímo v předmětu návrhu, bez zpětnosti, zkrácení lhůt a přílepku; vyšší závažnost není podložená.",
+          "doklad": "Rozdílné zacházení je přípustné, pokud je odůvodněno odlišnou povahou práce nebo jinými objektivními okolnostmi s ní souvisejícími.",
+          "zdroj_dokladu": "pn:2605:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 2378,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2354,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2355,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2586,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2352,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2353,
+      "verze": 6,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2350,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2602,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2356,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2360,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2357,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2600,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2358,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2400,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2562,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2386,
+      "verze": 6,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2351,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2376,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2377,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2571,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2603,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2440,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2565,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2359,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2532,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1965,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2296,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2398,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2394,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "PN 2602 a 2605 (oba J. Havránek) mají doslova stejný text změn, rozbor AI jim ale dává závažnost 3 a 5. Vyšší hodnota se promítá do počtu problematických PN a do pořadí na webu.",
+      "doklad": "O rozdílné zacházení se nejedná v případě, že zaměstnavatel neposkytuje dočasně přidělenému zaměstnanci podle § 43a",
+      "zdroj_dokladu": "pn:2602:text_zmen"
+    },
+    {
+      "popis": "Důvody pn_other_law a pn_many mají 0 bodů, ačkoli popis pn_other_law tvrdí, že rozbor nesouvislost potvrdil, a pn_many uvádí 11 ze 41 PN (nad prahem 3 PN a 20 %). Z popisu není čtenáři jasné, proč se body nepočítají (pravděpodobně strop nebo nepřijetí PN); stálo by za to důvod doplnit do popisu.",
+      "doklad": "rozbor textu potvrdil, že s předmětem návrhu nesouvisí",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ]
+}

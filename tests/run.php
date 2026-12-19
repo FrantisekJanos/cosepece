@@ -371,6 +371,22 @@ check('co změnou jiného zákona není', array_map(fn(string $t): array => Hlid
     // prázdný řádek odděluje odstavce
     "Zákon č. 8/2000 Sb., o něčem, se nepoužije\n\nV § 5 se odstavec 2 mění takto:",
 ]), [[], [], ['7/2002'], []]);
+// novelizační věta začínající ustanovením (PN 2230 k tisku 270, PN 1428 k tisku 116, PN 2632 k tisku 114)
+check('„V § … zákona č. …“ je změna jiného zákona', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
+    "V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, ve znění pozdějších předpisů, se za odstavec 3 vkládá nový odstavec 4.",
+    "V § 4 odst. 1 zákona České národní rady č. 2/1969 Sb., o zřízení ministerstev, se slova „a“ zrušují.",
+    "V § 9d odst. 1 písm. a) zákona č. 269/1994 Sb., o rejstříku trestů, se číslo „5“ nahrazuje číslem „6“.",
+    "V § 12bc odst. 1 písm. d) zákona č. 256/2000 Sb., o Státním zemědělském intervenčním fondu, se slovo „a“ zrušuje.",
+    "Za § 107 zákona č. 111/1998 Sb. se vkládá nový § 107a, který zní:",
+    "V § 10 odst. 4 větě první zákona č. 353/2019 Sb. se slovo „a“ zrušuje.",
+    "V § 5 odst. 1 a 2 písm. ch) zákona č. 1/2001 Sb. se slovo „a“ zrušuje.",
+    "V § 10 až 12 zákona č. 2/2002 Sb. se slovo „a“ zrušuje.",
+    // odkaz uvnitř věty změnou není, ani s malým „v“ nebo „za“
+    "Lhůta se počítá podle § 5 zákona č. 500/2004 Sb., správní řád.",
+    "Lhůta uvedená v § 5 zákona č. 500/2004 Sb., správní řád, se použije obdobně.",
+    "Text se vkládá za § 5 zákona č. 500/2004 Sb., správní řád.",
+]), [['117/1995'], ['2/1969'], ['269/1994'], ['256/2000'], ['111/1998'], ['353/2019'], ['1/2001'], ['2/2002'], [], [], []]);
+check('„V § … zákona č. …“: přílepek u PN', Hlidac\PnText::analyze("1. V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, se odstavec 3 zrušuje.", ['155/1995'], config())['signals']['other_laws'] ?? [], ['117/1995']);
 check('co změnou jiného zákona je', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
     // překlep „Sb. Sb.“ ve výčtu novel větu neukončí
     "Zákon č. 23/2017 Sb., o pravidlech, ve znění zákona č. 251/2021 Sb. Sb., zákona č. 349/2023 Sb. a zákona č. 417/2024 Sb., se mění takto:",
@@ -392,6 +408,14 @@ check('další číslované nadpisy a co nadpis není', array_map(fn(string $t):
     "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.",       // věta, ne nadpis
     "ČÁST PRVNÍ\nII. Hlava\nText.",
 ]), ['Text změn.', 'Text návrhu.', 'Text návrhu.', "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.", "ČÁST PRVNÍ\nII. Hlava\nText."]);
+// tvary nadpisu z kontrol tisků (#254): dřív zůstalo celé odůvodnění v textu změn
+check('nadpis odůvodnění s přívlastkem, částí a pomlčkou', array_map(fn(string $head): array => array_map('trim', Hlidac\PnText::sections("Text změn.\n\n$head\nDůvody.")), [
+    'Odůvodnění pozměňovacího návrhu', 'Odůvodnění pozměňovacího návrhu:', 'B. Odůvodnění pozměňovacího návrhu:', 'ODŮVODNĚNÍ NÁVRHU',
+    'II. Odůvodnění (Důvodová zpráva)', 'Část II — Odůvodnění', '- ODŮVODNĚNÍ', 'Odůvodnění: [......]',
+]), array_fill(0, 8, ['Text změn.', 'Důvody.']));
+check('podnadpis ani věta s odůvodněním text nedělí', array_map(fn(string $line): string => Hlidac\PnText::sections("Text změn.\n$line\nDalší text.")[1], [
+    'Odůvodnění krytí:', 'Odůvodnění k bodu 1 (§ 2)', 'Odůvodnění pozměňovacího návrhu se zveřejní.', 'Odůvodnění návrhu na zrušení rozhodnutí', '- odůvodnění rozhodnutí,',
+]), ['', '', '', '', '']);
 // PN s odůvodněním za každým bodem (PN 627 k tisku 47): body 2 a 3 patří do textu změn, ne do odůvodnění
 $interleaved = "Pozměňovací návrh k tisku 47\n\n1.\nV čl. I se slova „zřízených zákonem“ vypouštějí.\n\nOdůvodnění:\nZřízení médií není povinností.\n\n"
     . "2.\nZa čl. I se vkládá nový čl. II, který zní:\n„Čl. II\nKontrola se vztahuje i na hospodaření před účinností.“.\n\nOdůvodnění:\n"
@@ -432,8 +456,12 @@ check('zlatá sada: neshody', Hlidac\RozborEval::check(['zavaznost' => 3, 'souvi
 ], $evCase);
 check('zlatá sada: běhy se slučují mediánem a většinou', [$evMerged['zavaznost'], $evMerged['souvisi_s_predmetem'], $evMerged['jine_zakony'], $evFails],
     [5, true, ['269/1994'], []]);
+// příznak chybějící jen v prvním běhu je false, ne null; null jen když ho neuvede žádný běh
+$evRun = fn(array $flags): array => ['zavaznost' => 2] + $flags;
+[$evMerged] = Hlidac\RozborEval::checkRuns([$evRun([]), $evRun(['zpetna_ucinnost' => false]), $evRun(['zpetna_ucinnost' => false])], ['zavaznost' => [1, 3]]);
+check('zlatá sada: chybějící příznak v prvním běhu', [$evMerged['zpetna_ucinnost'], $evMerged['zkraceni_lhut']], [false, null]);
 $evBad = tempnam(sys_get_temp_dir(), 'sada');
-file_put_contents($evBad, '{"pripady": [{"pn": 1, "zavaznost": [5, 2]}]}');
+file_put_contents($evBad, '{"pripady": [{"pn": 1, "ct": 2, "zavaznost": [5, 2]}]}');
 try {
     Hlidac\RozborEval::load($evBad);
     check('zlatá sada: vadný rozsah se odmítne', false, true);

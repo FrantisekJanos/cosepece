@@ -396,17 +396,18 @@ final class Scorer
 
     /**
      * Zákony, které mění sám text návrhu (tisk_text.signals → laws, TiskText::analyze): PN k nim není přílepek.
-     * $billSignals je uložený JSON nebo už dekódované pole; tisk bez staženého textu nebo bez zákonů v textu = [].
+     * $billSignals je uložený JSON nebo už dekódované pole. Text se zněním, které žádný zákon nemění = []. Null =
+     * zákony návrhu nejsou známé: text není stažený, je prázdný, nebo jeho signály klíč laws nemají (data před #255).
      *
-     * @return list<string>
+     * @return list<string>|null
      */
-    public static function billLaws(mixed $billSignals): array
+    public static function billLaws(mixed $billSignals): ?array
     {
         if (is_string($billSignals)) {
             $billSignals = json_decode($billSignals, true);
         }
-        $laws = is_array($billSignals) ? ($billSignals['laws'] ?? []) : [];
-        return array_values(array_filter(is_array($laws) ? $laws : [], 'is_string'));
+        $laws = is_array($billSignals) ? ($billSignals['laws'] ?? null) : null;
+        return is_array($laws) ? array_values(array_filter($laws, 'is_string')) : null;
     }
 
     /**
@@ -415,17 +416,23 @@ final class Scorer
      * štítek „Přílepek“ na webu (Repo::pnTexts), API (priznaky.jine_zakony), tabulku vyváženosti a zadání Reels
      * (ReelJobs::pnInfo); surové signals.other_laws jinde nečti (#250). Stejné pravidlo má MCP (rag tools.py,
      * _jine_zakony), shodu hlídá tests/contract/pn-other-laws.json.
+     * U návrhu zcela nového zákona (tisk bez čísla zákona v názvu, příznak no_title_laws z PnText::analyze) chrání
+     * před falešným přílepkem jen zákony z textu návrhu: když nejsou známé ($billLawsInText = null), přílepek se
+     * netvrdí (#255). U tisku s číslem zákona v názvu neznámý text nic neodečte.
      * $signals a $aiJson jsou dekódované pn_text.signals a pn_text.ai_json, $billLawsInText dává billLaws().
      *
      * @return list<string>
      */
-    public static function pnOtherLaws(array $signals, array $aiJson, array $billLawsInText): array
+    public static function pnOtherLaws(array $signals, array $aiJson, ?array $billLawsInText): array
     {
         if (($aiJson['souvisi_s_predmetem'] ?? null) === true) {
             return [];
         }
+        if ($billLawsInText === null && !empty($signals['no_title_laws'])) {
+            return [];
+        }
         $other = array_filter((array)($signals['other_laws'] ?? []), 'is_string');
-        return array_values(array_diff($other, $billLawsInText));
+        return array_values(array_diff($other, $billLawsInText ?? []));
     }
 
     /**

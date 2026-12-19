@@ -298,7 +298,7 @@ Výchozí váhy v `Scorer::defaults()`, přepis přes `config.php → scoring`. 
 | Mezi PN a zahájením 3. čtení < 7 dní | 15 |
 | ≥ 3 PN a ≥ 50 % všech PN tisku v den konce podrobné rozpravy | 10 |
 | Nával PN (≥ surge_threshold PN k tisku za kalendářní den) | 5 |
-| PN mění jiný zákon než návrh – podle názvu i textu návrhu (přílepek; nepočítá se, když AI potvrdí souvislost) / rozsáhlá nová úprava v PN | 20 / 10 |
+| PN mění jiný zákon než návrh – podle názvu i textu návrhu (přílepek; nepočítá se, když AI potvrdí souvislost; u tisku bez čísla zákona v názvu jen se staženým textem návrhu, příznak `no_title_laws`) / rozsáhlá nová úprava v PN | 20 / 10 |
 | ≥ `pn_many_min` (3) problematické PN (pravidlo, nebo AI ≥ `pn_flag_ai_min` 6) a zároveň ≥ `pn_many_share` (20 %) všech PN tisku; od `pn_many_abs` (10) stačí počet | 5 |
 | Text návrhu nebo PN mění lhůtu vymáhání a použije ji i zpětně (retro + deadline); nepočítá se, když nález potvrdil rozbor AI téhož textu (≥ 4 se zpětnou účinností nebo zkrácením lhůt) | 15 |
 | AI závažnost textu návrhu (0–10) × 3 | 0–30 |
@@ -316,8 +316,10 @@ Neověřeno / TODO:
    (testovací běh v prohlížeči 17. 11. 2026: 176 návrhů zákonů, 887 PN v 10. období).
 2. **Kalibrace vah** na reálných datech: projít top 20 podle skóre a ověřit, že nahoře jsou opravdu sporné věci
    (tisk 221 novela střetu zájmů, tisk 90 veřejné rozpočty, tisk 311 daně – PN o zemědělských zvýhodněních).
-3. Regexy přílepků v `PnText::analyze()` – ověřit na reálných PN (formulace „V zákoně č. …“, „ČÁST … Změna zákona …“);
-   u tisků bez čísla zákona v názvu se přílepek zatím nepozná.
+3. Regexy přílepků v `PnText::analyze()` – ověřit na reálných PN (formulace „V zákoně č. …“, „ČÁST … Změna zákona …“).
+   U tisků bez čísla zákona v názvu (nový zákon) uloží `PnText` surový seznam s příznakem `no_title_laws` a o přílepku
+   rozhodne `Scorer::pnOtherLaws` podle zákonů z textu návrhu (`tisk_text.signals.laws`, klíč je i u textu, který žádný
+   zákon nemění); bez staženého nebo s prázdným textem návrhu se přílepek netvrdí (#255).
 4. AI rozbor celého období proběhl lokálně 17.–18. 11. 2026 (519 textů Haiku, 124 nálezů ověřeno Sonnetem).
    Plánování na Macu je připravené (`deploy/`), na produkčním hostingu ještě neběželo.
 5. GitHub: soukromé repo `moodixmarket/hlidac-zakonu` (kód) + veřejné `moodixmarket/hlidac-zakonu-podnety`

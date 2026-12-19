@@ -513,7 +513,8 @@ TXT;
         foreach ($signals['deadline'] ?? [] as $q) {
             $lines[] = '- změna lhůty: „' . $q . '“';
         }
-        if (!empty($signals['other_laws'])) {
+        // u návrhu nového zákona (no_title_laws) je seznam surový, i se zákony, které mění sám návrh: modelu se nedává
+        if (!empty($signals['other_laws']) && empty($signals['no_title_laws'])) {
             $lines[] = '- mění i zákony: ' . implode(', ', $signals['other_laws']);
         }
         return $lines === [] ? '' : "Automatická pravidla upozornila na tato místa (ověř, zda jde opravdu o problém):\n" . implode("\n", $lines) . "\n";

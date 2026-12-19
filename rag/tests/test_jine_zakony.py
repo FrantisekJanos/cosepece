@@ -39,6 +39,15 @@ def test_get_pn_bez_prilepku_nema_klic():
     assert _get_pn({"other_laws": ["89/2012"]}, ai={"souvisi_s_predmetem": True})["priznaky"] == {}
 
 
+def test_get_pn_novy_zakon_jen_se_znamym_textem_navrhu():
+    # #255: tisk bez čísla zákona v názvu (no_title_laws); pomocný příznak se navenek nevydává
+    signals = {"other_laws": ["89/2012", "273/2008"], "no_title_laws": True, "new_sections": 1}
+    assert _get_pn(signals)["priznaky"] == {"new_sections": 1}
+    assert _get_pn(signals, tisk_signals={"deadline": ["x"]})["priznaky"] == {"new_sections": 1}
+    assert _get_pn(signals, tisk_signals={"laws": []})["priznaky"] == {"new_sections": 1, "other_laws": ["89/2012", "273/2008"]}
+    assert _get_pn(signals, tisk_signals={"laws": ["273/2008"]})["priznaky"] == {"new_sections": 1, "other_laws": ["89/2012"]}
+
+
 def test_get_pn_bez_textu_navrhu_nic_neodecita():
     assert _get_pn({"other_laws": ["89/2012"]})["priznaky"] == {"other_laws": ["89/2012"]}
     # starší řádek bez sloupce tisk_signals (falešné spojení v jiných testech) nespadne

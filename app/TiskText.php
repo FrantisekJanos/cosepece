@@ -113,8 +113,10 @@ final class TiskText
         $normative = PnText::normativePart($text);
         $signals = PnText::procedureSignals($normative);
         // zákony, které mění samotný návrh (pozměňovací návrh k nim pak není přílepek)
+        // klíč laws má každý text se zněním návrhu, i když žádný zákon nemění: podle něj Scorer::billLaws pozná,
+        // že jsou zákony návrhu známé (nutné pro přílepek u návrhu nového zákona, #255); prázdný text klíč nemá
         $laws = PnText::lawsIn($normative);
-        if ($laws !== []) {
+        if ($laws !== [] || $normative !== '') {
             $signals['laws'] = $laws;
         }
         return ['chars' => mb_strlen($normative), 'signals' => $signals];

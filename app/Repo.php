@@ -336,11 +336,12 @@ final class Repo
     }
 
     /**
-     * Zákony, které mění sám text návrhu (Scorer::billLaws nad tisk_text.signals); tisk bez textu = [].
+     * Zákony, které mění sám text návrhu (Scorer::billLaws nad tisk_text.signals); null = nejsou známé (tisk bez
+     * staženého nebo s prázdným textem).
      *
-     * @return list<string>
+     * @return list<string>|null
      */
-    public function billLaws(int $ct): array
+    public function billLaws(int $ct): ?array
     {
         return Scorer::billLaws($this->db->value('SELECT signals FROM tisk_text WHERE ct = ?', [$ct]));
     }

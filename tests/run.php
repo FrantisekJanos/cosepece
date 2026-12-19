@@ -1240,13 +1240,44 @@ check('přílepek: bez příznaku pravidla nic nevznikne ani ze seznamu zákonů
 db()->run('DELETE FROM tisk_text WHERE ct = 221');
 check('přílepek: tisk bez staženého textu nic neodečítá', $olState(['other_laws' => ['89/2012']]), $olSame(['89/2012'], true));
 db()->run("INSERT INTO tisk_text (ct, text, chars, signals) VALUES (221, 'x', 1, ?)", [json_encode(['laws' => ['89/2012']])]);
+// #255 bod 2: návrh zcela nového zákona (tisk bez čísla zákona v názvu, příznak no_title_laws u PN). Před falešným
+// přílepkem ho chrání jen zákony z textu návrhu, proto bez staženého nebo s prázdným textem návrhu přílepek netvrdíme
+$nbSignals = ['other_laws' => ['89/2012', '1/2001'], 'no_title_laws' => true];
+check('přílepek u nového zákona: zákony z textu návrhu se odečtou', $olState($nbSignals), $olSame(['1/2001']));
+check('přílepek u nového zákona: souvislost potvrzená rozborem AI ho ruší', $olState($nbSignals, ['souvisi_s_predmetem' => true]), $olSame([]));
+db()->run('UPDATE tisk_text SET signals = ? WHERE ct = 221', [json_encode(['laws' => []])]);
+check('přílepek u nového zákona: text návrhu žádný zákon nemění, zůstanou všechny', $olState($nbSignals), $olSame(['89/2012', '1/2001'], true));
+db()->run("UPDATE tisk_text SET signals = '[]', chars = 0 WHERE ct = 221");
+check('přílepek u nového zákona: prázdný text návrhu, přílepek netvrdíme', $olState($nbSignals), $olSame([]));
+check('přílepek u nového zákona: prázdný text návrhu, ani když rozbor AI souvislost popřel', $olState($nbSignals, ['souvisi_s_predmetem' => false]), $olSame([]));
+db()->run('DELETE FROM tisk_text WHERE ct = 221');
+check('přílepek u nového zákona: text návrhu není stažený, přílepek netvrdíme', $olState($nbSignals), $olSame([]));
+check('přílepek u nového zákona: tabulka vyváženosti ho bez textu návrhu nepočítá',
+    array_sum(array_column(Hlidac\Balance::compute(db(), config())['kluby_pn'], 'prilepek')), 0);
+db()->run("INSERT INTO tisk_text (ct, text, chars, signals) VALUES (221, 'x', 1, ?)", [json_encode(['laws' => []])]);
+check('přílepek u nového zákona: tabulka vyváženosti ho s textem návrhu počítá',
+    array_sum(array_column(Hlidac\Balance::compute(db(), config())['kluby_pn'], 'prilepek')), 1);
+db()->run('UPDATE tisk_text SET signals = ? WHERE ct = 221', [json_encode(['laws' => ['89/2012']])]);
+// pravidlo: u tisku bez čísla zákona v názvu dá PnText surový seznam a příznak no_title_laws, body pravidla ne
+// (o přílepku rozhodne až Scorer::pnOtherLaws podle textu návrhu); text návrhu má klíč laws, i když žádný zákon nemění
+$nbPn = Hlidac\PnText::analyze("1. V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, se odstavec 3 zrušuje.", [], config());
+check('pravidlo u nového zákona: surový seznam, příznak a žádné body', [$nbPn['signals']['other_laws'] ?? null, $nbPn['signals']['no_title_laws'] ?? null, $nbPn['score']],
+    [['117/1995'], true, 0]);
+check('pravidlo u nového zákona: PN, který žádný zákon nemění, příznak nemá',
+    Hlidac\PnText::analyze("1. V § 5 se odstavec 3 zrušuje.", [], config())['signals'], []);
+check('pravidlo u tisku s číslem zákona v názvu: příznak no_title_laws chybí',
+    array_keys(Hlidac\PnText::analyze("1. V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, se odstavec 3 zrušuje.", ['155/1995'], config())['signals']), ['other_laws']);
+check('text návrhu: klíč laws i bez měněných zákonů, u prázdného textu chybí', [
+    Hlidac\TiskText::analyze("§ 1\nTento zákon upravuje uhlíkové vyrovnání.")['signals'], Hlidac\TiskText::analyze('')['signals']], [['laws' => []], []]);
+check('přílepek: zákony z textu návrhu známé (i žádné) a neznámé', [Hlidac\Scorer::billLaws('{"laws":[]}'), Hlidac\Scorer::billLaws('{"retro":["x"]}'),
+    Hlidac\Scorer::billLaws(null), Hlidac\Scorer::billLaws('[]')], [[], null, null, null]);
 // sdílený kontrakt (čte ho i rag/tests/test_jine_zakony.py, stejné pravidlo v MCP)
 foreach (json_decode((string)file_get_contents(APP_ROOT . '/tests/contract/pn-other-laws.json'), true) as $c) {
     check("přílepek (kontrakt): {$c['nazev']}", Hlidac\Scorer::pnOtherLaws($c['signals'] ?? [], $c['ai'] ?? [],
         Hlidac\Scorer::billLaws($c['tisk_signals'] !== null ? json_encode($c['tisk_signals']) : null)), $c['jine_zakony']);
 }
 check('přílepek: zákony návrhu z JSON, pole i prázdna', [Hlidac\Scorer::billLaws('{"laws":["1/2001"]}'), Hlidac\Scorer::billLaws(['laws' => ['1/2001', 5]]),
-    Hlidac\Scorer::billLaws(null), Hlidac\Scorer::billLaws('[]'), Hlidac\Scorer::billLaws('x'), Hlidac\Scorer::billLaws(false)], [['1/2001'], ['1/2001'], [], [], [], []]);
+    Hlidac\Scorer::billLaws(null), Hlidac\Scorer::billLaws('[]'), Hlidac\Scorer::billLaws('x'), Hlidac\Scorer::billLaws(false)], [['1/2001'], ['1/2001'], null, null, null, null]);
 check('zákony z textu návrhu', Hlidac\TiskText::analyze("Část druhá\nV zákoně č. 89/2012 Sb., občanský zákoník, se § 1 mění takto:")['signals']['laws'] ?? [], ['89/2012']);
 db()->run('DELETE FROM pn_text WHERE id_dokument = ?', [(int)$pnRow['id_dokument']]);
 db()->run('DELETE FROM tisk_text WHERE ct = 221');
@@ -3727,6 +3758,16 @@ check('scénář: zákon měněný návrhem není přílepek ani procedurální 
     $olClaim(['other_laws' => ['1/2000', '2/2000']]), $olClaim(['other_laws' => ['2/2000']], ['zavaznost' => 2, 'souvisi_s_predmetem' => true]),
 ], [['{}', 'predpo: věcná změna'], ['{"new_sections":2}', 'predpo: věcná změna'],
     ['{"other_laws":["2/2000"]}', 'pribeh: procedurální nález'], ['{}', 'predpo: věcná změna']]);
+// #255 bod 2: u návrhu nového zákona (no_title_laws) se přílepek tvrdí jen se staženým textem návrhu; pomocný
+// příznak no_title_laws worker nedostane
+$nbClaims = [$olClaim(['other_laws' => ['1/2000', '2/2000'], 'no_title_laws' => true])];
+db()->run('UPDATE tisk_text SET signals = ? WHERE ct = 311', [json_encode(['deadline' => ['x']])]);
+$nbClaims[] = $olClaim(['other_laws' => ['2/2000'], 'no_title_laws' => true, 'new_sections' => 1]);
+db()->run('UPDATE tisk_text SET signals = ? WHERE ct = 311', [json_encode(['laws' => []])]);
+$nbClaims[] = $olClaim(['other_laws' => ['2/2000'], 'no_title_laws' => true]);
+check('scénář: přílepek u nového zákona jen se staženým textem návrhu, bez pomocného příznaku', $nbClaims,
+    [['{"other_laws":["2/2000"]}', 'pribeh: procedurální nález'], ['{"new_sections":1}', 'predpo: věcná změna'],
+    ['{"other_laws":["2/2000"]}', 'pribeh: procedurální nález']]);
 db()->run('UPDATE tisk_text SET signals = ? WHERE ct = 311', [$olBill]);
 db()->run('UPDATE pn_text SET ai_json = ? WHERE id_dokument = 99811', [json_encode(['zavaznost' => 2])]);
 db()->run('UPDATE pn_text SET signals = ? WHERE id_dokument = 99811', [json_encode(['other_laws' => ['1/2000']])]);

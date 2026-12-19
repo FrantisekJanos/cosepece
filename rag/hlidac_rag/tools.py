@@ -468,11 +468,15 @@ def pn_k_tisku(conn, ct: int, id_osoba: int | None = None, limit: int = 100, off
 def _jine_zakony(priznaky, ai, priznaky_tisku) -> list[str]:
     """Zákony, které PN mění mimo předmět návrhu, stejně jako skóre webu (PHP Scorer::pnOtherLaws): other_laws
     z pravidel bez zákonů, které mění sám text návrhu (tisk_text.signals → laws), a nic, když rozbor AI potvrdil
-    souvislost s předmětem návrhu. Shodu s PHP hlídá tests/contract/pn-other-laws.json."""
+    souvislost s předmětem návrhu. U návrhu nového zákona (příznak no_title_laws) se přílepek tvrdí, jen když jsou
+    zákony z textu návrhu známé (klíč laws v tisk_text.signals), jinak ne (#255).
+    Shodu s PHP hlídá tests/contract/pn-other-laws.json."""
     if isinstance(ai, dict) and ai.get("souvisi_s_predmetem") is True:
         return []
     raw = priznaky.get("other_laws") if isinstance(priznaky, dict) else None
     tisk = priznaky_tisku.get("laws") if isinstance(priznaky_tisku, dict) else None
+    if not isinstance(tisk, list) and isinstance(priznaky, dict) and priznaky.get("no_title_laws"):
+        return []
     tisk = {z for z in tisk if isinstance(z, str)} if isinstance(tisk, list) else set()
     return [z for z in raw if isinstance(z, str) and z not in tisk] if isinstance(raw, list) else []
 
@@ -504,6 +508,7 @@ def get_pn(conn, cislo: int) -> dict:
     jine = _jine_zakony(r["priznaky"], ai, _json(r.pop("tisk_signals", None)))
     if isinstance(r["priznaky"], dict):
         r["priznaky"].pop("other_laws", None)
+        r["priznaky"].pop("no_title_laws", None)  # pomocný příznak pravidla (#255), navenek se nevydává
         if jine:
             r["priznaky"]["other_laws"] = jine
     # AI rozbor (ai, model v ai_model) a vysvětlení v_praxi napsal jazykový model (AI Act čl. 50, #170)

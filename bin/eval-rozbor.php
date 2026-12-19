@@ -7,7 +7,7 @@
 //                           [--json=soubor.jsonl] [--min-podil=0.8]
 //   --runs      běhy na případ (model kolísá): závažnost = medián, příznaky = většina (výchozí 3)
 //   --min-podil pod tímto podílem prošlých případů skončí kódem 1 (výchozí: jen výpis, kód 0)
-// Kód: 0 = doběhlo (a splnilo --min-podil), 1 = podíl pod --min-podil, 2 = neúplný běh (PN chybí v DB, chyba modelu).
+// Kód: 0 = doběhlo (a splnilo --min-podil), 1 = podíl pod --min-podil, 2 = neúplný běh (PN chybí v sadě nebo v DB, chyba modelu).
 
 declare(strict_types=1);
 
@@ -28,6 +28,10 @@ $cases = RozborEval::load((string)($opt['sada'] ?? "$root/eval/rozbor/sada.json"
 if (isset($opt['pn'])) {
     $only = array_map('intval', explode(',', (string)$opt['pn']));
     $cases = array_values(array_filter($cases, fn(array $c): bool => in_array($c['pn'], $only, true)));
+    if ($missing = array_diff($only, array_column($cases, 'pn'))) {
+        fwrite(STDERR, 'PN v sadě nejsou: ' . implode(', ', $missing) . "\n");
+        exit(2);
+    }
 }
 $runs = max(1, (int)($opt['runs'] ?? 3));
 $config = config();
@@ -39,7 +43,7 @@ $out = isset($opt['json']) ? fopen((string)$opt['json'], 'a') : null;
 $passed = 0;
 $incomplete = 0;
 foreach ($cases as $case) {
-    $row = $db->one('SELECT x.*, t.uplny_nazev FROM pn_text x JOIN tisky t ON t.ct = x.ct WHERE x.cislo = ?', [$case['pn']]);
+    $row = $db->one('SELECT x.*, t.uplny_nazev FROM pn_text x JOIN tisky t ON t.ct = x.ct WHERE x.cislo = ? AND x.ct = ?', [$case['pn'], $case['ct']]);
     if ($row === null || (int)$row['chars'] === 0) {
         echo "CHYBÍ  PN {$case['pn']}: text v databázi není\n";
         $incomplete++;

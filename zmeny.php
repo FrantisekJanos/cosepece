@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-18', 'Dlouhé citace v rozboru AI končí celým slovem',
+        'Citace z textu změn, které rozbor AI uvádí jako doklad, se zkracují na 600 znaků. Řez dosud padl kamkoli, i doprostřed slova („z úhrnu těcht“). Teď se citace zkrátí na hranici slova a končí výpustkou. Platí pro nové rozbory, dřívější citace se nemění.',
+        [261], false],
     ['2026-12-17', 'Odůvodnění pozměňovacího návrhu se nepočítá do textu změn',
         'Web dělí pozměňovací návrh na text změn a odůvodnění podle nadpisu. Znal ale jen nadpis „Odůvodnění“, ne třeba „Odůvodnění pozměňovacího návrhu:“ nebo „Část II — Odůvodnění“. U víc než stovky pozměňovacích návrhů, nejvíc k tisku 173, tak odůvodnění předkladatele zůstalo v textu změn: rozbor AI z něj mohl citovat jako z navrhovaného znění a krátký návrh s dlouhým odůvodněním mohl dostat body za rozsah. Našly to kontroly přispěvatele u tisků 48, 114, 115 a 116. Teď pravidlo pozná i tyto nadpisy. Dosavadní rozbory se tím samy nezmění, musí se vytvořit znovu.',
         [260], true],

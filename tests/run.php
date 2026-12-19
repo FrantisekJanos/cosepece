@@ -408,6 +408,14 @@ check('další číslované nadpisy a co nadpis není', array_map(fn(string $t):
     "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.",       // věta, ne nadpis
     "ČÁST PRVNÍ\nII. Hlava\nText.",
 ]), ['Text změn.', 'Text návrhu.', 'Text návrhu.', "Text změn.\nII. Odůvodnění se mění takto:\nDalší text.", "ČÁST PRVNÍ\nII. Hlava\nText."]);
+// tvary nadpisu z kontrol tisků (#254): dřív zůstalo celé odůvodnění v textu změn
+check('nadpis odůvodnění s přívlastkem, částí a pomlčkou', array_map(fn(string $head): array => array_map('trim', Hlidac\PnText::sections("Text změn.\n\n$head\nDůvody.")), [
+    'Odůvodnění pozměňovacího návrhu', 'Odůvodnění pozměňovacího návrhu:', 'B. Odůvodnění pozměňovacího návrhu:', 'ODŮVODNĚNÍ NÁVRHU',
+    'II. Odůvodnění (Důvodová zpráva)', 'Část II — Odůvodnění', '- ODŮVODNĚNÍ', 'Odůvodnění: [......]',
+]), array_fill(0, 8, ['Text změn.', 'Důvody.']));
+check('podnadpis ani věta s odůvodněním text nedělí', array_map(fn(string $line): string => Hlidac\PnText::sections("Text změn.\n$line\nDalší text.")[1], [
+    'Odůvodnění krytí:', 'Odůvodnění k bodu 1 (§ 2)', 'Odůvodnění pozměňovacího návrhu se zveřejní.', 'Odůvodnění návrhu na zrušení rozhodnutí', '- odůvodnění rozhodnutí,',
+]), ['', '', '', '', '']);
 // PN s odůvodněním za každým bodem (PN 627 k tisku 47): body 2 a 3 patří do textu změn, ne do odůvodnění
 $interleaved = "Pozměňovací návrh k tisku 47\n\n1.\nV čl. I se slova „zřízených zákonem“ vypouštějí.\n\nOdůvodnění:\nZřízení médií není povinností.\n\n"
     . "2.\nZa čl. I se vkládá nový čl. II, který zní:\n„Čl. II\nKontrola se vztahuje i na hospodaření před účinností.“.\n\nOdůvodnění:\n"

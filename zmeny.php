@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-18', 'Text návrhů a pozměňovacích návrhů má čísla bodů z Wordu',
+        'Texty stahujeme z dokumentů ve Wordu. Čísla, která Word doplňuje sám (body novely „15.“, písmena „a)“ až „d)“, odstavce „(2)“), dosud v převedeném textu chyběla. Odkaz pozměňovacího návrhu „v čl. I bodě 15“ pak nešel v textu návrhu dohledat, a to ani pro čtenáře, ani pro rozbor AI. Teď se čísla doplní. Na vzorku 39 návrhů zákonů a 150 pozměňovacích návrhů přibyla čísla u 36 návrhů a 84 pozměňovacích návrhů. Jak se dělí text na změny a odůvodnění, které zákony návrh mění ani jiné příznaky se tím nezměnily. Už stažené texty se převedou znovu, rozbory AI zůstávají.',
+        [263], false],
     ['2026-12-18', 'Vysvětlení „v praxi“ vidí i konec dlouhého návrhu',
         'Model, který píše vysvětlení „v praxi“, dostává vedle pozměňovacího návrhu i dotčenou část projednávaného návrhu zákona, nejvýš 40 000 znaků. U návrhu s jediným dlouhým článkem se dosud uřízl jeho začátek. U novely zákona o regulaci reklamy (tisk 153) tak model neviděl sazby pokut, které pozměňovací návrhy mění, a vysvětlení tvrdila, že v textu nejsou. Teď se z dlouhého článku vyberou body, které mění paragrafy nebo body jmenované v pozměňovacím návrhu, a vynechané body se označí. API to uvádí v poli dotcena_cast_vyber. Platí pro nová vysvětlení.',
         [262], false],

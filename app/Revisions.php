@@ -21,6 +21,7 @@ final class Revisions
     public const SOURCES = [
         'stazeni' => 'staženo z psp.cz',
         'zaloha' => 'stav před zavedením historie',
+        'prevod' => 'znovu převedeno z Wordu',
         'rozbor' => 'rozbor AI',
         'pojistky' => 'automatická korekce',
     ];

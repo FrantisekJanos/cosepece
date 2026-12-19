@@ -955,6 +955,32 @@ $dz->addFromString('word/document.xml', '<w:document><w:body><w:p><w:r><w:t>Lhů
     . '<w:ins w:id="2" w:author="X"><w:r><w:t>4 roky</w:t></w:r></w:ins><w:r><w:t>.</w:t></w:r></w:p></w:body></w:document>');
 $dz->close();
 check('smazaný text ze sledovaných změn se nečte', Hlidac\PnText::docxToText((string)file_get_contents($docx)), 'Lhůta činí 4 roky.');
+// automatické číslování z numbering.xml (#254, bod 2): body, písmena pod nimi, pokračování po vložené úrovni,
+// startOverride v dalším seznamu, styl s číslováním, numId 0, odrážka a prázdný odstavec bez čísla
+$np = fn(string $text, string $pPr = ''): string => '<w:p>' . ($pPr === '' ? '' : "<w:pPr>$pPr</w:pPr>") . ($text === '' ? '' : "<w:r><w:t>$text</w:t></w:r>") . '</w:p>';
+$num = fn(int $id, int $lvl = 0): string => "<w:numPr><w:ilvl w:val=\"$lvl\"/><w:numId w:val=\"$id\"/></w:numPr>";
+$dz = new ZipArchive();
+$dz->open($docx, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$dz->addFromString('word/document.xml', '<w:document><w:body>' . $np('Zákon se mění takto:') . $np('V § 1 se slovo zrušuje.', $num(1))
+    . $np('V § 2 písmena znějí:', $num(1)) . $np('první,', $num(1, 1)) . $np('druhý.', $num(1, 1)) . $np('', $num(1))
+    . $np('V § 3 se slovo zrušuje.', $num(1)) . $np('Odrážka', $num(3)) . $np('Bez čísla', $num(0)) . $np('Znovu od jedné', $num(2))
+    . $np('Ze stylu', '<w:pStyle w:val="Bod"/>') . '</w:body></w:document>');
+$dz->addFromString('word/numbering.xml', '<w:numbering>'
+    . '<w:abstractNum w:abstractNumId="5"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>'
+    . '<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%2)"/></w:lvl></w:abstractNum>'
+    . '<w:abstractNum w:abstractNumId="6"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/></w:lvl></w:abstractNum>'
+    . '<w:abstractNum w:abstractNumId="7"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'
+    . '<w:num w:numId="1"><w:abstractNumId w:val="5"/></w:num>'
+    . '<w:num w:numId="2"><w:abstractNumId w:val="5"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>'
+    . '<w:num w:numId="3"><w:abstractNumId w:val="6"/></w:num><w:num w:numId="4"><w:abstractNumId w:val="7"/></w:num></w:numbering>');
+$dz->addFromString('word/styles.xml', '<w:styles><w:style w:styleId="Zaklad"><w:pPr><w:numPr><w:numId w:val="4"/></w:numPr></w:pPr></w:style>'
+    . '<w:style w:styleId="Bod"><w:basedOn w:val="Zaklad"/></w:style></w:styles>');
+$dz->close();
+check('číslování z Wordu se doplní do textu', explode("\n", Hlidac\PnText::docxToText((string)file_get_contents($docx))), [
+    'Zákon se mění takto:', "1.\tV § 1 se slovo zrušuje.", "2.\tV § 2 písmena znějí:", "a)\tprvní,", "b)\tdruhý.", '',
+    "4.\tV § 3 se slovo zrušuje.", 'Odrážka', 'Bez čísla', "1.\tZnovu od jedné", "I.\tZe stylu"]);
+check('formáty čísel', array_map(fn(array $c): string => Hlidac\DocxNumbering::format(...$c), [[27, 'lowerLetter'], [14, 'upperRoman'], [9, 'lowerRoman'], [3, 'decimalZero']]),
+    ['aa', 'XIV', 'ix', '03']);
 check('„nemá zpětnou účinnost“ není zpětnost', Hlidac\PnText::procedureSignals('Toto rozhodnutí nemá zpětnou účinnost, a to ani v případě zajištění zvířete.'), []);
 check('„zpětné použití se vylučuje“ není zpětnost', Hlidac\PnText::negatesRetro('Zpětné použití se vylučuje.'), true);
 check('skutečná zpětná účinnost zůstává', isset(Hlidac\PnText::procedureSignals('Ustanovení má zpětnou účinnost ke dni 1. ledna 2020.')['retro']), true);

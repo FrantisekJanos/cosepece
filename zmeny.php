@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-19', 'Krátký čas do 3. čtení se měří ke dni, kdy čtení proběhlo',
+        'Body za krátký čas mezi rozesláním pozměňovacích návrhů a 3. čtením jsme počítali k nejdřívějšímu kroku, který data Sněmovny vedou u 3. čtení. Tím bývá krok „projednávání ukončeno“, a to je den, kdy garanční výbor doručil poslancům stanovisko k pozměňovacím návrhům, ne den čtení. U návrhu zákona o platformové práci (tisk 301) tak web uváděl 5 dní, i když 3. čtení proběhlo až po 13 dnech. Našla to kontrola přispěvatele. Teď se odstup měří ke kroku „zahájeno“, tedy ke dni, kdy 3. čtení opravdu proběhlo, jak to popisuje metodika. Dokud čtení neproběhlo, odstup se neměří. Důvod „málo času na pozměňovací návrhy“ tím zmizí u 13 tisků a zůstane u tisku 163, kde se hlasovalo týž den. Skóre klesne u 12 tisků, většinou o 15 bodů.',
+        [266], true],
     ['2026-12-19', 'Další věty, podle kterých poznáme přílepek a zpětné použití',
         'Kontroly přispěvatelů našly pozměňovací návrhy, u kterých pravidla změnu jiného zákona nebo zpětné použití nepoznala. Pravidlo teď pozná i větu bez čárky („Zákon č. 269/1994 Sb. o rejstříku trestů … se mění takto“), změnu dřívější novely („V čl. XII bodě 1 zákona č. 270/2025 Sb. …“), starší označení „Zákon České národní rady č. …“ a zákon, který pozměňovací návrh doplňuje do názvu projednávaného návrhu. Zpětné použití pozná i ve větě „se použijí také při posuzování přestupků spáchaných přede dnem nabytí jejich účinnosti“. Seznam měněných zákonů se doplní u sedmi pozměňovacích návrhů a čtyři návrhy k tisku 48 dostanou příznak zpětného použití. Skóre se změní u tisku 116: pozměňovací návrh 1446 přidává do novely nominačního zákona změnu zákona o Všeobecné zdravotní pojišťovně. Veřejné API nově uvádí lhůtu pro výbory (pole lhuta_vybory), aby šel ověřit důvod „zkrácená lhůta“.',
         [265], true],

@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-18', 'Vysvětlení „v praxi“ vidí i konec dlouhého návrhu',
+        'Model, který píše vysvětlení „v praxi“, dostává vedle pozměňovacího návrhu i dotčenou část projednávaného návrhu zákona, nejvýš 40 000 znaků. U návrhu s jediným dlouhým článkem se dosud uřízl jeho začátek. U novely zákona o regulaci reklamy (tisk 153) tak model neviděl sazby pokut, které pozměňovací návrhy mění, a vysvětlení tvrdila, že v textu nejsou. Teď se z dlouhého článku vyberou body, které mění paragrafy nebo body jmenované v pozměňovacím návrhu, a vynechané body se označí. API to uvádí v poli dotcena_cast_vyber. Platí pro nová vysvětlení.',
+        [262], false],
     ['2026-12-18', 'Dlouhé citace v rozboru AI končí celým slovem',
         'Citace z textu změn, které rozbor AI uvádí jako doklad, se zkracují na 600 znaků. Řez dosud padl kamkoli, i doprostřed slova („z úhrnu těcht“). Teď se citace zkrátí na hranici slova a končí výpustkou. Platí pro nové rozbory, dřívější citace se nemění.',
         [261], false],

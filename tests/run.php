@@ -4287,6 +4287,22 @@ check('v praxi: kontext z návrhu zákona', [Hlidac\PnPractice::billContext('Kr�
     Hlidac\PnPractice::billContext($pxLong, 'Bez odkazu na článek.', 600), Hlidac\PnPractice::billContext($pxLong, 'V čl. II se …', 0),
     str_starts_with(Hlidac\PnPractice::billContext($pxLong, 'V čl. III a čl. II se …', 700), "Čl. II\nDruhý článek o kauci.\n\nČl. III\nTřetí článek.")],
     ['Krátký návrh.', "Čl. II\nDruhý článek o kauci.", '', '', true]);
+// jediný velký článek (tisk 153, #254): body bez čísel, kontext jen z bodů, které mění paragrafy jmenované v PN
+$pxFill = str_repeat("V § 3 se slovo „Výplň“ zrušuje.\n", 60);
+$pxBig = "Čl. I\nZákon č. 40/1995 Sb. se mění takto:\nV § 1 odst. 1 se slova „a“ nahrazují slovy „b“.\n" . $pxFill
+    . "V § 5 odstavec 2 zní:\n„(2) Reklama obsahuje\n7. úhrnnou hodnotu,\n8. počet.“.\n" . $pxFill
+    . "§ 8 a 8a včetně nadpisu znějí:\n„§ 8\nPokuta do 2 000 000 Kč.\n§ 8a\nPokuta do 5 000 000 Kč.“.\n" . $pxFill
+    . "\nZa § 62a se vkládá nový § 62b, který zní:\n„§ 62b\nPřechod.“.\nČl. II\nÚčinnost";
+$pxCtx = Hlidac\PnPractice::billContext($pxBig, 'V čl. I bodě 37 v § 8a se částka „5 000 000 Kč“ nahrazuje částkou „1 000 000 Kč“; v § 5 bodu 7 …', 3000);
+check('v praxi: velký článek zúžený na body s paragrafy z PN', [str_contains($pxCtx, 'Zákon č. 40/1995 Sb. se mění takto:'), str_contains($pxCtx, 'Pokuta do 5 000 000 Kč.'),
+    str_contains($pxCtx, "7. úhrnnou hodnotu,\n8. počet."), str_contains($pxCtx, 'V § 1 odst. 1'), str_contains($pxCtx, '§ 62b'), str_contains($pxCtx, 'Výplň.'),
+    substr_count($pxCtx, Hlidac\PnPractice::CONTEXT_GAP), str_contains($pxCtx, '(zkráceno)')],
+    [true, true, true, false, false, false, 3, false]);
+// číslované body: výběr i podle čísla bodu („bod 2“), PN bez paragrafu a bodu → původní uříznutí
+$pxNum = "Čl. I\n1. V § 1 se slovo „a“ zrušuje.\n" . str_repeat('Výplň. ', 300) . "\n2. V § 2 se slovo „b“ zrušuje.\n" . str_repeat('Výplň. ', 300) . "\n3. V § 3 se slovo „c“ zrušuje.";
+check('v praxi: číslované body podle čísla bodu, bez odkazu uříznutí', [Hlidac\PnPractice::contextPoints($pxNum, 'V čl. I bod 2 zní: …'),
+    str_ends_with(Hlidac\PnPractice::billContext($pxNum, 'V čl. I se slova mění.', 1000), '(zkráceno)')],
+    ["Čl. I\n" . Hlidac\PnPractice::CONTEXT_GAP . "\n2. V § 2 se slovo „b“ zrušuje.\n" . str_repeat('Výplň. ', 299) . "Výplň.\n" . Hlidac\PnPractice::CONTEXT_GAP, true]);
 $pxSettings = Hlidac\PnPractice::settings([]);
 $pxPrompt1 = Hlidac\PnPractice::prompt('Návrh zákona o agenturách práce', $pxPn, $pxBill, $pxSettings, false);
 $pxPrompt2 = Hlidac\PnPractice::prompt('Návrh zákona o agenturách práce', $pxPn, $pxBill, $pxSettings, true);
@@ -5502,6 +5518,7 @@ check('API pn: texty rozdělené jako pro model, příznaky, rozbor AI a vysvět
     array_key_exists('upravy', $apiPn['v_praxi'] ?? []), $apiPn['url'] ?? null],
     [200, 9980, "Pozměňovací návrh\nV čl. I bodě 2 se částka „1 000 Kč“ nahrazuje částkou „2 000 Kč“.", true, 'Poplatek pokryje náklady.', true,
         ['jine_zakony' => ['250/2025'], 'rozsahly' => true, 'zmena_lhut' => [], 'zpetne_pouziti' => []], 4, '2031-05-02 10:00:00', 'drobnost', false, absUrl('tisk', ['ct' => 9980], 'pn-9981')]);
+check('API pn: krátký návrh je v kontextu celý', $apiPn['texty']['dotcena_cast_vyber'] ?? null, false);
 $apiHidden = $apiX->handle(['pn' => '9982'])[1]['pn'] ?? [];
 check('API pn: skryté vysvětlení se nevydá, neznámý nebo neplatný návrh je 404', [array_key_exists('v_praxi', $apiHidden) ? $apiHidden['v_praxi'] : 'chybí',
     $apiX->handle(['pn' => '999999'])[0], $apiX->handle(['pn' => 'abc'])[0], $apiX->handle(['pn' => ['1']])[0]], [null, 404, 404, 404]);

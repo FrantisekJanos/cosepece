@@ -37,7 +37,9 @@ Kontroluješ správnost, ne politiku. Nehodnoť, zda je zákon nebo návrh dobr�
    - `pn-<číslo>.json` – každý PN: `texty.text_zmen` (rozhodující text), `texty.oduvodneni` (tvrzení
      předkladatele), `texty.prilozene_zneni` (znění s vyznačením změn; staré a nové znění v něm stojí za sebou),
      `texty.dotcena_cast_navrhu` (část projednávaného návrhu, kterou PN mění; když je u všech PN stejná, je jednou
-     v `dotcena-cast.txt` a PN mají místo ní `texty.dotcena_cast_soubor`), `priznaky`, `rozbor_ai`, `v_praxi`;
+     v `dotcena-cast.txt` a PN mají místo ní `texty.dotcena_cast_soubor`; `texty.dotcena_cast_vyber` = je to výběr
+     z návrhu, ne celý návrh, a „[… vynecháno …]“ v něm označuje body, které model neviděl), `priznaky`, `rozbor_ai`,
+     `v_praxi`;
    - `prehled.md` – seznam PN a co u kterého je.
 3. **Zkontroluj** části A–C níže. U tisků s mnoha PN začni těmi, které mají vysvětlení (`v_praxi`), a postupuj
    od nejvyšší `rozbor_ai.zavaznost`. Kontrolu nemusíš dokončit celou: zapiš, co jsi zkontroloval.

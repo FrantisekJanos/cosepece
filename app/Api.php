@@ -181,8 +181,8 @@ final class Api
         $chars = (int)($x['chars'] ?? 0);
         $text = (string)($x['text'] ?? '');
         [$normative, $justification, $attachment] = PnPractice::parts($text);
-        $context = $text === '' ? '' : PnPractice::billContext(PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct])),
-            PnText::normativePart($text), PnPractice::settings($this->config)['bill_max']);
+        $bill = trim(PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct])));
+        $context = $text === '' ? '' : PnPractice::billContext($bill, PnText::normativePart($text), PnPractice::settings($this->config)['bill_max']);
         $signals = json_decode((string)($x['signals'] ?? ''), true) ?: [];
         $ai = json_decode((string)($x['ai_json'] ?? ''), true) ?: null;
         $praxe = $x !== null && (int)$x['praxe_zobrazit'] === 1 ? (json_decode((string)$x['praxe_json'], true) ?: null) : null;
@@ -200,6 +200,8 @@ final class Api
                 'oduvodneni' => $justification,
                 'prilozene_zneni' => $attachment,
                 'dotcena_cast_navrhu' => $context,
+                // kontext je výběr z návrhu (jen články a body, které PN zmiňuje, nebo uříznutý), ne celý návrh
+                'dotcena_cast_vyber' => $context !== '' && $context !== $bill,
                 // uložený text je uříznutý (PnText::STORED_MAX): chybí konec, celý je ve Wordu (docx_url)
                 'zkraceno' => mb_strlen($text) >= PnText::STORED_MAX,
             ],

@@ -519,6 +519,20 @@ TXT;
         return $lines === [] ? '' : "Automatická pravidla upozornila na tato místa (ověř, zda jde opravdu o problém):\n" . implode("\n", $lines) . "\n";
     }
 
+    /** Text nejvýš $max znaků, zkrácený na hranici slova a s výpustkou (citace nesmí končit „úhrnu těcht“, #254). */
+    public static function clipQuote(string $text, int $max): string
+    {
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, $max - 1);
+        $space = mb_strrpos($cut, ' ');
+        if ($space !== false && $space >= $max / 2) {
+            $cut = mb_substr($cut, 0, $space);
+        }
+        return (preg_replace('~[\s,;:–—-]+$~u', '', $cut) ?? $cut) . '…';
+    }
+
     public static function verifyQuotes(array $quotes, string $text): array
     {
         // ponechá jen citace, které se v textu vyskytují (po sjednocení mezer a uvozovek)
@@ -529,7 +543,7 @@ TXT;
             $q = trim((string)$q);
             $needle = $norm(rtrim($q, '.…'));
             if (mb_strlen($needle) >= 15 && str_contains($haystack, $needle)) {
-                $out[] = mb_substr($q, 0, 600);
+                $out[] = self::clipQuote($q, 600);
             }
         }
         return array_slice(array_values(array_unique($out)), 0, 3);

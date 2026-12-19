@@ -312,6 +312,12 @@ final class PnText
                 $signals['other_laws'] = $other;
                 $score += (int)($weights['pn_other_law'] ?? 20);
             }
+        } elseif ($laws !== []) {
+            // návrh zcela nového zákona (tisk nemá číslo zákona v názvu): co je mimo předmět návrhu, říká jen text
+            // návrhu, a ten tady neznáme. Uloží se surový seznam s příznakem no_title_laws; o přílepku rozhodne až
+            // Scorer::pnOtherLaws, a jen když je text návrhu stažený (#255). Body pravidla proto PN nedostane.
+            $signals['other_laws'] = $laws;
+            $signals['no_title_laws'] = true;
         }
         $chars = mb_strlen($normative);
         if ($chars >= (int)($weights['pn_large_chars'] ?? 12000)) {

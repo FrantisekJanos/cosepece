@@ -104,7 +104,7 @@ final class Balance
             $aiJson = json_decode((string)($p['ai_json'] ?? ''), true) ?: [];
             $byPnClub[$club !== '' ? $club : self::UNKNOWN][] = [
                 'ai' => Scorer::pnAiScore($p['ai_score'], $p['ai_model'] ?? null, $config),
-                'other_law' => Scorer::pnOtherLaws($signals, $aiJson, $billLaws[(int)$p['ct']] ?? []) !== [],
+                'other_law' => Scorer::pnOtherLaws($signals, $aiJson, $billLaws[(int)$p['ct']] ?? null) !== [],
             ];
         }
         $pn = [];

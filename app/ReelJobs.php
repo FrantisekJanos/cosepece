@@ -485,16 +485,17 @@ final class ReelJobs
      * other_laws nese jen zákony, které jako přílepek počítá skóre (Scorer::pnOtherLaws: bez zákonů měněných samotným
      * návrhem, nic při souvislosti potvrzené rozborem AI); když žádný nezbyde, klíč chybí. Výběr scénáře
      * (ReelScenario::isProcedural) i generátor (řádek zadání, znak predpo) tak přílepek netvrdí tam, kde ho
-     * skóre nepočítá (#250). $aiJson = dekódovaný rozbor AI téhož PN, $billLaws = Repo::billLaws tisku.
+     * skóre nepočítá (#250). Pomocný příznak no_title_laws (návrh nového zákona, #255) worker nedostane.
+     * $aiJson = dekódovaný rozbor AI téhož PN, $billLaws = Repo::billLaws tisku (null = zákony návrhu nejsou známé).
      */
-    private static function ruleSignals(mixed $json, array $aiJson = [], array $billLaws = []): array|\stdClass
+    private static function ruleSignals(mixed $json, array $aiJson = [], ?array $billLaws = null): array|\stdClass
     {
         $signals = json_decode((string)($json ?? ''), true);
         if (!is_array($signals) || $signals === [] || array_is_list($signals)) {
             return new \stdClass();
         }
         $other = Scorer::pnOtherLaws($signals, $aiJson, $billLaws);
-        unset($signals['other_laws']);
+        unset($signals['other_laws'], $signals['no_title_laws']);
         if ($other !== []) {
             $signals['other_laws'] = $other;
         }

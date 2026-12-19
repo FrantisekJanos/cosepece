@@ -45,7 +45,7 @@ if (in_array('--reanalyze', $argv, true)) {
 // verzí. Rozbor AI a vysvětlení zůstanou, nové se nevytvoří samy (náklady). --nanecisto jen spočítá změny.
 if (in_array('--prevest', $argv, true)) {
     $dry = in_array('--nanecisto', $argv, true);
-    $limit = preg_match('~^--limit=(\d+)$~', implode("\n", $argv), $m) ? (int)$m[1] : PHP_INT_MAX;
+    $limit = preg_match('~^--limit=(\d+)$~m', implode("\n", $argv), $m) ? (int)$m[1] : PHP_INT_MAX;
     $done = ['tisk' => 0, 'pn' => 0, 'beze_zmeny' => 0, 'chyby' => 0];
     $jobs = [
         'tisk' => db()->all("SELECT x.ct AS id, x.text, x.docx_url FROM tisk_text x JOIN tisky t ON t.ct = x.ct

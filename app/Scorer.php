@@ -236,10 +236,11 @@ final class Scorer
             if ($typ === 4 && (int)$k['akce_id'] === 23 && $day) {
                 $detailEnd = $day;
             }
-            // nejdřívější krok skutečného projednávání 3. čtení (zahájeno 238, ukončeno 71, ukončena 23):
-            // „zahájeno“ bývá v hist.unl datované až po „projednávání ukončeno“; administrativní kroky
-            // (rozeslání, „GV nebude projednávat“) se nepočítají
-            if ($typ === 5 && in_array((int)$k['akce_id'], [238, 71, 23], true) && $pnDay !== null && $day
+            // den, kdy 3. čtení proběhlo: krok „zahájeno“ (238), případně „ukončena“ (23). Krok „projednávání
+            // ukončeno“ (71) je den, kdy garanční výbor doručil stanovisko k PN (tisk X/n), ne 3. čtení: u tisku 301
+            // je 1. 12., čtení proběhlo 9. 12. (#255 bod 1). Administrativní kroky (rozeslání, „GV nebude
+            // projednávat“) se nepočítají. Dokud 3. čtení neproběhlo, odstup se neměří.
+            if ($typ === 5 && in_array((int)$k['akce_id'], [238, 23], true) && $pnDay !== null && $day
                 && $day >= $pnDay && ($thirdDay === null || $day < $thirdDay)) {
                 $thirdDay = $day;
             }

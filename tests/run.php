@@ -920,20 +920,29 @@ check('saveError uloží chybu bez tokenu', str_contains((string)db()->value('SE
 $reviewerLeak->markPolled();
 check('markPolled zapíše čas dotazu na frontu', (bool)preg_match('~^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$~', (string)db()->getMeta('ai_queue_seen_at')), true);
 
-echo "Krátký čas mezi PN a 3. čtením (tisk 198: „zahájeno“ datované po „ukončeno“)\n";
+echo "Krátký čas mezi PN a 3. čtením (tisk 198: stanovisko garančního výboru není 3. čtení)\n";
 $gapRow = fn(int $id, string $d, int $typ, int $akce) => db()->run(
     'INSERT INTO kroky (id_hist, id_tisk, ct, datum, typ_stavu, stav, akce_id, akce) VALUES (?, 0, 311, ?, ?, ?, ?, ?)',
     [$id, "$d 00:00:00", $typ, '', $akce, '']);
 db()->run('DELETE FROM kroky WHERE ct = 311 AND typ_stavu IN (5, 21)');
 $gapRow(990001, '2026-06-30', 21, 23);
 $gapRow(990002, '2026-06-30', 5, 86);   // administrativní krok se nepočítá
-$gapRow(990003, '2026-07-02', 5, 71);   // projednávání ukončeno
-$gapRow(990004, '2026-07-08', 5, 238);  // zahájeno (datované později)
+$gapRow(990003, '2026-07-02', 5, 71);   // „projednávání ukončeno“ = garanční výbor doručil stanovisko, 3. čtení to není
+$gapRow(990004, '2026-07-03', 5, 238);  // zahájeno = den, kdy 3. čtení proběhlo
 db()->run('UPDATE tisky SET souhrn_pn = NULL, souhrn_pn_at = NULL WHERE ct = 311'); // bez souhrnu PN: od kroku „Pozměňovací návrhy“
 (new Hlidac\Scorer(db(), config()))->scoreBills();
 $gap = array_values(array_filter(json_decode((string)db()->value('SELECT reasons FROM tisky WHERE ct = 311'), true),
     fn(array $r): bool => $r['key'] === 'short_gap'));
-check('odstup se počítá od nejdřívějšího kroku 3. čtení', $gap[0]['label'] ?? null, 'Mezi pozměňovacími návrhy a 3. čtením jen 2 dny (souhrn pozměňovacích návrhů nebyl rozeslán jako sněmovní tisk)');
+check('odstup se počítá k zahájení 3. čtení, ne ke stanovisku garančního výboru', $gap[0]['label'] ?? null, 'Mezi pozměňovacími návrhy a 3. čtením jen 3 dny (souhrn pozměňovacích návrhů nebyl rozeslán jako sněmovní tisk)');
+// tisk 301 (#255 bod 1): stanovisko garančního výboru 5 dní po PN, 3. čtení až po 13 dnech → signál ne;
+// před 3. čtením (jen stanovisko výboru) se odstup ještě neměří
+db()->run("UPDATE kroky SET datum = '2026-07-13 00:00:00' WHERE id_hist = 990004");
+(new Hlidac\Scorer(db(), config()))->scoreBills();
+$gapKeys = fn(): array => array_values(array_filter(array_column(json_decode((string)db()->value('SELECT reasons FROM tisky WHERE ct = 311'), true), 'key'), fn(string $k): bool => $k === 'short_gap'));
+$gapLate = $gapKeys();
+db()->run('DELETE FROM kroky WHERE id_hist = 990004');
+(new Hlidac\Scorer(db(), config()))->scoreBills();
+check('3. čtení 13 dní po PN ani samotné stanovisko výboru signál nedají', [$gapLate, $gapKeys()], [[], []]);
 
 echo "Předkladatel, § 90/2 a lhůta pro výbory z údajů tisku\n";
 check('kraj podle id_navrh', Hlidac\Analyzer::typNavrhu(2, 'Návrh Zastupitelstva Jihomoravského kraje na vydání zákona', 16), 'krajský');
@@ -1637,7 +1646,7 @@ echo "Souhrn pozměňovacích návrhů (tisk X/n) a odstup od jeho rozeslání\n
 check('souhrn PN z tisky_za (druh 10)', db()->one('SELECT souhrn_pn, souhrn_pn_at FROM tisky WHERE ct = 311'), ['souhrn_pn' => 3, 'souhrn_pn_at' => '2026-11-05 10:24']);
 check('tisk bez souhrnu', db()->value('SELECT souhrn_pn FROM tisky WHERE ct = 221'), null);
 db()->run('DELETE FROM kroky WHERE ct = 311 AND typ_stavu IN (5, 21)');
-db()->run("INSERT INTO kroky (id_hist, id_tisk, ct, datum, typ_stavu, stav, akce_id, akce) VALUES (990201, 43433, 311, '2026-11-01 00:00:00', 21, '', 23, ''), (990202, 43433, 311, '2026-11-08 00:00:00', 5, '', 71, '')");
+db()->run("INSERT INTO kroky (id_hist, id_tisk, ct, datum, typ_stavu, stav, akce_id, akce) VALUES (990201, 43433, 311, '2026-11-01 00:00:00', 21, '', 23, ''), (990202, 43433, 311, '2026-11-08 00:00:00', 5, '', 238, '')");
 (new Hlidac\Scorer(db(), config()))->scoreBills();
 $gapLabel = fn(int $ct) => array_values(array_filter(json_decode((string)db()->value('SELECT reasons FROM tisky WHERE ct = ?', [$ct]), true) ?: [], fn($r) => $r['key'] === 'short_gap'))[0]['label'] ?? null;
 check('odstup od rozeslání souhrnu (5. 11. → 8. 11.)', $gapLabel(311), 'Mezi rozesláním souhrnu pozměňovacích návrhů a 3. čtením jen 3 dny');

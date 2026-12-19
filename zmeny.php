@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-19', 'Další věty, podle kterých poznáme přílepek a zpětné použití',
+        'Kontroly přispěvatelů našly pozměňovací návrhy, u kterých pravidla změnu jiného zákona nebo zpětné použití nepoznala. Pravidlo teď pozná i větu bez čárky („Zákon č. 269/1994 Sb. o rejstříku trestů … se mění takto“), změnu dřívější novely („V čl. XII bodě 1 zákona č. 270/2025 Sb. …“), starší označení „Zákon České národní rady č. …“ a zákon, který pozměňovací návrh doplňuje do názvu projednávaného návrhu. Zpětné použití pozná i ve větě „se použijí také při posuzování přestupků spáchaných přede dnem nabytí jejich účinnosti“. Seznam měněných zákonů se doplní u sedmi pozměňovacích návrhů a čtyři návrhy k tisku 48 dostanou příznak zpětného použití. Skóre se změní u tisku 116: pozměňovací návrh 1446 přidává do novely nominačního zákona změnu zákona o Všeobecné zdravotní pojišťovně. Veřejné API nově uvádí lhůtu pro výbory (pole lhuta_vybory), aby šel ověřit důvod „zkrácená lhůta“.',
+        [265], true],
     ['2026-12-18', 'Text návrhů a pozměňovacích návrhů má čísla bodů z Wordu',
         'Texty stahujeme z dokumentů ve Wordu. Čísla, která Word doplňuje sám (body novely „15.“, písmena „a)“ až „d)“, odstavce „(2)“), dosud v převedeném textu chyběla. Odkaz pozměňovacího návrhu „v čl. I bodě 15“ pak nešel v textu návrhu dohledat, a to ani pro čtenáře, ani pro rozbor AI. Teď se čísla doplní. Na vzorku 39 návrhů zákonů a 150 pozměňovacích návrhů přibyla čísla u 36 návrhů a 84 pozměňovacích návrhů. Jak se dělí text na změny a odůvodnění, které zákony návrh mění ani jiné příznaky se tím nezměnily. Už stažené texty se převedou znovu, rozbory AI zůstávají.',
         [263], false],

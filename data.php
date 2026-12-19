@@ -97,6 +97,7 @@ $fields = [
         ['predlozeno', 'datum', 'den předložení Sněmovně (YYYY-MM-DD)'],
         ['posledni_zmena', 'datum a čas', 'poslední krok v historii tisku (YYYY-MM-DD HH:MM:SS)'],
         ['zakony', 'pole textů', 'čísla zákonů, které návrh mění (např. 159/2006)'],
+        ['lhuta_vybory', 'objekt', 'lhůta pro projednání ve výborech: dni (počet dní z dat Sněmovny nebo null), vychozi (60), zkracena (true = tisk má příznak zkrácené lhůty, podklad důvodu deadline_cut)'],
         ['skore', 'číslo', 'skóre závažnosti postupu 0–100'],
         ['uroven', 'text', 'major (od ' . (int)$w['level_major'] . '), watch (od ' . (int)$w['level_watch'] . '), normal'],
         ['duvody', 'pole objektů', 'body skóre: klic (číselník níže), body, popis (čitelný důvod v češtině), ai (true = popis obsahuje hodnocení a odůvodnění od jazykového modelu)'],

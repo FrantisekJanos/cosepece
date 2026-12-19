@@ -108,10 +108,11 @@ final class PnText
     // pozměňovacího návrhu“), jinak by se odůvodnění počítalo do textu změn (délka, rozsáhlý PN, čísla zákonů pro
     // přílepek, text pro rozbor AI)
     // (kontroly tisků, #254: „Odůvodnění pozměňovacího návrhu:“, „Část II — Odůvodnění“, „II. Odůvodnění (Důvodová
-    // zpráva)“). Podnadpis „Odůvodnění krytí“ nebo „Odůvodnění k bodu 1“ nadpisem není, stojí až uvnitř odůvodnění.
+    // zpráva)“, „Odůvodnění pozměňovacího návrhu č. 1“ u dvou PN v jednom dokumentu). Podnadpis „Odůvodnění krytí“
+    // nebo „Odůvodnění k bodu 1“ nadpisem není, stojí až uvnitř odůvodnění.
     private const JUSTIFICATION_HEAD = '~^\s*(?:(?:Část\s+)?(?:[IVX]{1,4}|\d{1,2}|[A-D])(?:\.|\s*[—–-])\s*|[—–-]\s*)?'
         . '(Odůvodnění|Zdůvodnění|O\s*d\s*ů\s*v\s*o\s*d\s*n\s*ě\s*n\s*í|D\s*ů\s*v\s*o\s*d\s*o\s*v\s*á\s+z\s*p\s*r\s*á\s*v\s*a)'
-        . '(?:[ \t]+(?:pozměňovacího[ \t]+)?návrhu|[ \t]+pozměňovacích[ \t]+návrhů|[ \t]+k[ \t]+pozměňovacímu[ \t]+návrhu|[ \t]+\(důvodová[ \t]+zpráva\))?'
+        . '(?:[ \t]+(?:pozměňovacího[ \t]+)?návrhu(?:[ \t]+č\.[ \t]*\d{1,3})?|[ \t]+pozměňovacích[ \t]+návrhů|[ \t]+k[ \t]+pozměňovacímu[ \t]+návrhu|[ \t]+\(důvodová[ \t]+zpráva\))?'
         . '\s*:?\s*(?:\[[.…]+\])?\s*$~mui';
 
     // začátek dalšího bodu PN v textu mezi dvěma nadpisy „Odůvodnění“ (PN s odůvodněním za každým bodem):
@@ -205,9 +206,12 @@ final class PnText
                 continue;
             }
             // nové pravidlo se výslovně použije i na situace vzniklé před účinností
-            $isRetro = preg_match('~\bi\s+(?:tehdy|v\s+případech?|na\s+(?:případy|řízení|nároky|platby|dotace|práva|povinnosti))\b[^.]{0,300}?(?:před(?:e)?\s+dnem\s+nabytí\s+účinnosti|před\s+účinností)~ui', $sentence)
-                // „… se vztahuje / použije / uplatní i na hospodaření (jednání, období …) přede dnem nabytí účinnosti“ (PN 627)
-                || preg_match('~\b(?:vztahuj|použij|uplatn|aplikuj)\w*\s+(?:se\s+)?i\s+na\b[^.]{0,300}?(?:před(?:e)?\s+dnem\s+nabytí\s+účinnosti|před\s+účinností)~ui', $sentence)
+            // „přede dnem nabytí účinnosti“, i s přivlastněním („nabytí jejich účinnosti“, PN 2075)
+            $before = '(?:před(?:e)?\s+dnem\s+nabytí\s+(?:(?:její|jeho|jejich|této|tohoto)\s+)?účinnosti|před\s+účinností)';
+            $isRetro = preg_match('~\bi\s+(?:tehdy|v\s+případech?|na\s+(?:případy|řízení|nároky|platby|dotace|práva|povinnosti))\b[^.]{0,300}?' . $before . '~ui', $sentence)
+                // „… se vztahuje / použije / uplatní i na hospodaření (jednání, období …) přede dnem nabytí účinnosti“ (PN 627),
+                // „… se použijí také při posuzování přestupků spáchaných přede dnem nabytí jejich účinnosti“ (PN 2075, #255)
+                || preg_match('~\b(?:vztahuj|použij|uplatn|aplikuj)\w*\s+(?:se\s+)?(?:i\s+na|(?:také|též|rovněž)\s+(?:na|při|pro|u))\b[^.]{0,300}?' . $before . '~ui', $sentence)
                 || (preg_match('~\bzpětn(?:ě|á|é|ou)\s+(?:účinnost|použi)~ui', $sentence) && !self::negatesRetro($sentence));
             // změna lhůty pro vymáhání, kontrolu, promlčení nebo prekluzi (počet let/měsíců ve stejné větě)
             $isDeadline = preg_match('~(?:lhůt|promlč|preklu|nejpozději\s+do|zanik(?:á|ne)\s+(?:nárok|právo|odpovědnost))~ui', $sentence)
@@ -241,20 +245,48 @@ final class PnText
         // „Za § 107 zákona č. …“, „V § 10 odst. 4 větě první zákona č. …“, „V § 10 až 12 zákona č. …“;
         // velké písmeno na začátku odliší odkaz uvnitř věty („uvedená v § 5 zákona č. …“)
         $more = fn(string $item): string => $item . '(?:(?:\s*,\s*|\s+(?:a|až|nebo)\s+)' . $item . ')*';
-        preg_match_all('~\b(?:V|Za|Před)\s+§\s*' . $more('\d+[a-z]{0,2}')
-            . '(?:\s+odst\.\s*' . $more('\d+[a-z]?') . ')?(?:\s+písm\.\s*' . $more('[a-z]{1,2}\)') . ')?'
+        // totéž u novely novely: „V čl. XII bodě 1 zákona č. 270/2025 Sb., kterým se mění …, se …“ (PN 1719, #255)
+        preg_match_all('~\b(?:V|Za|Před)\s+(?:§\s*' . $more('\d+[a-z]{0,2}')
+            . '(?:\s+odst\.\s*' . $more('\d+[a-z]?') . ')?(?:\s+písm\.\s*' . $more('[a-z]{1,2}\)') . ')?|čl\.\s*[IVXLC]+)'
             . '(?:\s+bod(?:u|ě|ech)?\s*' . $more('\d+') . ')?(?:\s+větě\s+\p{L}+)?'
             . '\s+zákona\s+(?:České\s+národní\s+rady\s+)?č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m3);
         // úsek mezi číslem zákona a „se mění“ bývá výčet novel („ve znění zákona č. …“) dlouhý tisíce znaků (#235);
-        // nesmí ale přejít do další věty, dalšího článku, části ani další novelizační věty
-        $stop = '(?:[.;:]\s+(?!Sb\.)\p{Lu}|\n\s*\n|\n\s*(?:Čl\.|ČÁST|Část\s|Zákon\s+č\.|Příloha\s+k\s+zákonu|V\s+zákoně|V\s+příloze|\d+\.\s))';
-        $found = preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.(?:,(?:(?!' . $stop . ').)*?)?\s*se\s+(?:mění|doplňuje)~su',
+        // nesmí ale přejít do další věty, dalšího článku, části ani další novelizační věty.
+        // Čárka za „Sb.“ někdy chybí („Zákon č. 269/1994 Sb. o rejstříku trestů … se mění takto“, PN 926) a starší
+        // zákony se jmenují „Zákon České národní rady č. …“ (PN 1446) (#255)
+        $cnr = '(?:České\s+národní\s+rady\s+)?';
+        $stop = '(?:[.;:]\s+(?!Sb\.)\p{Lu}|\n\s*\n|\n\s*(?:Čl\.|ČÁST|Část\s|Zákon\s+' . $cnr . 'č\.|Příloha\s+k\s+zákonu|V\s+zákoně|V\s+příloze|\d+\.\s))';
+        $found = preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+' . $cnr . 'č\.\s*(\d+/\d{4})\s*Sb\.(?:[,\s](?:(?!' . $stop . ').)*?)?\s*se\s+(?:mění|doplňuje)~su',
             $normative, $m2);
         if ($found === false) {
             // limit PCRE u extrémně dlouhého úseku: aspoň krátký tvar na jednom řádku jako dřív
-            preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.,[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
+            preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+' . $cnr . 'č\.\s*(\d+/\d{4})\s*Sb\.,?[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
         }
-        return array_values(array_unique(array_merge($m1[1], $m2[1], $m3[1])));
+        // změna názvu projednávaného návrhu: zákon doplněný do názvu („na konci názvu zákona se doplňují slova „a zákon
+        // č. 99/1963 Sb., …““, PN 1793; „Název zákona nově zní: …“, PN 1446) návrh nově mění. Berou se jen nová slova,
+        // ne ta, která se z názvu ruší nebo nahrazují.
+        $m4 = [];
+        if (preg_match_all('~^[^\n]*\b[Nn]áz(?:vu|ev)\s+zákona\b[^\n]*$~mu', $normative, $titles)) {
+            // čísla zákonů ve slovech názvu; u novely novely („zákon č. 270/2025 Sb., kterým se mění zákon č. 40/2009 Sb., …“)
+            // patří čísla za „kterým se mění“ k jejímu názvu, návrh je nemění
+            $lawsOf = function (string $words): array {
+                $words = preg_replace('~(zákona?\s+č\.\s*\d+/\d{4}\s*Sb\.),\s*kterým\s+se\s+mění.*$~su', '$1', $words) ?? $words;
+                preg_match_all('~zákona?\s+č\.\s*(\d+/\d{4})\s*Sb\.~u', $words, $t);
+                return $t[1];
+            };
+            foreach ($titles[0] as $line) {
+                // „slova „A“ nahrazují slovy „B““: nové jsou jen zákony, které v nahrazovaných slovech nebyly
+                preg_match_all('~„([^“]*)“\s*(?:se\s+)?nahrazuj\w*\s+slovy\s*„([^“]*)“~u', $line, $swap, PREG_SET_ORDER);
+                foreach ($swap as [, $from, $to]) {
+                    $m4 = array_merge($m4, array_diff($lawsOf($to), $lawsOf($from)));
+                }
+                preg_match_all('~(?:(?:doplňuj\w*|vkládaj\w*|vkládá)\s+(?:se\s+)?slova|\bzní:?)\s*„([^“]*)“~u', $line, $added);
+                foreach ($added[1] as $words) {
+                    $m4 = array_merge($m4, $lawsOf($words));
+                }
+            }
+        }
+        return array_values(array_unique(array_merge($m1[1], $m2[1], $m3[1], $m4)));
     }
 
     public static function negatesRetro(string $sentence): bool

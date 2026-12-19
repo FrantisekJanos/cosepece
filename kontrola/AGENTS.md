@@ -32,8 +32,9 @@ Kontroluješ správnost, ne politiku. Nehodnoť, zda je zákon nebo návrh dobr�
 1. **Vyber tisk.** Když ti dobrovolník číslo tisku nedal, spusť `python3 podklady.py --vyber`. Vybere tisk
    s vysvětleními, ke kterému ve `vysledky/` ještě není výsledek a který nikdo nemá v otevřeném pull requestu.
 2. **Stáhni podklady:** `python3 podklady.py <číslo tisku>`. Uloží do `podklady/<tisk>/`:
-   - `tisk.json` – detail tisku: skóre a jeho důvody (`duvody`), kroky projednávání (`kroky`), rozbor textu
-     návrhu (`rozbor_navrhu`), text návrhu (`text_navrhu`) a seznam PN (`pozmenovaci_navrhy`);
+   - `tisk.json` – detail tisku: skóre a jeho důvody (`duvody`), kroky projednávání (`kroky`), lhůta pro výbory
+     (`lhuta_vybory`), rozbor textu návrhu (`rozbor_navrhu`), text návrhu (`text_navrhu`) a seznam PN
+     (`pozmenovaci_navrhy`);
    - `pn-<číslo>.json` – každý PN: `texty.text_zmen` (rozhodující text), `texty.oduvodneni` (tvrzení
      předkladatele), `texty.prilozene_zneni` (znění s vyznačením změn; staré a nové znění v něm stojí za sebou),
      `texty.dotcena_cast_navrhu` (část projednávaného návrhu, kterou PN mění; když je u všech PN stejná, je jednou
@@ -80,14 +81,19 @@ Skóre 0–100 hodnotí postup, ne obsah. Každý důvod má klíč (`klic`), bo
 |---|---|---|
 | `mp_bill`, `senate_bill`, `region_bill` | návrh podali poslanci, Senát, kraj (bez připomínkového řízení) | `navrhovatel`, `typ_navrhu` |
 | `p90_requested`, `p90_passed` | navrženo / schváleno už v 1. čtení (§ 90 odst. 2) | `kroky` (stav „1. čtení podle § 90/2“) |
-| `deadline_cut` | Sněmovna zkrátila lhůtu | `kroky` (akce „změna lhůty“) |
+| `deadline_cut` | lhůta pro výbory kratší než 60 dní, nebo ji Sněmovna změnila během projednávání | `lhuta_vybory` (`dni` proti `vychozi`, `zkracena`); popis „30 dní místo 60“ musí sedět na `dni` |
 | `short_gap` | mezi PN a 3. čtením méně než 7 dní | `kroky`, `podano` u PN |
 | `late_pn`, `surge` | mnoho PN na poslední chvíli / v jeden den | `podano` u PN |
 | `pn_other_law` | PN mění jiný zákon než návrh (přílepek) | `priznaky.jine_zakony` a `texty.text_zmen` v `pn-*.json` |
 | `pn_large` | rozsáhlá nová úprava v PN | délka `texty.text_zmen` |
 | `retro_deadline` | lhůta vymáhání se mění a použije i zpětně | `priznaky.zmena_lhut`, `priznaky.zpetne_pouziti` |
-| `ai_bill`, `ai`, `pn_many` | závažnost podle rozboru AI | `rozbor_navrhu`, `rozbor_ai` (viz C) |
+| `ai_bill`, `ai` | závažnost podle rozboru AI | `rozbor_navrhu`, `rozbor_ai` (viz C) |
+| `pn_many` | víc problematických PN: aspoň 3 a zároveň 20 % všech PN k tisku, nebo aspoň 10 | u každého PN `priznaky` a `rozbor_ai` (viz níže) |
 | `topic`, `omnibus`, `watched` | citlivá oblast, souhrnná novela, sledovaný zákon | `nazev`, `zakony` |
+
+Problematický PN pro `pn_many` je ten, který má přílepek (`priznaky.jine_zakony` není prázdné), je rozsáhlý
+(`priznaky.rozsahly`), nebo má `rozbor_ai.zavaznost` aspoň 6 a rozbor už ověřil silnější model. Neověřený nález
+se počítá nejvýš jako 5, takže PN problematickým nedělá.
 
 Verdikt: `sedi`, `nesedi` (doklad povinný), `nelze_overit` (podklady nestačí).
 

@@ -414,6 +414,10 @@ final class Api
             'predlozeno' => $t['predlozeno'],
             'posledni_zmena' => $t['posledni'],
             'zakony' => array_values(array_filter(explode(',', (string)$t['zakony']))),
+            // lhůta pro výbory z otevřených dat (podklad důvodu deadline_cut „30 dní místo 60“): dni = null, když ji
+            // data neuvádějí; zkracena = příznak zkrácené lhůty, podle kterého skóre důvod přidává (#255 bod 5)
+            'lhuta_vybory' => ['dni' => (int)($t['lhuta'] ?? 0) > 0 ? (int)$t['lhuta'] : null, 'vychozi' => Analyzer::LHUTA_VYBORY,
+                'zkracena' => (bool)(int)($t['zl'] ?? 0)],
             'skore' => (int)$t['score'],
             'uroven' => Scorer::level((int)$t['score'], $this->config),
             // ai=true: popis obsahuje hodnocení a odůvodnění od jazykového modelu (audit #126 A4, D1)

@@ -387,6 +387,21 @@ check('„V § … zákona č. …“ je změna jiného zákona', array_map(fn(s
     "Text se vkládá za § 5 zákona č. 500/2004 Sb., správní řád.",
 ]), [['117/1995'], ['2/1969'], ['269/1994'], ['256/2000'], ['111/1998'], ['353/2019'], ['1/2001'], ['2/2002'], [], [], []]);
 check('„V § … zákona č. …“: přílepek u PN', Hlidac\PnText::analyze("1. V § 12 zákona č. 117/1995 Sb., o státní sociální podpoře, se odstavec 3 zrušuje.", ['155/1995'], config())['signals']['other_laws'] ?? [], ['117/1995']);
+// další tvary z kontrol tisků (#255 bod 3): bez čárky za „Sb.“ (PN 926), novela novely „V čl. XII bodě 1 zákona č. …“
+// (PN 1719), „Zákon České národní rady č. …“ (PN 1446) a zákon doplněný do názvu návrhu (PN 1793, PN 1446)
+check('další tvary změny jiného zákona z kontrol (#255)', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
+    "Zákon č. 269/1994 Sb. o rejstříku trestů a evidenci přestupků se mění takto:",
+    "V čl. XII bodě 1 zákona č. 270/2025 Sb., kterým se mění zákon č. 40/2009 Sb., trestní zákoník, se za slova „a“ vkládají slova „b“.",
+    "Zákon České národní rady č. 551/1991 Sb., o Všeobecné zdravotní pojišťovně České republiky, ve znění zákona č. 592/1992 Sb., se mění takto:",
+    "1. „V názvu zákona se slova „a zákon č. 45/2013 Sb.“ nahrazují slovy „zákon č. 45/2013 Sb.“ a na konci názvu zákona se doplňují slova „a zákon č. 99/1963 Sb., občanský soudní řád, ve znění pozdějších předpisů“.",
+    "Název zákona nově zní: „Zákon, kterým se mění zákon č. 353/2019 Sb., o výběru osob, a zákon č. 551/1991 Sb., o Všeobecné zdravotní pojišťovně“.",
+    // odkaz na článek jiného zákona, věta přes tečku a slova rušená z názvu změnou nejsou
+    "Postupuje se podle čl. XII bodu 1 zákona č. 270/2025 Sb.",
+    "Zákon č. 8/2000 Sb. se nepoužije. Vyhláška se mění takto:",
+    "V názvu zákona se slova „a zákon č. 45/2013 Sb.“ zrušují.",
+    // do názvu se doplňuje novela novely (PN 1716): zákony z jejího názvu návrh nemění
+    "V názvu zákona se doplňují slova „ , a zákon č. 270/2025 Sb., kterým se mění zákon č. 40/2009 Sb., trestní zákoník, zákon č. 141/1961 Sb., o trestním řízení soudním, a další související zákony“.",
+]), [['269/1994'], ['270/2025'], ['551/1991'], ['99/1963'], ['353/2019', '551/1991'], [], [], [], ['270/2025']]);
 check('co změnou jiného zákona je', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
     // překlep „Sb. Sb.“ ve výčtu novel větu neukončí
     "Zákon č. 23/2017 Sb., o pravidlech, ve znění zákona č. 251/2021 Sb. Sb., zákona č. 349/2023 Sb. a zákona č. 417/2024 Sb., se mění takto:",
@@ -416,6 +431,10 @@ check('nadpis odůvodnění s přívlastkem, částí a pomlčkou', array_map(fn
 check('podnadpis ani věta s odůvodněním text nedělí', array_map(fn(string $line): string => Hlidac\PnText::sections("Text změn.\n$line\nDalší text.")[1], [
     'Odůvodnění krytí:', 'Odůvodnění k bodu 1 (§ 2)', 'Odůvodnění pozměňovacího návrhu se zveřejní.', 'Odůvodnění návrhu na zrušení rozhodnutí', '- odůvodnění rozhodnutí,',
 ]), ['', '', '', '', '']);
+// dva PN v jednom dokumentu, každý s vlastním nadpisem „Odůvodnění pozměňovacího návrhu č. N“ (PN 2682 k tisku 199)
+check('nadpis „Odůvodnění pozměňovacího návrhu č. 1“', array_map('trim', Hlidac\PnText::sections("Pozměňovací návrh č. 1\nV § 1 se slovo „a“ zrušuje.\n\n"
+    . "Odůvodnění pozměňovacího návrhu č. 1\nDůvody jedna.\n\nPozměňovací návrh č. 2\nV § 2 se slovo „b“ zrušuje.\n\nOdůvodnění pozměňovacího návrhu č. 2\nDůvody dvě.")),
+    ["Pozměňovací návrh č. 1\nV § 1 se slovo „a“ zrušuje.\n\nPozměňovací návrh č. 2\nV § 2 se slovo „b“ zrušuje.", "Důvody jedna.\n\nDůvody dvě."]);
 // PN s odůvodněním za každým bodem (PN 627 k tisku 47): body 2 a 3 patří do textu změn, ne do odůvodnění
 $interleaved = "Pozměňovací návrh k tisku 47\n\n1.\nV čl. I se slova „zřízených zákonem“ vypouštějí.\n\nOdůvodnění:\nZřízení médií není povinností.\n\n"
     . "2.\nZa čl. I se vkládá nový čl. II, který zní:\n„Čl. II\nKontrola se vztahuje i na hospodaření před účinností.“.\n\nOdůvodnění:\n"
@@ -665,6 +684,14 @@ check('„se vztahuje i na … přede dnem nabytí účinnosti“ je zpětné po
 check('„použije se i na … před účinností“ je zpětné použití', isset(Hlidac\PnText::procedureSignals('Ustanovení § 5 se použije i na smlouvy uzavřené před účinností tohoto zákona.')['retro']), true);
 check('„nevztahuje se na … přede dnem“ zpětné není', Hlidac\PnText::procedureSignals('Toto ustanovení se nevztahuje na smlouvy uzavřené přede dnem nabytí účinnosti tohoto zákona.'), []);
 check('běžné přechodné ustanovení není zpětné', Hlidac\PnText::procedureSignals("Řízení zahájená přede dnem nabytí účinnosti tohoto zákona se dokončí podle dosavadních právních předpisů."), []);
+// „se použijí také při posuzování … přede dnem nabytí jejich účinnosti“ (PN 2075 k tisku 48, #255 bod 4)
+check('„použijí se také při … přede dnem nabytí jejich účinnosti“ je zpětné použití', [
+    isset(Hlidac\PnText::procedureSignals('Ustanovení § 79i odst. 3 až 5 zákona č. 326/2004 Sb., ve znění účinném ode dne nabytí účinnosti čl. I bodu 29 tohoto zákona, se použijí také při posuzování přestupků spáchaných přede dnem nabytí jejich účinnosti, o nichž nebylo pravomocně rozhodnuto.')['retro']),
+    isset(Hlidac\PnText::procedureSignals('Ustanovení § 5 se použije rovněž na řízení zahájená přede dnem nabytí účinnosti tohoto zákona.')['retro']),
+    // záporné: povinnost se na dřívější případy nevztahuje; „také“ míří na pozdější řízení
+    Hlidac\PnText::procedureSignals('Povinnost uchovávat údaje o opravě se nevztahuje na opravy provedené přede dnem nabytí této účinnosti.'),
+    Hlidac\PnText::procedureSignals('Řízení zahájená přede dnem nabytí účinnosti tohoto zákona se dokončí podle dosavadních předpisů; nová úprava se použije také pro řízení zahájená později.'),
+], [true, true, [], []]);
 // jeden dlouhý odstavec z Wordu se dvěma nesouvisejícími větami nesmí dát „lhůtu i zpětně“ (PN 2056 k tisku 174)
 $paragraph = "15. V § 28c se vkládá věta „Úřad nařídí péči i tehdy, pokud k týrání došlo přede dnem nabytí účinnosti tohoto zákona.“. "
     . "16. V § 28d se vkládá věta „Odvolání proti rozhodnutí o záloze nemá odkladný účinek a řízení lze zahájit nejpozději do 2 let.“.";
@@ -5595,6 +5622,20 @@ check('API rozbor_verze: poslední verze bez aktuálního rozboru není aktuáln
 check('API tisk: kroky, rozbor návrhu a text jen s text=1', [array_column($apiBill['tisk']['kroky'], 'akce'), $apiBill['tisk']['rozbor_navrhu']['ai_zavaznost'],
     $apiBill['tisk']['rozbor_navrhu']['zpetne_pouziti'], array_key_exists('text_navrhu', $apiBill['tisk']), str_starts_with((string)($apiBillText['tisk']['text_navrhu'] ?? ''), 'Vládní návrh ZÁKON')],
     [['změna lhůty pozmň. návrhu'], 3, ['platí i zpětně'], false, true]);
+// lhůta pro výbory: podklad důvodu deadline_cut, který kontroly neměly jak ověřit (#255 bod 5)
+$apiLhutaBak = db()->one('SELECT zl, lhuta FROM tisky WHERE ct = 9980');
+db()->run('UPDATE tisky SET zl = 1, lhuta = 30 WHERE ct = 9980');
+$apiLhutaCut = $apiX->handle(['tisk' => '9980'])[1]['tisk']['lhuta_vybory'] ?? 'chybí';
+db()->run('UPDATE tisky SET zl = 0, lhuta = NULL WHERE ct = 9980');
+$apiLhutaNone = $apiX->handle(['tisk' => '9980'])[1]['tisk']['lhuta_vybory'] ?? 'chybí';
+db()->run('UPDATE tisky SET zl = ?, lhuta = ? WHERE ct = 9980', [$apiLhutaBak['zl'], $apiLhutaBak['lhuta']]);
+check('API tisk: lhůta pro výbory', [$apiLhutaCut, $apiLhutaNone],
+    [['dni' => 30, 'vychozi' => 60, 'zkracena' => true], ['dni' => null, 'vychozi' => 60, 'zkracena' => false]]);
+// kontrola/overit.py zná stejné klíče důvodů skóre jako web (zmizelý důvod = varování, neznámý klíč = chyba)
+preg_match('~^REASON_KEYS = \{(.*?)\}~ms', (string)file_get_contents(__DIR__ . '/../kontrola/overit.py'), $ovKeys);
+preg_match_all('~"([a-z0-9_]+)"~', $ovKeys[1] ?? '', $ovKeys);
+$ovSorted = fn(array $keys): array => [sort($keys), $keys][1];
+check('overit.py: klíče důvodů skóre odpovídají webu', $ovSorted($ovKeys[1]), $ovSorted(array_keys(Hlidac\View::REASON_SHORT)));
 $apiReview = array_values(array_filter($apiX->handle(['kontrola' => '1'])[1]['tisky'], fn(array $t): bool => $t['ct'] === 9980));
 check('API kontrola: tisk s počtem PN a zobrazených vysvětlení', [$apiReview[0]['pn'] ?? null, $apiReview[0]['vysvetleni'] ?? null, $apiReview[0]['api'] ?? null],
     [2, 1, absUrl('api', ['tisk' => 9980, 'pn' => 1])]);

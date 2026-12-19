@@ -7,7 +7,8 @@
 
 Každý úryvek v poli „doklad“ musí být doslova ve zdroji z pole „zdroj_dokladu“ (staženém z veřejného API);
 rozdíly v bílých znacích, druhu uvozovek a pomlček se nepočítají. Úryvek z rozboru AI, který se od kontroly změnil,
-se hledá i ve verzi uvedené u rozboru v poli „verze“ (nález = jen varování). Chyba = návratový kód 1, varování ne.
+se hledá i ve verzi uvedené u rozboru v poli „verze“ (nález = jen varování). Důvod skóre, který tisk od kontroly
+ztratil, a úryvek z popisu důvodů skóre, který se mezitím změnil, jsou taky jen varování. Chyba = návratový kód 1, varování ne.
 Jen standardní knihovna Pythonu 3.9+; obsah souborů se jen čte jako JSON, nic z něj se nespouští.
 """
 import json
@@ -25,6 +26,10 @@ NAME = re.compile(r"^(\d{1,6})-(\d{4}-\d{2}-\d{2})-([a-z0-9][a-z0-9-]{0,59})\.js
 SOURCE = re.compile(r"^(?:pn:(\d{1,6}):(text_zmen|oduvodneni|prilozene_zneni|dotcena_cast_navrhu|v_praxi|rozbor_ai)|tisk:(kroky|text_navrhu|rozbor_navrhu|duvody))$")
 VERDICTS = {"v_poradku", "drobnost", "chyba"}
 REASON_VERDICTS = {"sedi", "nesedi", "nelze_overit"}
+# klíče důvodů skóre (app/Scorer.php, shodu hlídá tests/run.php); důvod, který kontrola hodnotila, může u tisku
+# časem zmizet (jiný rozbor AI, oprava pravidla), sloučená kontrola pak nesmí při opakovaném ověření spadnout
+REASON_KEYS = {"mp_bill", "senate_bill", "region_bill", "p90_passed", "p90_requested", "deadline_cut", "short_gap", "late_pn",
+               "surge", "pn_other_law", "pn_large", "retro_deadline", "pn_many", "ai_bill", "ai", "topic", "omnibus", "watched"}
 SEVERITY = {"vysoka", "stredni", "nizka"}
 MAX_BYTES = 1_000_000
 _last = [0.0]
@@ -175,6 +180,10 @@ def check_evidence(errors, warnings, where, item, ct, api, versions, required):
         if older is not None and normalize(doklad) in older:
             warnings.append("%s: úryvek je jen ve starší verzi rozboru (%s, verze %d)" % (where, zdroj, version))
             return
+    if text is not None and m.group(3) == "duvody":
+        # popisy důvodů skóre se mění se skóre a historii nemají: úryvek z nich po čase zmizí (#255 bod 7)
+        warnings.append("%s: úryvek už v důvodech skóre není, skóre se od kontroly změnilo: %r" % (where, doklad[:120]))
+        return
     if text is None:
         errors.append("%s: zdroj %s neexistuje" % (where, zdroj))
     else:
@@ -283,8 +292,10 @@ def validate(path, api):
         if not isinstance(item, dict):
             errors.append("%s: musí být objekt" % w)
             continue
-        if item.get("klic") not in reason_keys:
-            errors.append("%s: klíč %r mezi důvody skóre tisku není" % (w, item.get("klic")))
+        if item.get("klic") not in REASON_KEYS:
+            errors.append("%s: klíč %r není důvod skóre" % (w, item.get("klic")))
+        elif item.get("klic") not in reason_keys:
+            warnings.append("%s: důvod %r teď mezi důvody skóre tisku není (skóre se od kontroly změnilo)" % (w, item.get("klic")))
         if item.get("verdikt") not in REASON_VERDICTS:
             errors.append("%s: „verdikt“ musí být sedi, nesedi nebo nelze_overit" % w)
         check_text(errors, w, item, "popis", max_len=1000)
@@ -427,6 +438,17 @@ def self_test():
         ok = not errors
         failures += 0 if ok else 1
         print(("OK   " if ok else "FAIL ") + "opsaná verze null → bez chyby")
+        # důvod skóre, který tisk mezitím ztratil: sloučená kontrola při opakovaném ověření jen varuje
+        gone = json.loads(json.dumps(good))
+        gone["duvody_skore"][0].update(klic="short_gap", doklad="Mezi rozesláním souhrnu a 3. čtením jen 5 dní", zdroj_dokladu="tisk:duvody")
+        path = os.path.join(tmp, "301-2026-11-29-zmizely.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(gone, f, ensure_ascii=False)
+        errors, warnings = validate(path, api)
+        ok = (not errors and any("teď mezi důvody skóre tisku není" in w for w in warnings)
+              and any("úryvek už v důvodech skóre není" in w for w in warnings))
+        failures += 0 if ok else 1
+        print(("OK   " if ok else "FAIL ") + "důvod skóre, který tisku zmizel → varování" + ("" if ok else ": " + "; ".join(errors + warnings)))
         errors, _ = validate(os.path.join(tmp, "Spatny nazev.json"), api)
         ok = len(errors) == 1
         failures += 0 if ok else 1

@@ -26,10 +26,12 @@ $clearAi = function (string $table, string $column, int $id, string $label, arra
         $changed['rozbor_smazan'][] = $label;
     }
 };
-foreach ($db->all('SELECT x.id_dokument, x.cislo, x.text, x.signals, x.rule_score, x.chars, x.ai_json, t.zakony FROM pn_text x JOIN tisky t ON t.ct = x.ct') as $r) {
+foreach ($db->all('SELECT x.id_dokument, x.cislo, x.text, x.signals, x.rule_score, x.chars, x.laws, x.ai_json, t.zakony FROM pn_text x JOIN tisky t ON t.ct = x.ct') as $r) {
     $a = PnText::analyze((string)$r['text'], array_filter(explode(',', (string)$r['zakony'])), config());
     $signals = json_encode($a['signals'], JSON_UNESCAPED_UNICODE);
-    if ($signals !== (string)$r['signals'] || (int)$a['score'] !== (int)$r['rule_score'] || (int)$a['chars'] !== (int)$r['chars']) {
+    // i když se změní jen seznam měněných zákonů (zákon, který mění i sám návrh, signál ani body nemění)
+    if ($signals !== (string)$r['signals'] || (int)$a['score'] !== (int)$r['rule_score'] || (int)$a['chars'] !== (int)$r['chars']
+        || implode(',', $a['laws']) !== (string)$r['laws']) {
         $db->run('UPDATE pn_text SET signals = ?, rule_score = ?, laws = ?, chars = ? WHERE id_dokument = ?',
             [$signals, (int)$a['score'], implode(',', $a['laws']), (int)$a['chars'], (int)$r['id_dokument']]);
         $clearAi('pn_text', 'id_dokument', (int)$r['id_dokument'], 'PN ' . $r['cislo'], $r, (int)$a['chars']);

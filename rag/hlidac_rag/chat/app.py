@@ -47,7 +47,7 @@ from .cenik import CENY, Cena
 from .citace import TYPY_S_TEXTEM, over_odstavec
 from .config import Nastaveni
 from .historie import ZNAKU_NA_TOKEN, odhad_tokenu, sestav
-from .kontext import Kontext, z_json, znacka
+from .kontext import Kontext, s_poznamkou, z_json, znacka
 from .llm import LLM, MAX_OPAKOVANI, mozna_uctovano
 from .nastroje import Vysledek
 from .relace import (COOKIE_BETA, COOKIE_SID, BETA_PLATNOST, ChybiIP, _sit, cookie_sid, den_prahy, ip_z_hlavicky,
@@ -675,6 +675,7 @@ class Sluzba:
         predchozi_k = Kontext(**{a: b for a, b in predchozi.items() if a in pole}) if predchozi and predchozi.get(
             "typ") else None
         zn = znacka(k, predchozi_k)
+        karta = s_poznamkou(karta, k, predchozi_k, bool(tahy))
         registr = RegistrTahu(await self._u("zdroje", kid))
         for pol in polozky:
             registr.pridej(pol)
@@ -735,6 +736,10 @@ class Sluzba:
                                     ulozeno = time.monotonic()
                             elif u.typ == "volani_llm":
                                 await self._zapis_llm(p, u.data)
+                            elif u.typ == "volani_zruseno" and llm.rozbehnute is not None:
+                                # smyčka volání zrušila (limit přemýšlení): mohlo být účtováno, cenu nikdo nezná
+                                rozbehnute, llm.rozbehnute = llm.rozbehnute, None
+                                await self._zapis_odhad(p, rozbehnute)
                             elif u.typ == "volani_nastroje":
                                 nastroje.append(u.data["nazev"] or "")
                                 await self._u("zapis_volani_nastroje", zprava_id=p.zprava_id,
@@ -847,7 +852,8 @@ class _LLMVTahu:
         except Exception as e:
             r, self.rozbehnute = self.rozbehnute, None
             if mozna_uctovano(e):      # chyba API nebo výpadek po odeslání požadavku: mohlo se účtovat
-                await self.pri_odhadu(r)
+                for _ in range(getattr(e, "pokusu", 1)):     # SDK požadavek mohlo poslat víckrát (llm.volej)
+                    await self.pri_odhadu(r)
             elif not getattr(e, "pred_streamem", False):
                 # chyba v kódu: bez odhadu (opakovaná chyba by jinak vyčerpala rozpočet), výstraha do Sentry
                 log.exception("volání modelu selhalo mimo API, cena se neodhaduje")

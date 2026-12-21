@@ -699,3 +699,18 @@ async def test_orezany_vysledek_neregistruje_klic_podle_podretezce():
     f = FalesnyLLM([ODP_TOOL("seznam_tisku", {}), ODP_TEXT("x")])
     await sber(tah(f, nastroj, M, r, replace(N, rozpocet_vysledku_tokenu=250), MODEL, EV()))
     assert [z.klic for z in r.nove()] == ["tisk:10"]
+
+
+async def test_timeout_pred_streamem_pocita_s_opakovanim_sdk():      # #271: odhad ceny nesmí podhodnotit
+    pozadavek = httpx2.Request("POST", "https://api.anthropic.invalid/v1/messages")
+    chyba = anthropic.APITimeoutError(request=pozadavek)
+    chyba.__cause__ = httpx2.ReadTimeout("čtení", request=pozadavek)
+    with pytest.raises(llm_mod.CasVyprsel) as e:
+        await _volej(FalesnyKlient(chyba=chyba))
+    assert e.value.pokusu == 1 + llm_mod.MAX_OPAKOVANI and not getattr(e.value, "pred_streamem", False)
+    assert llm_mod.mozna_uctovano(e.value)
+    with pytest.raises(llm_mod.CasVyprsel) as e:                    # timeout spojení: požadavek neodešel
+        chyba = anthropic.APITimeoutError(request=pozadavek)
+        chyba.__cause__ = httpx2.ConnectTimeout("spojení", request=pozadavek)
+        await _volej(FalesnyKlient(chyba=chyba))
+    assert e.value.pred_streamem is True and not hasattr(e.value, "pokusu")

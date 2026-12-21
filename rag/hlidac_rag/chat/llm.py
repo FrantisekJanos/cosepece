@@ -202,6 +202,10 @@ class AnthropicLLM:
             # po odeslání požadavku, tam API už mohlo začít
             if not stream_bezi and not _cteni_po_odeslani(e):
                 chyba.pred_streamem = True
+            elif not stream_bezi:
+                # Timeout čtení před začátkem streamu SDK opakuje (MAX_OPAKOVANI): požadavek mohl odejít
+                # a být účtován víckrát. Služba podle toho zapíše horní odhad za každý pokus.
+                chyba.pokusu = 1 + MAX_OPAKOVANI
             if chyba is e:
                 raise
             raise chyba from e

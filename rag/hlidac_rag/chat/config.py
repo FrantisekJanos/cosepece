@@ -111,6 +111,11 @@ class Nastaveni:
     # přemýšlení, kde to model umí (llm.umi_bez_premysleni). Přemýšlení se počítá do max_tokens a umělo spotřebovat
     # celý limit, takže odpověď neměla žádný text (#271). 0 = závěr přemýšlí jako ostatní volání.
     zaver_bez_premysleni: bool = True
+    # CHAT_LIMIT_PREMYSLENI_S: běžné volání modelu (nástroje povolené), které do tolika sekund nevydá žádný text
+    # ani nedoběhne, se zruší a následuje závěrečné volání bez nástrojů a bez přemýšlení. Model po velkých
+    # výsledcích nástrojů uměl přemýšlet přes 30 s: limit odpovědi nebo čas tahu pak došly bez textu (#271).
+    # Jen u modelů, které umějí závěr bez přemýšlení; 0 = vypnuto.
+    limit_premysleni_s: float = 20.0
 
 
 def _hodnota(env: Mapping[str, str], jmeno: str, vychozi, typ, minimum=0):
@@ -204,4 +209,5 @@ def nacti(env: Mapping[str, str]) -> Nastaveni:
         provozovatel=_hodnota(env, "CHAT_PROVOZOVATEL", "", str),
         eval_rozpocet_den=_hodnota(env, "CHAT_EVAL_ROZPOCET_DEN_USD", 0.0, float),
         zaver_bez_premysleni=_hodnota(env, "CHAT_ZAVER_BEZ_PREMYSLENI", True, bool),
+        limit_premysleni_s=_hodnota(env, "CHAT_LIMIT_PREMYSLENI_S", 20.0, float),
     )

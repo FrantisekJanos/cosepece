@@ -97,6 +97,33 @@ def set_video_caption(reel: Reel) -> str:
     return _with_flag(f"#{reel.set_id} · varianta {reel.variant} · {_variant_label(reel)}", reel.format)
 
 
+def topic_text(reel: Reel, card: dict | None) -> str:
+    """O čem video je: „Tisk 213 · <název>“ a pod tím titulek videa; bez karty první řádek popisku."""
+    card = card if isinstance(card, dict) else {}
+    name, title = (" ".join(str(card.get(k) or "").split()) for k in ("nazev", "title"))
+    if not title:
+        title = next((line.strip() for line in reel.caption.splitlines() if line.strip()), "")
+    head = " · ".join(p for p in (f"Tisk {reel.ct}" if reel.ct is not None else "", name) if p)
+    return "\n".join(p if len(p) <= REASON_LIMIT else p[:REASON_LIMIT - 1] + "…" for p in (head, title) if p)
+
+
+def with_topic(caption: str, topic: str) -> str:
+    """Popisek videa v Telegramu a pod ním, o čem video je (do limitu popisku)."""
+    return f"{caption}\n{topic}"[:VIDEO_CAPTION_LIMIT] if topic else caption
+
+
+def which(reel: Reel) -> str:
+    """Které video to je: „#190 (sada #122, varianta 1, v2)“, samostatné „#190“."""
+    if reel.set_id is None:
+        return f"#{reel.id}"
+    return f"#{reel.id} (sada #{reel.set_id}, varianta {reel.variant}, {_variant_label(reel)})"
+
+
+def busy_text(reel: Reel) -> str:
+    """Odpověď na tlačítko stisknuté, když bot zrovna zveřejňuje (Bot._answer_while_busy); limit je 200 znaků."""
+    return f"Zveřejňuji {which(reel)}. Klik mám, vyřídím ho hned potom (do 2 minut)."[:200]
+
+
 def remaining_text(set_id: int, variants: list[int]) -> str:
     """Úvod zprávy sady po rozhodnutí o vybraných variantách: co ještě čeká na výběr."""
     if len(variants) == 1:
@@ -174,7 +201,7 @@ def scenario_line(reel: Reel) -> str:
 
 
 def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | None = None,
-             reminder: bool = False, warnings: dict | None = None) -> str:
+             reminder: bool = False, warnings: dict | None = None, name: str = "") -> str:
     """Zpráva sady nad tlačítky Vybrat: tisk a z každé nevybrané varianty první 2 řádky popisku.
 
     remaining=True: úvod „zbývá varianta N“ (po rozhodnutí o vybraných variantách).
@@ -186,17 +213,19 @@ def set_text(items: list[Reel], remaining: bool = False, skipped: list[dict] | N
     (vyřazená nebo už vybraná varianta tlačítko nemá, zpráva ji nejmenuje).
     Varianty nového formátu (NEW_FORMATS): v hlavičce řádek „🆕 NOVÝ FORMÁT: …“ za každý takový formát jednou
     (hlavička se nezkracuje, příznak tak zůstane i u dlouhých popisků).
+    name = název tisku z karty videa, v hlavičce za číslem tisku.
     Důvod scénáře (scenar_duvod, F3): v hlavičce řádek „Scénář: <scénář> – <důvod>“ (scenario_line), bez důvodu nic.
     Styl videa šablony v2 (styl): hned pod ním řádek „Styl: <styl>“; nový styl (NEW_STYLES) s příznakem jako nový formát.
     """
     first = items[0]
+    name = f" · {name[:REASON_LIMIT]}" if name else ""
     if remaining or reminder:
         head = (reminder_text(first.set_id) if reminder
                 else remaining_text(first.set_id, [r.variant for r in items]))
         if first.ct is not None:
-            head += f"\nTisk {first.ct}"
+            head += f"\nTisk {first.ct}{name}"
     else:
-        head = f"Sada #{first.set_id}" + (f" · tisk {first.ct}" if first.ct is not None else "")
+        head = f"Sada #{first.set_id}" + (f" · tisk {first.ct}{name}" if first.ct is not None else "")
         head += "\nVyber jednu nebo víc variant, Hotovo zbylé zamítne."
     if first.druh_dokumentu and first.druh_dokumentu != "bezny":
         # jiný než běžný PN: vlastník při schvalování vidí, o jaký dokument jde
@@ -280,8 +309,14 @@ def preview_parts(reel: Reel, threads: bool = False) -> list[str]:
     return parts
 
 
-def approval_buttons(reel_id: int) -> list[tuple[str, str]]:
-    return [("Schválit", f"ok:{reel_id}"), ("Upravit popisek", f"edit:{reel_id}"),
+def preview_head(reel: Reel, topic: str) -> str:
+    """Hlavička zprávy se Schválit: které video to je a o čem."""
+    return f"Ke schválení {which(reel)}\n{topic}".rstrip()
+
+
+def approval_buttons(reel_id: int, variant: int | None = None) -> list[tuple[str, str]]:
+    what = f" variantu {variant}" if variant is not None else ""
+    return [(f"Schválit{what}", f"ok:{reel_id}"), ("Upravit popisek", f"edit:{reel_id}"),
             ("Zamítnout", f"no:{reel_id}")]
 
 

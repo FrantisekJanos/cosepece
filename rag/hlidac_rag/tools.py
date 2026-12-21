@@ -13,6 +13,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from .embed import hledani
+from .nastroje import _senat
 from .psp.rozprava_pravidla import DRUHY
 from .texty.ingest import JEN_PDF
 
@@ -280,7 +281,12 @@ def get_tisk(conn, ct: int, vcetne: list[str] | None = None) -> dict:
             if out["rozbor"]["ai"]:
                 ai_pole.append("rozbor.ai")
     if "kroky" in vcetne:
-        out["kroky"] = _rows(conn, "SELECT datum, stav, akce FROM kroky WHERE ct = %s ORDER BY datum, id_hist", (ct,))
+        kroky = _rows(conn, "SELECT datum, stav, akce, typ_stavu, akce_id FROM kroky WHERE ct = %s "
+                            "ORDER BY datum, id_hist", (ct,))
+        out["kroky"] = [{"datum": k["datum"], "stav": k["stav"], "akce": k["akce"]} for k in kroky]
+        # Krok se jmenuje podle místa, kam tisk míří: přehlasování Senátu je „Prezident / setrváno“. Souhrn říká,
+        # co se stalo (stejně jako stránka tisku a API webu); None = návrh do Senátu nedošel.
+        out["senat"] = _senat.prubeh(kroky)
     if "pn" in vcetne:
         pn = pn_k_tisku(conn, ct)
         out["pn"] = pn["pn"]
@@ -305,7 +311,9 @@ def get_tisk(conn, ct: int, vcetne: list[str] | None = None) -> dict:
 
 
 def seznam_tisku(conn, q: str = "", min_skore: int = 0, faze: str = "", typ_navrhu: str = "",
-                 razeni: str = "skore", limit: int = 50) -> dict:
+                 razeni: str = "skore", limit: int = 50, senat: str = "") -> dict:
+    """senat = filtr podle průchodu Senátem z historie tisku (klíče _senat.FILTRY): zamitnut, vracen (Senát),
+    prehlasovan (Sněmovna setrvala na svém znění), veto (prezident nepodepsal), veto_prehlasovano."""
     order = {"skore": "score DESC, posledni DESC", "posledni": "posledni DESC NULLS LAST",
              "predlozeno": "predlozeno DESC"}.get(razeni, "score DESC")
     where, params = ["score >= %s"], [min_skore]
@@ -318,12 +326,24 @@ def seznam_tisku(conn, q: str = "", min_skore: int = 0, faze: str = "", typ_navr
     if typ_navrhu:
         where.append("typ_navrhu ILIKE %s")
         params.append(f"%{typ_navrhu}%")
+    if senat:
+        if senat not in _senat.FILTRY:
+            raise ValueError(f"senat: neznámá hodnota {senat!r}. Platné: {', '.join(_senat.FILTRY)}.")
+        # podmínka je z pevné tabulky FILTRY (ne od klienta); pred = typ stavu předchozího kroku téhož tisku
+        where.append(f"""ct IN (SELECT ct FROM (SELECT ct, akce_id, lag(typ_stavu) OVER (
+                                    PARTITION BY ct ORDER BY datum, id_hist) AS pred FROM kroky) k
+                                WHERE {_senat.FILTRY[senat]})""")
     rows = _rows(conn, f"""SELECT ct, typ_navrhu, nazev, navrhovatel, predlozeno, faze, posledni, pn_count, zakony,
                                   sbirka, score FROM tisky WHERE {' AND '.join(where)} ORDER BY {order} LIMIT %s""",
                  (*params, _limit(limit)))
     for r in rows:
         r.update(_tisk_urls(r["ct"]))
-    return {"pocet": len(rows), "tisky": rows}
+    out = {"pocet": len(rows), "tisky": rows}
+    if senat:
+        out["filtr_senat"] = senat
+        out["poznamka"] = ("Filtr senat vychází z kroků historie tisku na psp.cz; průběh jednoho tisku vrací "
+                           "get_tisk(ct, [\"kroky\"]) v poli senat.")
+    return out
 
 
 _ZAKON_CTE = """WITH x AS (

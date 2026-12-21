@@ -27,6 +27,23 @@ Tabulky plní web (`app/Votes.php`) každou hodinu znovu celé (DELETE + INSERT 
   Nejspíš zalomení řádku (neověřeno). Komentář ve `Votes::normName` („hvězdičky značí hlasování k PN“) data nepotvrzují:
   88666 (veto) `**` má, 3. čtení tisku 77 (88009–88026) ne.
 
+## Klíčová hlasování a význam kroku (od 21. 12. 2026)
+
+- Krok historie se jmenuje podle místa, kam tisk po kroku míří: přehlasování Senátu je „Prezident / setrváno“,
+  přehlasování veta „Sbírka zákonů / setrváno“. Samotný popisek svádí k výkladu „hlasování u prezidenta“.
+  `hlidac_rag/nastroje/_senat.py` proto z kroků počítá význam stejnými pravidly jako `Analyzer::senate()` webu:
+  po stavu 14 nebo 63 akce 20 = Sněmovna přehlasovala Senát, 15 = přijala znění Senátu; po stavu 13 akce 20 = veto
+  přehlasováno. `get_tisk(ct, ["kroky"])` vrací souhrn v poli `senat`, `seznam_tisku(senat=…)` podle něj filtruje.
+- `hlasovani_k_tisku` vrací na každé stránce `klicova`: hlasování s `krok` = 1 a přehlasování Senátu nebo veta,
+  s polem `vyznam`. Seznam je chronologický a rozhodující hlasování bývají na konci (tisk 67: 171 hlasování,
+  přehlasování Senátu až na poslední stránce).
+- U části přehlasování psp.cz krok s hlasováním nespojuje (88666 u tisku 76, 87297 u tisku 163 mají `krok` 0).
+  Nástroj pak hledá jediné přijaté hlasování tisku z téhož dne s kvórem 101, které není polovinou přihlášených
+  plus jedna, a označí ho `vyznam_odhad: true`. Když je kandidátů víc nebo žádný, nic netvrdí.
+- `projevy` = `{klíč projevu: [čísla hlasování na stránce]}`: první projev ze schůze hlasování, který na ně
+  odkazuje. Předsedající v něm říká, o čem se hlasuje (`10/34/477/11`: č. 285 znovuotevření rozpravy, 286 vrácení
+  k dopracování, 287 zamítnutí, 288 přikázání výboru). Řádky hlasování zůstávají beze změny, strop 70 na stránku platí.
+
 ## Hlasy poslanců (`hlasovani_poslanci`) a nespárovaná hlasování (od 21. 11. 2026)
 
 - `app/Votes.php` ukládá i hlasy jednotlivých poslanců z `hl{rok}h1.unl` (a `h2`…, když nejsou prázdné):

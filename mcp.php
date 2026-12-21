@@ -35,7 +35,7 @@ $tokenValue = $issued['token'] ?? 'VÁŠ_TOKEN';
 $tools = [
     'Návrhy zákonů a zákony' => [
         ['get_tisk', 'detail sněmovního tisku: předkladatel, fáze, skóre s důvody, měněné zákony, číslo ve Sbírce'],
-        ['seznam_tisku', 'seznam návrhů s hledáním a řazením podle skóre nebo data'],
+        ['seznam_tisku', 'seznam návrhů s hledáním a řazením podle skóre nebo data; filtr na návrhy zamítnuté či vrácené Senátem, přehlasování Senátu a veto'],
         ['tisky_menici_zakon', 'tisky a pozměňovací návrhy, které mění daný zákon (např. 586/1992)'],
         ['tisk_podle_sbirky', 'tisk, který byl vyhlášen ve Sbírce pod daným číslem'],
     ],
@@ -66,7 +66,7 @@ $tools = [
         ['program_schuze', 'body pořadu schůze Sněmovny'],
     ],
     'Hlasování' => [
-        ['hlasovani_k_tisku', 'všechna hlasování k tisku s výsledky a rozdělením podle klubů'],
+        ['hlasovani_k_tisku', 'všechna hlasování k tisku s výsledky a rozdělením podle klubů; rozhodující hlasování (závěrečné, přehlasování Senátu nebo veta) jsou vyznačená'],
         ['get_hlasovani', 'detail jednoho hlasování: kluby, hlas každého poslance a projevy, které se k němu vztahují'],
     ],
     'Ověření a stav' => [

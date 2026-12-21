@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 import psycopg
 
 from .. import tools
+from ..nastroje import _senat
 from ..nastroje.hlasovani import _get_hlasovani, _hlasovani_k_tisku
 from ..nastroje.rozprava import rozprava
 
@@ -73,12 +74,15 @@ _DEFINICE: dict[str, tuple[str, dict]] = {
     "get_tisk": (
         "Detail sněmovního tisku (návrhu zákona): název, předkladatel, fáze, skóre a jeho důvody, měněné zákony, "
         "Sbírka, počty projevů; texty říká, zda je text pro osnova_textu a get_cel. vcetne ([] = rozbor, zakony): "
-        "rozbor (AI rozbor, odvozený text), zakony, kroky (historie), pn, upozorneni, body (body pořadu schůzí).",
+        "rozbor (AI rozbor, odvozený text), zakony, kroky (historie a senat), pn, upozorneni, body (body pořadu "
+        "schůzí).",
         {"ct": _I, "vcetne": _pole(_enum("rozbor", "zakony", "kroky", "pn", "upozorneni", "body"))}),
     "seznam_tisku": (
         "Sledované návrhy zákonů (nejvýš 20). q hledá v názvu, předkladateli a číslech zákonů, faze např. "
-        "„3. čtení“, typ_navrhu vládní, poslanecký, senátní; \"\" = bez filtru.",
-        {"q": _S, "faze": _S, "typ_navrhu": _S, "razeni": _enum("skore", "posledni", "predlozeno")}),
+        "„3. čtení“, typ_navrhu vládní, poslanecký, senátní, senat (prehlasovan = přehlasovaný Senát); \"\" = bez "
+        "filtru.",
+        {"q": _S, "faze": _S, "typ_navrhu": _S, "razeni": _enum("skore", "posledni", "predlozeno"),
+         "senat": _enum("", *_senat.FILTRY)}),
     "tisky_menici_zakon": (
         "Tisky, které mění zákon podle čísla ve Sbírce (\"586/1992\"), i přes PN a celky textů; podle skóre. "
         "Další stránka offset = dalsi_offset.",
@@ -132,7 +136,7 @@ _DEFINICE: dict[str, tuple[str, dict]] = {
     "najdi_osobu": ("Poslanec nebo člen vlády podle jména: id_osoba, klub, počet projevů a PN.", {"jmeno": _S}),
     "hlasovani_k_tisku": (
         "Hlasování k tisku chronologicky: výsledek, počty, kvórum, kluby {klub: [pro, proti, zdrzel, nepritomen]}; "
-        "i procedurální, o čem se hlasovalo, řekne projev. Stránkování offset.",
+        "i procedurální. klicova = rozhodující hlasování, o čem se hlasovalo, řeknou projevy. Stránkování offset.",
         {"ct": _I, "offset": _I}),
     "get_hlasovani": (
         "Detail hlasování: výsledek, počty, tisk, kluby, projevy, které ho zmiňují. Hlasy jednotlivých poslanců "
@@ -408,7 +412,13 @@ def _polozky(nazev: str, d: dict) -> list[Polozka]:
     if nazev == "get_projev":
         return [_projev(d, d.get("text"))]
     if nazev == "hlasovani_k_tisku":
-        return [_hlas({**r, "ct": d.get("ct")}) for r in d.get("hlasovani", [])]
+        # klíčová hlasování jsou na každé stránce: i ona musí být v registru, ať je model může citovat [N]
+        radky = d.get("hlasovani", [])
+        na_strance = {r.get("id_hlasovani") for r in radky}
+        klicova = [r for r in d.get("klicova", []) if r.get("id_hlasovani") not in na_strance]
+        return [_hlas({**r, "ct": d.get("ct"),
+                       "url_psp": r.get("url_psp") or f"{tools.PSP}/sqw/hlasy.sqw?g={r['id_hlasovani']}"})
+                for r in [*radky, *klicova]]
     if nazev == "get_hlasovani":
         return [_hlas(d)]
     if nazev == "upozorneni":

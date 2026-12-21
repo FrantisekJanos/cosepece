@@ -394,3 +394,24 @@ def test_karta_zakona_a_pripravovaneho(conn):
     assert [p.klic for p in polozky] == ["zakon:159/2006", "tisk:221"]
     text, polozky = karta_kontextu(conn, K("pripravovane", pid="ALBSD7"), 1200)
     assert "Návrh zákona o podpoře bydlení" in text and "Resort MMR" in text and polozky[0].klic == "prip:ALBSD7"
+
+
+def test_karta_tisku_rika_co_se_stalo_v_senatu(monkeypatch):      # #271
+    # poslední krok „Prezident / setrváno“ sám svádí k chybě: karta k němu dává věty ze souhrnu senat a význam hlasování
+    def tisk_67(conn, ct, vcetne=None):
+        return {"ct": ct, "nazev": "Novela stavebního zákona", "faze": "Vyhlášeno", "url_web": "w", "url_psp": "u",
+                "kroky": [{"datum": "2026-09-09", "stav": "Prezident", "akce": "setrváno"}],
+                "senat": {"popis": ["Senát návrh zamítl (24. 8. 2026).",
+                                    "Sněmovna setrvala na původním znění a Senát přehlasovala (9. 9. 2026, 16 dní poté)."]}}
+
+    def hlasovani_67(conn, ct, limit=50, offset=0):
+        return {"celkem": 171, "klicova": [{"id_hlasovani": 88454, "vyznam": "Sněmovna přehlasovala Senát: setrvala"}],
+                "hlasovani": [{"id_hlasovani": 88454, "cislo": 36, "datum": "2026-09-09 10:00", "vysledek": "přijato",
+                               "pro": 105, "proti": 52, "zdrzel": 0, "krok": "Prezident / setrváno", "url_psp": "u"}]}
+
+    monkeypatch.setitem(karta._FUNKCE, "get_tisk", tisk_67)
+    monkeypatch.setitem(karta._FUNKCE, "hlasovani_k_tisku", hlasovani_67)
+    radky, _ = karta._radky_tisku(None, 67)
+    assert "Sněmovna setrvala na původním znění a Senát přehlasovala (9. 9. 2026, 16 dní poté)." in radky
+    hlas, _ = karta._radky_posledniho_hlasovani(None, 67)
+    assert "krok: Prezident / setrváno (Sněmovna přehlasovala Senát: setrvala)" in hlas[0]

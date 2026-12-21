@@ -22,6 +22,11 @@ Krok ingestu po stenoprotokolech (`hlidac_rag.texty.ingest.sync_texty`, chyba ne
 3. schválené znění tisků po 3. čtení (historie → stránka schváleného znění → „Originál dokumentu“),
 4. rozdělení dokumentů na celky (části, hlavy, články, paragrafy, body PN; `texty.cel`).
 
+Po změně pravidel dělení (`texty/parser.py`) se už rozdělené dokumenty samy nepředělají, dělí se znovu jen při změně
+textu. Dotčené dokumenty je potřeba vrátit do fronty ručně: `UPDATE texty.dokument SET rozdeleno_at = NULL WHERE …`
+(další běh ingestu je rozdělí znovu; změněné celky pak dostanou nové embeddingy a otisky). Příklad z 21. 12. 2026,
+části s víceslovnou číslovkou („ČÁST DVACÁTÁ ČTVRTÁ“): `WHERE text ~ '(^|\n)„?ČÁST\s+\w+\s+\w+\s*(\n|$)'`.
+
 Chyba jednoho dokumentu (nečitelný DOCX, HTTP 403/500/503, timeout) se zapíše do `texty.dokument.chyba` a běh
 pokračuje dalším. Opakování: chybějící původní text po 7 dnech, po přechodné síťové chybě (timeout, spojení,
 HTTP 5xx) po 24 h („jen PDF“ se neopakuje), schválené znění po 24 h
@@ -158,7 +163,9 @@ Nad hlasováním Sněmovny (tabulky webu `hlasovani`, `hlasovani_kluby`; data, p
 v [`docs/hlasovani-data.md`](docs/hlasovani-data.md)):
 
 - `hlasovani_k_tisku(ct, limit, offset)`: hlasování k tisku chronologicky (schůze, číslo, datum, výsledek, počty,
-  kvórum, krok historie, kluby `{klub: [pro, proti, zdrzel, nepritomen]}`), nejvýš 70 na stránku.
+  kvórum, krok historie, kluby `{klub: [pro, proti, zdrzel, nepritomen]}`), nejvýš 70 na stránku. Na každé stránce
+  navíc `klicova` (hlasování z historie tisku a přehlasování Senátu nebo veta s polem `vyznam`, nejvýš 8 posledních)
+  a `projevy` (`{klíč projevu: [čísla hlasování]}`: kde předsedající řekl, o čem se hlasuje).
 - `get_hlasovani(id_hlasovani)`: detail jednoho hlasování s tiskem, všemi kluby a projevy, které ho zmiňují.
 
 Nad programovými dokumenty (schéma `programy`, zatím programové prohlášení vlády):

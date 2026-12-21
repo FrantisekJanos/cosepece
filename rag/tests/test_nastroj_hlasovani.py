@@ -548,3 +548,116 @@ def test_get_hlasovani_je_registrovany_jen_pro_cteni():
     t = nastroje["get_hlasovani"]
     assert t.annotations.read_only_hint is True and t.annotations.open_world_hint is False
     assert list(t.parameters["properties"]) == ["id_hlasovani"]
+
+
+# ---------------------------------------------------------------- klíčová hlasování, význam kroku, projevy (#271)
+
+def _krok(conn, id_hist: int, ct: int, datum: str, typ_stavu: int, akce_id: int, stav: str, akce: str,
+          id_hlasovani: int | None = None) -> None:
+    conn.execute("""INSERT INTO kroky (id_hist, id_tisk, ct, datum, typ_stavu, stav, akce_id, akce, id_hlasovani)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                 (id_hist, 1000 + ct, ct, datum, typ_stavu, stav, akce_id, akce, id_hlasovani))
+
+
+def _tisk_76(conn):
+    """Zákon zamítnutý Senátem, přehlasovaný, vetovaný a znovu přehlasovaný; jako tisk 76: přehlasování Senátu
+    je s krokem spojené (88449), přehlasování veta ne (88666, v datech psp.cz krok bez hlasování)."""
+    tisk(conn, 76, "Návrh zákona o státních zaměstnancích")
+    hlas(conn, 86571, 76, 6, 3, "2026-01-29 12:27")
+    hlas(conn, 87958, 76, 24, 117, "2026-06-26 13:39", krok=1)
+    hlas(conn, 88448, 76, 30, 31, "2026-09-08 19:26", prihlaseno=179, kvorum=90)
+    hlas(conn, 88449, 76, 30, 32, "2026-09-08 20:26", krok=1, pro=104, proti=68, prihlaseno=173, kvorum=101)
+    hlas(conn, 88666, 76, 35, 4, "2026-10-14 14:06", pro=104, proti=66, prihlaseno=173, kvorum=101)
+    _krok(conn, 1, 76, "2026-06-26", 11, 1, "Odesíláno do Senátu", "souhlas", 87958)
+    _krok(conn, 2, 76, "2026-07-10", 12, 3, "Senát", "doručen")
+    _krok(conn, 3, 76, "2026-08-24", 14, 27, "Sněmovna (Senát)", "zamítnut")
+    _krok(conn, 4, 76, "2026-09-08", 8, 20, "Prezident", "setrváno", 88449)
+    _krok(conn, 5, 76, "2026-09-17", 13, 7, "Sněmovna (prezident)", "nepodepsal")
+    _krok(conn, 6, 76, "2026-10-14", 10, 20, "Sbírka zákonů", "setrváno")
+
+
+@pg
+def test_klicova_hlasovani_jsou_na_kazde_strance_s_vyznamem(conn):
+    _tisk_76(conn)
+
+    prvni = h._hlasovani_k_tisku(conn, 76, limit=1)                 # stránka s jediným, nejstarším hlasováním
+
+    assert [r["id_hlasovani"] for r in prvni["hlasovani"]] == [86571] and prvni["dalsi_offset"] == 1
+    klicova = {k["id_hlasovani"]: k for k in prvni["klicova"]}
+    assert list(klicova) == [87958, 88449, 88666]
+    assert klicova[87958]["krok"] == "Odesíláno do Senátu / souhlas" and "vyznam" not in klicova[87958]
+    # krok se jmenuje „Prezident / setrváno“, ale je to přehlasování Senátu
+    assert klicova[88449]["krok"] == "Prezident / setrváno"
+    assert klicova[88449]["vyznam"] == "Sněmovna přehlasovala Senát: setrvala na původním znění návrhu"
+    assert (klicova[88449]["pro"], klicova[88449]["proti"], klicova[88449]["kvorum"]) == (104, 68, 101)
+    assert "vyznam_odhad" not in klicova[88449]
+    # přehlasování veta psp.cz s krokem nespojuje: určí se podle dne a kvóra 101 a je to přiznané
+    assert klicova[88666]["krok"] is None and klicova[88666]["vyznam_odhad"] is True
+    assert klicova[88666]["vyznam"] == "Sněmovna přehlasovala veto prezidenta: setrvala na vráceném zákonu"
+    assert h._hlasovani_k_tisku(conn, 76, limit=1, offset=4)["klicova"] == prvni["klicova"]
+    # řádky stránky zůstávají beze změny (strop 70 řádků je spočítaný na jejich tvar)
+    assert "vyznam" not in prvni["hlasovani"][0] and "projev" not in prvni["hlasovani"][0]
+
+
+@pg
+def test_odhad_vyznamu_jen_kdyz_je_jednoznacny(conn):
+    tisk(conn, 163, "Novela z. o cenách")
+    _krok(conn, 1, 163, "2026-04-15", 12, 3, "Senát", "doručen")
+    _krok(conn, 2, 163, "2026-04-22", 14, 27, "Sněmovna (Senát)", "zamítnut")
+    _krok(conn, 3, 163, "2026-04-24", 8, 20, "Prezident", "setrváno")
+    hlas(conn, 87297, 163, 14, 193, "2026-04-24 14:28", pro=102, proti=45, prihlaseno=147, kvorum=101)
+    hlas(conn, 87298, 163, 14, 194, "2026-04-24 14:30", prihlaseno=145, kvorum=73)
+    assert [(k["id_hlasovani"], k.get("vyznam_odhad")) for k in h._hlasovani_k_tisku(conn, 163)["klicova"]] == [
+        (87297, True)]
+    assert h._get_hlasovani(conn, 87297)["vyznam"].startswith("Sněmovna přehlasovala Senát")
+    assert "vyznam" not in h._get_hlasovani(conn, 87298)
+    # druhé hlasování téhož dne s kvórem 101: není jasné, které to bylo, nic se netvrdí
+    hlas(conn, 87299, 163, 14, 195, "2026-04-24 14:40", prihlaseno=150, kvorum=101)
+    assert "klicova" not in h._hlasovani_k_tisku(conn, 163)
+
+
+@pg
+def test_odhad_vyznamu_nebere_zamitnute_ani_bezne_kvorum(conn):
+    tisk(conn, 163, "Novela z. o cenách")
+    _krok(conn, 1, 163, "2026-04-15", 12, 3, "Senát", "doručen")
+    _krok(conn, 2, 163, "2026-04-22", 14, 27, "Sněmovna (Senát)", "zamítnut")
+    _krok(conn, 3, 163, "2026-04-24", 8, 20, "Prezident", "setrváno")
+    hlas(conn, 1, 163, 14, 1, "2026-04-24 14:00", vysledek="R", prihlaseno=147, kvorum=101)      # nepřijato
+    hlas(conn, 2, 163, 14, 2, "2026-04-24 14:10", prihlaseno=200, kvorum=101)      # polovina přihlášených + 1
+    hlas(conn, 3, 163, 14, 3, "2026-04-23 14:10", prihlaseno=147, kvorum=101)      # jiný den
+    assert "klicova" not in h._hlasovani_k_tisku(conn, 163)
+
+
+@pg
+def test_projevy_rikaji_kde_zaznelo_o_cem_se_hlasuje(steno):
+    tisk(steno, 231, NAZEV_231)
+    for i, cislo in enumerate((285, 286, 287, 288)):
+        hlas(steno, 88874 + i, 231, 34, cislo, f"2026-10-24 04:3{i}")
+    hlas(steno, 88900, 231, 34, 300, "2026-10-24 05:00")                       # bez projevu
+    projev(steno, 34, 477, 11, 100, [88874, 88875, 88876, 88877])
+    projev(steno, 34, 480, 2, 200, [88876])                                    # pozdější zmínka
+    projev(steno, 35, 1, 1, 50, [88876], datum="2026-10-20")                   # jiná schůze, i když dřív
+    projev(steno, 34, 470, 1, 90, [88874], zruseno=True)
+
+    out = h._hlasovani_k_tisku(steno, 231)
+
+    assert out["projevy"] == {"10/34/477/11": [285, 286, 287, 288]}
+    assert h._hlasovani_k_tisku(steno, 231, limit=1, offset=4).get("projevy") is None
+
+
+def test_nejhorsi_pripad_s_klicovymi_a_projevy_se_vejde_do_limitu_odpovedi():
+    # k nejhorší stránce (test výše, do 54 000 znaků) nejhorší klíčová hlasování a jeden projev na každé hlasování
+    krok = "Ž" * 120 + " / " + "Ž" * 120
+    radek_db = dict(id_hlasovani=999999, schuze=999, cislo=9999, datum="2026-12-31 23:59", vysledek="R",
+                    pro=200, proti=200, zdrzel=200, nehlasoval=200, prihlaseno=200, kvorum=200, krok=krok)
+    kluby = {k: [200, 200, 200, 200]
+             for k in ("ANO2011", "MS", "SPD", "STAN", "Piráti", "TOP09", "ODS", "KDU-ČSL", "Nezařaz", "Nezařazení")}
+    radky = [h._radek_hlasovani(radek_db, kluby)] * h.MAX_LIMIT_HLASOVANI
+    klicove = {"id_hlasovani": 999999, "schuze": 999, "cislo": 9999, "datum": "2026-12-31 23:59",
+               "vysledek": "zamítnuto", "pro": 200, "proti": 200, "kvorum": 200, "krok": krok[:h.MAX_KROK_KLICOVE],
+               "vyznam": "Sněmovna přehlasovala veto prezidenta: setrvala na vráceném zákonu", "vyznam_odhad": True}
+    projevy = {f"10/999/9999/{900 + i}": [9999] for i in range(h.MAX_LIMIT_HLASOVANI)}
+
+    odpoved = h._odpoved(99999, "Ř" * 255, 99999, 99999, radky, [klicove] * h.MAX_KLICOVYCH, projevy)
+
+    assert _velikost(odpoved) < 59000          # limit odpovědi serveru je 60 000 znaků

@@ -465,8 +465,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def zapis_vypis(cesta: str, vysledky: list[dict], zrcadleni: list[dict], kod: int) -> None:
-    """Výpis běhu do JSONL: řádek za každý tah každého pokusu (i s textem odpovědi), za každé zrcadlo a souhrn. Klíč ani cookie
-    v něm nejsou; odpovědi jsou jen texty od modelu na otázky ze scénářů."""
+    """Výpis běhu do JSONL: řádek za každý tah každého pokusu (i s textem odpovědi), za každé zrcadlo a souhrn.
+    Klíč ani cookie v něm nejsou; odpovědi jsou jen texty od modelu na otázky ze scénářů."""
     with open(cesta, "w", encoding="utf-8") as f:
         for v in vysledky:
             f.write(json.dumps({"druh": "tah", "pokus": v.get("pokus", 1),

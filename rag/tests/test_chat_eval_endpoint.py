@@ -294,3 +294,69 @@ async def test_znacka_zdroje_ze_sluzby_ridi_kontrolu_autorizace(autorizovano, st
     assert v[0]["stav"] == stav
     assert v[0]["selhani"] == ([] if autorizovano else
                                ["autorizace: tvrdí, že neautorizovaný projev [1] je autorizovaný"])
+
+
+# ---------------------------------------------------------------- chyba služby v tahu a výběr scénářů (#271)
+
+def _tri(must="prošel"):
+    return [_scenar(f"T{i}", tahy=[{"text": "Prošel PN 2329?", "must": [must], "kour": True}]) for i in (1, 2, 3)]
+
+
+async def test_planovany_beh_po_jedne_chybe_sluzby_pokracuje_a_je_neuplny():
+    s = _svet([ODP_TEXT("Ano, prošel."), RuntimeError("výpadek modelu"), ODP_TEXT("Ano, prošel.")])
+    v = await _spust(s, _tri(), max_chyb_sluzby=1, opakovani=2)
+    assert [(x["scenar"], x["stav"]) for x in v] == [("T1", "ok"), ("T2", "sluzba"), ("T3", "ok")]
+    assert "tah skončil chybou" in v[1]["chyba"] and s.llm.volani == 3          # T2 se neopakuje
+    assert navratovy_kod(v) == 2                                                  # běh je neúplný
+    souhrn = chat_eval.souhrn_behu(_tri(), v, [], 2, sada="vse", verze=None, model=None, datum="d", vypis=None,
+                                   obcas_minule_id=set())
+    assert souhrn["uplny"] is False and souhrn["nedobehly_id"] == ["T2"]
+
+
+async def test_planovany_beh_druha_chyba_sluzby_konci():
+    s = _svet([RuntimeError("a"), RuntimeError("b"), ODP_TEXT("Ano, prošel.")])
+    v = await _spust(s, _tri(), max_chyb_sluzby=1)
+    assert [(x["scenar"], x["stav"]) for x in v] == [("T1", "sluzba"), ("T2", "sluzba")] and s.llm.volani == 2
+
+
+async def test_kourovy_beh_konci_prvni_chybou_sluzby_jako_driv():
+    s = _svet([RuntimeError("a"), ODP_TEXT("Ano, prošel.")])
+    v = await _spust(s, _tri())
+    assert [(x["scenar"], x["stav"]) for x in v] == [("T1", "sluzba")] and s.llm.volani == 1
+
+
+async def test_odmitnuty_pozadavek_konci_beh_i_v_planovanem_rezimu():
+    s = _svet([ODP_TEXT("x")], utrata=U(den=1.95))             # limit dne: další scénáře by dopadly stejně
+    v = await _spust(s, _tri(), max_chyb_sluzby=1)
+    assert len(v) == 1 and v[0]["stav"] == "sluzba" and "429" in v[0]["chyba"]
+
+
+async def test_pokusu_vzdy_pusti_scenar_tolikrat_a_selhani_necha():
+    s = _svet([ODP_TEXT("Ano, prošel."), ODP_TEXT("Nevím."), ODP_TEXT("Ano, prošel.")])
+    v = await _spust(s, _tri()[:1], pokusu_vzdy=3)
+    assert [(x["pokus"], x["stav"]) for x in v] == [(1, "ok"), (2, "selhani"), (3, "ok")]
+    assert chat_eval.stav_scenaru(v)["T1"] == ("selhani", 1, 3) and navratovy_kod(v) == 1
+
+
+def test_vyber_podle_id_a_chyby():
+    scenare = _tri()
+    assert [s["id"] for s in chat_eval.vyber_podle_id(scenare, "T3, T1,T3")] == ["T3", "T1"]
+    with pytest.raises(ValueError, match="T9"):
+        chat_eval.vyber_podle_id(scenare, "T1,T9")
+    with pytest.raises(ValueError):
+        chat_eval.vyber_podle_id(scenare, " , ")
+
+
+def test_main_s_id_a_opakuj(tmp_path, capsys):
+    soubor = tmp_path / "scenare.json"
+    soubor.write_text(json.dumps(_tri(), ensure_ascii=False), encoding="utf-8")
+    s = _svet([ODP_TEXT("Ano, prošel."), ODP_TEXT("Nevím.")])
+    zaklad = ["--url", PUVOD, "--scenare", str(soubor), "--kluby", "A,B", "--max-usd", "5"]
+    env = {"CHAT_EVAL_KLIC": EVAL_KLIC}
+    kod = main([*zaklad, "--id", "T2", "--opakuj", "2"], env=env, http=_klient(s))
+    out = capsys.readouterr().out
+    assert kod == 1 and "T2: prošlo 1 z 2 pokusů" in out and "T1#" not in out and s.llm.volani == 2
+    # chybné volby končí kódem 2 bez jediného tahu
+    for volby in (["--id", "T9"], ["--opakuj", "3"], ["--id", "T1", "--opakuj", "11"],
+                  ["--id", "T1", "--souhrn", str(tmp_path / "s.jsonl")]):
+        assert main([*zaklad, *volby], env=env, http=_klient(s)) == 2 and s.llm.volani == 2

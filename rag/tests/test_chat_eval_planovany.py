@@ -210,6 +210,7 @@ def test_souhrn_behu_bez_textu_konverzaci(tmp_path):
     assert s == {"datum": "2026-12-21T02:45:00Z", "sada": "zrcadla", "verze": "abc1234", "model": "claude-haiku-5-5",
                  "kod": 1, "uplny": True, "scenaru": 3, "tahu": 3, "tahu_opakovanych": 3, "selhani": 1, "obcas": 1,
                  "selhani_id": ["C"], "obcas_id": ["B"], "obcas_opakovane_id": ["B"], "zrcadel": 1,
+                     "nedobehly_id": [],
                  "zrcadla_selhani": 0, "zrcadla_varovani": 1, "zrcadla_neuplne": 0, "cena_usd": 0.006,
                  "vypis": "zrcadla-2026-12-21-0345.jsonl"}
     assert "TAJNÝ" not in json.dumps(s, ensure_ascii=False)

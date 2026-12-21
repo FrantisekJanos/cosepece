@@ -131,6 +131,7 @@ MIN_ARGUMENTY = {
     "hledej_v_programech": {"dotaz": "důchodový věk"},
     "get_bod_programu": {"program": "vlada-2026", "poradi": 1},
     "souvisejici_k_bodu": {"program": "vlada-2026", "poradi": 1},
+    "shody_textu": {"ct": CT},
 }
 
 
@@ -319,6 +320,50 @@ def test_souvisejici_k_bodu_s_daty_pod_mcp_ro(mcp_pod_roli, superuser_conn):
     odpoved = str(r)
     assert str(CT) in odpoved and "586/1992" in odpoved, odpoved[:400]
     assert "Projednáno / Schváleno" in odpoved and "hlasovani_celkem" in odpoved
+
+
+def test_shody_textu_s_daty_pod_mcp_ro(mcp_pod_roli, superuser_conn):
+    """S argumenty z MIN_ARGUMENTY skončí nástroj u chybějícího textu; tady mají dva PN shodný bod a otisky, takže
+    pod mcp_ro proběhnou všechny dotazy nad texty.dokument, texty.cel, texty.otisk a texty.otisk_stav."""
+    from hlidac_rag.texty import otisky
+    from hlidac_rag.texty.parser import rozdel
+
+    su = superuser_conn
+    bod = ("1. V § 16 se na konci odstavce 1 doplňují věty „Rozdílné zacházení je přípustné, pokud je odůvodněno "
+           "odlišnou povahou práce nebo jinými objektivními okolnostmi. Zaměstnavatel je povinen tyto okolnosti "
+           "doložit a na žádost je zaměstnanci písemně sdělit.“.")
+    try:
+        for cislo in (PN, PN + 1):
+            did = su.execute("""INSERT INTO texty.dokument (druh, ct, cislo_pn, verze, zdroj_textu, text, hash, znaku,
+                                                            rozdeleno_at)
+                                VALUES ('pn', %s, %s, 'puvodni', 'vlastni_stazeni', %s, 'h', %s, now()) RETURNING id""",
+                             (CT, cislo, bod, len(bod))).fetchone()[0]
+            for c in rozdel(bod):
+                su.execute("""INSERT INTO texty.cel (dokument_id, poradi, typ, oznaceni, cesta, text, znaku, od_znaku)
+                              VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                           (did, c.poradi, c.typ, c.oznaceni, c.cesta, c.text, len(c.text), c.od_znaku))
+        su.commit()
+        otisky.sync_otisky(su)
+        r = mcp_pod_roli.zavolej("shody_textu", {"pn": PN})
+    finally:
+        su.rollback()
+        su.execute("DELETE FROM texty.dokument WHERE druh = 'pn' AND ct = %s", (CT,))
+        su.commit()
+    odpoved = str(r)
+    assert "pn_tehoz_tisku" in odpoved and f"cd={PN + 1}" in odpoved, odpoved[:400]
+
+
+def test_nova_tabulka_ve_schematu_texty_je_citelna_bez_noveho_grantu(superuser_conn, mcp_ro_conn):
+    """Tabulky otisků přibudou migrací až po nastavení rolí (redeploy role.py nespouští): ve schématech jen
+    s veřejnými daty je čte díky ALTER DEFAULT PRIVILEGES, když je zakládá stejná role, která spustila role.py."""
+    superuser_conn.execute("CREATE TABLE texty.nova_test268 (a int)")
+    superuser_conn.commit()
+    try:
+        assert mcp_ro_conn.execute("SELECT count(*) FROM texty.nova_test268").fetchone()[0] == 0
+    finally:
+        mcp_ro_conn.rollback()
+        superuser_conn.execute("DROP TABLE texty.nova_test268")
+        superuser_conn.commit()
 
 
 def test_volani_nastroje_se_zapise_pod_roli(mcp_pod_roli, superuser_conn):

@@ -8,6 +8,7 @@
 4. složení projevů u schůzí, kde se něco změnilo, a přepočet rozpravy (projev_tisk, druh, projev_pn);
    všech schůzí po --reassemble, po importu otevřených dat a při prázdné projev_tisk (první běh po nasazení)
 5. texty návrhů zákonů a PN (schéma texty), samostatně: chyba neshodí běh stenoprotokolů
+5a. otisky odstavců textů pro nástroj shody_textu (schéma texty, bez sítě), samostatně: chyba neshodí běh
 5b. programové dokumenty po bodech (schéma programy; stránka zdroje se stahuje nejvýš jednou za týden),
     samostatně: chyba neshodí běh
 6. embeddingy nových a změněných projevů a celků (schéma rag) do stropu tokenů EMBED_MAX_TOKENS_PER_RUN
@@ -34,6 +35,7 @@ from .programy.ingest import sync_programy
 from .psp import ingest, opendata
 from .psp.http import Fetcher
 from .texty.ingest import sync_texty
+from .texty.otisky import sync_otisky
 
 LOCK_ID = 74210001  # pg_advisory_lock proti souběhu dvou běhů
 
@@ -198,6 +200,13 @@ def main(argv: list[str] | None = None) -> int:
             log.exception("texty selhaly")
             conn.rollback()
             result["texty"] = {"ok": False}
+        # otisky odstavců pro nástroj shody_textu (bez sítě, jen nově rozdělené dokumenty); vlastní try
+        try:
+            result["otisky"] = {"ok": True, **sync_otisky(conn)}
+        except Exception:
+            log.exception("otisky selhaly")
+            conn.rollback()
+            result["otisky"] = {"ok": False}
         # programové dokumenty (vlada.gov.cz): vlastní try, chyba neshodí běh
         try:
             prog = sync_programy(conn, fetcher)

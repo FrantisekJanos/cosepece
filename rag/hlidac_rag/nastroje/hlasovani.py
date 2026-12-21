@@ -8,6 +8,8 @@ jen prázdný seznam). PN se s hlasováním nepárují: data číslo ani písmen
 """
 from __future__ import annotations
 
+import re
+
 from ..tools import OBDOBI, PSP, _limit, _next_offset, _offset, _one, _rows, _tisk_urls
 from . import _senat
 
@@ -21,6 +23,39 @@ MAX_PROJEVU = 50
 # klíčová hlasování (z historie tisku a přehlasování Senátu nebo veta) jdou na každé stránce: nejvýš tolik posledních
 MAX_KLICOVYCH = 8
 MAX_KROK_KLICOVE = 80       # popisek kroku v klíčovém hlasování (skutečné mají do 40 znaků)
+# zaznelo = slova předsedajícího těsně před hlasováním (úryvek stenozáznamu). Se zaznelo je stránka menší, ať se
+# nejhorší případ vejde pod limit odpovědi 60 000 znaků (test_nejhorsi_pripad_se_zaznelo).
+MAX_ZAZNELO = 320
+MAX_LIMIT_SE_ZAZNELO = 30
+# „Hlasování číslo 287“, „hlasování pořadové číslo 12“, „zmatečné hlasování (číslo 273)“
+RE_OHLASENI = re.compile(r"[Hh]lasování\W{0,3}(?:pořadov\w+\s+)?čísl\w+\s+(\d+)\b")
+RE_VATA = re.compile(r"Zahajuji hlasování\.|Kdo je pro\?|Kdo je proti\?")
+RE_KONEC_VETY = re.compile(r"[.?!…]\s+(?=[A-ZÁ-Ž])")      # ne za „6. 11.“
+
+
+def _zaznelo(text: str | None, cislo: int) -> str | None:
+    """Co předsedající řekl před ohlášením výsledku hlasování `cislo`: text od konce odstavce s předchozím
+    ohlášením (nebo od začátku projevu) po „Hlasování číslo N“, bez vaty „Zahajuji hlasování. Kdo je pro?“,
+    nejvýš MAX_ZAZNELO znaků od konce. None, když projev hlasování neohlašuje nebo když předchozí ohlášení
+    stojí ve stejném odstavci (úryvek by začínal výsledkem jiného hlasování)."""
+    ohlaseni = list(RE_OHLASENI.finditer(text or ""))
+    m = next((x for x in ohlaseni if int(x.group(1)) == cislo), None)
+    if m is None:
+        return None
+    od = 0
+    pred = [x for x in ohlaseni if x.start() < m.start()]
+    if pred:
+        od = text.find("\n\n", pred[-1].end(), m.start())
+        if od < 0:
+            return None
+    usek = " ".join(RE_VATA.sub(" ", text[od:m.start()]).split())
+    if len(usek) < 15:
+        return None
+    if len(usek) > MAX_ZAZNELO:
+        usek = usek[-MAX_ZAZNELO:]
+        veta = RE_KONEC_VETY.search(usek)
+        usek = "…" + (usek[veta.end():] if veta and len(usek) - veta.end() >= 60 else usek)
+    return usek
 PROJEVY_TABULKA = "steno.projev"
 KLUBY_SLOUPCE = ["pro", "proti", "zdrzel", "nepritomen"]
 VYSLEDEK = {"A": "přijato", "R": "zamítnuto"}
@@ -100,7 +135,8 @@ def _radek_hlasovani(r: dict, kluby_hlasovani: dict[str, list] | None) -> dict:
 
 
 def _odpoved(ct: int, nazev: str | None, celkem: int, off: int, radky: list[dict],
-             klicova: list[dict] | None = None, projevy: dict[str, list[int]] | None = None) -> dict:
+             klicova: list[dict] | None = None, projevy: dict[str, list[int]] | None = None,
+             zaznelo: dict[str, str] | None = None) -> dict:
     """Hlavička a stránka seznamu hlasování k tisku."""
     out = {"ct": ct, "nazev": nazev, **_tisk_urls(ct), "celkem": celkem, "offset": off,
            "dalsi_offset": _next_offset(celkem, off, len(radky)), "pocet": len(radky),
@@ -112,6 +148,8 @@ def _odpoved(ct: int, nazev: str | None, celkem: int, off: int, radky: list[dict
         out["klicova"] = klicova
     if projevy:
         out["projevy"] = projevy
+    if zaznelo:
+        out["zaznelo"] = zaznelo
     out["hlasovani"] = radky
     return out
 
@@ -154,27 +192,32 @@ def _klicova(conn, ct: int) -> list[dict]:
     return out[-MAX_KLICOVYCH:]
 
 
-def _projevy_stranky(conn, rows: list[dict]) -> dict[str, list[int]]:
-    """{klíč projevu: [čísla hlasování na stránce]}: u každého hlasování první projev z jeho schůze, který na ně
-    odkazuje (předsedající v něm říká, o čem se hlasuje, a čte výsledek). Bez stenozáznamů prázdné."""
+def _projevy_stranky(conn, rows: list[dict], se_zaznelo: bool = False) -> tuple[dict[str, list[int]], dict[str, str]]:
+    """({klíč projevu: [čísla hlasování na stránce]}, {číslo hlasování: zaznelo}): u každého hlasování první
+    projev z jeho schůze, který na ně odkazuje (předsedající v něm říká, o čem se hlasuje, a čte výsledek),
+    a se `se_zaznelo` úryvek toho, co před hlasováním řekl (`_zaznelo`). Bez stenozáznamů prázdné."""
     ids = [r["id_hlasovani"] for r in rows]
     if not ids or not _one(conn, "SELECT to_regclass(%s) IS NOT NULL AS ok", (PROJEVY_TABULKA,))["ok"]:
-        return {}
-    nalezene = _rows(conn, f"""SELECT h.id AS id_hlasovani, p.schuze, p.turn, p.aname
+        return {}, {}
+    text = "p.text" if se_zaznelo else "NULL"
+    nalezene = _rows(conn, f"""SELECT h.id AS id_hlasovani, p.schuze, p.turn, p.aname, {text} AS text
                                FROM {PROJEVY_TABULKA} p, unnest(p.hlasovani) AS h(id)
                                WHERE p.obdobi = %s AND p.zruseno IS NULL AND p.hlasovani && %s::int[]
                                  AND h.id = ANY(%s::int[])
                                ORDER BY p.datum, p.schuze, p.poradi, p.id""", (OBDOBI, ids, ids))
     out: dict[str, list[int]] = {}
+    zaznelo: dict[str, str] = {}
     for r in rows:
         moje = [p for p in nalezene if p["id_hlasovani"] == r["id_hlasovani"]]
         prvni = next((p for p in moje if p["schuze"] == r["schuze"]), moje[0] if moje else None)
         if prvni:
             out.setdefault(f"{OBDOBI}/{prvni['schuze']}/{prvni['turn']}/{prvni['aname']}", []).append(r["cislo"])
-    return out
+            if se_zaznelo and (uryvek := _zaznelo(prvni["text"], r["cislo"])):
+                zaznelo[str(r["cislo"])] = uryvek
+    return out, zaznelo
 
 
-def _hlasovani_k_tisku(conn, ct: int, limit: int = 50, offset: int = 0) -> dict:
+def _hlasovani_k_tisku(conn, ct: int, limit: int = 50, offset: int = 0, zaznelo: bool = False) -> dict:
     _over_tabulky(conn)
     t = _tisk(conn, ct)
     # ct 0 = hlasování, která web s tiskem nespároval; nejsou „hlasováními k tisku 0“
@@ -185,11 +228,12 @@ def _hlasovani_k_tisku(conn, ct: int, limit: int = 50, offset: int = 0) -> dict:
     off = min(_offset(offset), MAX_OFFSET)
     rows = _rows(conn, f"""{SELECT_HLASOVANI} WHERE h.ct = %s
                            ORDER BY h.datum, h.cislo, h.id_hlasovani LIMIT %s OFFSET %s""",
-                 (ct, min(_limit(limit), MAX_LIMIT_HLASOVANI), off))
+                 (ct, min(_limit(limit), MAX_LIMIT_SE_ZAZNELO if zaznelo else MAX_LIMIT_HLASOVANI), off))
     kl = _kluby(conn, [r["id_hlasovani"] for r in rows])
     radky = [_radek_hlasovani(r, kl.get(r["id_hlasovani"])) for r in rows]
+    projevy, uryvky = _projevy_stranky(conn, rows, zaznelo)
     return _odpoved(ct, _nazev_tisku(t, stat), stat["n"], off, radky, _klicova(conn, ct) if stat["n"] else None,
-                    _projevy_stranky(conn, rows))
+                    projevy, uryvky)
 
 
 def _projevy(conn, id_hlasovani: int, schuze: int | None) -> dict:
@@ -250,7 +294,7 @@ def _get_hlasovani(conn, id_hlasovani: int) -> dict:
 
 def register(server, call, annotations) -> None:
     @server.tool(annotations=annotations)
-    def hlasovani_k_tisku(ct: int, limit: int = 50, offset: int = 0) -> dict:
+    def hlasovani_k_tisku(ct: int, limit: int = 50, offset: int = 0, zaznelo: bool = False) -> dict:
         """Hlasování Sněmovny k tisku chronologicky: schůze, číslo, datum, výsledek (přijato/zamítnuto), pro, proti,
         zdrzel, nehlasoval, prihlaseno, kvorum, url_psp a kluby {klub: [pro, proti, zdrzel, nepritomen]} (zdrzel klubu
         zahrnuje i nehlasoval). Jsou tu i procedurální hlasování (zamítnutí, vrácení, lhůty, čas hlasování); krok
@@ -260,8 +304,10 @@ def register(server, call, annotations) -> None:
         (krok „Prezident / setrváno“ = Sněmovna přehlasovala Senát, „Sbírka zákonů / setrváno“ = přehlasovala veto;
         vyznam_odhad = hlasování určené podle dne a kvóra 101, psp.cz ho s krokem nespojuje); projevy = {klíč
         projevu: [čísla hlasování]}, ve kterém projevu předsedající řekl, o čem se hlasuje (get_projev).
-        Příklad: hlasovani_k_tisku(231)."""
-        return call("hlasovani_k_tisku", _hlasovani_k_tisku, ct, limit, offset)
+        Data psp.cz neříkají, o čem se hlasovalo: se zaznelo=True přibude zaznelo = {číslo hlasování: úryvek
+        toho, co předsedající řekl těsně před hlasováním} (ze stenozáznamu, ne úřední popis; limit pak nejvýš 30).
+        Hlasování bez úryvku nepřisuzujte předmět odhadem. Příklad: hlasovani_k_tisku(231, zaznelo=True)."""
+        return call("hlasovani_k_tisku", _hlasovani_k_tisku, ct, limit, offset, zaznelo)
 
     @server.tool(annotations=annotations)
     def get_hlasovani(id_hlasovani: int) -> dict:

@@ -135,8 +135,9 @@ _DEFINICE: dict[str, tuple[str, dict]] = {
         {"dotaz": _S, "ct": _I, "osoba": _S, "klub": _S, **_OD_DO, "rezim": _REZIM, "offset": _I}),
     "najdi_osobu": ("Poslanec nebo člen vlády podle jména: id_osoba, klub, počet projevů a PN.", {"jmeno": _S}),
     "hlasovani_k_tisku": (
-        "Hlasování k tisku chronologicky: výsledek, počty, kvórum, kluby {klub: [pro, proti, zdrzel, nepritomen]}; "
-        "i procedurální. klicova = rozhodující hlasování, o čem se hlasovalo, řeknou projevy. Stránkování offset.",
+        "Hlasování k tisku chronologicky: výsledek, počty, kvórum, kluby (kluby_sloupce); i procedurální. "
+        "klicova = rozhodující. zaznelo = slova předsedajícího před hlasováním, jinak netvrď, o čem bylo. "
+        "Stránkování offset.",
         {"ct": _I, "offset": _I}),
     "get_hlasovani": (
         "Detail hlasování: výsledek, počty, tisk, kluby, projevy, které ho zmiňují. Hlasy jednotlivých poslanců "
@@ -206,7 +207,7 @@ _FUNKCE = {
 _PEVNE = {
     "seznam_tisku": {"limit": 20}, "tisky_menici_zakon": {"limit": 30}, "pn_k_tisku": {"limit": 30},
     "osnova_textu": {"limit": 60}, "hledej_v_textech": {"limit": 15}, "projevy_k_tisku": {"limit": 20},
-    "projevy_recnika": {"limit": 20}, "hledej_v_projevech": {"limit": 15}, "hlasovani_k_tisku": {"limit": 30},
+    "projevy_recnika": {"limit": 20}, "hledej_v_projevech": {"limit": 15}, "hlasovani_k_tisku": {"limit": 30, "zaznelo": True},
     "upozorneni": {"limit": 20}, "pripravovane": {"limit": 20},
 }
 # parametry schématu, které funkce nedostane (zpracuje je adaptér)
@@ -511,6 +512,14 @@ def _stranka(nazev: str, d: dict, max_znaku: int) -> tuple[dict, str]:
 
     for k in range(n - 1, 0, -1):
         kratsi = {**d, pole: zaznamy[:k], ukazatel: dalsi(k)}
+        if nazev == "hlasovani_k_tisku":
+            # úryvky a projevy jen k hlasováním, která na zkrácené stránce zůstala
+            cisla = {r.get("cislo") for r in zaznamy[:k]}
+            if "zaznelo" in d:
+                kratsi["zaznelo"] = {c: t for c, t in d["zaznelo"].items() if c in {str(x) for x in cisla}}
+            if "projevy" in d:
+                kratsi["projevy"] = {p: [c for c in cs if c in cisla] for p, cs in d["projevy"].items()
+                                     if any(c in cisla for c in cs)}
         text = _text(nazev, kratsi, ZKRACENA_STRANKA.format(k=k, n=n, param=param, dalsi=dalsi(k)))
         if len(text) <= max_znaku:
             return kratsi, text

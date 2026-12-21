@@ -1,0 +1,918 @@
+{
+  "verze_schematu": 1,
+  "tisk": 285,
+  "datum": "2026-12-21",
+  "model": "claude-opus-5-5 (Claude Code)",
+  "souhrn": "Zkontrolováno všech 47 vysvětlení, rozbor návrhu a 48 rozborů PN a 5 důvodů skóre. Vysvětlení jsou až na PN 2246 (strop 10 % vydává za dnešní zákon, ač ho teprve zavádí vládní návrh) věcně v pořádku. Nejzávažnější je rozbor AI u PN 2239: tvrdí, že zaměstnanec nemůže automatické spoření odmítnout, text mu na odmítnutí dává 60 dnů.",
+  "vysvetleni": [
+    {
+      "pn": 2161,
+      "verze": "2026-12-04 15:09:08",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2163,
+      "verze": "2026-12-04 15:09:00",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2166,
+      "verze": "2026-11-28 21:42:20",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2167,
+      "verze": "2026-11-27 13:03:21",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2168,
+      "verze": "2026-11-28 15:10:11",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2180,
+      "verze": "2026-11-28 21:40:05",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2181,
+      "verze": "2026-12-04 15:08:47",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2182,
+      "verze": "2026-11-27 13:02:53",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2183,
+      "verze": "2026-11-28 21:42:08",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "U stropu úplaty chybí jednotka a základ: „strop úplaty 0,5“ místo 0,5 % z průměrné roční hodnoty fondového vlastního kapitálu.",
+          "doklad": "obecný limit úplaty penzijní společnosti 0,5 % průměrné roční hodnoty fondového vlastního kapitálu",
+          "zdroj_dokladu": "pn:2183:oduvodneni",
+          "oprava": "Pro ostatní účastnické fondy navrhuje strop úplaty 0,5 % průměrné roční hodnoty fondového vlastního kapitálu."
+        }
+      ]
+    },
+    {
+      "pn": 2184,
+      "verze": "2026-12-04 16:15:45",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2185,
+      "verze": "2026-11-27 13:02:35",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "citace",
+          "zavaznost": "nizka",
+          "popis": "Citace pocházejí z přiloženého znění s vyznačením změn, ne z textu změn, a staré i nové číslo v nich stojí za sebou („10 20 %“). Čtenáři nedávají smysl.",
+          "doklad": "nejvýše 10 20 % prostředků účastníka je umístěno v alternativním účastnickém fondu",
+          "zdroj_dokladu": "pn:2185:prilozene_zneni",
+          "oprava": "Citovat text změn: číslo “10“ nahrazuje číslem „20“."
+        }
+      ]
+    },
+    {
+      "pn": 2186,
+      "verze": "2026-11-28 21:39:46",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2188,
+      "verze": "2026-11-27 13:02:19",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Věta, že by společnost „měla v majetku fondu podíl podle počtu jednotek“, v textu změn není; ten upravuje jen nabytí jednotek, jejich oddělenou evidenci a započtení do počtu jednotek.",
+          "doklad": "Penzijní jednotky nabyté podle odstavce 1 se evidují odděleně od osobních penzijních účtů účastníků.",
+          "zdroj_dokladu": "pn:2188:text_zmen",
+          "oprava": "Větu o podílu na majetku fondu vypustit."
+        }
+      ]
+    },
+    {
+      "pn": 2189,
+      "verze": "2026-11-28 21:50:35",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2190,
+      "verze": "2026-11-28 15:09:36",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2191,
+      "verze": "2026-11-28 15:09:24",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Pole uvádí, že text změn neříká, o jaký zákon jde. Text ale odkazuje na část druhou, čl. III návrhu, což je změna zákona o daních z příjmů; samotné co_se_meni ho správně jmenuje.",
+          "doklad": "v části druhé, čl. III za novelizační bod 2 vkládá nový novelizační bod 3",
+          "zdroj_dokladu": "pn:2191:text_zmen",
+          "oprava": "Text změn neuvádí, co přesně částka 48 000 v § 15 odst. 6 zákona o daních z příjmů omezuje."
+        }
+      ]
+    },
+    {
+      "pn": 2192,
+      "verze": "2026-11-28 21:39:29",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení mluví o „jednorázovém státním příspěvku“, jako by existoval. Zavádí ho jen jiný pozměňovací návrh (SD 2180) a o tomto PN se má hlasovat jen v případě jeho přijetí. Tato podmínka ve vysvětlení chybí.",
+          "doklad": "Hlasovat pouze v případě přijetí pozměňovacího návrhu",
+          "zdroj_dokladu": "pn:2192:text_zmen",
+          "oprava": "Doplnit: O návrhu by se hlasovalo jen v případě přijetí PN 2180, který jednorázový státní příspěvek zavádí."
+        }
+      ]
+    },
+    {
+      "pn": 2194,
+      "verze": "2026-11-28 15:09:15",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2196,
+      "verze": "2026-11-27 11:53:35",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad mluví o převodu až 50 % „svých vlastních prostředků“. Základ pro 50 % tvoří i příspěvky zaměstnavatele a výnosy, jak správně uvádí pole v_praxi.",
+          "doklad": "příspěvky účastníka, příspěvky zaměstnavatele a odpovídající podíl na výnosech nebo ztrátách",
+          "zdroj_dokladu": "pn:2196:text_zmen",
+          "oprava": "… převod až 50 % hodnoty svých příspěvků, příspěvků zaměstnavatele a jejich výnosů …"
+        }
+      ]
+    },
+    {
+      "pn": 2197,
+      "verze": "2026-11-27 11:53:26",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2198,
+      "verze": "2026-12-04 21:10:25",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "U stropů „nejvýše 10 %“ a „místo 15 %“ (i v příkladu) chybí, z čeho se počítají. Čtenář to může pochopit jako 10 % z úspor; jde o podíl ze zhodnocení.",
+          "doklad": "úplatou za zhodnocení majetku v účastnických fondech",
+          "zdroj_dokladu": "pn:2189:prilozene_zneni",
+          "oprava": "Doplnit, že jde o nejvýše 10 % ze zhodnocení (z rozdílu hodnot penzijní jednotky), ne z úspor."
+        }
+      ]
+    },
+    {
+      "pn": 2199,
+      "verze": "2026-11-27 11:53:16",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2201,
+      "verze": "2026-11-27 11:53:07",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Jazyková chyba: „Ti by v produktu smět mít jen peněžní prostředky a bitcoin.“ Věcně věta sedí.",
+          "doklad": "Ti by v produktu smět mít jen peněžní prostředky a bitcoin.",
+          "zdroj_dokladu": "pn:2201:v_praxi",
+          "oprava": "Ti by v produktu směli mít jen peněžní prostředky a bitcoin."
+        }
+      ]
+    },
+    {
+      "pn": 2206,
+      "verze": "2026-11-27 11:52:59",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred_zdroj",
+          "zavaznost": "nizka",
+          "popis": "Pole pred připisuje pravidlo o investování alternativního fondu do vyjmenovaných aktiv vládnímu návrhu. Ten § 108a nemění; PN upravuje dosavadní ustanovení zákona, takže zdrojem je dnešní zákon.",
+          "doklad": "V § 108a odst. 2 úvodní části ustanovení se za slovo „investuje“ vkládá slovo „převážně“.",
+          "zdroj_dokladu": "pn:2206:text_zmen",
+          "oprava": "Podle dnešního zákona … (pred_zdroj: zakon)"
+        }
+      ]
+    },
+    {
+      "pn": 2209,
+      "verze": "2026-12-04 21:10:05",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2214,
+      "verze": "2026-11-28 15:08:44",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2215,
+      "verze": "2026-11-28 15:08:33",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2222,
+      "verze": "2026-11-28 15:08:23",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2231,
+      "verze": "2026-11-28 15:08:11",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2232,
+      "verze": "2026-11-28 15:08:01",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2233,
+      "verze": "2026-11-28 15:07:51",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2234,
+      "verze": "2026-12-04 22:17:07",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2235,
+      "verze": "2026-12-04 21:09:44",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2236,
+      "verze": "2026-11-28 21:50:10",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2237,
+      "verze": "2026-11-27 11:52:50",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2238,
+      "verze": "2026-12-04 21:09:31",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2239,
+      "verze": "2026-12-04 15:08:18",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2240,
+      "verze": "2026-11-28 21:41:05",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2242,
+      "verze": "2026-11-27 11:52:33",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2243,
+      "verze": "2026-12-04 15:08:05",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2244,
+      "verze": "2026-11-28 21:39:09",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2245,
+      "verze": "2026-11-28 21:40:44",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2246,
+      "verze": "2026-11-28 15:06:29",
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení tvrdí, že strop 10 % platí už dnes („podle platného znění zákona“, v příkladu „zatímco dnes nejvýše 10 %“) a pred_zdroj je „zakon“. Celý § 113a se strategií životního cyklu ale teprve zavádí projednávaný vládní návrh; 10 % je číslo z návrhu.",
+          "doklad": "V části sedmé se za nadpis hlavy IX vkládá nový § 113a",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Podle vládního návrhu by ve strategii životního cyklu mohlo být v průměru za kalendářní rok v alternativním účastnickém fondu nejvýše 10 % prostředků účastníka. (pred_zdroj: navrh; stejně upravit co_se_meni, v_praxi a příklad.)"
+        }
+      ]
+    },
+    {
+      "pn": 2247,
+      "verze": "2026-12-04 15:07:50",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2248,
+      "verze": "2026-12-04 21:09:18",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2249,
+      "verze": "2026-11-28 15:06:10",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2252,
+      "verze": "2026-12-05 02:41:13",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Rozbor PN 2181 má závažnost 8 a druhý PN se závažností aspoň 6 je 2180 (6).",
+      "doklad": "2 z 48 PN se závažností ≥ 6",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "pn_other_law",
+      "verdikt": "sedi",
+      "popis": "PN 2181 mění zákon č. 324/2025 Sb., který vládní návrh nenovelizuje. K doprovodné větě o nesouvislosti viz „jine“.",
+      "doklad": "Zákon č. 324/2025 Sb., o povinném příspěvku na produkty spoření na stáří a o změně souvisejících zákonů",
+      "zdroj_dokladu": "pn:2181:text_zmen"
+    },
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "lhuta_vybory uvádí 30 dní proti výchozím 60.",
+      "doklad": "Zkrácená lhůta pro výbory: 30 dní místo 60",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "surge",
+      "verdikt": "sedi",
+      "popis": "Většina ze 48 PN byla podána v jediný den, 3. 11. 2026.",
+      "doklad": "Nával pozměňovacích návrhů",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "omnibus",
+      "verdikt": "sedi",
+      "popis": "Název i text návrhu mění a zrušuje další zákony (daně z příjmů, správní poplatky, penzijní připojištění).",
+      "doklad": "a mění a zrušují další související zákony",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2161,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "PN 2163 má v podstatě stejný text změn a závažnost 4, tento má 5. Rozdíl nemá oporu v textu.",
+          "doklad": "Základ daně poplatníka, který ve zdaňovacím období dosáhl nejvýše 36 let věku, lze snížit o dodatečný odpočet",
+          "zdroj_dokladu": "pn:2163:text_zmen",
+          "oprava": "Sjednotit závažnost obou rozborů."
+        }
+      ]
+    },
+    {
+      "pn": 2163,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2166,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Důvod tvrdí, že pravidlo „přiznává penzijní společnosti bez úplaty nová doplňková spoření“. Text jen říká, že za převod společnost nemá nárok na úplatu. Shrnutí také vynechává povinná osobní upozornění účastníkům (do konce let 2030, 2034 a 2035).",
+          "doklad": "za tento převod nemá nárok na úplatu",
+          "zdroj_dokladu": "pn:2166:text_zmen",
+          "oprava": "Návrh doplňuje vypořádání včas podaných žádostí a povinná individuální upozornění účastníkům."
+        }
+      ]
+    },
+    {
+      "pn": 2167,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2168,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2180,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2181,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2182,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2183,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí mluví jen o „výjimce z úplaty“ a neříká podstatu: alternativní fondy by se podřídily obecnému stropu 0,5 % a přišly by o výkonnostní úplatu.",
+          "doklad": "odstraňuje jejich výkonnostní úplatu",
+          "zdroj_dokladu": "pn:2183:oduvodneni",
+          "oprava": "Na alternativní fondy vztahuje obecný strop úplaty 0,5 % a ruší jejich úplatu za zhodnocení."
+        }
+      ]
+    },
+    {
+      "pn": 2184,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2185,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2186,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "citace",
+          "zavaznost": "nizka",
+          "popis": "Citace není z textu změn, ale z přílohy s vyznačením změn („25 49 %“).",
+          "doklad": "Souhrn všech přijatých úvěrů a půjček nesmí překročit 25 49 % hodnoty majetku",
+          "zdroj_dokladu": "pn:2186:prilozene_zneni",
+          "oprava": "V § 108d odst. 1 větě druhé se číslo „25“ nahrazuje číslem „49“."
+        }
+      ]
+    },
+    {
+      "pn": 2188,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2189,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "stredni",
+          "popis": "Titulek vydává za obsah PN strop 0,5 % a zrušení odměny za zhodnocení. Obojí už obsahuje vládní návrh. PN mění něco jiného: ruší pravidlo, co se hradí z úplaty, nahrazuje ho výčtem nákladů, které nelze dát k tíži fondu, a ruší snížení úplaty o náklady na cenné papíry jiných fondů.",
+          "doklad": "nahrazují slovy „nesmí překročit 0,5“",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Náklady penzijního fondu: místo hrazení z úplaty jen výčet nákladů, které nelze účtovat fondu"
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Důvod vytýká „duplicitní označení odstavce 2“. V textu změn žádné není: bod 33 nahrazuje odstavec 2 novým zněním. Dvě znění odstavce 2 stojí za sebou jen v příloze s vyznačením změn.",
+          "doklad": "33. V § 60 odstavec 2 zní:",
+          "zdroj_dokladu": "pn:2189:text_zmen",
+          "oprava": "Výtku vypustit."
+        }
+      ]
+    },
+    {
+      "pn": 2190,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2191,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Rozbor uvádí, že se mění § 15 odst. 6 zákona o doplňkovém penzijním spoření. PN vkládá bod do části druhé, čl. III, tedy do změny zákona o daních z příjmů.",
+          "doklad": "v části druhé, čl. III za novelizační bod 2 vkládá nový novelizační bod 3",
+          "zdroj_dokladu": "pn:2191:text_zmen",
+          "oprava": "… v § 15 odst. 6 zákona o daních z příjmů mění číslo 48 000 na 60 000."
+        }
+      ]
+    },
+    {
+      "pn": 2192,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2194,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2196,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2197,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Důvod říká, že změna je ve prospěch účastníků. Proti vládnímu návrhu to platí jen prvních 12 měsíců; potom by lidé od 18 do 30 let měli 20 % (nejvýše 340 Kč) místo navržených 40 % (nejvýše 680 Kč).",
+          "doklad": "Za další kalendářní měsíce činí státní příspěvek 20 % měsíčního příspěvku účastníka",
+          "zdroj_dokladu": "pn:2197:text_zmen",
+          "oprava": "První rok je příspěvek vyšší, poté nižší než podle vládního návrhu."
+        }
+      ]
+    },
+    {
+      "pn": 2198,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí připisuje PN snížení úplaty za obhospodařování na 0,5 %, které už je ve vládním návrhu, a neříká hlavní rozdíl: vládní návrh úplatu za zhodnocení ruší, PN ji zachovává se stropem 10 %.",
+          "doklad": "V § 60 se odstavce 4 až 6 zrušují.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Oproti vládnímu návrhu zachovává úplatu za zhodnocení a u ostatních účastnických fondů snižuje její strop z 15 % na 10 %."
+        }
+      ]
+    },
+    {
+      "pn": 2199,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "citace",
+          "zavaznost": "nizka",
+          "popis": "Druhá citace (náklady zaměstnavatelů 9,82 mld. Kč) je odhad předkladatele z odůvodnění, ne ustanovení z textu změn.",
+          "doklad": "Hrubé roční náklady soukromých zaměstnavatelů vzrostou o 9,82 mld. Kč",
+          "zdroj_dokladu": "pn:2199:oduvodneni",
+          "oprava": "Citaci vypustit nebo označit jako odhad předkladatele."
+        }
+      ]
+    },
+    {
+      "pn": 2201,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2206,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2209,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Titulek a shrnutí vyznívají, jako by rodiče na mateřské a rodičovské státní příspěvek dosud nedostávali. PN jim přiznává výhodnější výši platnou pro nezletilé (od vkladu 100 Kč, 40 %) místo výše podle věku.",
+          "doklad": "náleží mu za tento kalendářní měsíc státní příspěvek ve výši podle odstavce 2; odstavce 3 a 4 se nepoužijí",
+          "zdroj_dokladu": "pn:2209:text_zmen",
+          "oprava": "Rodiče na mateřské nebo rodičovské by měli státní příspěvek ve stejné výši jako nezletilí."
+        }
+      ]
+    },
+    {
+      "pn": 2214,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2215,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2222,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2231,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2232,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2233,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2234,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2235,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2236,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2237,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2238,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "„Přímo zvyšuje odměnu penzijních společností“ je jednostranné. Základní úplata v novém režimu by byla nejvýše 0,35 % (vládní návrh má strop 0,5 %) a přes 0,5 % by se úplata dostala jen při dostatečném překonání indexu.",
+          "doklad": "Úplata za obhospodařování majetku činí nejvýše 0,35 % průměrné roční hodnoty fondového vlastního kapitálu.",
+          "zdroj_dokladu": "pn:2238:text_zmen",
+          "oprava": "Režim může úplatu zvýšit až na 0,60 %, bez překonání indexu ji naopak omezuje na 0,35 %."
+        }
+      ]
+    },
+    {
+      "pn": 2239,
+      "verze": 5,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "vysoka",
+          "popis": "Shrnutí tvrdí, že zaměstnanec vznik spoření „nemůže odmítnout“. Text říká opak: do 60 dnů od doručení oznámení ho odmítnout může a spoření pak nevznikne.",
+          "doklad": "Zaměstnanec může do 60 dnů ode dne doručení oznámení podle odstavce 4 sdělit určené penzijní společnosti písemně nebo způsobem umožňujícím dálkový přístup, že doplňkové penzijní spoření odmítá",
+          "zdroj_dokladu": "pn:2239:text_zmen",
+          "oprava": "… pokud zaměstnanec do stanovených lhůt nesdělí, že už je účastníkem nebo že příspěvek nechce, a spoření do 60 dnů od oznámení penzijní společnosti neodmítne."
+        }
+      ]
+    },
+    {
+      "pn": 2240,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "„Posouvá se na konec roku 2030“ neříká, že jde o zkrácení o šest let proti vládnímu návrhu; „posun“ si čtenář spíš vyloží jako odklad.",
+          "doklad": "zkracuje lhůtu pro ukončení provozování penzijního připojištění",
+          "zdroj_dokladu": "pn:2240:oduvodneni",
+          "oprava": "Penzijní připojištění by skončilo o šest let dříve, na konci roku 2030"
+        }
+      ]
+    },
+    {
+      "pn": 2242,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek vybírá vedlejší přechodné pravidlo. Hlavní změnou je, že lidem z penzijního připojištění by se místo konzervativního fondu uplatnila strategie životního cyklu.",
+          "doklad": "určil v doplňkovém penzijním spoření jako strategii spoření strategii životního cyklu",
+          "zdroj_dokladu": "pn:2242:text_zmen",
+          "oprava": "Účastníkům z penzijního připojištění se jako výchozí určí strategie životního cyklu"
+        }
+      ]
+    },
+    {
+      "pn": 2243,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2244,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "citace",
+          "zavaznost": "nizka",
+          "popis": "První citace o referenční penzijní jednotce je z odůvodnění, ne z textu změn.",
+          "doklad": "pomyslná srovnávací jednotka, jež se vede samostatně pro každý účastnický fond",
+          "zdroj_dokladu": "pn:2244:oduvodneni",
+          "oprava": "Hodnota referenční penzijní jednotky se stanoví samostatně pro každý účastnický fond."
+        }
+      ]
+    },
+    {
+      "pn": 2245,
+      "verze": 3,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí tvrdí, že se „zrušuje výčet poplatků hrazených z úplaty“. PN z výčtu vypouští jen písmeno d) (vypořádání obchodů, převodní místa, obchodníci s cennými papíry); depozitář, auditor, banka, zprostředkovatelé a propagace v něm zůstávají. Poplatky se navíc z majetku fondu nemají, ale mohou hradit („lze hradit“).",
+          "doklad": "písmeno d) se zrušuje. Dosavadní písmeno e) se označuje jako písmeno d)",
+          "zdroj_dokladu": "pn:2245:text_zmen",
+          "oprava": "Z výčtu nákladů hrazených z úplaty se vypouštějí poplatky za obchodování s investičními nástroji; tyto poplatky by šlo hradit z majetku fondu."
+        }
+      ]
+    },
+    {
+      "pn": 2246,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "„Dosud 10 %“ vyznívá jako dnešní stav; § 113a teprve zavádí vládní návrh.",
+          "doklad": "V části sedmé se za nadpis hlavy IX vkládá nový § 113a",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "(podle vládního návrhu 10 %)"
+        },
+        {
+          "pole": "citace",
+          "zavaznost": "nizka",
+          "popis": "Citace není z textu změn, ale z přílohy s vyznačením změn, kde stojí staré i nové číslo za sebou.",
+          "doklad": "nejvýše 10 20 % prostředků účastníka je umístěno v alternativním účastnickém fondu",
+          "zdroj_dokladu": "pn:2246:prilozene_zneni",
+          "oprava": "V § 113a odst. 3 písm. b) se číslo „10“ nahrazuje číslem „20“."
+        }
+      ]
+    },
+    {
+      "pn": 2247,
+      "verze": 7,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2248,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí vztahuje odklad na celý zákon. PN ho dává jen pro vyjmenované body (strategie životního cyklu a související pravidla) a společnost může podle nových pravidel začít i dříve.",
+          "doklad": "v rozsahu změn provedených v čl. I bodech 5, 36, 50 až 53, 55, 57 až 60 a 66",
+          "zdroj_dokladu": "pn:2248:text_zmen",
+          "oprava": "U vyjmenovaných změn mají penzijní společnosti čas na přizpůsobení nejdéle do 31. března 2027."
+        }
+      ]
+    },
+    {
+      "pn": 2249,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2251,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2252,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí tvrdí, že nové znění je shodné s platným. Podle odůvodnění návrh nově přidává investice do aktiv sociální a zdravotní infrastruktury; dnes ustanovení připouští jen obytné nemovitosti. Model zřejmě zaměnil přiložené znění s vyznačenými změnami za platné znění.",
+          "doklad": "Navržená úprava tak nově zavádí možnost investovat prostředky do aktiv",
+          "zdroj_dokladu": "pn:2252:oduvodneni",
+          "oprava": "Podle předkladatele nově doplňuje možnost investovat přes tyto cenné papíry i do sociální a zdravotní infrastruktury."
+        }
+      ]
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Důvod pn_other_law tvrdí, že „rozbor textu potvrdil, že s předmětem návrhu nesouvisí“. Rozbor PN 2181 to neříká; uvádí jen, že jde o nový režim vložený do jiného zákona, než který návrh upravuje. O souvislosti s předmětem návrhu (penzijní spoření) se nevyjadřuje.",
+      "doklad": "vložený pozměňovacím návrhem do jiného zákona (324/2025 Sb.), než který vládní návrh upravuje",
+      "zdroj_dokladu": "pn:2181:rozbor_ai"
+    },
+    {
+      "popis": "Příznak jine_zakony má jen PN 2181. Prázdný je u PN 2199, který mění tentýž zákon č. 324/2025 Sb. a zákoník práce, i u PN 2184, 2192, 2196, 2197 a 2201 (zákon č. 256/2004 Sb.) a 2232 a 2243 (zákoník práce). Proč se tyto PN posuzují jinak, z podkladů neplyne.",
+      "doklad": "Zákon č. 324/2025 Sb., o povinném příspěvku na produkty spoření na stáří a o změně souvisejících zákonů, se mění takto",
+      "zdroj_dokladu": "pn:2199:text_zmen"
+    },
+    {
+      "popis": "PN 2185 má příznak „rozsáhlý“, ačkoli jen mění číslo 10 na 20 (ve druhé variantě na 15) na dvou místech. Příznak zřejmě započítal délku přiloženého znění.",
+      "doklad": "v § 136 odst. 3 větě druhé číslo „10“ nahrazuje číslem „20“",
+      "zdroj_dokladu": "pn:2185:text_zmen"
+    }
+  ]
+}

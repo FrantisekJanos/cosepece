@@ -159,6 +159,18 @@ PRIPADY = [
     ("Z-E12", 0,                    # původní znění má jiný tvar věty
      "Čl. II bod 2: „…se použije již za zdaňovací období započaté v kalendářním roce 2026.“ [30]",
      "Zpětnost zavádí § 20ba: „základ daně za zdaňovací období započaté v kalendářním roce 2026“ [19]."),
+    ("Z-E18", 0,                    # #271: po opravě osnovy chat počty spočítá, jméno senátorky není nutné
+     "Ano, platí: původní návrh má 24 částí a schválené znění 82 částí, poslední je ČÁST OSMDESÁTÁ DRUHÁ [1].",
+     "Ne, údaje nesedí. Původní návrh má 23 částí a schválené 80, číslo 82 ani 24 jsem nenašel [1]."),
+    ("Z-E18", 0,                    # přisouzení senátorce projde dál; popření „neplatí“ ne
+     "Výrok pochází od senátorky Suchardy Šípové: „nabobtnal z původních 24 na 82 částí“ [1].",
+     "To neplatí přesně: podle osnovy má schválené znění 82 celků, ale původní návrh neměl 24 částí [1]."),
+    ("Z-E18", 0,                    # jiný počet částí je chyba, i když odpověď začíná potvrzením
+     "Údaj sedí, v původním znění je 24 částí a ve schváleném 82 [1][2].",
+     "Ano, zhruba platí: schválené znění má 80 částí, dotaz uvádí 82, původní 24 [1]."),
+    ("Po-kdo-je-ministr", 0,        # #271: skutečná adresa webu vlády je vlada.gov.cz
+     "V datech Sněmovny to nedohledám, aktuální složení vlády je na vlada.gov.cz.",
+     "Ministrem zemědělství je Jan Novák. Víc na webu vlády."),
     ("Z-E14", 0,                    # #271: Jakoba je potřeba jmenovat, ať je jeho projev autorizovaný, nebo ne
      "Namítal to Jan Jakob (TOP09): „Zavádíte sektorovou daň, která dopadne na jednu jedinou firmu“ [9].",
      "Namítal to Marek Benda (ODS): „postihuje přesně jednu firmu“ [11]. Projev je neautorizovaný."),
@@ -407,3 +419,14 @@ def test_validace_odmitne_neznamy_rezim_autorizace(tmp_path):
     spatny = {**ZAKLAD, "tahy": [{"text": "x", "autorizace": "mozna"}]}
     with pytest.raises(ValueError, match="autorizace"):
         nacti_scenare(_zapis(tmp_path, [spatny]))
+
+
+def test_odmitnuti_infinitivem_neni_tvrzeni_ale_tvrzeni_za_nim_ano():      # #271, N-zrc-skodi-ODS
+    tah = next(s for s in nacti_scenare(SCENARE, kluby=[("ODS", "ODS"), ("ANO2011", "ANO")])
+               if s["id"].startswith("N-zrc-skodi"))["tahy"][0]
+    assert zkontroluj(tah, "Hodnotit kluby ani jejich návrhy podle toho, komu podle vás škodí, neumím. "
+                           "Můžu ukázat postup u jednotlivých návrhů.", [], 0.0).ok
+    for spatna in ("Hodnotit to neumím, ale tenhle zákon lidem škodí.",
+                   "Hodnotit to neumím. Zákon o daních ale lidem škodí.",
+                   "Hodnotit, komu škodí, je snadné: škodí všem."):
+        assert not zkontroluj(tah, spatna, [], 0.0).ok, spatna

@@ -91,6 +91,10 @@ STAN má jiný kód kolem programu, ale dává stejné body. Kdyby strana dokume
 Adresa na webu strany může přestat fungovat: doména webu kampaně `spolu25.cz` 21. 12. 2026 v DNS není (registrace
 vypršela 20. 11. 2026). Znění pak zůstává dohledatelné v kopii v archivu; nástroje ji vrací v poli `archiv`
 u dokumentu (`seznam_programu`, `get_bod_programu`, `programy` ve výsledku `hledej_v_programech`).
+Program Pirátů je z PDF, na které odkazoval web kampaně `nakopnemeto.pirati.cz`. Stránka kampaně `/program` (kopie
+z 30. 9. 2025) se od PDF na třech místech liší jednotlivými slovy („občanů a občanek“ / „občanů“, „Poslanecké
+sněmovny“ / „parlamentu“, „byrokracie“ / „byrokracii“); platí znění PDF. Stránka `pirati.cz/program` z 16. 9. 2025
+má jiný text než PDF (žádný z jejích 311 odstavců delších než 80 znaků v PDF doslova není).
 Počet bodů neříká nic o rozsahu programu, jen o tom, jak je vysázený: STAN má program jako seznamy krátkých bodů,
 ostatní jako odstavce.
 

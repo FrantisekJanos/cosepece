@@ -3,10 +3,14 @@ import asyncio
 from dataclasses import replace
 
 import pytest
-from test_chat_smycka import EV, MODEL, N, ODP_STOP, ODP_TEXT, ODP_TOOL, FalesnyLLM, M, nastroj_ok, sber
+from test_chat_smycka import (EV, MODEL, N, ODP_STOP, ODP_TEXT, ODP_TOOL, ODP_TOOLS, FalesnyLLM, M, nastroj_ok,
+                               sber)
 
 from hlidac_rag.chat.beh import BehTahu
+from hlidac_rag.chat.config import nacti
+from hlidac_rag.chat.historie import odhad_tokenu
 from hlidac_rag.chat.llm import Usage
+from hlidac_rag.chat.nastroje import Vysledek
 from hlidac_rag.chat.registr import Registr
 from hlidac_rag.chat.smycka import tah
 
@@ -56,3 +60,160 @@ async def test_prvni_duvod_preruseni_plati():
 def test_odpoved_se_stropem_se_obnovuje():
     from hlidac_rag.chat.uloziste import STAVY_PRO_OBNOVU
     assert "strop" in STAVY_PRO_OBNOVU
+
+
+# ---------------------------------------------------------------- prázdná odpověď (#271)
+# Závěrečné volání (tool_choice none) na produkci 2× ze 3 skončilo na max_tokens bez jediného textového bloku:
+# max_tokens platí pro přemýšlení i text dohromady a přemýšlení limit spotřebovalo.
+
+HAIKU = "claude-haiku-5-5"
+NH = nacti({"CHAT_MODEL": HAIKU})
+
+
+class ZaznamLLM(FalesnyLLM):
+    """FalesnyLLM, který si pamatuje, která volání šla bez přemýšlení."""
+
+    def __init__(self, odpovedi):
+        super().__init__(odpovedi)
+        self.premysleni = []
+
+    async def volej(self, *, premysleni=True, **kw):
+        self.premysleni.append(premysleni)
+        return await super().volej(**kw)
+
+
+async def _tah(f, n, model, **kw):
+    return await sber(tah(f, nastroj_ok, M, Registr(), n, model, EV(), **kw))
+
+
+async def test_zaverecne_volani_haiku_jde_bez_premysleni():
+    f = ZaznamLLM([ODP_TOOL("get_tisk", {"ct": 1}), ODP_TEXT("Odpověď.")])
+    u = await _tah(f, replace(NH, max_kol=1), HAIKU)
+    assert f.premysleni == [True, False] and f.prijate_tool_choice == [None, {"type": "none"}]
+    assert u[-1].data["text"] == "Odpověď."
+
+
+async def test_bezne_volani_a_jine_modely_premysleji_dal():
+    f = ZaznamLLM([ODP_TOOL("get_tisk", {"ct": 1}), ODP_TEXT("x")])
+    await _tah(f, NH, HAIKU)                       # žádný strop: i druhé volání smí volat nástroje
+    assert f.premysleni == [True, True]
+    f = ZaznamLLM([ODP_TOOL("get_tisk", {"ct": 1}), ODP_TEXT("x")])
+    await _tah(f, replace(N, max_kol=1), MODEL)    # Sonnet 5.5 vypnuté přemýšlení odmítá (400)
+    assert f.premysleni == [True, True]
+    f = ZaznamLLM([ODP_TOOL("get_tisk", {"ct": 1}), ODP_TEXT("x")])
+    await _tah(f, replace(NH, max_kol=1, effort="xhigh"), HAIKU)    # nad high je disabled 400
+    assert f.premysleni == [True, True]
+    f = ZaznamLLM([ODP_TOOL("get_tisk", {"ct": 1}), ODP_TEXT("x")])
+    await _tah(f, replace(NH, max_kol=1, zaver_bez_premysleni=False), HAIKU)   # vypínač v nastavení
+    assert f.premysleni == [True, True]
+
+
+async def test_prazdna_odpoved_ma_vlastni_duvod():
+    hledani = ODP_TOOL("get_tisk", {"ct": 1})
+    # přesně případ z produkce: strop kol, závěrečné volání na max_tokens bez textu
+    k = (await _tah(FalesnyLLM([hledani, ODP_STOP("max_tokens")]), replace(N, max_kol=1), MODEL))[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "prazdna", "")
+    k = await _konec([ODP_STOP("max_tokens")])                 # i hned první volání
+    assert (k["stav"], k["duvod"]) == ("strop", "prazdna")
+    k = await _konec([ODP_STOP("end_turn")])                   # model skončil normálně, ale nic nenapsal
+    assert (k["stav"], k["duvod"]) == ("strop", "prazdna")
+    k = await _konec([ODP_STOP("max_tokens", " \n")])          # jen bílé znaky nejsou odpověď
+    assert (k["stav"], k["duvod"]) == ("strop", "prazdna")
+
+
+async def test_prazdna_nezakryje_jiny_duvod_ani_text():
+    hledani = ODP_TOOL("get_tisk", {"ct": 1})
+    # strop kol a model pak nic nenapsal: důvod kola zůstává (widget k němu doplní „Odpovědět už nestihl“)
+    k = (await _tah(FalesnyLLM([hledani, ODP_STOP("end_turn")]), replace(N, max_kol=1), MODEL))[-1].data
+    assert (k["stav"], k["duvod"]) == ("strop", "kola")
+    k = await _konec([ODP_STOP("max_tokens", "Useknutá")])     # useknutý text zůstává delka
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "delka", "Useknutá")
+    for stop in ("refusal", "pause_turn"):                     # odmítnutí a chyba se nemění
+        assert (await _konec([ODP_STOP(stop)]))["duvod"] is None
+    ev = EV()
+    ev.set()
+    u = await sber(tah(FalesnyLLM([]), nastroj_ok, M, Registr(), N, MODEL, ev))
+    assert (u[-1].data["stav"], u[-1].data["duvod"]) == ("preruseno", None)
+
+
+async def test_volani_llm_nese_tokeny_premysleni():
+    u = await _tah(FalesnyLLM([ODP_STOP("max_tokens", usage=Usage(1000, 8000, 0, 0, premysleni=7900))]), N, MODEL)
+    v = next(x for x in u if x.typ == "volani_llm").data
+    assert v["premysleni"] == 7900 and v["vystup"] == 8000
+
+
+class NejhorsiLLM:
+    """Jako RealistickyLLM v test_chat_smycka, navíc závěrečné volání bez přemýšlení nečte nic z cache:
+    celý prefix platí nejdražší sazbou vstupu (zápis do cache), výstup je plný max_tokens."""
+
+    def __init__(self, odpovedi, prvni_usage):
+        self.odpovedi, self.prvni_usage, self.prijate = list(odpovedi), prvni_usage, []
+
+    async def volej(self, *, messages, max_tokens, tool_choice=None, premysleni=True, **kw):
+        self.prijate.append((tool_choice, premysleni))
+        o = replace(self.odpovedi.pop(0), model=HAIKU)
+        if len(self.prijate) == 1:
+            return replace(o, usage=self.prvni_usage)
+        p = self.prvni_usage
+        prefix = p.vstup + p.cache_cteni + p.cache_zapis
+        nove = sum(odhad_tokenu(b.get("content") or b.get("text") or "") for b in messages[-1]["content"])
+        if premysleni:
+            return replace(o, usage=Usage(0, max_tokens, prefix, p.vystup + nove))
+        return replace(o, usage=Usage(0, max_tokens, 0, prefix + p.vystup + nove))
+
+
+@pytest.mark.parametrize("strop, bez", [(0.02, False), (0.025, True)])
+async def test_zaver_bez_cache_se_vejde_do_stropu_tahu(strop, bez):
+    # Haiku s provozním nastavením (8 000 tokenů odpovědi): velký prefix a nástroje vracejí víc, než se vejde.
+    # První volání stojí 0,010 USD. Závěr bez cache (68 000 tokenů vstupu plnou sazbou, 0,0125 USD) se do 0,025
+    # vejde i s částí výsledků, do 0,02 ne: tam jde závěr s přemýšlením a z cache jako dřív (strop má přednost).
+    # V obou případech výsledky nástrojů omezí peníze, takže tah skončí těsně pod stropem.
+    async def nastroj(nazev, argumenty):
+        return Vysledek("x" * 88000, [], False)     # 40 000 tokenů
+
+    n = replace(NH, strop_tahu=strop, max_tokenu_odpovedi=8000)
+    f = NejhorsiLLM([ODP_TOOLS(("get_tisk", {"ct": 1}), ("get_tisk", {"ct": 2})), ODP_TEXT("x")],
+                    Usage(60000, 8000, 0, 0))
+    u = await sber(tah(f, nastroj, M, Registr(), n, HAIKU, EV()))
+    ceny = [x.data["cena_usd"] for x in u if x.typ == "volani_llm"]
+    assert ceny[0] == pytest.approx(0.010) and len(ceny) == 2
+    assert f.prijate[-1] == ({"type": "none"}, not bez)
+    assert u[-1].data["stav"] == "strop" and u[-1].data["cena_usd"] <= strop
+    assert u[-1].data["cena_usd"] > 0.9 * strop         # test opravdu jde ke stropu
+
+
+class RostouciLLM:
+    """Model, který chce nástroje, dokud smí. Usage roste se zprávami jako u skutečného API: předchozí vstup
+    se čte z cache, výstup minulého volání a nové výsledky se zapisují, výstup je vždy plný max_tokens.
+    Závěr bez přemýšlení nečte nic: celý vstup platí sazbou zápisu do cache."""
+
+    def __init__(self, prvni_vstup):
+        self.vstup, self.vystup, self.prijate = prvni_vstup, 0, []
+
+    async def volej(self, *, messages, max_tokens, tool_choice=None, premysleni=True, **kw):
+        self.prijate.append((tool_choice, premysleni))
+        nove = sum(odhad_tokenu(b.get("content") or b.get("text") or "") for b in messages[-1]["content"]
+                   if isinstance(b, dict)) if len(self.prijate) > 1 else 0
+        cteni, zapis = (self.vstup, self.vystup + nove) if len(self.prijate) > 1 else (0, 0)
+        usage = (Usage(self.vstup, max_tokens, 0, 0) if len(self.prijate) == 1 else
+                 Usage(0, max_tokens, cteni, zapis) if premysleni else Usage(0, max_tokens, 0, cteni + zapis))
+        self.vstup, self.vystup = self.vstup + (zapis if len(self.prijate) > 1 else 0), max_tokens
+        if tool_choice == {"type": "none"}:
+            return replace(ODP_TEXT("x", usage), model=HAIKU)
+        return replace(ODP_TOOL("get_tisk", {"ct": 1}, usage), model=HAIKU)
+
+
+@pytest.mark.parametrize("strop", [0.012, 0.02, 0.03, 0.06, 0.1])
+@pytest.mark.parametrize("znaku", [2200, 22000, 88000])
+async def test_strop_tahu_drzi_i_pres_vic_kol(strop, znaku):
+    async def nastroj(nazev, argumenty):
+        return Vysledek("x" * znaku, [], False)
+
+    n = replace(NH, strop_tahu=strop, max_tokenu_odpovedi=8000, max_kol=10)
+    f = RostouciLLM(20000)
+    u = await sber(tah(f, nastroj, M, Registr(), n, HAIKU, EV()))
+    assert u[-1].data["stav"] == "strop" and f.prijate[-1][0] == {"type": "none"}
+    assert u[-1].data["cena_usd"] <= strop, (u[-1].data, f.prijate)
+    # Kde se závěr bez cache vejde po prvním kole (0,006 + 0,0075 USD), smyčka přestane hledat včas, aby na něj
+    # zbylo: další kolo nesmí závěr vrátit k přemýšlení, které umí limit odpovědi spotřebovat.
+    assert f.prijate[-1][1] is (strop < 0.02), f.prijate

@@ -61,6 +61,9 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
       return h("Asistent narazil na limit pro jednu otázku, odpověď proto nemusí být úplná. Zeptejte se konkrétněji.");
     case "strop_delka":
       return h("Odpověď byla moc dlouhá, proto skončila uprostřed. Napište „pokračuj“, nebo se zeptejte na menší část.");
+    case "strop_prazdna":
+      return h("Asistent odpověď nestihl napsat, otázka je na jednu odpověď moc široká. "
+        + "Zeptejte se na menší část, třeba jen na hlasování, nebo jen na pozměňovací návrhy.");
     case "strop_kola":
       return h("Asistent vyčerpal počet kroků hledání pro jednu otázku. "
         + (d.bezTextu ? "Odpovědět už nestihl. " : "Odpověď vychází jen z toho, co do té doby našel. ")
@@ -127,7 +130,7 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
 // Proč odpověď skončila jinak než normálně (stav a důvod z události `konec` nebo z obnovy konverzace); null = nic.
 // Neznámý nebo chybějící důvod (starší odpovědi) = obecná hláška stavu.
 const DUVODY = {
-  strop: ["delka", "kola", "data", "cena", "cas"],
+  strop: ["delka", "kola", "data", "cena", "cas", "prazdna"],
   preruseno: ["uzivatel", "odpojeni"],
   chyba: ["cas", "pretizeno"],
 };
@@ -137,7 +140,10 @@ export function hlaskaKonce(z) {
   const duvody = Object.hasOwn(DUVODY, z.stav) ? DUVODY[z.stav] : null;
   if (!duvody) return null;
   if (z.stav === "preruseno" && z.duvod === "spojeni") return hlaska("spojeni");
-  return hlaska(duvody.includes(z.duvod) ? `${z.stav}_${z.duvod}` : z.stav, {bezTextu: !z.text});
+  const bezTextu = !String(z.text || "").trim();
+  // useknutá odpověď bez jediného znaku (starší záznamy s důvodem delka) není „skončila uprostřed“
+  if (z.stav === "strop" && z.duvod === "delka" && bezTextu) return hlaska("strop_prazdna");
+  return hlaska(duvody.includes(z.duvod) ? `${z.stav}_${z.duvod}` : z.stav, {bezTextu});
 }
 
 // Řádek pod polem zprávy, když relaci zbývají 2 otázky nebo méně (spec 11.3); jinak prázdný řetězec.

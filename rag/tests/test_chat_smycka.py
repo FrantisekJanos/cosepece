@@ -501,16 +501,42 @@ def _odpoved_http(status):
     return httpx2.Response(status, request=httpx2.Request("POST", "https://api.anthropic.invalid/v1/messages"))
 
 
-async def _volej(klient, model=MODEL, messages=None, tool_choice=None, tools=None):
+async def _volej(klient, model=MODEL, messages=None, tool_choice=None, tools=None, effort="low", **kw):
     texty = []
 
     async def na_text(t):
         texty.append(t)
 
-    o = await AnthropicLLM(klient).volej(model=model, effort="low", system="SYS", tools=SCHEMATA if tools is None
+    o = await AnthropicLLM(klient).volej(model=model, effort=effort, system="SYS", tools=SCHEMATA if tools is None
                                          else tools, messages=messages or copy.deepcopy(M), max_tokens=1200,
-                                         na_text=na_text, tool_choice=tool_choice)
+                                         na_text=na_text, tool_choice=tool_choice, **kw)
     return o, texty
+
+
+async def test_anthropic_bez_premysleni_jen_kde_to_api_prijme():      # #271
+    m = [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": "c"}]}]
+    k = FalesnyKlient()
+    await _volej(k, model="claude-haiku-5-5", effort="medium", messages=copy.deepcopy(m), premysleni=False)
+    assert k.kwargs["thinking"] == {"type": "disabled"}
+    # změna thinking.type zneplatní cache zpráv: zarážka na zprávách by jen připlatila za zápis, který nikdo nepřečte
+    assert k.kwargs["messages"] == m
+    assert k.kwargs["system"][0]["cache_control"] == {"type": "ephemeral"}
+    for model, effort in (("claude-sonnet-5-5", "low"), ("claude-haiku-5-5", "xhigh"), ("neznamy", "low")):
+        k = FalesnyKlient()
+        await _volej(k, model=model, effort=effort, messages=copy.deepcopy(m), premysleni=False)
+        assert "thinking" not in k.kwargs and "cache_control" in k.kwargs["messages"][-1]["content"][-1]
+    assert llm_mod.umi_bez_premysleni("claude-haiku-5-5", "high")
+    assert not llm_mod.umi_bez_premysleni("claude-haiku-5-5", "max")
+    assert not llm_mod.umi_bez_premysleni("claude-sonnet-5-5", "low")
+
+
+async def test_anthropic_usage_cte_tokeny_premysleni():               # #271
+    usage = _U(10, 8000, 7, 0)
+    usage.output_tokens_details = type("D", (), {"thinking_tokens": 7950})()
+    o, _ = await _volej(FalesnyKlient(zprava=_Zprava([], "max_tokens", usage=usage)))
+    assert o.usage == Usage(10, 8000, 7, 0, premysleni=7950)
+    o, _ = await _volej(FalesnyKlient())                              # starší tvar usage bez podrobností
+    assert o.usage.premysleni == 0
 
 
 async def test_anthropic_parametry_pozadavku():

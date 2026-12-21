@@ -106,3 +106,10 @@ def test_prazdna_promenna_je_vychozi():
     """Compose předává každou CHAT_* jako ${CHAT_X:-}: nevyplněná v .env = prázdný řetězec = výchozí hodnota z kódu."""
     assert nacti({"CHAT_MAX_KOL": ""}).max_kol == 3
     assert nacti({k: "" for k in ("CHAT_ZAPNUTO", "CHAT_REZIM", "CHAT_MODEL", "CHAT_ROZPOCET_DEN_USD")}) == nacti({})
+
+
+def test_zaver_bez_premysleni_je_vychozi_a_jde_vypnout():      # #271
+    assert nacti({}).zaver_bez_premysleni is True
+    assert nacti({"CHAT_ZAVER_BEZ_PREMYSLENI": "0"}).zaver_bez_premysleni is False
+    with pytest.raises(ValueError, match="CHAT_ZAVER_BEZ_PREMYSLENI"):
+        nacti({"CHAT_ZAVER_BEZ_PREMYSLENI": "mozna"})

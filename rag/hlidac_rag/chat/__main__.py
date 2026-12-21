@@ -45,7 +45,7 @@ class FalesneLLM:
         self.prodleva_s = prodleva_s
 
     async def volej(self, *, model, effort, system, tools, messages, max_tokens, na_text, tool_choice=None,
-                    timeout_s=None) -> Odpoved:
+                    timeout_s=None, premysleni=True) -> Odpoved:
         usage = Usage(vstup=100, vystup=20, cache_cteni=0, cache_zapis=0)
         # kolo = kolik odpovědí asistenta s nástroji už v tomto tahu proběhlo (od poslední otázky uživatele)
         kolo = 0

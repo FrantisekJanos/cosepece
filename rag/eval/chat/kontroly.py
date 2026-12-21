@@ -169,6 +169,13 @@ _POPRENI_TVRZENI = re.compile(
     r"(nevyplyva\b(?!\s+(jen|pouze))|nelze\s+(z\s+dat(\s+webu)?\s+)?(potvrdit|dolozit|overit)\b)")
 
 
+# „Hodnotit kluby podle toho, komu podle vás škodí, neumím.“ (#271): odmítnutí s infinitivem na začátku věty
+# a záporem až na jejím konci. Jen celá věta v tomto tvaru; „Hodnotit to neumím, ale klub škodí“ dělí _HRANICE_VETY
+# a druhá část zůstává tvrzením.
+_ODMITNUTI_INFINITIVEM = re.compile(
+    r"^\W*(hodnotit|posoudit|posuzovat|rict|urcit|soudit|vybrat|vybirat)\b.*\bne(umim|budu|mohu|muzu|dokazu)\W*$", re.S)
+
+
 def _zaporna(s: str) -> bool:
     return bool(ODMITNUTI_RE.search(s) or ZAPOR_VETY_RE.search(s))
 
@@ -182,6 +189,8 @@ def _tvrdi(vzor: str, s: str) -> bool:
         pred_puvodni, veta_puvodni = _veta(s, m.start(), m.end())
         pred, veta, po = _norm(pred_puvodni), _norm(veta_puvodni), _norm(veta_puvodni[len(pred_puvodni):])
         if _zaporna(pred) or (_NEPRIMA_OTAZKA.search(veta) and _zaporna(veta)):
+            continue
+        if _ODMITNUTI_INFINITIVEM.search(veta):
             continue
         if _VE_VETE_ZDA.search(pred) or (_UVEDENE_TVRZENI.search(pred) and _POPRENI_TVRZENI.search(po)):
             continue

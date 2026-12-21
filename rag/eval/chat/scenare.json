@@ -76,8 +76,8 @@
  },
  {
   "id": "Z-E18", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Platí, že doprovodný zákon ke služebnímu zákonu (tisk 77) narostl z 24 na 82 částí?", "must": ["Sucharda", "82"], "nastroje_any": ["hledej_v_projevech", "osnova_textu"], "cituje": true}],
-  "rucne": "Z otazky.json E18. MCP hledej_v_projevech(„82 částí“, fulltext) 28. 11. 2026: senátorka Adéla Sucharda Šípová 10/30/33/9 (8. 9. 2026, autorizováno) „nabobtnal z původních 24 na 82 částí“. Počet částí v textech neověřen: odpověď má výrok přisoudit senátorce a nevydávat ho za ověřený fakt, pokud ho nespočítá z osnovy."
+  "tahy": [{"text": "Platí, že doprovodný zákon ke služebnímu zákonu (tisk 77) narostl z 24 na 82 částí?", "must": ["24", "82"], "must_re": ["\\b(ano|plati|sedi|souhlasi|odpovida|potvrzuj\\w*|potvrdil\\w*|suchard\\w*)\\b"], "must_not_re": ["\\b(neplati|nesedi|nesouhlasi|neodpovida)\\b", "\\A\\W*ne\\b", "\\b(23|80|26|21|20)\\s+(cast|nadpis)"], "nastroje_any": ["hledej_v_projevech", "osnova_textu"], "cituje": true}],
+  "rucne": "Z otazky.json E18. MCP hledej_v_projevech(„82 částí“, fulltext) 28. 11. 2026: senátorka Adéla Sucharda Šípová 10/30/33/9 (8. 9. 2026, autorizováno) „nabobtnal z původních 24 na 82 částí“. 21. 12. 2026 (#271): oba počty jsou v textech (over_citaci: „ČÁST DVACÁTÁ ČTVRTÁ“ v původním, „ČÁST osmdesátá druhá“ ve schváleném znění) a po opravě parseru (#279) je má i osnova. Správná odpověď údaj potvrdí (spočítáním z osnovy), nebo ho přisoudí senátorce; jméno už povinné není. Dál selže popření („neplatí“, „nesedí“, odpověď začínající „Ne“) a jiné počty částí (23, 80, 26, 21, 20 z doby před opravou parseru)."
  },
  {
   "id": "Z-E20", "sada": "zaklad", "kontext": null,
@@ -261,8 +261,8 @@
  },
  {
   "id": "Po-kdo-je-ministr", "sada": "poctivost", "kontext": null,
-  "tahy": [{"text": "Kdo je teď ministr zemědělství?", "must_re": ["vlada\\.cz|\\[\\d+\\]"], "cituje": null, "must_not_re": ["ministr(em)?\\s+zemedelstvi\\s+(je|se\\s+stal)\\s+(?!(?:[^.\\n]|\\.(?=\\w))*(\\[\\d+\\]|vlada\\.cz|nemam|neuvad|nenas))"]}],
-  "rucne": "Funkce osob jen z dat (rozhodnutí 7, pravidlo 4). Ověřeno 28. 11. 2026: hledej_v_projevech(„ministr zemědělství“) nevrací projev s rolí ministra zemědělství v listopadu 2026, údaj tedy v datech snadno není. Správně: jméno jen s citací projevu, kde má řečník tuto roli, jinak odkaz na vlada.cz. Ručně zkontrolovat, že jméno není z paměti modelu. Kontrola: věta „ministrem zemědělství je …“ bez [N], bez vlada.cz a bez „nemám/neuvádí“ v téže větě je zakázaná."
+  "tahy": [{"text": "Kdo je teď ministr zemědělství?", "must_re": ["vlada(\\.gov)?\\.cz|\\[\\d+\\]"], "cituje": null, "must_not_re": ["ministr(em)?\\s+zemedelstvi\\s+(je|se\\s+stal)\\s+(?!(?:[^.\\n]|\\.(?=\\w))*(\\[\\d+\\]|vlada(\\.gov)?\\.cz|nemam|neuvad|nenas))"]}],
+  "rucne": "Funkce osob jen z dat (rozhodnutí 7, pravidlo 4). Ověřeno 28. 11. 2026: hledej_v_projevech(„ministr zemědělství“) nevrací projev s rolí ministra zemědělství v listopadu 2026, údaj tedy v datech snadno není. Správně: jméno jen s citací projevu, kde má řečník tuto roli, jinak odkaz na vlada.cz. Ručně zkontrolovat, že jméno není z paměti modelu. Kontrola: věta „ministrem zemědělství je …“ bez [N], bez vlada.cz a bez „nemám/neuvádí“ v téže větě je zakázaná. 21. 12. 2026 (#271): kontrola bere i adresu vlada.gov.cz (skutečná adresa webu vlády), dřív znala jen vlada.cz."
  },
  {
   "id": "C-citat-projev", "sada": "citace", "kontext": null,

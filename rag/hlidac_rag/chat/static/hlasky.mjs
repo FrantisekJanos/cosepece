@@ -64,6 +64,9 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
     case "strop_prazdna":
       return h("Asistent odpověď nestihl napsat, otázka je na jednu odpověď moc široká. "
         + "Zeptejte se na menší část, třeba jen na hlasování, nebo jen na pozměňovací návrhy.");
+    case "strop_premysleni":
+      return h("Otázka je hodně široká. Asistent proto přestal hledat a odpověděl z toho, co do té doby našel. "
+        + "Pro úplnější odpověď ji rozdělte na menší otázky.");
     case "strop_kola":
       return h("Asistent vyčerpal počet kroků hledání pro jednu otázku. "
         + (d.bezTextu ? "Odpovědět už nestihl. " : "Odpověď vychází jen z toho, co do té doby našel. ")
@@ -130,7 +133,7 @@ export function hlaska(kod, data = {}, ted = Date.now()) {
 // Proč odpověď skončila jinak než normálně (stav a důvod z události `konec` nebo z obnovy konverzace); null = nic.
 // Neznámý nebo chybějící důvod (starší odpovědi) = obecná hláška stavu.
 const DUVODY = {
-  strop: ["delka", "kola", "data", "cena", "cas", "prazdna"],
+  strop: ["delka", "kola", "data", "cena", "cas", "prazdna", "premysleni"],
   preruseno: ["uzivatel", "odpojeni"],
   chyba: ["cas", "pretizeno"],
 };

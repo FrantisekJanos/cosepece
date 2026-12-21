@@ -711,7 +711,8 @@ class Sluzba:
                 self._vlakna, over_odstavec, odstavec, p.registr, text_zdroje, self.data.jmena_osob)
 
         vystup = Vystup(p.registr, over)
-        llm = _LLMVTahu(self.llm, time.monotonic() + LIMIT_TAHU_S, lambda r: self._zapis_odhad(p, r))
+        konec_tahu = time.monotonic() + LIMIT_TAHU_S
+        llm = _LLMVTahu(self.llm, konec_tahu, lambda r: self._zapis_odhad(p, r))
         konec: dict = {"stav": "chyba", "model": p.model, "text": ""}
         nastroje: list[str] = []      # jen pro eval (konec.eval)
         mekky = asyncio.get_running_loop().call_later(MEKKY_LIMIT_S, beh.dochazi_cas.set)
@@ -721,7 +722,7 @@ class Sluzba:
             try:
                 async with asyncio.timeout(LIMIT_TAHU_S):
                     gen = smycka_tah(llm, self._spust_nastroj, p.messages, p.registr, n, p.model, beh.prerusit,
-                                     self.cenik, beh.dochazi_cas)
+                                     self.cenik, beh.dochazi_cas, lambda: konec_tahu - time.monotonic())
                     try:
                         async for u in gen:
                             if u.typ == "stav":
@@ -798,7 +799,7 @@ class Sluzba:
             for typ, data in await vystup.konec():
                 beh.pridej(typ, data)
             text = vystup.text
-            if not text.strip() and stav in ("ok", "strop") and duvod in (None, "delka"):
+            if not text.strip() and stav in ("ok", "strop") and duvod in (None, "delka", "premysleni"):
                 # pojistka (#271): čtenář nikdy nedostane prázdnou odpověď jako hotovou. Smyčka to hlásí sama,
                 # tady se zachytí i text, ze kterého po vyčištění odkazů nic nezbylo.
                 stav, duvod = "strop", "prazdna"

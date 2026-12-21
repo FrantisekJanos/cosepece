@@ -105,7 +105,8 @@ def _hledej_v_programech(conn, dotaz: str | None, program: str | None = None, li
     # shoda v textu bodu (váha A) má přednost před shodou jen v názvu kapitoly (váha B)
     rank, order, rank_params = ((", ts_rank(b.tsv, to_tsquery('simple', %s)) AS rank", f"rank DESC, {poradi}", [tsq])
                                 if tsq else ("", poradi, []))
-    rows = _rows(conn, f"""SELECT d.klic AS program, d.nazev, d.vlastnik, d.druh, d.datum, d.url, b.poradi, b.kapitola,
+    rows = _rows(conn, f"""SELECT d.klic AS program, d.nazev, d.vlastnik, d.druh, d.datum, d.url, d.archiv, b.poradi,
+                                  b.kapitola,
                                   b.kotva, b.text{rank}
                            {spoj} ORDER BY {order} LIMIT %s OFFSET %s""",
                  (*rank_params, *params, min(_limit(limit, 20), MAX_LIMIT_PROGRAMY), off))
@@ -114,7 +115,7 @@ def _hledej_v_programech(conn, dotaz: str | None, program: str | None = None, li
                  "url": _url_bodu(r["url"], r["kotva"])} for r in rows]
     # údaje o programech na stránce jednou, ne u každého bodu
     programy = {r["program"]: {"nazev": r["nazev"], "vlastnik": r["vlastnik"], "druh": r["druh"],
-                               "datum": r["datum"], "url": r["url"]} for r in rows}
+                               "datum": r["datum"], "url": r["url"], "archiv": r["archiv"]} for r in rows}
     return {"dotaz": tsq, "celkem": celkem, "celkem_podle_programu": pocty, "offset": off,
             "dalsi_offset": _next_offset(celkem, off, len(rows)),
             "pocet": len(vysledky), "vysledky": vysledky, "programy": programy,
@@ -162,8 +163,9 @@ def register(server, call, annotations) -> None:
         („3. Vnitřní bezpečnost a veřejná správa › Více policistů v ulicích, méně byrokracie“), uryvek kolem první shody
         (shoda v « »; bod nalezený jen podle názvu kapitoly má úryvek ze začátku) a url zdroje s kotvou kapitoly,
         u dokumentu z PDF se stranou PDF. Pole programy říká, komu program patří (vlastnik), jakého je druhu
-        ("vlada" nebo "volebni") a z jakého data je; bod, který je ve více zněních téhož prohlášení, se vrátí
-        z každého. Bez program se hledá ve všech dokumentech najednou a výsledky jsou podle shody slov (bod, kde
+        ("vlada" nebo "volebni"), z jakého data je a kde je kopie předlohy v archivu (archiv; uveď ji, když url na
+        webu strany nefunguje); bod, který je ve více zněních téhož prohlášení, se vrátí z každého.
+        Bez program se hledá ve všech dokumentech najednou a výsledky jsou podle shody slov (bod, kde
         slova padnou víckrát, výš; shoda v textu před shodou jen v názvu kapitoly), při stejné shodě od novějšího
         dokumentu a podle klíče. Pořadí neříká nic o stranách a stránka výsledků nemusí mít body ze všech programů:
         celkem_podle_programu dává počet shod v každém dokumentu za celý dotaz. Body jednoho dokumentu: program.
@@ -180,5 +182,6 @@ def register(server, call, annotations) -> None:
         program {program, nazev, vlastnik, druh, datum, url, archiv, bodu, stazeno} a predchozi_poradi /
         dalsi_poradi pro čtení okolí. Bod patří vlastníkovi programu jako celku (vládě, straně, koalici), ne
         jednotlivému poslanci nebo ministrovi. U volebního programu je bod ze znění z doby před koncem voleb (archiv).
+        Web strany nebo kampaně může zaniknout: když url nefunguje, uveď u citace i archiv.
         program a poradi vezměte z hledej_v_programech. Příklad: get_bod_programu("vlada-2026", 12)."""
         return call("get_bod_programu", _get_bod_programu, program, poradi)

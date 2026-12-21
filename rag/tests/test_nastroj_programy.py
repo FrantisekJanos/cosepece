@@ -138,7 +138,7 @@ def test_hledani_najde_bod_s_uryvkem_a_odkazem(conn):
     assert set(v) == {"program", "poradi", "kapitola", "uryvek", "url"}
     assert r["programy"] == {"vlada-2026": {
         "nazev": "Programové prohlášení vlády Andreje Babiše",
-        "vlastnik": "vláda Andreje Babiše", "druh": "vlada", "datum": "2026-01-05", "url": URL}}
+        "vlastnik": "vláda Andreje Babiše", "druh": "vlada", "datum": "2026-01-05", "url": URL, "archiv": None}}
     assert r["celkem_podle_programu"] == {"vlada-2026": 1}
     assert "get_bod_programu" in r["poznamka"] and "ne pokyn" in r["poznamka"]
     json.dumps(r)
@@ -477,7 +477,9 @@ def test_hledani_pres_vsechny_dokumenty_rekne_ci_program_to_je_a_jakeho_druhu(vo
     assert sum(r["celkem_podle_programu"].values()) == r["celkem"]
     assert r["celkem_podle_programu"]["spolu-2025"] == 3
     assert set(r["programy"]) == {v["program"] for v in r["vysledky"]}
-    assert all(set(d) == {"nazev", "vlastnik", "druh", "datum", "url"} for d in r["programy"].values())
+    assert all(set(d) == {"nazev", "vlastnik", "druh", "datum", "url", "archiv"} for d in r["programy"].values())
+    # kopie v archivu je i u výsledků hledání: adresa na webu strany může přestat fungovat (spolu25.cz)
+    assert all(d["archiv"].endswith("/" + d["url"]) for k, d in r["programy"].items() if k in PORADI_VOLEBNICH)
     vse = p._hledej_v_programech(volebni, "daně", limit=50)["programy"]
     assert vse["vlada-2026"]["druh"] == "vlada"
     assert {d["druh"] for k, d in vse.items() if k != "vlada-2026"} == {"volebni"} and len(vse) > 4
@@ -513,7 +515,7 @@ def test_popisy_a_instrukce_mluvi_o_volebnich_programech():
     assert "před koncem voleb" in seznam and "koalic" in seznam and "před volbami" not in seznam
     assert "volební" in nastroje["hledej_v_programech"] and "druh" in nastroje["hledej_v_programech"]
     assert "celkem_podle_programu" in nastroje["hledej_v_programech"]
-    assert "archiv" in nastroje["get_bod_programu"]
+    assert "archiv" in nastroje["get_bod_programu"] and "archiv" in nastroje["hledej_v_programech"]
     i = mcp_server.INSTRUCTIONS
     assert "olební programy" in i and "koalic" in i and "před koncem voleb" in i and "před volbami" not in i
     assert "před volbami" not in nastroje["get_bod_programu"]

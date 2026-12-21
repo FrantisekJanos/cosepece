@@ -88,6 +88,9 @@ voleb (3. 10. 2025), vlastník je strana, hnutí nebo koalice jako celek.
 Každý datový soubor uvádí adresu na webu strany, adresu kopie v archivu, SHA-256 a velikost předlohy a den, kdy byl
 otisk ověřen. Všech pět PDF mělo 20. 12. 2026 na webu strany stejný otisk jako kopie z doby před koncem voleb; stránka
 STAN má jiný kód kolem programu, ale dává stejné body. Kdyby strana dokument později změnila, platí uložené znění.
+Adresa na webu strany může přestat fungovat: doména webu kampaně `spolu25.cz` 21. 12. 2026 v DNS není (registrace
+vypršela 20. 11. 2026). Znění pak zůstává dohledatelné v kopii v archivu; nástroje ji vrací v poli `archiv`
+u dokumentu (`seznam_programu`, `get_bod_programu`, `programy` ve výsledku `hledej_v_programech`).
 Počet bodů neříká nic o rozsahu programu, jen o tom, jak je vysázený: STAN má program jako seznamy krátkých bodů,
 ostatní jako odstavce.
 
@@ -194,6 +197,7 @@ Nad programovými dokumenty (schéma `programy`: programová prohlášení vlád
   v textu bodu nebo v názvu jeho kapitoly) s úryvkem kolem shody, kapitolou a `url` zdroje s kotvou kapitoly;
   prázdný dotaz s `program` vypíše body v pořadí. Nejvýš 50 na stránku. Bez `program` hledá ve všech dokumentech
   a řadí podle shody slov; `celkem_podle_programu` říká, kolik shod je v kterém dokumentu, i když na stránce nejsou.
+  `programy` nese u každého dokumentu na stránce název, vlastníka, druh, datum, `url` a `archiv`.
 - `get_bod_programu(program, poradi)`: jeden bod doslova s kapitolou, `url`, údaji o dokumentu a sousedními body.
 - `souvisejici_k_bodu(program, poradi, zdroj, limit)`: k bodu programu tisky a projevy 10. období, které s ním
   mohou souviset, a u každého důvod nálezu (`duvody`). U tisků `zakon` (bod jmenuje zákon z názvu tisku; názvy

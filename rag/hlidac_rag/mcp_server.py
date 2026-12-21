@@ -66,10 +66,10 @@ vlastnik), ne jednotlivému poslanci ani ministrovi; cituj ho doslova a uveď ur
 ne co se stalo.
 Prohlášení může mít víc znění, každé je samostatný dokument: u citace uveď, ze kterého je (program a jeho datum).
 Volební programy (druh "volebni") jsou všech šesti subjektů zvolených do Sněmovny v roce 2025, každý z webu své
-strany ve znění z doby před koncem voleb (pole archiv). Program koalice patří koalici, ne jedné z jejích stran ani
-jednomu klubu. Body cituj doslova u každé strany zvlášť, nehodnoť je a nevyvozuj z nich, kdo co splnil: strany
-nemají stejnou možnost program prosadit. Ptá-li se uživatel na víc stran, hledej v každém programu zvlášť
-(parametr program), ať žádná nechybí jen kvůli pořadí výsledků.
+strany ve znění z doby před koncem voleb (pole archiv; uveď ho, když url na webu strany nefunguje). Program koalice
+patří koalici, ne jedné z jejích stran ani jednomu klubu. Body cituj doslova u každé strany zvlášť, nehodnoť je
+a nevyvozuj z nich, kdo co splnil: strany nemají stejnou možnost program prosadit. Ptá-li se uživatel na víc stran,
+hledej v každém programu zvlášť (parametr program), ať žádná nechybí jen kvůli pořadí výsledků.
 K bodu prohlášení vlády související tisky a projevy: souvisejici_k_bodu(program, poradi); k volebním programům nic
 nepáruje. Vrací kandidáty s důvodem nálezu (pole duvody), nic nehodnotí: souvislost není důkaz, že se bod plní,
 a prázdný výsledek neznamená, že se neplní.

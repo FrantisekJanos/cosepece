@@ -186,6 +186,13 @@ def _hlasovani_tisku(conn, cts: list[int]) -> dict[int, dict] | None:
     return out
 
 
+# Volební programy se nepárují: strany nemají stejnou možnost program prosadit a program koalice nejde přiřadit
+# jednomu klubu, takže by nálezy vypadaly jako hodnocení stran (#116). Odmítlo by je i pravidlo podle data, ale to
+# platí jen, když databáze zná začátek období.
+VOLEBNI_NEPARUJI = ("Je to volební program. Související tisky a projevy hledám jen k programovým prohlášením vlády, "
+                    "k volebním programům nic nepáruji.")
+
+
 def _pred_obdobim(conn, datum_programu: str) -> str | None:
     """Důvod, proč se k programu nehledá: je z doby před začátkem období, za které jsou tisky a projevy.
     Začátek období = první schůze ve stenozáznamech; bez něj se hledá."""
@@ -337,6 +344,8 @@ def _souvisejici_k_bodu(conn, program: str, poradi: int, zdroj: str = "vse", lim
     bod = b["bod"]
     lim = max(1, min(int(limit or MAX_LIMIT_SOUVISEJICI), MAX_LIMIT_SOUVISEJICI))
     out = {"program": b["program"], "bod": bod, "tisky": [], "projevy": [], "poznamka": POZNAMKA}
+    if b["program"]["druh"] == "volebni":
+        return {**out, "bez_vysledku": VOLEBNI_NEPARUJI}
     stare = _pred_obdobim(conn, b["program"]["datum"])
     if stare:
         return {**out, "bez_vysledku": stare}
@@ -386,7 +395,8 @@ def register(server, call, annotations) -> None:
         Pořadí tisků: podle počtu důvodů, při shodě podle podobnosti a pak od nejnovějšího; projevy od
         nejpodobnějšího.
         zdroj = "tisky" | "projevy" | "vse" (výchozí), limit nejvýš 10 tisků a 10 projevů.
-        Program z doby před začátkem 10. období (starší prohlášení vlády) vrátí prázdné seznamy a pole bez_vysledku
-        s důvodem. program a poradi vezměte z hledej_v_programech.
+        Program z doby před začátkem 10. období (starší prohlášení vlády) a volební program vrátí prázdné seznamy
+        a pole bez_vysledku s důvodem: k volebním programům stran nic nepáruji. program a poradi vezměte
+        z hledej_v_programech.
         Příklad: souvisejici_k_bodu("vlada-2026", 103)."""
         return call("souvisejici_k_bodu", _souvisejici_k_bodu, program, poradi, zdroj, limit)

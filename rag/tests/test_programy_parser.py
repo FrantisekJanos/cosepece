@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from hlidac_rag.programy import prevod_html
 from hlidac_rag.programy.parser import NeuplnaStranka, dekoduj, otisk, rozdel
 from hlidac_rag.programy.zdroje import ZDROJE, Zdroj
 
@@ -38,7 +39,9 @@ def test_kazdy_zdroj_je_uplny():
     for z in ZDROJE:
         assert z.min_bodu >= 100, z.klic
         if z.soubor:
-            assert z.url.endswith(".pdf") and z.kontejner is None and not z.tucny_odstavec_je_oddil, z.klic
+            # datový soubor je z PDF, nebo z archivní kopie stránky, a pak má převod v prevod_html
+            assert z.url.endswith(".pdf") != (z.klic in prevod_html.PREVODY), z.klic
+            assert z.soubor == f"{z.klic}.json" and z.kontejner is None and not z.tucny_odstavec_je_oddil, z.klic
         else:
             assert z.kontejner and z.od and z.vzor_kapitoly, z.klic
     assert VLADA.url == "https://vlada.gov.cz/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/"

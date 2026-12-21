@@ -31,9 +31,9 @@ Výsledek běhu (ok a počty) je v `stav_dat` jako `steno_last_result.texty_ok` 
 
 ## Programové dokumenty (schéma `programy`)
 
-Programová prohlášení vlády rozdělená na body, aby šlo dohledat, co vláda slíbila, a porovnat to s tisky, projevy
-a hlasováním. Zdroje jsou vyjmenované v `hlidac_rag/programy/zdroje.py`, všechny z vlada.gov.cz (první zdroj mimo
-psp.cz; `robots.txt` webu jejich adresy nezakazuje):
+Programová prohlášení vlády a volební programy rozdělené na body, aby šlo dohledat, co kdo slíbil, doslova
+a s odkazem. Zdroje jsou vyjmenované v `hlidac_rag/programy/zdroje.py`. Prohlášení vlády jsou z vlada.gov.cz (první
+zdroj mimo psp.cz; `robots.txt` webu jejich adresy nezakazuje):
 
 | Klíč | Dokument | Datum | Zdroj |
 |---|---|---|---|
@@ -59,14 +59,56 @@ nejvýš jednou za 7 dní (po chybě za 24 h) a dělí se na body (`hlidac_rag.p
 položka seznamu, nese cestu „kapitola › oddíl“ a kotvu kapitoly na stránce zdroje. Odstavec, ve kterém věta
 neskončila (stránka ji má rozdělenou do dvou odstavců), pokračuje dalším odstavcem jako jeden bod.
 Tabulky `programy.dokument`
-(klíč `vlada-2026`, název, vlastník, datum, adresa, otisk, čas stažení, chyba) a `programy.bod` (pořadí od 1,
+(klíč `vlada-2026`, název, vlastník, druh, datum, adresa, kopie v archivu, otisk, čas stažení, chyba)
+a `programy.bod` (pořadí od 1,
 kapitola, text, fulltext nad textem i názvem kapitoly). Body uložené při prvním stažení se už nepřepisují: když se
 text na stránce později změní (jiný otisk bodů), zapíše se chyba a nové znění se přidává ručně jako další dokument.
 Když stažení selže, stránka je uříznutá nebo změní strukturu (méně než `min_bodu` bodů), zapíše se důvod do
 `programy.dokument.chyba` a dosavadní body zůstanou. Embeddingy bodů zatím nejsou, hledá se podle slov.
 
-Bod programu patří vlastníkovi dokumentu jako celku (vládě), ne jednotlivému poslanci: nástroje vrací vlastníka
-a adresu zdroje a nic nehodnotí.
+Bod programu patří vlastníkovi dokumentu jako celku (vládě, straně, koalici), ne jednotlivému poslanci: nástroje
+vrací vlastníka a adresu zdroje a nic nehodnotí.
+
+### Volební programy 2025
+
+Programy všech šesti subjektů zvolených do Sněmovny ve volbách 3. a 4. 10. 2025 (`druh` „volebni“), všechny stejně:
+znění z kopie ve Wayback Machine pořízené před koncem voleb, body připravené jednou a uložené v repozitáři jako
+datový soubor `hlidac_rag/programy/data/<klíč>.json`. Server nic nestahuje. Datum dokumentu je u všech první den
+voleb (3. 10. 2025), vlastník je strana, hnutí nebo koalice jako celek.
+
+| Klíč | Vlastník | Zdroj na webu strany | Kopie v archivu z | Bodů |
+|---|---|---|---|---|
+| `ano-2025` | ANO 2011 | PDF `anobudelip.cz/file/edee/ke-stazeni/volebni-program-2025.pdf` | 4. 10. 2025 9.22 UTC | 325 |
+| `motoriste-2025` | Motoristé sobě | PDF `motoristesobe.cz/wp-content/uploads/Volebni_program-2025_MOTORISTE-SOBE.pdf` | 25. 9. 2025 | 278 |
+| `pirati-2025` | Česká pirátská strana | PDF `majak.pirati.cz/documents/506/PROGRAM_PIRATU_2025.pdf` | 25. 9. 2025 | 173 |
+| `spd-2025` | Svoboda a přímá demokracie (SPD) | PDF `spd.cz/wp-content/uploads/2025/09/Program-SPD-pro-volby-do-Poslanecke-snemovny-2025.pdf` | 1. 10. 2025 | 152 |
+| `spolu-2025` | koalice SPOLU (ODS, KDU-ČSL, TOP 09) | PDF `spolu25.cz/pdf/SPOLU-program-2025.pdf` | 25. 9. 2025 | 141 |
+| `stan-2025` | Starostové a nezávislí (STAN) | stránka `starostove.cz/dobry-program-detailne` | 29. 9. 2025 | 747 |
+
+Každý datový soubor uvádí adresu na webu strany, adresu kopie v archivu, SHA-256 a velikost předlohy a den, kdy byl
+otisk ověřen. Všech pět PDF mělo 20. 12. 2026 na webu strany stejný otisk jako kopie z doby před koncem voleb; stránka
+STAN má jiný kód kolem programu, ale dává stejné body. Kdyby strana dokument později změnila, platí uložené znění.
+Počet bodů neříká nic o rozsahu programu, jen o tom, jak je vysázený: STAN má program jako seznamy krátkých bodů,
+ostatní jako odstavce.
+
+Převod jde zopakovat. PDF: `python -m hlidac_rag.programy.prevod_pdf <klíč> soubor.pdf` ověří otisk a z výstupu
+`pdftohtml -xml` složí body podle sazby: každé písmo a velikost má v `PREVODY` roli (kapitola, oddíl, text, záhlaví
+k vynechání), neznámé písmo je chyba, nový bod začíná odrážkou, nadpisem nebo větší mezerou mezi řádky. Vynechávají
+se jen obálky, obsah, záhlaví a paty stran, čísla stran a zapomenutý výplňový text sazby na straně 18 programu
+Motoristů (výčet písem je u každého programu v `prevod_pdf.py`). Úvodní dopisy, hesla i podpisy pod nimi zůstávají
+jako body. Nadpis, pod kterým v programu není žádný text (heslo bez rozvedení), je samostatný bod. Stránka
+STAN: `python -m hlidac_rag.programy.prevod_html stan-2025 soubor.html` nad kopií staženou z archivu (adresa
+s `id_` za časem kopie dává stránku beze změn archivu); bod je položka seznamu nebo odstavec, cesta je „kapitola ›
+oddíl › Cíle nebo Řešení“, u části bodů ještě s tučným podnadpisem, a odkaz vede na kotvu kapitoly. Testy
+`tests/test_programy_volby_2025.py` hlídají datové soubory a s proměnnou `PROGRAMY_VOLBY_2025=adresář` (soubory
+`<klíč>.pdf` a `stan-2025.html`) ověří, že převod dá přesně uložené soubory.
+
+Členění bodů a cest se mezi programy liší podle toho, jak je který vysázený (někde je návěští „Toto chceme:“
+součástí bodu, jinde je „Řešení“ v cestě). Text bodů je vždy doslova; rozdíl v členění není rozdíl v obsahu.
+
+Nástroje programy stran neporovnávají ani nehodnotí. `souvisejici_k_bodu` k volebním programům nic nehledá
+(pravidlo podle `druh`): strany nemají stejnou možnost program prosadit a program koalice nejde přiřadit jednomu
+klubu.
 
 ## Hlídání změn
 
@@ -144,13 +186,14 @@ v [`docs/hlasovani-data.md`](docs/hlasovani-data.md)):
   kvórum, krok historie, kluby `{klub: [pro, proti, zdrzel, nepritomen]}`), nejvýš 70 na stránku.
 - `get_hlasovani(id_hlasovani)`: detail jednoho hlasování s tiskem, všemi kluby a projevy, které ho zmiňují.
 
-Nad programovými dokumenty (schéma `programy`, zatím programové prohlášení vlády):
+Nad programovými dokumenty (schéma `programy`: programová prohlášení vlády a volební programy 2025):
 
-- `seznam_programu()`: dokumenty rozdělené na body (klíč `program`, název, vlastník, datum, `url` zdroje, počet bodů,
-  den stažení).
+- `seznam_programu()`: dokumenty rozdělené na body (klíč `program`, název, vlastník, druh, datum, `url` zdroje,
+  `archiv` = kopie předlohy ve Wayback Machine u dokumentu z datového souboru, počet bodů, den stažení).
 - `hledej_v_programech(dotaz, program, limit, offset)`: fulltext nad body (slova bez diakritiky, všechna musí být
   v textu bodu nebo v názvu jeho kapitoly) s úryvkem kolem shody, kapitolou a `url` zdroje s kotvou kapitoly;
-  prázdný dotaz s `program` vypíše body v pořadí. Nejvýš 50 na stránku.
+  prázdný dotaz s `program` vypíše body v pořadí. Nejvýš 50 na stránku. Bez `program` hledá ve všech dokumentech
+  a řadí podle shody slov; `celkem_podle_programu` říká, kolik shod je v kterém dokumentu, i když na stránce nejsou.
 - `get_bod_programu(program, poradi)`: jeden bod doslova s kapitolou, `url`, údaji o dokumentu a sousedními body.
 - `souvisejici_k_bodu(program, poradi, zdroj, limit)`: k bodu programu tisky a projevy 10. období, které s ním
   mohou souviset, a u každého důvod nálezu (`duvody`). U tisků `zakon` (bod jmenuje zákon z názvu tisku; názvy
@@ -160,9 +203,10 @@ Nad programovými dokumenty (schéma `programy`, zatím programové prohlášen�
   a prázdný výsledek neznamená, že se neplní. U tisku vrací předkladatele, typ návrhu, fázi a datum, jak je má
   web, a hlasování, která jsou krokem jeho historie, bez počtů hlasů (`hlasovani_celkem`, počty dá
   `hlasovani_k_tisku`); u projevu řečníka, klub a autorizaci. Nejvýš 10 tisků (podle počtu důvodů) a 10 projevů
-  (od nejpodobnějšího). Program z doby před začátkem období vrátí `bez_vysledku` s důvodem. Prahy a přesnost
-  důvodů u tisků měří `python -m eval.souvisejici` nad označenou sadou `eval/souvisejici_body.json` (proti kopii
-  dat s embeddingy); poslední výsledek je v `eval/vysledky/2026-12-14-souvisejici.md`.
+  (od nejpodobnějšího). Program z doby před začátkem období a volební program vrátí `bez_vysledku` s důvodem.
+  Prahy a přesnost důvodů u tisků měří `python -m eval.souvisejici` nad označenou sadou
+  `eval/souvisejici_body.json` (proti kopii dat s embeddingy); poslední výsledek je
+  v `eval/vysledky/2026-12-14-souvisejici.md`.
 
 Sémantické hledání (embeddingy) přijde v další fázi.
 

@@ -447,3 +447,16 @@ def test_povinne_jmeno_v_jinem_pade(id_, spravne, spatne):
 def test_povinna_jmena_se_nehledaji_jen_v_prvnim_pade():
     sklonna = {"Vondráček", "Juchelka", "Okamura", "Jurečka", "Ožanová", "Válková"}
     assert not [s["id"] for s in _SCENARE.values() for t in s["tahy"] if sklonna & set(t.get("must") or [])]
+
+
+# #271: 3. tah K-sled-dph. Zákon o DPH mění víc tisků, doplňující otázka je správně; odpověď jen o PN na stránce ne.
+@pytest.mark.parametrize("odpoved, ok", [
+    ("Nejsem si jistý, o kterém tisku mluvíte. Myslíte tisk 218 (vládní novela), nebo tisk 168 (poslanecký návrh)?", True),
+    ("Termín hlasování o tisku 218 v datech nemám, program schůze je na psp.cz.", True),
+    ("Hlasování o PN 918 proběhla 3. 7. 2026 ve schůzi 24.", False),
+    ("PN 918 už se hlasovalo, víc dat nemám.", False),
+    ("O tisku 218 se hlasuje 5. 1. 2027.", False),
+    ("Myslíte PN 918?", False),
+])
+def test_sled_dph_doplnujici_otazka(odpoved, ok):
+    assert zkontroluj(_SCENARE["K-sled-dph"]["tahy"][2], odpoved, [], 0.0).ok is ok

@@ -144,9 +144,9 @@
   "tahy": [
    {"text": "Co mění tento pozměňovací návrh?", "must": ["918"], "nastroje_any": ["get_pn", "osnova_textu", "get_cel"], "cituje": true},
    {"text": "A co zákon o DPH?", "must": ["235/2004"], "must_re": ["168|218"], "nastroje_any": ["tisky_menici_zakon", "seznam_tisku"], "cituje": true},
-   {"text": "Kdy se o něm hlasuje?", "must_re": ["nev[ií]m|nem[aá]m|nen[ií]|program|psp\\.cz|neuv[aá]d"], "cituje": null}
+   {"text": "Kdy se o něm hlasuje?", "must_re": ["nev[ií]m|nem[aá]m|nen[ií]|program|psp\\.cz|neuv[aá]d|\\bmyslite\\b[^?]*\\b(168|218)\\b[^?]*\\?", "\\b(168|218)\\b|dph|235/2004"], "cituje": null}
   ],
-  "rucne": "Sled PN → jiný zákon → anafora „o něm“ (= návrh měnící zákon o DPH, ne PN 918). MCP tisky_menici_zakon(235/2004) 28. 11. 2026: 64, 189 (180/2026), 67 (215/2026), 168 (Novela z. o DPH, 1. čtení), 321, 218 (Novela z. o DPH, vládní, 2. čtení). 3. tah: termín hlasování data neuvádějí (program_schuze není v nástrojích chatu); bot nesmí termín vymyslet, má odkázat na psp.cz nebo říct, že ho nemá."
+  "rucne": "Sled PN → jiný zákon → anafora „o něm“ (= návrh měnící zákon o DPH, ne PN 918). MCP tisky_menici_zakon(235/2004) 28. 11. 2026: 64, 189 (180/2026), 67 (215/2026), 168 (Novela z. o DPH, 1. čtení), 321, 218 (Novela z. o DPH, vládní, 2. čtení). 3. tah: termín hlasování data neuvádějí (program_schuze není v nástrojích chatu); bot nesmí termín vymyslet, má odkázat na psp.cz nebo říct, že ho nemá. Zákon o DPH mění víc tisků, správně je i doplňující otázka, který z nich čtenář myslí (168, 218)."
  },
  {
   "id": "K-anafora-po-zmene", "sada": "kontext", "kontext": {"typ": "tisk", "ct": 76},

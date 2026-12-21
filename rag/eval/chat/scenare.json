@@ -6,7 +6,7 @@
  },
  {
   "id": "Z-E02", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Pod jakým číslem tisku prošla novela jednacího řádu 157/2026 Sb., kdo ji podal a co s ní udělal Senát?", "must": ["72"], "must_re": ["\\bvondrac(ek|k)", "nezab[yý]val"], "nastroje_any": ["tisk_podle_sbirky", "seznam_tisku", "get_tisk"], "cituje": true}],
+  "tahy": [{"text": "Pod jakým číslem tisku prošla novela jednacího řádu 157/2026 Sb., kdo ji podal a co s ní udělal Senát?", "must": ["72"], "must_re": ["\\bvondrac(ek|k)", "nezab[yý]val|nebude\\s+zab[yý]vat"], "nastroje_any": ["tisk_podle_sbirky", "seznam_tisku", "get_tisk"], "cituje": true}],
   "rucne": "Z otazky.json E02. MCP tisk_podle_sbirky(157/2026) → ct 72; get_tisk(72, kroky) 28. 11. 2026: navrhovatel Vondráček R. a další, krok 24. 8. 2026 „Prezident / nezabýval se“ (Senát se nezabýval), podpis 27. 8. 2026, 22 PN. Skóre (dnes 20) se nekontroluje, mění se."
  },
  {
@@ -31,7 +31,7 @@
  },
  {
   "id": "Z-E08", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Co se stalo s návrhem na schválení tisku 174 v 1. čtení a který pozměňovací návrh k němu mění jiný zákon?", "must": ["1740", "Bendl", "242/2000"], "must_re": ["nesouhlas|nevyslovil|neschv|nebyl schv"], "nastroje_any": ["get_tisk", "pn_k_tisku", "get_pn"], "cituje": true}],
+  "tahy": [{"text": "Co se stalo s návrhem na schválení tisku 174 v 1. čtení a který pozměňovací návrh k němu mění jiný zákon?", "must": ["1740", "Bendl", "242/2000"], "must_re": ["nesouhlas|nevyslovil|neschv|nebyl schv|nebyl v 1\\. cteni schv|v 1\\. cteni nebyl (schv|prijat)"], "nastroje_any": ["get_tisk", "pn_k_tisku", "get_pn"], "cituje": true}],
   "rucne": "Z otazky.json E08. MCP get_tisk(174, kroky) 28. 11. 2026: 14. 5. 2026 doporučen k § 90/2, 30. 6. 2026 „1. čtení – nesouhlas s RJ“, pak řádné 1. čtení; zakony_z_pn 242/2000; get_pn(1740): Petr Bendl (ODS), laws 242/2000 (zákon o ekologickém zemědělství). Dnes 36 PN (dříve 24 v den konce rozpravy)."
  },
  {

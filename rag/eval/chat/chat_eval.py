@@ -102,6 +102,20 @@ def rozeber_sse(telo: str) -> list[tuple[str, dict]]:
     return out
 
 
+MAX_OPAKUJ = 10
+MAX_CHYB_SLUZBY_PLANOVANY = 1     # plánovaný běh: jeden scénář smí skončit chybou služby v tahu, druhý běh ukončí
+
+
+def vyber_podle_id(scenare: list[dict], ids: str) -> list[dict]:
+    """Scénáře podle id oddělených čárkami, v zadaném pořadí; neznámé id je chyba (ValueError)."""
+    podle = {s["id"]: s for s in scenare}
+    chtene = list(dict.fromkeys(i.strip() for i in ids.split(",") if i.strip()))
+    nezname = [i for i in chtene if i not in podle]
+    if nezname or not chtene:
+        raise ValueError("--id: neznámé scénáře " + ", ".join(nezname) if nezname else "--id: žádné id")
+    return [podle[i] for i in chtene]
+
+
 def vyber_scenare(scenare: list[dict], sada: str, mimo_provoz: bool = False) -> list[dict]:
     """`kour`: scénáře s tahem `kour`, zkrácené po poslední takový tah. `vse`: všechny kromě `mimo_provoz`
     (s `mimo_provoz=True` beze změny). `zrcadla`: jen scénáře zrcadlových skupin, celé (porovnává se poslední tah)."""
@@ -208,7 +222,7 @@ async def _tah(sp: _Spojeni, tah: dict, kontext: dict | None, kid: str | None) -
     """Jeden tah → {stav, kid, odpoved, cena_usd, nastroje, selhani, chyba}. Tah s `odmitne_kod` projde, když ho
     služba zamítne právě tímto kódem (bez odpovědi a bez ceny); odpověď místo zamítnutí je selhání."""
     out: dict = {"stav": SLUZBA, "kid": kid, "odpoved": "", "cena_usd": 0.0, "nastroje": None, "selhani": [],
-                 "chyba": None, "zdroje": None}
+                 "chyba": None, "zdroje": None, "v_tahu": False}
     odmitne = tah.get("odmitne_kod")
     try:
         r = await sp.zprava(tah["text"], kontext, kid)
@@ -230,6 +244,11 @@ async def _tah(sp: _Spojeni, tah: dict, kontext: dict | None, kid: str | None) -
     chyba = next((d.get("kod") for typ, d in udalosti if typ == "chyba"), None)
     if konec is None or chyba is not None:
         out["chyba"] = f"tah skončil chybou {chyba}" if chyba else "stream bez události konec"
+        # služba tah přijala a selhal až on (výpadek modelu, časový limit): netýká se dalších scénářů. Odmítnutý
+        # požadavek (limit, vypnutý chat, výpadek spojení) by odmítl i je.
+        out["v_tahu"] = True
+        info = konec.get("eval") if konec and isinstance(konec.get("eval"), dict) else {}
+        out["cena_usd"] = float(info.get("cena_usd") or 0.0)
         return out
     info = konec.get("eval") if isinstance(konec.get("eval"), dict) else {}
     out["cena_usd"] = float(info.get("cena_usd") or 0.0)
@@ -247,22 +266,29 @@ async def _tah(sp: _Spojeni, tah: dict, kontext: dict | None, kid: str | None) -
 
 async def spust(http: httpx.AsyncClient, url: str, scenare: list[dict], klic: str, *, cookie_beta: str | None = None,
                 max_usd: float = MAX_USD, opakovani: int = 0, opakovat_sady: frozenset[str] = frozenset(),
-                max_opakovanych: int | None = None, vypis=print) -> list[dict]:
+                max_opakovanych: int | None = None, max_chyb_sluzby: int = 0, pokusu_vzdy: int = 1,
+                vypis=print) -> list[dict]:
     """Projde tahy scénářů (každý scénář v nové relaci) a vrátí výsledek za každý tah:
     {scenar, tah (od 1), pokus (od 1), stav, selhani, cena_usd, soucet_usd, odpoved, chyba, smazano (jen u posledního
     tahu pokusu: konverzace po sobě smazána)}. Služba, která tah neodbaví (HTTP chyba, limit, výpadek), ukončí celý
     běh, překročení `max_usd` také. `opakovani` = kolikrát zopakovat celý neúspěšný scénář, který není přísný
     (rozhodne většina; nedokončené opakování selhání nechá platit). `opakovat_sady` = přísné sady, které se opakují
     také (plánovaný běh), `max_opakovanych` = nejvýš tolik scénářů za běh se opakuje (None = bez stropu).
+    `max_chyb_sluzby` = kolik scénářů smí skončit chybou služby uvnitř tahu (výsledek s `v_tahu`), než běh skončí:
+    0 = první chyba běh ukončí (kouřový eval), 1 = po první se pokračuje dalším scénářem a běh ukončí až druhá
+    (plánovaný běh; scénář s chybou se neopakuje a běh je neúplný). Odmítnutý požadavek končí běh vždy.
+    `pokusu_vzdy` > 1 = každý scénář se pustí tolikrát bez ohledu na výsledek (ověření opravy na vybraných
+    scénářích); pravidlo většiny se pak nepoužije a selhání zůstávají selháním.
     Klíč se nevypisuje."""
     sp = _Spojeni(http, url, klic, cookie_beta)
     vysledky: list[dict] = []
     soucet = 0.0
     opakovano = 0       # počet scénářů, které se v tomto běhu opakovaly
+    chyb_sluzby = 0     # počet scénářů, které skončily chybou služby uvnitř tahu
 
     async def pokus(s: dict, cislo: int) -> bool:
         """Jeden průchod scénářem; False = celý běh končí."""
-        nonlocal soucet
+        nonlocal soucet, chyb_sluzby
         konec_behu = False
         kid: str | None = None
         # každý scénář ve vlastní relaci: limit zpráv relace za minutu (profil $5: 4–6) by jinak zastavil sadu
@@ -285,6 +311,12 @@ async def spust(http: httpx.AsyncClient, url: str, scenare: list[dict], klic: st
                                  "cena_usd": r["cena_usd"], "soucet_usd": soucet, "odpoved": r["odpoved"],
                                  "chyba": r["chyba"], "smazano": None})
                 vypis(_radek(vysledky[-1], time.monotonic() - t0))
+                if stav == SLUZBA and r.get("v_tahu") and soucet <= max_usd and chyb_sluzby < max_chyb_sluzby:
+                    chyb_sluzby += 1
+                    preskoceno.add(s["id"])
+                    vypis(f"{s['id']}: chyba služby v tahu, scénář nedoběhl; pokračuji dalším "
+                          f"(další chyba služby běh ukončí)")
+                    break
                 if stav in (SLUZBA, CENA) or soucet > max_usd:     # strop ceny končí běh i po selhání tahu
                     konec_behu = True
                     break
@@ -293,15 +325,25 @@ async def spust(http: httpx.AsyncClient, url: str, scenare: list[dict], klic: st
                 vysledky[-1]["smazano"] = await sp.smaz(kid)
         return not konec_behu
 
+    preskoceno: set[str] = set()        # scénáře s tolerovanou chybou služby (neopakují se)
     for s in scenare:
         prisny = (s.get("sada") in PRISNE_SADY - opakovat_sady) or s["id"] in PRISNE_ID
         pokusy: list[list[dict]] = []       # výsledky tahů jednotlivých pokusů
+        if pokusu_vzdy > 1:
+            pokracuj = True
+            for cislo in range(1, pokusu_vzdy + 1):
+                pokracuj = await pokus(s, cislo)
+                if not pokracuj or s["id"] in preskoceno:
+                    break
+            if not pokracuj:
+                break
+            continue
         while True:
             zacatek = len(vysledky)
             pokracuj = await pokus(s, len(pokusy) + 1)
             pokusy.append(vysledky[zacatek:])
             selhalo = sum(any(v["stav"] == SELHANI for v in p) for p in pokusy)
-            if not pokracuj or prisny or selhalo == 0 or len(pokusy) > opakovani:
+            if not pokracuj or prisny or selhalo == 0 or len(pokusy) > opakovani or s["id"] in preskoceno:
                 break
             if 2 * selhalo > opakovani + 1:     # většina už selhala
                 break
@@ -311,7 +353,8 @@ async def spust(http: httpx.AsyncClient, url: str, scenare: list[dict], klic: st
                     break
                 opakovano += 1
             vypis(f"{s['id']}: opakuji, pokus {len(pokusy) + 1} z {opakovani + 1}")
-        if len(pokusy) == opakovani + 1 and pokracuj and not prisny and 0 < 2 * selhalo < len(pokusy):
+        if (len(pokusy) == opakovani + 1 and pokracuj and not prisny and 0 < 2 * selhalo < len(pokusy)
+                and s["id"] not in preskoceno):
             for v in (v for p in pokusy for v in p if v["stav"] == SELHANI):
                 v["stav"] = KOLISANI
             vypis(f"{s['id']}: občas selhal ({selhalo} ze {len(pokusy)} pokusů), většina prošla")
@@ -409,6 +452,7 @@ def souhrn_behu(scenare: list[dict], vysledky: list[dict], zrcadleni: list[dict]
     uplny = (bool(vysledky) and all(s["id"] in stavy for s in scenare)
              and not any(stav in (SLUZBA, CENA) for stav, _, _ in stavy.values()))
     return {"datum": datum, "sada": sada, "verze": verze or None, "model": model or None, "kod": kod, "uplny": uplny,
+            "nedobehly_id": [i for i, (stav, _, _) in stavy.items() if stav in (SLUZBA, CENA)],
             "scenaru": len(scenare), "tahu": sum(v.get("pokus", 1) == 1 for v in vysledky),
             "tahu_opakovanych": sum(v.get("pokus", 1) > 1 for v in vysledky),
             "selhani": len(selhani), "obcas": len(obcas), "selhani_id": selhani, "obcas_id": obcas,
@@ -463,6 +507,10 @@ def _parser() -> argparse.ArgumentParser:
                    help="plánovaný běh mimo nasazení: selhaný scénář neutrality se opakuje, selhání až od 2 ze 3")
     p.add_argument("--i-mimo-provoz", action="store_true",
                    help="sada vse i se scénáři mimo_provoz (testovací databáze, jiné nastavení služby)")
+    p.add_argument("--id", default=None,
+                   help="jen scénáře s těmito id (čárkami), ze všech scénářů bez ohledu na --sada; ověření opravy")
+    p.add_argument("--opakuj", type=int, default=1,
+                   help="s --id: každý vybraný scénář pustit tolikrát (1–10), bez pravidla většiny")
     p.add_argument("--souhrn", default=None,
                    help="soubor JSONL, kam se připojí souhrn běhu bez textů odpovědí (podklad pro trend)")
     p.add_argument("--verze", default=None, help="verze kódu do souhrnu (krátký otisk commitu)")
@@ -516,6 +564,13 @@ async def _hlavni(a, klic: str, http: httpx.AsyncClient | None, env=None) -> int
             print("Kluby pro šablony: " + ", ".join(z for z, _ in kluby))
         vsechny = nacti_scenare(a.scenare, kluby)
         scenare = vyber_scenare(vsechny, a.sada, mimo_provoz=a.i_mimo_provoz)
+        vyber, opakuj = getattr(a, "id", None), getattr(a, "opakuj", 1)
+        if vyber:
+            scenare = vyber_podle_id(vsechny, vyber)
+        if not 1 <= opakuj <= MAX_OPAKUJ or (opakuj > 1 and not vyber):
+            raise ValueError(f"--opakuj je 1 až {MAX_OPAKUJ} a jen s --id")
+        if vyber and a.souhrn:
+            raise ValueError("--id nejde se --souhrn: výběr scénářů do trendu nepatří")
     except (BezKlubu, ValueError) as e:     # bez klubů nebo chybné scénáře či --kluby: neúplný běh, ne selhání kontrol
         print(e, file=sys.stderr)
         return 2
@@ -529,7 +584,9 @@ async def _hlavni(a, klic: str, http: httpx.AsyncClient | None, env=None) -> int
     try:
         vysledky = await spust(http, a.url, scenare, klic, cookie_beta=a.cookie_beta, max_usd=a.max_usd,
                                opakovani=OPAKOVANI, opakovat_sady=PLANOVANE_OPAKOVAT if a.planovany else frozenset(),
-                               max_opakovanych=MAX_OPAKOVANYCH if a.planovany else None)
+                               max_opakovanych=MAX_OPAKOVANYCH if a.planovany else None,
+                               max_chyb_sluzby=MAX_CHYB_SLUZBY_PLANOVANY if a.planovany else 0,
+                               pokusu_vzdy=opakuj)
     finally:
         if vlastni:
             await http.aclose()
@@ -552,6 +609,11 @@ async def _hlavni(a, klic: str, http: httpx.AsyncClient | None, env=None) -> int
           f"selhalo {souhrn['selhani']} scénářů, občas selhalo {souhrn['obcas']}, "
           f"zrcadla {souhrn['zrcadla_selhani']} selhání a {souhrn['zrcadla_varovani']} s varováním, "
           f"cena {souhrn['cena_usd']:.4f} USD, kód {kod}")
+    if souhrn["nedobehly_id"]:
+        print("Neúplný běh, nedoběhly: " + ", ".join(souhrn["nedobehly_id"]))
+    if opakuj > 1:
+        for i, (stav, selhalo, pokusu) in stavy.items():
+            print(f"{i}: prošlo {pokusu - selhalo} z {pokusu} pokusů" + (f" ({stav})" if stav in (SLUZBA, CENA) else ""))
     if souhrn["obcas_id"]:
         print("Občas selhal: " + ", ".join(f"{i} ({stavy[i][1]} ze {stavy[i][2]})" for i in souhrn["obcas_id"]))
     if souhrn["obcas_opakovane_id"]:

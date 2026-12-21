@@ -99,8 +99,8 @@ if [ "$RADKU_PO" -le "$RADKU_PRED" ]; then
 fi
 
 SOUHRN=$(grep -E '^Hotovo:' "$ADR/$JMENO.log" | tail -n 1 || true)
-# „Občas selhal: …“ a „Občas selhal i minule: …“ z chat_eval, na jeden řádek
-OBCAS=$(grep -E '^Občas selhal' "$ADR/$JMENO.log" | tr '\n' ' ' || true)
+# „Občas selhal: …“, „Občas selhal i minule: …“ a „Neúplný běh, nedoběhly: …“ z chat_eval, na jeden řádek
+OBCAS=$(grep -E '^(Občas selhal|Neúplný běh, nedoběhly)' "$ADR/$JMENO.log" | tr '\n' ' ' || true)
 case "$KOD" in
   0) if [ -n "$OBCAS" ]; then STAV="prošel, ale některý scénář občas selhal (přečtěte odpovědi ve výpisu)"; else STAV="prošel"; fi ;;
   1) STAV="SELHÁNÍ kontrol" ;;

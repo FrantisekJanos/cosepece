@@ -44,6 +44,13 @@ Tabulky plní web (`app/Votes.php`) každou hodinu znovu celé (DELETE + INSERT 
   odkazuje. Předsedající v něm říká, o čem se hlasuje (`10/34/477/11`: č. 285 znovuotevření rozpravy, 286 vrácení
   k dopracování, 287 zamítnutí, 288 přikázání výboru). Řádky hlasování zůstávají beze změny, strop 70 na stránku platí.
 
+- `zaznelo` (jen se `zaznelo=True`, chat ho posílá vždy) = `{číslo hlasování: úryvek}`: text projevu od konce
+  odstavce s předchozím ohlášením („Hlasování číslo 286, …“) po ohlášení tohoto hlasování, bez vaty „Zahajuji
+  hlasování. Kdo je pro?“, nejvýš 320 znaků od konce. Je to citace stenozáznamu, ne úřední popis. Důvod: chat
+  dvakrát vydal za hlasování o zamítnutí tisku 231 jiné hlasování (č. 273 o pevném čase hlasování, č. 283
+  o námitce proti předsedajícímu; správně č. 287). Úryvek chybí, když projev hlasování neohlašuje nebo když
+  předchozí ohlášení stojí ve stejném odstavci (začínal by výsledkem jiného hlasování).
+
 ## Hlasy poslanců (`hlasovani_poslanci`) a nespárovaná hlasování (od 21. 11. 2026)
 
 - `app/Votes.php` ukládá i hlasy jednotlivých poslanců z `hl{rok}h1.unl` (a `h2`…, když nejsou prázdné):

@@ -661,3 +661,90 @@ def test_nejhorsi_pripad_s_klicovymi_a_projevy_se_vejde_do_limitu_odpovedi():
     odpoved = h._odpoved(99999, "Ř" * 255, 99999, 99999, radky, [klicove] * h.MAX_KLICOVYCH, projevy)
 
     assert _velikost(odpoved) < 59000          # limit odpovědi serveru je 60 000 znaků
+
+
+# ---------------------------------------------------------------- zaznelo: co řekl předsedající před hlasováním (#271)
+# Texty jsou zkrácené skutečné projevy (MCP get_projev 21. 12. 2026). Chat dvakrát vydal za hlasování o zamítnutí
+# tisku 231 jiné hlasování (č. 273 a 283), protože data neříkají, o čem se hlasovalo.
+
+PROJEV_477 = (
+    "Budeme hlasovat o otevření, znovuotevření rozpravy.\n\nZahajuji hlasování. Kdo je pro? Kdo je proti?\n\n"
+    "Hlasování číslo 285, přihlášeno 177 poslanců, pro 81, proti 96. Návrh byl zamítnut.\n\n"
+    "Nyní tedy nebyl zájem o závěrečná slova, takže budeme hlasovat o návrzích – nejprve na vrácení předloženého "
+    "návrhu navrhovateli k dopracování, což navrhl pan poslanec Baxa a přidal se pan poslanec Hladík.\n\n"
+    "Takže kdo je pro vrácení předloženého návrhu navrhovateli k dopracování? Zahajuji hlasování. Kdo je pro? "
+    "Kdo je proti?\n\nHlasování číslo 286, přihlášeno 177 poslanců, pro 81, proti 96. Návrh byl zamítnut.\n\n"
+    "Mám tady další návrh na zamítnutí předloženého návrhu, podal ho pan poslanec Jakob a pan poslanec Hladík také.\n\n"
+    "Kdo je pro zamítnutí předloženého návrhu? Zahajuji hlasování. Kdo je proti?\n\n"
+    "Hlasování číslo 287, přihlášeno 177 poslanců, pro 81, proti 96. Návrh byl zamítnut. ***")
+PROJEV_426 = (
+    "Takže přistoupíme k hlasování o protinávrzích.\n\nPan poslanec Benda nejprve navrhuje, aby pevné hlasování bylo "
+    "po vyčerpání všech vystoupení, nejdříve však 6. 11. ve 12 hodin. Zahajuji hlasování. Kdo s tím souhlasí? "
+    "Hlasujte pro... (Potíže s hlasovacím zařízením.) No, ono to nejde asi. Jde to. Kdo je pro? Tak zmatečné "
+    "hlasování (číslo 273).\n\nTakže prosím vás, hlasujeme návrh pana poslance Bendy.\n\n"
+    "Tak hlasování číslo 274, přihlášeno 152 poslanců, pro 46, proti 98. Tento protinávrh byl zamítnut.")
+PROJEV_470 = (
+    "Takže námitka proti postupu předsedajícího, tedy proti – tím byl předsedající, pan místopředseda Barták.\n\n"
+    "Zahajuji hlasování. Kdo je pro námitku? Kdo je proti námitce?\n\n"
+    "Hlasování číslo 283, přihlášeno 142 poslanců, proti 47... Pardon, 140 poslanců, pro 47, proti 93. Návrh byl zamítnut.")
+
+
+def test_zaznelo_rekne_ktere_hlasovani_bylo_o_zamitnuti():
+    z287 = h._zaznelo(PROJEV_477, 287)
+    assert z287.startswith("Mám tady další návrh na zamítnutí předloženého návrhu") and "Kdo je pro zamítnutí" in z287
+    assert "Zahajuji hlasování" not in z287 and "Návrh byl zamítnut" not in z287      # ne výsledek jiného hlasování
+    assert "vrácení předloženého návrhu navrhovateli k dopracování" in h._zaznelo(PROJEV_477, 286)
+    assert "zamítnutí" not in h._zaznelo(PROJEV_477, 286)
+    assert h._zaznelo(PROJEV_477, 285) == "Budeme hlasovat o otevření, znovuotevření rozpravy."
+    # hlasování, která chat za zamítnutí vydal: úryvek říká, že šlo o pevný čas a o námitku
+    z273 = h._zaznelo(PROJEV_426, 273)
+    assert "pevné hlasování" in z273 and "zmatečné" in z273 and len(z273) <= h.MAX_ZAZNELO + 1
+    dlouhy = "Omluvy. " * 80 + "Padl zde návrh na zkrácení lhůty pro třetí čtení na 7 dní.\n\nHlasování číslo 3, pro 77."
+    z3 = h._zaznelo(dlouhy, 3)        # dlouhý úvod (omluvy): bere se konec, od začátku věty
+    assert z3.startswith("…Omluvy.") and z3.endswith("na 7 dní.") and len(z3) <= h.MAX_ZAZNELO + 1
+    assert h._zaznelo(PROJEV_470, 283).startswith("Takže námitka proti postupu předsedajícího")
+    assert "návrh pana poslance Bendy" in h._zaznelo(PROJEV_426, 274)
+
+
+def test_zaznelo_radeji_nic_nez_cizi_vysledek():
+    assert h._zaznelo(PROJEV_477, 999) is None and h._zaznelo(None, 1) is None and h._zaznelo("", 1) is None
+    # předchozí ohlášení ve stejném odstavci: úryvek by začínal výsledkem jiného hlasování
+    assert h._zaznelo("Hlasování číslo 1, pro 5. Návrh byl zamítnut. Teď návrh na zamítnutí. Hlasování číslo 2, pro 9.", 2) is None
+    assert h._zaznelo("Kdo je pro? Kdo je proti?\n\nHlasování číslo 5, pro 1.", 5) is None       # jen vata
+    assert h._zaznelo("Hlasování číslo 12 bylo zmatečné.", 1) is None                           # 12 není 1
+
+
+@pg
+def test_zaznelo_jen_na_pozadani_a_s_mensi_strankou(steno):
+    tisk(steno, 231, NAZEV_231)
+    for i, cislo in enumerate((285, 286, 287)):
+        hlas(steno, 88874 + i, 231, 34, cislo, f"2026-10-24 04:3{i}", vysledek="R")
+    projev(steno, 34, 477, 11, 100, [88874, 88875, 88876])
+    steno.execute("UPDATE steno.projev SET text = %s WHERE schuze = 34 AND turn = 477", (PROJEV_477,))
+
+    bez = h._hlasovani_k_tisku(steno, 231)
+    se = h._hlasovani_k_tisku(steno, 231, zaznelo=True)
+
+    assert "zaznelo" not in bez and bez["projevy"] == {"10/34/477/11": [285, 286, 287]}
+    assert list(se["zaznelo"]) == ["285", "286", "287"] and "zamítnutí" in se["zaznelo"]["287"]
+    assert se["hlasovani"] == bez["hlasovani"]                      # řádky se nemění
+    for i in range(50):
+        hlas(steno, 90000 + i, 231, 35, i + 1, "2026-11-01 10:00")
+    assert h._hlasovani_k_tisku(steno, 231, limit=70)["pocet"] == 53
+    assert h._hlasovani_k_tisku(steno, 231, limit=70, zaznelo=True)["pocet"] == h.MAX_LIMIT_SE_ZAZNELO
+
+
+def test_nejhorsi_pripad_se_zaznelo_se_vejde_do_limitu_odpovedi():
+    krok = "Ž" * 120 + " / " + "Ž" * 120
+    radek_db = dict(id_hlasovani=999999, schuze=999, cislo=9999, datum="2026-12-31 23:59", vysledek="R",
+                    pro=200, proti=200, zdrzel=200, nehlasoval=200, prihlaseno=200, kvorum=200, krok=krok)
+    kluby = {k: [200, 200, 200, 200]
+             for k in ("ANO2011", "MS", "SPD", "STAN", "Piráti", "TOP09", "ODS", "KDU-ČSL", "Nezařaz", "Nezařazení")}
+    n = h.MAX_LIMIT_SE_ZAZNELO
+    klicove = {"id_hlasovani": 999999, "schuze": 999, "cislo": 9999, "datum": "2026-12-31 23:59",
+               "vysledek": "zamítnuto", "pro": 200, "proti": 200, "kvorum": 200, "krok": krok[:h.MAX_KROK_KLICOVE],
+               "vyznam": "Sněmovna přehlasovala veto prezidenta: setrvala na vráceném zákonu", "vyznam_odhad": True}
+    odpoved = h._odpoved(99999, "Ř" * 255, 99999, 99999, [h._radek_hlasovani(radek_db, kluby)] * n,
+                         [klicove] * h.MAX_KLICOVYCH, {f"10/999/9999/{900 + i}": [9999] for i in range(n)},
+                         {str(9000 + i): "…" + '"' * h.MAX_ZAZNELO for i in range(n)})   # uvozovky se v JSON zdvojí
+    assert _velikost(odpoved) < 59000

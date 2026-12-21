@@ -567,3 +567,15 @@ def test_klicova_hlasovani_jsou_v_registru_zdroju():       # #271: model je smí
     polozky = nastroje._polozky("hlasovani_k_tisku", d)
     assert [p.klic for p in polozky] == ["hlas:1", "hlas:88449"]
     assert polozky[1].meta["url_psp"].endswith("hlasy.sqw?g=88449") and polozky[1].meta["ct"] == 76
+
+
+def test_zkracena_stranka_hlasovani_nese_jen_sve_uryvky():       # #271
+    radky = [{"id_hlasovani": i, "cislo": 270 + i, "datum": "2026-10-23 19:42", "vysledek": "zamítnuto",
+              "kluby": {"ANO2011": [0, 61, 5, 14]}, "url_psp": "u" * 40} for i in range(30)]
+    d = {"ct": 231, "celkem": 30, "offset": 0, "dalsi_offset": None, "hlasovani": radky,
+         "projevy": {"10/34/426/7": [270, 271], "10/34/477/11": [298, 299]},
+         "zaznelo": {str(270 + i): "Návrh na zamítnutí. " * 10 for i in range(30)}}
+    kratsi, text = nastroje._stranka("hlasovani_k_tisku", d, 4000)
+    zbylo = {str(r["cislo"]) for r in kratsi["hlasovani"]}
+    assert 0 < len(zbylo) < 30 and set(kratsi["zaznelo"]) == zbylo and len(text) <= 4000
+    assert kratsi["projevy"] == {"10/34/426/7": [270, 271]} and kratsi["dalsi_offset"] == len(zbylo)

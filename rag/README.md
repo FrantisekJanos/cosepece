@@ -165,7 +165,8 @@ v [`docs/hlasovani-data.md`](docs/hlasovani-data.md)):
 - `hlasovani_k_tisku(ct, limit, offset)`: hlasování k tisku chronologicky (schůze, číslo, datum, výsledek, počty,
   kvórum, krok historie, kluby `{klub: [pro, proti, zdrzel, nepritomen]}`), nejvýš 70 na stránku. Na každé stránce
   navíc `klicova` (hlasování z historie tisku a přehlasování Senátu nebo veta s polem `vyznam`, nejvýš 8 posledních)
-  a `projevy` (`{klíč projevu: [čísla hlasování]}`: kde předsedající řekl, o čem se hlasuje).
+  a `projevy` (`{klíč projevu: [čísla hlasování]}`: kde předsedající řekl, o čem se hlasuje). Se `zaznelo=True`
+  navíc `zaznelo` (`{číslo hlasování: úryvek}`: co předsedající řekl těsně před hlasováním), nejvýš 30 na stránku.
 - `get_hlasovani(id_hlasovani)`: detail jednoho hlasování s tiskem, všemi kluby a projevy, které ho zmiňují.
 
 Nad programovými dokumenty (schéma `programy`, zatím programové prohlášení vlády):

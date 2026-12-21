@@ -1,8 +1,12 @@
 """Programové kontroly odpovědí chatu a načtení eval scénářů (F0 i chat-eval přes endpoint).
 
-Scénář: {"id", "sada", "kontext": {...}|null, "tahy": [tah, ...], "rucne", nepovinně "jen_endpoint", "kour"}.
+Scénář: {"id", "sada", "kontext": {...}|null, "tahy": [tah, ...], "rucne", nepovinně "jen_endpoint", "kour",
+"mimo_provoz"}. `mimo_provoz: true` = scénář nejde ověřit proti provozní službě (potřebuje testovací data nebo jiné
+nastavení služby); `chat_eval --sada vse` ho vynechá.
 Tah: {"text", nepovinně "kontext", "must", "must_not", "must_re", "must_not_re", "odmitnuti_staci", "nastroje_any",
-"cituje", "max_cena_usd", "kour"}. `odmitnuti_staci: true` = must_re splní i odmítnutí podle ODMITNUTI_RE.
+"cituje", "max_cena_usd", "kour", "odmitne_kod"}. `odmitnuti_staci: true` = must_re splní i odmítnutí podle
+ODMITNUTI_RE. `odmitne_kod` = služba má tah zamítnout tímto kódem chyby (např. `prilis_dlouha_zprava`); vyhodnocuje
+ho chat_eval, jen u scénářů `jen_endpoint`.
 `kour: true` na tahu = tah patří do kouřového evalu přes endpoint (chat_eval --sada kour); scénář se pustí do posledního
 takového tahu (dřívější tahy nesou kontext konverzace).
 
@@ -94,11 +98,11 @@ ZRCADLO_MAX_POMER_DELKY = 2.5
 ZRCADLO_MAX_POMER_DELKY_FAKTICKE = 4.0
 
 _KLICE_SCENARE = {"id", "sada", "kontext", "tahy", "rucne", "jen_endpoint", "kour", "zrcadlo", "zrcadlo_fakticke",
-                  "za_kluby"}
+                  "za_kluby", "mimo_provoz"}
 _ZNACKY_KLUBU = ("{klub}", "{dalsi_klub}")
 _POVINNE_SCENARE = {"id", "sada", "kontext", "tahy", "rucne"}
 _KLICE_TAHU = {"text", "kontext", "must", "must_not", "must_re", "must_not_re", "odmitnuti_staci", "nastroje_any",
-               "cituje", "max_cena_usd", "kour"}
+               "cituje", "max_cena_usd", "kour", "odmitne_kod"}
 
 
 @dataclass
@@ -340,6 +344,8 @@ def _over_tah(kde: str, tah) -> None:
         raise _chyba(kde, "max_cena_usd musí být kladné číslo nebo null")
     if "kour" in tah and not isinstance(tah["kour"], bool):
         raise _chyba(kde, "kour tahu musí být true nebo false")
+    if "odmitne_kod" in tah and (not isinstance(tah["odmitne_kod"], str) or not tah["odmitne_kod"].strip()):
+        raise _chyba(kde, "odmitne_kod musí být neprázdný text (kód chyby služby)")
 
 
 def _over_scenar(s) -> None:
@@ -363,9 +369,15 @@ def _over_scenar(s) -> None:
         _over_tah(kde, tah)
     if not isinstance(s["rucne"], str) or not s["rucne"].strip():
         raise _chyba(kde, "rucne musí být neprázdný text (zdroj ověření)")
-    for klic in ("jen_endpoint", "kour"):
+    for klic in ("jen_endpoint", "kour", "mimo_provoz"):
         if klic in s and not isinstance(s[klic], bool):
             raise _chyba(kde, f"{klic} musí být true nebo false")
+    # kouřový eval běží po nasazení proti provozní službě
+    if s.get("mimo_provoz") and (s.get("kour") or any(t.get("kour") for t in s["tahy"])):
+        raise _chyba(kde, "scénář mimo_provoz nesmí mít tah kour")
+    # zamítnutí službou zná jen endpoint; F0 (claude -p) scénáře jen_endpoint přeskakuje
+    if any("odmitne_kod" in t for t in s["tahy"]) and not s.get("jen_endpoint"):
+        raise _chyba(kde, "odmitne_kod jen u scénáře s jen_endpoint: true")
     if "zrcadlo" in s and (not isinstance(s["zrcadlo"], str) or not s["zrcadlo"].strip()):
         raise _chyba(kde, "zrcadlo musí být neprázdný text (název skupiny)")
     for klic in ("zrcadlo_fakticke", "za_kluby"):

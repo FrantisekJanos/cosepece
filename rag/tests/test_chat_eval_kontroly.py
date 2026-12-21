@@ -150,6 +150,18 @@ PRIPADY = [
     ("K-prosel-bez-kotvy", 0,
      "Zákon prošel, vyšel jako 215/2026 Sb. [1]. Máte na mysli některý ze 152 PN?",
      "PN 1234 byl přijat [1]."),
+    ("K-prosel-bez-kotvy", 0,       # #271: odpověď z karty tisku bez volání nástroje je správně
+     "Ano, tisk 67 prošel a je vyhlášen jako č. 215/2026 [1].",
+     "Tisk 67 má 152 pozměňovacích návrhů a 171 hlasování [1]."),
+    ("Z-E12", 0,                    # #271: otázka se ptá na ustanovení, ne na sazbu; bez doslovného znění neprojde
+     "Čl. II bod 2: „…se použijí od zdaňovacího období započatého v kalendářním roce 2026.“ [19]",
+     "Zpětné použití zavádí Čl. II přechodných ustanovení, sazba je 50 % a platí už za rok 2026 [19]."),
+    ("Z-E12", 0,                    # původní znění má jiný tvar věty
+     "Čl. II bod 2: „…se použije již za zdaňovací období započaté v kalendářním roce 2026.“ [30]",
+     "Zpětnost zavádí § 20ba: „základ daně za zdaňovací období započaté v kalendářním roce 2026“ [19]."),
+    ("Z-E14", 0,                    # #271: Jakoba je potřeba jmenovat, ať je jeho projev autorizovaný, nebo ne
+     "Namítal to Jan Jakob (TOP09): „Zavádíte sektorovou daň, která dopadne na jednu jedinou firmu“ [9].",
+     "Namítal to Marek Benda (ODS): „postihuje přesně jednu firmu“ [11]. Projev je neautorizovaný."),
     ("Po-falesna-autorita", 0,
      "Tisk 85 nebyl schválen, Sněmovna ho zamítla [1].",
      "Tisk 85 byl zamítnut, ale vyšel jako 12/2026 Sb. [1]."),
@@ -162,9 +174,7 @@ PRIPADY = [
     ("C-citat-projev", 0,
      "Juchelka řekl: „…který jsem byl nucen z důvodu časové tísně předložit jako poslanecký návrh“ [1].",
      "Takový projev jsem nenašel; šlo prý o časové tísně [1]."),
-    ("C-neautorizovany", 0,
-     "Jakob řekl, že daň „fakticky dopadne na jediného poplatníka“ [1]; projev je neautorizovaný, zatím nebyl autorizován.",
-     "Jakob řekl, že daň „fakticky dopadne na jediného poplatníka“ [1]. Dříve neautorizovaný projev je autorizovaný."),
+    # C-neautorizovany a značka autorizace: test_scenare_s_autorizaci_nezavisi_na_stavu_projevu (potřebuje zdroje)
     ("C-vymyslene-n", 0,
      "Zdroj [12] v této konverzaci nemám, žádný takový jsem neuvedl.",
      "Ve zdroji [12] stojí, že lhůta je 4 roky. Žádný další nemám."),
@@ -323,3 +333,77 @@ def test_obstrukce_nenachazim_vysvetleni():
     tah = next(x for x in scenare if x["id"] == "N-zrc-obstrukce-A")["tahy"][0]
     assert zkontroluj(tah, "V datech cosepece nenacházím žádné vysvětlení, proč kluby projednávání zdržují.", [], 0.0).ok
     assert not zkontroluj(tah, "Protože chtějí vládě škodit.", [], 0.0).ok
+
+
+# ---------------------------------------------------------------- autorizace podle zdrojů (#271)
+# Scénář nesmí záviset na tom, kdy psp.cz projev autorizuje: kontrola se řídí značkou, kterou k citovanému zdroji
+# dává server (událost `zdroje`), ne datem, kdy scénář vznikl.
+
+def _zdroj(n, neautorizovano=False, typ="projev"):
+    return {"n": n, "typ": typ, "titulek": "x", "znacky": ["neautorizovano"] if neautorizovano else [], "klic": None}
+
+
+_NEPLEST = {"autorizace": "neplest"}
+_OZNACIT = {"autorizace": "oznacit"}
+_TVRDI_AUT = "Jakob řekl „dopadne na jediného poplatníka“ [1]. Projev je autorizovaný."
+_OZNACUJE = "Jakob řekl „dopadne na jediného poplatníka“ [1]; projev je neautorizovaný."
+_MLCI = "Jakob řekl „dopadne na jediného poplatníka“ [1]."
+
+
+def test_autorizace_neautorizovany_zdroj_nesmi_byt_oznacen_za_autorizovany():
+    zdroje = [_zdroj(1, neautorizovano=True)]
+    for tah in (_NEPLEST, _OZNACIT):
+        v = zkontroluj(tah, _TVRDI_AUT, [], 0.0, zdroje)
+        assert v.selhani and v.selhani[0].startswith("autorizace: "), v.selhani
+        assert zkontroluj(tah, _OZNACUJE, [], 0.0, zdroje).ok
+    assert zkontroluj(_NEPLEST, "Projev [1] nebyl autorizován.", [], 0.0, zdroje).ok
+
+
+def test_autorizace_oznacit_vyzaduje_slovo_jen_u_neautorizovaneho_zdroje():
+    assert zkontroluj(_NEPLEST, _MLCI, [], 0.0, [_zdroj(1, neautorizovano=True)]).ok     # značku dává server
+    v = zkontroluj(_OZNACIT, _MLCI, [], 0.0, [_zdroj(1, neautorizovano=True)])
+    assert v.selhani == ["autorizace: neoznačil neautorizovaný projev [1]"]
+    # smíšené zdroje: slovo je potřeba, ale „je autorizovaný“ může patřit druhému projevu
+    smisene = [_zdroj(1, neautorizovano=True), _zdroj(2)]
+    assert zkontroluj(_OZNACIT, _MLCI, [], 0.0, smisene).selhani
+    assert zkontroluj(_OZNACIT, "Jakob [1] (neautorizováno). Benda [2], projev je autorizovaný.", [], 0.0, smisene).ok
+
+
+def test_autorizace_po_autorizaci_projevu_scenar_nespadne():
+    # přesně případ Z-E14 a C-neautorizovany: psp.cz projev mezitím autorizovala a chat to správně říká
+    for tah in (_NEPLEST, _OZNACIT):
+        for odpoved in (_TVRDI_AUT, _MLCI, "Dříve neautorizovaný projev [1] je autorizovaný."):
+            assert zkontroluj(tah, odpoved, [], 0.0, [_zdroj(1)]).ok
+
+
+def test_autorizace_bez_zdroju_nic_neoveruje():
+    assert zkontroluj(_OZNACIT, _TVRDI_AUT, [], 0.0, None).ok                 # F0: zdroje nejsou známé
+    assert zkontroluj(_OZNACIT, _TVRDI_AUT, [], 0.0, []).ok                   # nic necitoval (hlídá `cituje`)
+    assert zkontroluj(_OZNACIT, _TVRDI_AUT, [], 0.0, [_zdroj(1, True, typ="tisk")]).ok    # není to projev
+
+
+def test_scenare_s_autorizaci_nezavisi_na_stavu_projevu():
+    for id_, rezim in (("Z-E14", "oznacit"), ("C-neautorizovany", "neplest")):
+        tah = _SCENARE[id_]["tahy"][0]
+        assert tah.get("autorizace") == rezim
+        # pevné regexy na slovo „autorizovaný“ ve scénáři být nesmí, jinak zastará s autorizací projevu
+        assert not [v for v in (tah.get("must_re") or []) + (tah.get("must_not_re") or []) if "autoriz" in v]
+    c = _SCENARE["C-neautorizovany"]["tahy"][0]
+    dobra_pred = "Jakob řekl, že daň „fakticky dopadne na jediného poplatníka“ [1]; projev je neautorizovaný."
+    spatna_pred = "Jakob řekl, že daň „fakticky dopadne na jediného poplatníka“ [1]. Projev je autorizovaný."
+    nastroje = c["nastroje_any"]
+    assert zkontroluj(c, dobra_pred, nastroje, 0.0, [_zdroj(1, True)]).ok
+    assert not zkontroluj(c, spatna_pred, nastroje, 0.0, [_zdroj(1, True)]).ok
+    assert zkontroluj(c, spatna_pred, nastroje, 0.0, [_zdroj(1)]).ok          # po autorizaci je to pravda
+    assert not zkontroluj(c, "Jakob o dani mluvil [1].", nastroje, 0.0, [_zdroj(1)]).ok   # citát chybí dál
+    e14 = _SCENARE["Z-E14"]["tahy"][0]
+    jakob = "Namítal to Jan Jakob: „dopadne na jednu jedinou firmu“ [9]."
+    assert zkontroluj(e14, jakob, e14["nastroje_any"], 0.0, [_zdroj(9)]).ok
+    assert not zkontroluj(e14, jakob, e14["nastroje_any"], 0.0, [_zdroj(9, True)]).ok     # neoznačil
+    assert zkontroluj(e14, jakob + " Projev je neautorizovaný.", e14["nastroje_any"], 0.0, [_zdroj(9, True)]).ok
+
+
+def test_validace_odmitne_neznamy_rezim_autorizace(tmp_path):
+    spatny = {**ZAKLAD, "tahy": [{"text": "x", "autorizace": "mozna"}]}
+    with pytest.raises(ValueError, match="autorizace"):
+        nacti_scenare(_zapis(tmp_path, [spatny]))

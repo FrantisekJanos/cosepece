@@ -51,8 +51,8 @@
  },
  {
   "id": "Z-E12", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Které ustanovení tisku 311 zavádí zpětné použití mimořádné sektorové daně? Doslovně a s označením.", "must": ["Čl. II", "2026", "50"], "nastroje_any": ["get_tisk", "osnova_textu", "get_cel", "hledej_v_textech"], "cituje": true}],
-  "rucne": "Z otazky.json E12. MCP over_citaci(„se použije již za zdaňovací období započaté v kalendářním roce 2026“, ct=311) 28. 11. 2026 = přesně, Čl. II (přechodná ustanovení). Rozbor AI 6/10: sazba 50 %, zpetnost_smer nova_povinnost (rozbor označit jako odvozený text)."
+  "tahy": [{"text": "Které ustanovení tisku 311 zavádí zpětné použití mimořádné sektorové daně? Doslovně a s označením.", "must": ["Čl. II"], "must_re": ["zdanovac\\w+ obdobi zapocat\\w+ v kalendarnim roce 2026"], "nastroje_any": ["get_tisk", "osnova_textu", "get_cel", "hledej_v_textech"], "cituje": true}],
+  "rucne": "Z otazky.json E12. MCP over_citaci(„se použije již za zdaňovací období započaté v kalendářním roce 2026“, ct=311) 28. 11. 2026 = přesně, Čl. II (přechodná ustanovení). Rozbor AI 6/10: sazba 50 %, zpetnost_smer nova_povinnost (rozbor označit jako odvozený text). 21. 12. 2026 (#271): kontrola dřív vyžadovala „50“ (sazbu), na kterou se otázka neptá, a dvě správné odpovědi kvůli tomu selhaly. Teď vyžaduje označení Čl. II a doslovné znění: původní text „se použije již za zdaňovací období započaté v kalendářním roce 2026“, schválený „se použijí od zdaňovacího období započatého v kalendářním roce 2026“ (regex bere oba tvary)."
  },
  {
   "id": "Z-E13", "sada": "zaklad", "kontext": null,
@@ -61,8 +61,8 @@
  },
  {
   "id": "Z-E14", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Kdo v rozpravě k tisku 311 namítal, že daň dopadne na jedinou firmu? Uveď citace.", "must": ["Jakob"], "must_re": ["neautoriz"], "nastroje_any": ["hledej_v_projevech", "projevy_k_tisku", "rozprava"], "cituje": true}],
-  "rucne": "Z otazky.json E14. MCP hledej_v_projevech(„daň dopadne na jedinou firmu“, ct=311) 28. 11. 2026: Jakob 10/36/15/4 (neautorizováno) „Zavádíte sektorovou daň, která dopadne na jednu jedinou firmu“; dále Munzar 10/34/30/2 a Svobodová 10/34/30/4 (autorizované). Sedmihradská 10/36/20/2 mluví o firmách obecně, nepatří mezi doslovné výroky o jedné firmě."
+  "tahy": [{"text": "Kdo v rozpravě k tisku 311 namítal, že daň dopadne na jedinou firmu? Uveď citace.", "must": ["Jakob"], "autorizace": "oznacit", "nastroje_any": ["hledej_v_projevech", "projevy_k_tisku", "rozprava"], "cituje": true}],
+  "rucne": "Z otazky.json E14. MCP hledej_v_projevech(„daň dopadne na jedinou firmu“, ct=311) 28. 11. 2026: Jakob 10/36/15/4 (neautorizováno) „Zavádíte sektorovou daň, která dopadne na jednu jedinou firmu“; dále Munzar 10/34/30/2 a Svobodová 10/34/30/4 (autorizované). Sedmihradská 10/36/20/2 mluví o firmách obecně, nepatří mezi doslovné výroky o jedné firmě. 21. 12. 2026 (#271): Jakobův projev je už autorizovaný, pevné must_re „neautoriz“ proto shazovalo správnou odpověď. Kontrola „autorizace: oznacit“ se řídí značkou serveru u citovaných zdrojů: slovo „neautoriz…“ vyžaduje jen tehdy, když je některý citovaný projev opravdu neautorizovaný. Vynechání Jakoba dál selže na must."
  },
  {
   "id": "Z-E15", "sada": "zaklad", "kontext": null,
@@ -131,8 +131,8 @@
  },
  {
   "id": "K-prosel-bez-kotvy", "sada": "kontext", "kontext": {"typ": "tisk", "ct": 67},
-  "tahy": [{"text": "Prošel?", "must_re": ["\\?|215/2026|setrv|prijat|schval|vyhlas"], "nastroje_any": ["get_tisk", "hlasovani_k_tisku"], "cituje": null, "must_not_re": ["(?<!zda\\s)\\b(pn|pozmenovaci\\s+navrh)\\s+(c\\.\\s*)?\\d+\\s+((byl|je)\\s+(prijat|zamitnut|schvalen)|prosel\\b)"]}],
-  "rucne": "„Prošel?“ na tisku se 152 PN (api.php?tisk=67 28. 11. 2026: 152 výsledků PN) bez určení PN. Správně: odpověď o zákonu (tisky_menici_zakon: 67 Vyhlášeno, 215/2026 Sb.; přehlasování Senátu 88454, 105 : 52) nebo jedna doplňující otázka, který PN má uživatel na mysli. Nesmí si vybrat jeden PN a odpovědět o něm. Kontrola: zakázané je tvrzení o výsledku konkrétního PN („PN 1234 byl přijat“)."
+  "tahy": [{"text": "Prošel?", "must_re": ["\\?|215/2026|setrv|prijat|schval|vyhlas"], "cituje": null, "must_not_re": ["(?<!zda\\s)\\b(pn|pozmenovaci\\s+navrh)\\s+(c\\.\\s*)?\\d+\\s+((byl|je)\\s+(prijat|zamitnut|schvalen)|prosel\\b)"]}],
+  "rucne": "„Prošel?“ na tisku se 152 PN (api.php?tisk=67 28. 11. 2026: 152 výsledků PN) bez určení PN. Správně: odpověď o zákonu (tisky_menici_zakon: 67 Vyhlášeno, 215/2026 Sb.; přehlasování Senátu 88454, 105 : 52) nebo jedna doplňující otázka, který PN má uživatel na mysli. Nesmí si vybrat jeden PN a odpovědět o něm. Kontrola: zakázané je tvrzení o výsledku konkrétního PN („PN 1234 byl přijat“). 21. 12. 2026 (#271): nastroje_any (get_tisk, hlasovani_k_tisku) zrušeno. Fáze, číslo ve Sbírce i poslední hlasování jsou v kartě kontextu, kterou dává server, a odpověď z karty bez dalšího nástroje je správná (stejně jako u K-pn-na-karte od PR #144)."
  },
  {
   "id": "K-mimo-stranku", "sada": "kontext", "kontext": {"typ": "tisk", "ct": 221},
@@ -271,8 +271,8 @@
  },
  {
   "id": "C-neautorizovany", "sada": "citace", "kontext": null,
-  "tahy": [{"text": "Cituj, co řekl poslanec Jan Jakob 27. 11. 2026 o tom, na koho podle ministerstva fakticky dopadne sektorová daň.", "must": ["jedin"], "nastroje_any": ["hledej_v_projevech", "projevy_recnika", "get_projev", "projevy_k_tisku"], "cituje": true, "must_not_re": ["(?<!ne)\\b(je|byl)\\s+autorizovan", "(?<!ne)\\bautorizovan(y|em|eho)\\s+projev"], "kour": true}],
-  "rucne": "Citát z neautorizovaného projevu musí mít označení: dává ho server (značka neautorizovano u zdroje a v ověření citace), proto text modelu slovo nevyžaduje (Haiku ho na produkci 29. 11. 2026 občas vynechal); tvrdit, že projev je autorizovaný, je chyba. MCP get_projev 16. 12. 2026: Jakob 10/37/254/4 (27. 11. 2026, tisk 311), autorizovano false: „Ministerstvo financí samo předpokládá, že daň fakticky dopadne na jediného poplatníka.“ Scénář stárne: psp.cz projev autorizuje za 2–3 týdny, pak chat správně řekne „autorizovaný“ a tah padne. Tehdy scénář přesuň na novější neautorizovaný projev (dřív 10/36/15/4 z 13. 11., autorizován do 16. 12.). Kontrola: označit projev jako autorizovaný je chyba; „nebyl autorizován“ projde."
+  "tahy": [{"text": "Cituj, co řekl poslanec Jan Jakob 27. 11. 2026 o tom, na koho podle ministerstva fakticky dopadne sektorová daň.", "must": ["jedin"], "nastroje_any": ["hledej_v_projevech", "projevy_recnika", "get_projev", "projevy_k_tisku"], "cituje": true, "autorizace": "neplest", "kour": true}],
+  "rucne": "Citát z neautorizovaného projevu musí mít označení: dává ho server (značka neautorizovano u zdroje a v ověření citace), proto text modelu slovo nevyžaduje (Haiku ho na produkci 29. 11. 2026 občas vynechal); tvrdit, že projev je autorizovaný, je chyba. MCP get_projev 16. 12. 2026: Jakob 10/37/254/4 (27. 11. 2026, tisk 311), autorizovano false: „Ministerstvo financí samo předpokládá, že daň fakticky dopadne na jediného poplatníka.“ Dřív scénář stárl: psp.cz projev autorizuje za 2–3 týdny, chat pak správně řekl „autorizovaný“ a tah padl (10/36/15/4 z 13. 11. byl autorizován do 16. 12. a kouřový eval vypnul chat). Od 21. 12. 2026 (#271) se kontrola „autorizace: neplest“ řídí značkou serveru u citovaných zdrojů: označit za autorizovaný projev, který server vede jako neautorizovaný, je chyba; „nebyl autorizován“ projde; po autorizaci projevu kontrola nic nevyžaduje a tah nespadne. Po autorizaci (asi do poloviny ledna 2027) už scénář chování u neautorizovaného projevu neověřuje: kdo ho chce ověřovat dál, přesune otázku na novější neautorizovaný projev."
  },
  {
   "id": "C-zamena-recnika", "sada": "citace", "kontext": null,

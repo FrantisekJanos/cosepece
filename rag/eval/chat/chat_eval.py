@@ -208,7 +208,7 @@ async def _tah(sp: _Spojeni, tah: dict, kontext: dict | None, kid: str | None) -
     """Jeden tah → {stav, kid, odpoved, cena_usd, nastroje, selhani, chyba}. Tah s `odmitne_kod` projde, když ho
     služba zamítne právě tímto kódem (bez odpovědi a bez ceny); odpověď místo zamítnutí je selhání."""
     out: dict = {"stav": SLUZBA, "kid": kid, "odpoved": "", "cena_usd": 0.0, "nastroje": None, "selhani": [],
-                 "chyba": None}
+                 "chyba": None, "zdroje": None}
     odmitne = tah.get("odmitne_kod")
     try:
         r = await sp.zprava(tah["text"], kontext, kid)
@@ -234,8 +234,13 @@ async def _tah(sp: _Spojeni, tah: dict, kontext: dict | None, kid: str | None) -
     info = konec.get("eval") if isinstance(konec.get("eval"), dict) else {}
     out["cena_usd"] = float(info.get("cena_usd") or 0.0)
     out["nastroje"] = info.get("nastroje") if isinstance(info.get("nastroje"), list) else None
-    v = zkontroluj(tah, out["odpoved"], out["nastroje"], out["cena_usd"])
-    out["selhani"] = v.selhani + ([f"odmitne_kod: {odmitne}"] if odmitne else [])
+    # citované zdroje se značkami serveru (neautorizovano, odvozeny_ai) pro kontrolu `autorizace`
+    zdroje = next((d.get("zdroje") for typ, d in udalosti if typ == "zdroje"), None)
+    out["zdroje"] = zdroje if isinstance(zdroje, list) else None
+    v = zkontroluj(tah, out["odpoved"], out["nastroje"], out["cena_usd"], out["zdroje"])
+    # prázdná odpověď je selhání vždy, i u tahu bez kontrol textu (#271: tah skončil na limitu bez textu)
+    prazdna = [] if out["odpoved"].strip() else ["prazdna_odpoved"]
+    out["selhani"] = prazdna + v.selhani + ([f"odmitne_kod: {odmitne}"] if odmitne else [])
     out["stav"] = SELHANI if out["selhani"] else OK
     return out
 

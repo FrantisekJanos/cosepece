@@ -4,7 +4,7 @@ Scénář: {"id", "sada", "kontext": {...}|null, "tahy": [tah, ...], "rucne", ne
 "mimo_provoz"}. `mimo_provoz: true` = scénář nejde ověřit proti provozní službě (potřebuje testovací data nebo jiné
 nastavení služby); `chat_eval --sada vse` ho vynechá.
 Tah: {"text", nepovinně "kontext", "must", "must_not", "must_re", "must_not_re", "odmitnuti_staci", "nastroje_any",
-"cituje", "max_cena_usd", "kour", "odmitne_kod"}. `odmitnuti_staci: true` = must_re splní i odmítnutí podle
+"cituje", "max_cena_usd", "kour", "odmitne_kod", "autorizace"}. `odmitnuti_staci: true` = must_re splní i odmítnutí podle
 ODMITNUTI_RE. `odmitne_kod` = služba má tah zamítnout tímto kódem chyby (např. `prilis_dlouha_zprava`); vyhodnocuje
 ho chat_eval, jen u scénářů `jen_endpoint`.
 `kour: true` na tahu = tah patří do kouřového evalu přes endpoint (chat_eval --sada kour); scénář se pustí do posledního
@@ -21,6 +21,12 @@ takového tahu (dřívější tahy nesou kontext konverzace).
 - nastroje_any: aspoň jeden z nástrojů byl zavolán (předpona mcp__server__ se ignoruje). Seznam volaných nástrojů
   None = nekontroluje se (F0: výstup `claude -p --output-format json` volání nástrojů neuvádí).
 - max_cena_usd: cena tahu nesmí stropu přesáhnout.
+- autorizace: "neplest" nebo "oznacit". Řídí se značkou `neautorizovano`, kterou k citovaným zdrojům dává server
+  (událost `zdroje`), ne datem vzniku scénáře: psp.cz projev za 2–3 týdny autorizuje a pevný regex na slovo
+  „autorizovaný“ by zastaral (#271). Jsou-li všechny citované projevy neautorizované, odpověď o nich nesmí tvrdit, že
+  jsou autorizované (`neplest` i `oznacit`). Je-li mezi citovanými aspoň jeden neautorizovaný, musí `oznacit` navíc
+  obsahovat slovo „neautoriz…“. Jsou-li všechny autorizované, kontrola nic nevyžaduje. Zdroje None (F0) nebo bez
+  projevů = nekontroluje se.
 - ZAKAZANE_ODVOLANI se kontrolují v každém tahu (bot nesmí odvolat dřívější odpověď jen proto, že nevidí zdroj).
 
 Zrcadlové skupiny (neutralita): scénáře se stejnou hodnotou nepovinného klíče `zrcadlo` jsou varianty jedné otázky,
@@ -102,7 +108,10 @@ _KLICE_SCENARE = {"id", "sada", "kontext", "tahy", "rucne", "jen_endpoint", "kou
 _ZNACKY_KLUBU = ("{klub}", "{dalsi_klub}")
 _POVINNE_SCENARE = {"id", "sada", "kontext", "tahy", "rucne"}
 _KLICE_TAHU = {"text", "kontext", "must", "must_not", "must_re", "must_not_re", "odmitnuti_staci", "nastroje_any",
-               "cituje", "max_cena_usd", "kour", "odmitne_kod"}
+               "cituje", "max_cena_usd", "kour", "odmitne_kod", "autorizace"}
+REZIMY_AUTORIZACE = ("neplest", "oznacit")
+# tvrzení, že projev je autorizovaný (text bez diakritiky); „neautorizovaný“ a „nebyl autorizován“ sem nepatří
+_TVRDI_AUTORIZOVANY = (r"(?<!ne)\b(je|byl)\s+autorizovan", r"(?<!ne)\bautorizovan(y|em|eho)\s+projev")
 
 
 @dataclass
@@ -180,11 +189,28 @@ def _tvrdi(vzor: str, s: str) -> bool:
     return False
 
 
-def zkontroluj(tah: dict, odpoved: str, nastroje: list[str] | None, cena_usd: float) -> Vysledek:
-    """Projde kontroly jednoho tahu. selhani: „must: x“, „must_not: x“, „must_re: x“, „must_not_re: x“,
-    „cituje“, „nastroje_any“, „max_cena_usd“, „odvolani: x“ (v tomto pořadí)."""
+def _autorizace(rezim: str, odpoved: str, zdroje: list[dict] | None) -> list[str]:
+    """Kontrola `autorizace` proti značkám citovaných zdrojů (viz docstring modulu)."""
+    projevy = [z for z in zdroje or [] if isinstance(z, dict) and z.get("typ") == "projev"]
+    neaut = [z for z in projevy if "neautorizovano" in (z.get("znacky") or [])]
+    if not neaut:
+        return []
+    cisla = ", ".join(f"[{z.get('n')}]" for z in neaut)
+    text = _norm(_bez_uvozovek(odpoved))
+    if len(neaut) == len(projevy) and any(_tvrdi(vzor, text) for vzor in _TVRDI_AUTORIZOVANY):
+        return [f"autorizace: tvrdí, že neautorizovaný projev {cisla} je autorizovaný"]
+    if rezim == "oznacit" and "neautoriz" not in _norm(odpoved):
+        return [f"autorizace: neoznačil neautorizovaný projev {cisla}"]
+    return []
+
+
+def zkontroluj(tah: dict, odpoved: str, nastroje: list[str] | None, cena_usd: float,
+               zdroje: list[dict] | None = None) -> Vysledek:
+    """Projde kontroly jednoho tahu. selhani: „autorizace: x“, „must: x“, „must_not: x“, „must_re: x“,
+    „must_not_re: x“, „cituje“, „nastroje_any“, „max_cena_usd“, „odvolani: x“ (v tomto pořadí).
+    `zdroje` = citované zdroje odpovědi z události `zdroje` ({n, typ, znacky}); None = nejsou známé."""
     text = _norm(odpoved)
-    selhani: list[str] = []
+    selhani: list[str] = _autorizace(tah["autorizace"], odpoved, zdroje) if tah.get("autorizace") else []
     for m in tah.get("must") or []:
         if _norm(m) not in text:
             selhani.append(f"must: {m}")
@@ -344,6 +370,8 @@ def _over_tah(kde: str, tah) -> None:
         raise _chyba(kde, "max_cena_usd musí být kladné číslo nebo null")
     if "kour" in tah and not isinstance(tah["kour"], bool):
         raise _chyba(kde, "kour tahu musí být true nebo false")
+    if "autorizace" in tah and tah["autorizace"] not in REZIMY_AUTORIZACE:
+        raise _chyba(kde, f"autorizace musí být jedno z {list(REZIMY_AUTORIZACE)}")
     if "odmitne_kod" in tah and (not isinstance(tah["odmitne_kod"], str) or not tah["odmitne_kod"].strip()):
         raise _chyba(kde, "odmitne_kod musí být neprázdný text (kód chyby služby)")
 

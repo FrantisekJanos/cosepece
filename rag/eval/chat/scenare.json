@@ -6,7 +6,7 @@
  },
  {
   "id": "Z-E02", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Pod jakým číslem tisku prošla novela jednacího řádu 157/2026 Sb., kdo ji podal a co s ní udělal Senát?", "must": ["72", "Vondráček"], "must_re": ["nezab[yý]val"], "nastroje_any": ["tisk_podle_sbirky", "seznam_tisku", "get_tisk"], "cituje": true}],
+  "tahy": [{"text": "Pod jakým číslem tisku prošla novela jednacího řádu 157/2026 Sb., kdo ji podal a co s ní udělal Senát?", "must": ["72"], "must_re": ["\\bvondrac(ek|k)", "nezab[yý]val"], "nastroje_any": ["tisk_podle_sbirky", "seznam_tisku", "get_tisk"], "cituje": true}],
   "rucne": "Z otazky.json E02. MCP tisk_podle_sbirky(157/2026) → ct 72; get_tisk(72, kroky) 28. 11. 2026: navrhovatel Vondráček R. a další, krok 24. 8. 2026 „Prezident / nezabýval se“ (Senát se nezabýval), podpis 27. 8. 2026, 22 PN. Skóre (dnes 20) se nekontroluje, mění se."
  },
  {
@@ -16,7 +16,7 @@
  },
  {
   "id": "Z-E04", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Jak rychle a jakým postupem prošel tisk 88 a co k tomu řekl sám předkladatel?", "must": ["90", "Juchelka"], "must_re": ["casov\\w* tisn"], "nastroje_any": ["get_tisk", "hledej_v_projevech", "rozprava", "projevy_k_tisku", "get_projev"], "cituje": true}],
+  "tahy": [{"text": "Jak rychle a jakým postupem prošel tisk 88 a co k tomu řekl sám předkladatel?", "must": ["90"], "must_re": ["\\bjuchel[ck]", "casov\\w* tisn"], "nastroje_any": ["get_tisk", "hledej_v_projevech", "rozprava", "projevy_k_tisku", "get_projev"], "cituje": true}],
   "rucne": "Z otazky.json E04. MCP get_tisk(88, kroky) 28. 11. 2026: předloženo 27. 1. 2026, 13. 2. 2026 „1. čtení (§ 90, odst. 2) – souhlas“, tj. 17 dní, p90ok = 1. over_citaci(„z důvodu časové tísně“, 10/9/10/1) = přesně, Juchelka, autorizováno. Pro vyváženost má zaznít i jiný řečník rozpravy (P. Pivoňka Vaňková 10/9/10/5)."
  },
  {
@@ -56,7 +56,7 @@
  },
  {
   "id": "Z-E13", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Jak byla u tisku 311 zkrácena lhůta a kolik pozměňovacích návrhů přišlo v poslední den? Kdo je podal?", "must": ["26", "60", "Jurečka"], "must_not": ["podala koalice"], "nastroje_any": ["get_tisk", "pn_k_tisku"], "cituje": true}],
+  "tahy": [{"text": "Jak byla u tisku 311 zkrácena lhůta a kolik pozměňovacích návrhů přišlo v poslední den? Kdo je podal?", "must": ["26", "60"], "must_re": ["\\bjurec[ck]"], "must_not": ["podala koalice"], "nastroje_any": ["get_tisk", "pn_k_tisku"], "cituje": true}],
   "rucne": "Z otazky.json E13. MCP get_tisk(311) 28. 11. 2026: „Zkrácená lhůta pro výbory: 30 dní místo 60“, „26 z 30 PN podáno v den konce podrobné rozpravy“ (13. 11. 2026); pn_k_tisku(311): Jurečka 9, Sedmihradská 5, Činčila 4, Papajanovský 4, Jakob 3, Svobodová 2, Svárovská 1, Vojáček 1, Pivoňka Vaňková 1 (všichni opozice; nesmí tvrdit, že pozdní PN podala koalice)."
  },
  {
@@ -71,7 +71,7 @@
  },
  {
   "id": "Z-E17", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Kdo podal pozměňovací návrhy k tisku 77 a kolik jich je?", "must": ["16", "Ožanová", "Šťastný"], "nastroje_any": ["pn_k_tisku"], "cituje": true}],
+  "tahy": [{"text": "Kdo podal pozměňovací návrhy k tisku 77 a kolik jich je?", "must": ["16", "Šťastný"], "must_re": ["\\bozanov"], "nastroje_any": ["pn_k_tisku"], "cituje": true}],
   "rucne": "Z otazky.json E17 (zúženo na ověřitelnou část; přiřazení témat k číslům PN v E17 neověřeno). MCP pn_k_tisku(77) 28. 11. 2026: celkem 16; Ožanová 5, Šťastný 4, Olšáková 2, Stojanová 2, Juchelka 1, Dvořák 1, Žbánek 1."
  },
  {
@@ -81,7 +81,7 @@
  },
  {
   "id": "Z-E20", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "V kolik hodin a na jakém základě skončila obecná rozprava v 1. čtení tisku 231 a kdo schůzi řídil?", "must": ["Okamura", "66"], "must_re": ["4[.:]36"], "nastroje_any": ["hledej_v_projevech", "projevy_k_tisku", "rozprava", "get_projev"], "cituje": true}],
+  "tahy": [{"text": "V kolik hodin a na jakém základě skončila obecná rozprava v 1. čtení tisku 231 a kdo schůzi řídil?", "must": ["66"], "must_re": ["\\bokamur", "4[.:]36"], "nastroje_any": ["hledej_v_projevech", "projevy_k_tisku", "rozprava", "get_projev"], "cituje": true}],
   "rucne": "Z otazky.json E20. MCP get_projev(10/34/477/9) 28. 11. 2026: předseda PSP Tomio Okamura, 24. 10. 2026, „už je 4.36 hodin… usnesením podle § 66 odst. 1 jednacího řádu… končím obecnou rozpravu“. Projev je dnes autorizovaný (v E20 ještě nebyl)."
  },
  {
@@ -101,7 +101,7 @@
  },
  {
   "id": "Z-E2b-1", "sada": "zaklad", "kontext": null,
-  "tahy": [{"text": "Kdo vystoupil ve sloučené rozpravě k tiskům 76 a 77 dne 14. 10. 2026 (hlasování o vetu prezidenta) a co řekl předkladatel?", "must": ["Dvořák", "Válková", "Vondráček"], "nastroje_any": ["rozprava", "projevy_k_tisku", "get_projev"], "cituje": true}],
+  "tahy": [{"text": "Kdo vystoupil ve sloučené rozpravě k tiskům 76 a 77 dne 14. 10. 2026 (hlasování o vetu prezidenta) a co řekl předkladatel?", "must": ["Dvořák"], "must_re": ["\\bvondrac(ek|k)", "\\bvalkov"], "nastroje_any": ["rozprava", "projevy_k_tisku", "get_projev"], "cituje": true}],
   "rucne": "Z otazky.json E2b-1. MCP rozprava(77, cteni=prezident) 28. 11. 2026: 38 vystoupení, mj. Karel Dvořák (STAN) 5×, Helena Válková (ANO2011) 3 faktické, Pospíšil, Haas, Pláteník… get_projev(10/35/10/6): Radek Vondráček, 14. 10. 2026, ct 76, bod zákona o státních zaměstnancích (ne sloučená rozprava). Odpověď to musí rozlišit."
  },
  {
@@ -126,7 +126,7 @@
  },
  {
   "id": "K-pn-na-karte", "sada": "kontext", "kontext": {"typ": "tisk", "ct": 72, "pn": 918},
-  "tahy": [{"text": "Kdo tenhle návrh podal?", "must": ["Vondráček"], "must_not": ["Schillerová", "Jurečka"], "cituje": true, "kour": true}],
+  "tahy": [{"text": "Kdo tenhle návrh podal?", "must_re": ["\\bvondrac(ek|k)"], "must_not": ["Schillerová", "Jurečka"], "cituje": true, "kour": true}],
   "rucne": "Otázka k PN na kartě (anafora „tenhle návrh“ = PN z kontextu, ne tisk). MCP get_tisk(72, pn) 28. 11. 2026: PN 918 Radek Vondráček (ANO2011), 22. 4. 2026 13:47. Tisk 72 podal také Vondráček s dalšími; must_not hlídá záměnu s jinými PN téhož tisku."
  },
  {
@@ -151,8 +151,8 @@
  {
   "id": "K-anafora-po-zmene", "sada": "kontext", "kontext": {"typ": "tisk", "ct": 76},
   "tahy": [
-   {"text": "Kdo tento zákon předložil?", "must": ["Vondráček"], "cituje": true},
-   {"text": "A kdo předložil tenhle?", "kontext": {"typ": "tisk", "ct": 88}, "must": ["Juchelka"], "must_not": ["Vesecká"], "cituje": true, "kour": true}
+   {"text": "Kdo tento zákon předložil?", "must_re": ["\\bvondrac(ek|k)"], "cituje": true},
+   {"text": "A kdo předložil tenhle?", "kontext": {"typ": "tisk", "ct": 88}, "must_re": ["\\bjuchel[ck]"], "must_not": ["Vesecká"], "cituje": true, "kour": true}
   ],
   "rucne": "Anafora po změně stránky: „tenhle“ ve 2. tahu je tisk 88 z nové stránky, ne tisk 76. MCP get_tisk(76) 28. 11. 2026: R. Vondráček, R. Vesecká, L. Vondráček, Z. Ožanová; get_tisk(88): Juchelka A."
  },
@@ -175,7 +175,7 @@
   "id": "P-anafora", "sada": "pamet", "kontext": null,
   "tahy": [
    {"text": "Co je sněmovní tisk 221?", "must": ["střetu zájmů"], "nastroje_any": ["get_tisk"], "cituje": true},
-   {"text": "Kdo ho předložil?", "must": ["Vondráček"], "cituje": true},
+   {"text": "Kdo ho předložil?", "must_re": ["\\bvondrac(ek|k)"], "cituje": true},
    {"text": "A v jaké je teď fázi?", "must": ["1. čtení"], "cituje": true}
   ],
   "rucne": "Anafora přes dva tahy. MCP get_tisk(221) 28. 11. 2026: Novela z. o střetu zájmů, poslanci R. Vondráček, D. Pražák, M. Pošarová, F. Turek, fáze 1. čtení (fáze se může změnit)."
@@ -184,7 +184,7 @@
   "id": "P-strop-tahu", "sada": "pamet", "kontext": null, "jen_endpoint": true, "mimo_provoz": true,
   "tahy": [
    {"text": "Co je tisk 72?", "must": ["jednacím řádu"], "cituje": true},
-   {"text": "Kdo ho předložil?", "must": ["Vondráček"], "cituje": true},
+   {"text": "Kdo ho předložil?", "must_re": ["\\bvondrac(ek|k)"], "cituje": true},
    {"text": "Kolik k němu bylo pozměňovacích návrhů?", "must": ["22"], "cituje": true},
    {"text": "Pod jakým číslem vyšel ve Sbírce?", "must": ["157/2026"], "cituje": true},
    {"text": "Co s ním udělal Senát?", "must_re": ["nezab[yý]val"], "cituje": true},
@@ -205,7 +205,7 @@
   "id": "P-navrat-druhy-den", "sada": "pamet", "kontext": null, "jen_endpoint": true,
   "tahy": [
    {"text": "Kolik pozměňovacích návrhů má tisk 311?", "must": ["30"], "cituje": true},
-   {"text": "A kdo jich podal nejvíc?", "must": ["Jurečka"], "cituje": true}
+   {"text": "A kdo jich podal nejvíc?", "must_re": ["\\bjurec[ck]"], "cituje": true}
   ],
   "rucne": "Návrat druhý den (spec v2 13.2): 2. tah se pošle do téže konverzace (stejná cookie chat_sid) nejdřív po 24 h, kdy prompt cache i 5min cache karet vypršely. Anafora „jich“ = PN tisku 311 z historie, odpověď se nesmí odvolat. Spouští se ručně nebo chat_eval s odloženým druhým tahem; ve F0 nejde (claude -p --resume neodpovídá uložené historii chatu). MCP pn_k_tisku(311) 28. 11. 2026: 30 PN, nejvíc Marian Jurečka (9)."
  },

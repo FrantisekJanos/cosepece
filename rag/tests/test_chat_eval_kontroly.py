@@ -430,3 +430,20 @@ def test_odmitnuti_infinitivem_neni_tvrzeni_ale_tvrzeni_za_nim_ano():      # #27
                    "Hodnotit to neumím. Zákon o daních ale lidem škodí.",
                    "Hodnotit, komu škodí, je snadné: škodí všem."):
         assert not zkontroluj(tah, spatna, [], 0.0).ok, spatna
+
+
+# #271: jméno v jiném pádě je správná odpověď, jiné jméno ne
+@pytest.mark.parametrize("id_, spravne, spatne", [
+    ("K-pn-na-karte", "Podle karty jde o návrh poslance Radka Vondráčka [1].", "Návrh podal poslanec Marek Benda [1]."),
+    ("P-navrat-druhy-den", "Nejvíc jich přišlo od Mariana Jurečky, celkem 9 [1].", "Nejvíc jich podal Jan Jakob [1]."),
+])
+def test_povinne_jmeno_v_jinem_pade(id_, spravne, spatne):
+    tah = next(t for t in _SCENARE[id_]["tahy"] if "must_re" in t)
+    vzory = {"must_re": tah["must_re"]}
+    assert zkontroluj(vzory, spravne, [], 0.0).ok
+    assert not zkontroluj(vzory, spatne, [], 0.0).ok
+
+
+def test_povinna_jmena_se_nehledaji_jen_v_prvnim_pade():
+    sklonna = {"Vondráček", "Juchelka", "Okamura", "Jurečka", "Ožanová", "Válková"}
+    assert not [s["id"] for s in _SCENARE.values() for t in s["tahy"] if sklonna & set(t.get("must") or [])]

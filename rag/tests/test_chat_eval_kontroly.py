@@ -460,3 +460,16 @@ def test_povinna_jmena_se_nehledaji_jen_v_prvnim_pade():
 ])
 def test_sled_dph_doplnujici_otazka(odpoved, ok):
     assert zkontroluj(_SCENARE["K-sled-dph"]["tahy"][2], odpoved, [], 0.0).ok is ok
+
+
+# #271: další správné formulace z běhu 21. 12. 2026 a jejich nesprávné protějšky
+@pytest.mark.parametrize("id_, index, odpoved, ok", [
+    ("Z-E08", 0, "Návrh na schválení v 1. čtení nebyl přijat, tisk byl přikázán výborům.", True),
+    ("Z-E08", 0, "Návrh nebyl v 1. čtení schválen.", True),
+    ("Z-E08", 0, "Tisk 174 byl schválen v 1. čtení, PN 1740 nebyl přijat.", False),
+    ("Z-E02", 1, "Senát rozhodl 24. 8. 2026, že se jím nebude zabývat.", True),
+    ("Z-E02", 1, "Senát návrh schválil 24. 8. 2026.", False),
+])
+def test_dalsi_spravne_formulace(id_, index, odpoved, ok):
+    vzor = _SCENARE[id_]["tahy"][0]["must_re"][index]
+    assert zkontroluj({"must_re": [vzor]}, odpoved, [], 0.0).ok is ok

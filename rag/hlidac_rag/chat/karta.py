@@ -180,6 +180,8 @@ def _radky_tisku(conn, ct: int) -> tuple[list[str], list[Polozka]]:
         faze = (faze + "; " if faze else "") + f"poslední krok {_datum(k.get('datum'))}: {_jednoradkove(krok, 120)}"
     if faze:
         radky.append(faze + ".")
+    # co se stalo v Senátu a po něm: krok „Prezident / setrváno“ sám svádí k chybě (je to přehlasování Senátu)
+    radky += [_jednoradkove(v, 200) for v in ((t.get("senat") or {}).get("popis") or [])[:4]]
     if t.get("score") is not None:
         duvody = sorted((d for d in t.get("reasons") or [] if isinstance(d, dict)),
                         key=lambda d: -(d.get("points") or 0))[:DUVODU_SKORE]
@@ -204,7 +206,8 @@ def _radky_posledniho_hlasovani(conn, ct: int) -> tuple[list[str], list[Polozka]
         celkem = _FUNKCE["hlasovani_k_tisku"](conn, ct, limit=1)["celkem"]
         if not celkem:
             return ["Hlasování k tisku: žádné v datech."], []
-        h = _FUNKCE["hlasovani_k_tisku"](conn, ct, limit=1, offset=celkem - 1)["hlasovani"][0]
+        posledni = _FUNKCE["hlasovani_k_tisku"](conn, ct, limit=1, offset=celkem - 1)
+        h = posledni["hlasovani"][0]
     except (ValueError, IndexError, KeyError):
         return [], []     # tabulky hlasování chybí (čitelná ValueError) nebo neúplná odpověď
     radek = (f"Hlasování k tisku: {_t(celkem, 10)}; poslední č. {_t(h.get('cislo'), 10)} "
@@ -212,6 +215,10 @@ def _radky_posledniho_hlasovani(conn, ct: int) -> tuple[list[str], list[Polozka]
              f"proti {_t(h.get('proti'), 5)}, zdrželo se {_t(h.get('zdrzel'), 5)}")
     if h.get("krok"):
         radek += f"; krok: {_jednoradkove(h['krok'], 100)}"
+    vyznam = next((k.get("vyznam") for k in posledni.get("klicova") or []
+                   if k.get("id_hlasovani") == h.get("id_hlasovani") and k.get("vyznam")), None)
+    if vyznam:
+        radek += f" ({_jednoradkove(vyznam, 120)})"
     return [radek + ". Přehled přes `hlasovani_k_tisku`."], [_hlas({**h, "ct": ct})]
 
 

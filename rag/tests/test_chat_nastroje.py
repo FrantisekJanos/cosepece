@@ -100,8 +100,10 @@ def test_schemata_v_limitech_strict_rezimu():
 
 def test_prefix_nastroju_se_vejde():   # prefix se platí v každém tahu
     assert len(json.dumps(SCHEMATA, ensure_ascii=False)) < 16000
-    # 6100: pravidlo 12 o metodice (eval 8. 12. 2026, zaujatost webu) přidalo ~60 tokenů k dřívějším 5995
-    assert odhad_tokenu(json.dumps(SCHEMATA, ensure_ascii=False) + SYSTEM) <= 6100
+    # 6100 (dříve): pravidlo 12 o metodice (eval 8. 12. 2026, zaujatost webu) přidalo ~60 tokenů k dřívějším 5995
+    # 6150 (#271): filtr seznam_tisku(senat) a pole klicova a projevy u hlasování přidaly 93 tokenů k 6056; bez
+    # filtru chat neumí vypsat zákony přijaté proti Senátu nebo vetu (scénář Z-E06)
+    assert odhad_tokenu(json.dumps(SCHEMATA, ensure_ascii=False) + SYSTEM) <= 6150
 
 
 def test_get_cel_vraci_polozku_s_klicem(conn_fake):
@@ -555,3 +557,13 @@ def test_get_cel_jen_oznaceni_beze_zmeny(monkeypatch):
     v = vykonej(object(), "get_cel", {"ct": 221, "oznaceni": "§ 17c", "poradi": -1})
     assert not v.chyba and volani == [{"oznaceni": "§ 17c", "poradi": None}]
     assert "poznamka_argumenty" not in v.text
+
+
+def test_klicova_hlasovani_jsou_v_registru_zdroju():       # #271: model je smí citovat [N], i když nejsou na stránce
+    d = {"ct": 76, "hlasovani": [{"id_hlasovani": 1, "cislo": 3, "datum": "2026-01-29 12:27", "vysledek": "přijato",
+                                  "url_psp": "u"}],
+         "klicova": [{"id_hlasovani": 1, "cislo": 3, "datum": "2026-01-29 12:27", "vysledek": "přijato"},
+                     {"id_hlasovani": 88449, "cislo": 32, "datum": "2026-09-08 20:26", "vysledek": "přijato"}]}
+    polozky = nastroje._polozky("hlasovani_k_tisku", d)
+    assert [p.klic for p in polozky] == ["hlas:1", "hlas:88449"]
+    assert polozky[1].meta["url_psp"].endswith("hlasy.sqw?g=88449") and polozky[1].meta["ct"] == 76

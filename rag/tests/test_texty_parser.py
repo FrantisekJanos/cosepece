@@ -205,3 +205,50 @@ def test_pn_1989_citovane_body_vedle_sebe():
     for n in (68, 91):
         c = next(c for c in cely if c.oznaceni == f"bod {n}")
         assert c.cesta == f"bod {n}"
+
+
+# ---------------------------------------------------------------- části s víceslovnou číslovkou (#271)
+
+def test_cast_s_viceslovnou_cislovkou_je_samostatny_celek():
+    # tisk 77: „ČÁST DVACÁTÁ ČTVRTÁ“ v původním a „ČÁST osmdesátá druhá“ ve schváleném znění (ověřeno over_citaci
+    # 21. 12. 2026). Parser znal jen jednoslovné číslovky, části od 21. výš splynuly s předchozí a osnova jich
+    # měla 26 místo 82.
+    t = "\n".join([
+        "ČÁST DVACÁTÁ",
+        "Změna zákona o něčem",
+        "Čl. XXVI",
+        "Zákon č. 1/2000 Sb., o něčem, se mění takto:",
+        "V § 2a se odstavec 5 zrušuje.",
+        "ČÁST DVACÁTÁ ČTVRTÁ",
+        "Změna zákona o výzkumu",
+        "Čl. XXVII",
+        "Zákon č. 328/2025 Sb., o výzkumu, se mění takto:",
+        "V § 3 se slovo „a“ zrušuje.",
+        "ČÁST osmdesátá druhá",
+        "ÚČINNOST",
+        "Čl. XCII",
+        "Tento zákon nabývá účinnosti dnem 1. listopadu 2026.",
+    ])
+    cely = rozdel(t)
+    casti = [c.oznaceni for c in cely if c.typ == "cast"]
+    assert casti == ["ČÁST DVACÁTÁ", "ČÁST DVACÁTÁ ČTVRTÁ", "ČÁST OSMDESÁTÁ DRUHÁ"]
+    clanky = {c.oznaceni: c.cesta for c in cely if c.typ == "clanek"}
+    assert clanky == {"Čl. XXVI": "ČÁST DVACÁTÁ / Čl. XXVI", "Čl. XXVII": "ČÁST DVACÁTÁ ČTVRTÁ / Čl. XXVII",
+                      "Čl. XCII": "ČÁST OSMDESÁTÁ DRUHÁ / Čl. XCII"}
+    assert next(c for c in cely if c.oznaceni == "Čl. XXVII").meni_zakon == "328/2025"
+
+
+def test_radova_cislovka_casti():
+    from hlidac_rag.texty.parser import _radova
+    assert [_radova(s) for s in ("PRVNÍ", "DVACÁTÁ", "dvacátá čtvrtá", "OSMDESÁTÁ DRUHÁ", "STO DRUHÁ", "STÁ",
+                                 "DEVATENÁCTÁ", "STO DVACÁTÁ PRVNÍ")] == [1, 20, 24, 82, 102, 100, 19, 121]
+    # není číslovka: dvě jednotky, desítka s 11–19, obrácené pořadí, běžná slova
+    assert [_radova(s) for s in ("PRVNÍ DRUHÁ", "DVACÁTÁ DVANÁCTÁ", "ČTVRTÁ DVACÁTÁ", "ZÁKONA SE", "")] == [None] * 5
+
+
+def test_veta_zacinajici_slovem_cast_neni_nadpis():
+    t = "\n".join(["Čl. I", "Zákon č. 1/2000 Sb., o něčem, se mění takto:", "Část třetí se zrušuje", "ČÁST DRUHÁ SE ZRUŠUJE",
+                   "ČÁST PRVNÍ ZRUŠENA", "část dvacátá čtvrtá", "ČÁST dvacátá čtvrtá"])
+    # slovo ČÁST musí být velkými písmeny jako u jednoslovných nadpisů, číslovka může být malými (tisk 77)
+    assert [c.oznaceni for c in rozdel(t) if c.typ == "cast"] == ["ČÁST DVACÁTÁ ČTVRTÁ"]
+    assert sum(c.typ == "cast" for c in rozdel(t)) == 1

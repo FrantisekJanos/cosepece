@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-21', 'Přehlasování Senátu a veta poznáte v datech na první pohled',
+        'V historii tisku na psp.cz se krok jmenuje podle toho, kam návrh míří dál. Když Sněmovna přehlasuje Senát, stojí tam „Prezident / setrváno“, a AI asistenti to četli jako hlasování o vetu. Server MCP i AI asistent na webu teď u tisku vracejí souhrn, co se v Senátu a po něm stalo (stejný jako na stránce tisku), u hlasování je vyznačené přehlasování Senátu nebo veta a seznam návrhů jde podle toho filtrovat. U hlasování je nově i odkaz na projev, ve kterém předsedající řekl, o čem se hlasuje. Opravili jsme také dělení textu na části: u rozsáhlých zákonů se nepoznaly části s číslovkou o dvou slovech („ČÁST DVACÁTÁ ČTVRTÁ“), doprovodný zákon ke služebnímu zákonu tak měl v osnově 26 částí místo 82.',
+        [279], false],
     ['2026-12-21', 'AI asistent už nevrátí prázdnou odpověď',
         'U velmi širokých otázek (třeba „shrň celý průběh projednávání zákona“) se stávalo, že AI asistent vyčerpal limit jedné odpovědi dřív, než začal psát, a čtenář dostal prázdnou bublinu s radou „napište pokračuj“. Závěrečnou odpověď teď asistent píše rovnou, a když se mu ji přesto napsat nepodaří, řekne to a poradí otázku zúžit.',
         [277], false],

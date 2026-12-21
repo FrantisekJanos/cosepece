@@ -9,6 +9,7 @@ jen prázdný seznam). PN se s hlasováním nepárují: data číslo ani písmen
 from __future__ import annotations
 
 from ..tools import OBDOBI, PSP, _limit, _next_offset, _offset, _one, _rows, _tisk_urls
+from . import _senat
 
 # strop na stránku: 70 nejhorších možných řádků podle schématu webu (krok „stav / akce“ 243 znaků, 10 klubů,
 # asi 770 znaků na řádek) + hlavička vyjde pod 54 000 znaků, rezerva pod limitem odpovědi 60 000
@@ -17,6 +18,9 @@ MAX_LIMIT_HLASOVANI = 70
 # offset se ořízne, ať obrovská hodnota nepřeteče číslo v databázi (výsledek je prázdná stránka s celkem)
 MAX_OFFSET = 10**6
 MAX_PROJEVU = 50
+# klíčová hlasování (z historie tisku a přehlasování Senátu nebo veta) jdou na každé stránce: nejvýš tolik posledních
+MAX_KLICOVYCH = 8
+MAX_KROK_KLICOVE = 80       # popisek kroku v klíčovém hlasování (skutečné mají do 40 znaků)
 PROJEVY_TABULKA = "steno.projev"
 KLUBY_SLOUPCE = ["pro", "proti", "zdrzel", "nepritomen"]
 VYSLEDEK = {"A": "přijato", "R": "zamítnuto"}
@@ -95,7 +99,8 @@ def _radek_hlasovani(r: dict, kluby_hlasovani: dict[str, list] | None) -> dict:
     }
 
 
-def _odpoved(ct: int, nazev: str | None, celkem: int, off: int, radky: list[dict]) -> dict:
+def _odpoved(ct: int, nazev: str | None, celkem: int, off: int, radky: list[dict],
+             klicova: list[dict] | None = None, projevy: dict[str, list[int]] | None = None) -> dict:
     """Hlavička a stránka seznamu hlasování k tisku."""
     out = {"ct": ct, "nazev": nazev, **_tisk_urls(ct), "celkem": celkem, "offset": off,
            "dalsi_offset": _next_offset(celkem, off, len(radky)), "pocet": len(radky),
@@ -103,7 +108,69 @@ def _odpoved(ct: int, nazev: str | None, celkem: int, off: int, radky: list[dict
     if not celkem:
         out["poznamka"] = ("K tisku nemám žádné hlasování: zatím se o něm nehlasovalo, nebo se hlasování "
                            "s tiskem nepodařilo spárovat (data mohou být neúplná).")
+    if klicova:
+        out["klicova"] = klicova
+    if projevy:
+        out["projevy"] = projevy
     out["hlasovani"] = radky
+    return out
+
+
+def _klicova(conn, ct: int) -> list[dict]:
+    """Klíčová hlasování tisku, stejná na každé stránce (seznam je chronologický a rozhodující hlasování bývají
+    až na jeho konci, u tisku 67 na šesté stránce): hlasování spojená s krokem historie a přehlasování Senátu
+    nebo veta. `vyznam` říká, co krok znamená (krok „Prezident / setrváno“ je přehlasování Senátu, ne hlasování
+    o vetu). Když data psp.cz krok s hlasováním nespojují, hledá se jediné přijaté hlasování téhož dne s kvórem
+    101 (většina všech poslanců), které není polovinou přihlášených; takový řádek nese `vyznam_odhad: true`."""
+    kroky = _rows(conn, "SELECT datum, typ_stavu, akce_id, id_hlasovani FROM kroky WHERE ct = %s "
+                        "ORDER BY datum, id_hist", (ct,))
+    vyznamy = _senat.vyznamy(kroky)
+    rows = _rows(conn, f"""{SELECT_HLASOVANI} WHERE h.ct = %s AND (h.krok = 1 OR h.kvorum = %s)
+                           ORDER BY h.datum, h.cislo, h.id_hlasovani""", (ct, _senat.KVORUM_SETRVANI))
+    podle_id = {v["id_hlasovani"]: v["vyznam"] for v in vyznamy if v["id_hlasovani"]}
+    odhad: dict[int, str] = {}
+    for v in vyznamy:
+        if v["id_hlasovani"] or not v["den"]:
+            continue
+        kandidati = [r for r in rows if not r["krok"] and r["id_hlasovani"] not in podle_id
+                     and str(r["datum"])[:10] == v["den"] and r["vysledek"] == "A"
+                     and r["kvorum"] == _senat.KVORUM_SETRVANI
+                     and (r["prihlaseno"] or 0) // 2 + 1 != _senat.KVORUM_SETRVANI]
+        if len(kandidati) == 1:
+            odhad[kandidati[0]["id_hlasovani"]] = v["vyznam"]
+    out = []
+    for r in rows:
+        i = r["id_hlasovani"]
+        if not (r["krok"] or i in podle_id or i in odhad):
+            continue
+        k = {"id_hlasovani": i, "schuze": r["schuze"], "cislo": r["cislo"], "datum": r["datum"],
+             "vysledek": VYSLEDEK.get(r["vysledek"], "neznámý"), "pro": r["pro"], "proti": r["proti"],
+             "kvorum": r["kvorum"], "krok": r["krok"][:MAX_KROK_KLICOVE] if r["krok"] else None}
+        if i in podle_id or i in odhad:
+            k["vyznam"] = podle_id.get(i) or odhad[i]
+        if i in odhad:
+            k["vyznam_odhad"] = True
+        out.append(k)
+    return out[-MAX_KLICOVYCH:]
+
+
+def _projevy_stranky(conn, rows: list[dict]) -> dict[str, list[int]]:
+    """{klíč projevu: [čísla hlasování na stránce]}: u každého hlasování první projev z jeho schůze, který na ně
+    odkazuje (předsedající v něm říká, o čem se hlasuje, a čte výsledek). Bez stenozáznamů prázdné."""
+    ids = [r["id_hlasovani"] for r in rows]
+    if not ids or not _one(conn, "SELECT to_regclass(%s) IS NOT NULL AS ok", (PROJEVY_TABULKA,))["ok"]:
+        return {}
+    nalezene = _rows(conn, f"""SELECT h.id AS id_hlasovani, p.schuze, p.turn, p.aname
+                               FROM {PROJEVY_TABULKA} p, unnest(p.hlasovani) AS h(id)
+                               WHERE p.obdobi = %s AND p.zruseno IS NULL AND p.hlasovani && %s::int[]
+                                 AND h.id = ANY(%s::int[])
+                               ORDER BY p.datum, p.schuze, p.poradi, p.id""", (OBDOBI, ids, ids))
+    out: dict[str, list[int]] = {}
+    for r in rows:
+        moje = [p for p in nalezene if p["id_hlasovani"] == r["id_hlasovani"]]
+        prvni = next((p for p in moje if p["schuze"] == r["schuze"]), moje[0] if moje else None)
+        if prvni:
+            out.setdefault(f"{OBDOBI}/{prvni['schuze']}/{prvni['turn']}/{prvni['aname']}", []).append(r["cislo"])
     return out
 
 
@@ -121,7 +188,8 @@ def _hlasovani_k_tisku(conn, ct: int, limit: int = 50, offset: int = 0) -> dict:
                  (ct, min(_limit(limit), MAX_LIMIT_HLASOVANI), off))
     kl = _kluby(conn, [r["id_hlasovani"] for r in rows])
     radky = [_radek_hlasovani(r, kl.get(r["id_hlasovani"])) for r in rows]
-    return _odpoved(ct, _nazev_tisku(t, stat), stat["n"], off, radky)
+    return _odpoved(ct, _nazev_tisku(t, stat), stat["n"], off, radky, _klicova(conn, ct) if stat["n"] else None,
+                    _projevy_stranky(conn, rows))
 
 
 def _projevy(conn, id_hlasovani: int, schuze: int | None) -> dict:
@@ -166,6 +234,9 @@ def _get_hlasovani(conn, id_hlasovani: int) -> dict:
     # v detailu kluby v plné podobě (seznam objektů), ne kompaktně jako v seznamu k tisku
     out["kluby"] = [{k: v for k, v in kr.items() if k != "id_hlasovani"}
                     for kr in _kluby_radky(conn, [id_hlasovani])]
+    klicove = next((k for k in _klicova(conn, ct) if k["id_hlasovani"] == id_hlasovani), None) if ct else None
+    if klicove and klicove.get("vyznam"):
+        out.update({k: klicove[k] for k in ("vyznam", "vyznam_odhad") if k in klicove})
     if ct:
         tisk_info = {"ct": ct, "nazev": _nazev_tisku(_tisk(conn, ct), _stat_hlasovani(conn, ct)),
                      "url_web": _tisk_urls(ct)["url_web"]}
@@ -184,13 +255,19 @@ def register(server, call, annotations) -> None:
         zdrzel, nehlasoval, prihlaseno, kvorum, url_psp a kluby {klub: [pro, proti, zdrzel, nepritomen]} (zdrzel klubu
         zahrnuje i nehlasoval). Jsou tu i procedurální hlasování (zamítnutí, vrácení, lhůty, čas hlasování); krok
         („Prezident / setrváno“) jen u hlasování z historie tisku. Data mohou být neúplná, zmatečná hlasování nejsou
-        označena. Stránkování přes offset: celkem, dalsi_offset (limit nejvýš 70). Příklad: hlasovani_k_tisku(231)."""
+        označena. Stránkování přes offset: celkem, dalsi_offset (limit nejvýš 70). Na každé stránce navíc:
+        klicova = hlasování z historie tisku a přehlasování Senátu nebo veta (nejvýš 8 posledních) s polem vyznam
+        (krok „Prezident / setrváno“ = Sněmovna přehlasovala Senát, „Sbírka zákonů / setrváno“ = přehlasovala veto;
+        vyznam_odhad = hlasování určené podle dne a kvóra 101, psp.cz ho s krokem nespojuje); projevy = {klíč
+        projevu: [čísla hlasování]}, ve kterém projevu předsedající řekl, o čem se hlasuje (get_projev).
+        Příklad: hlasovani_k_tisku(231)."""
         return call("hlasovani_k_tisku", _hlasovani_k_tisku, ct, limit, offset)
 
     @server.tool(annotations=annotations)
     def get_hlasovani(id_hlasovani: int) -> dict:
         """Detail jednoho hlasování: výsledek, počty, tisk (ct, nazev, url_web), všechny kluby jako seznam
-        {klub, pro, proti, zdrzel, nepritomen} (zdrzel klubu zahrnuje i nehlasoval), projevy (klic pro get_projev),
+        {klub, pro, proti, zdrzel, nepritomen} (zdrzel klubu zahrnuje i nehlasoval), vyznam u přehlasování Senátu
+        nebo veta (jako klicova v hlasovani_k_tisku), projevy (klic pro get_projev),
         v jejichž textu je hlasování zmíněno, a poslanci: hlas každého poslance [{id_osoba, jmeno, klub, hlas}]
         (hlas: pro, proti, zdržel se, nehlasoval, nepřihlášen, omluven…; klub ke dni hlasování). Hlasování, které
         se nepodařilo spárovat s tiskem, má ct null a poznámku. Id hlasování vezměte z hlasovani_k_tisku(ct).

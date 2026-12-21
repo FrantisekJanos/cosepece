@@ -25,6 +25,10 @@ RE_DUVODOVA = re.compile(
 
 # nadpisy jsou samostatný řádek, smí začínat uvozovkou (nové znění vkládané novelou)
 RE_CAST = re.compile(r"^„?ČÁST\s+([^\W\d_]+|\d+)$")
+# Víceslovná řadová číslovka („ČÁST DVACÁTÁ ČTVRTÁ“, i malými písmeny „ČÁST osmdesátá druhá“): dřív se nepoznala
+# a části od 21. výš splynuly s předchozí (tisk 77: osnova měla 26 částí z 82, #271). Jen když slova dají číslo
+# (_radova), ať se za nadpis nevezme běžná věta začínající slovem ČÁST.
+RE_CAST_VICE = re.compile(r"^„?ČÁST\s+([^\W\d_]+(?:\s+[^\W\d_]+){1,2})$")
 RE_CLANEK = re.compile(r"^„?Čl\.\s*(?:SEQ\b.*?MERGEFORMAT\s+)?([IVXLCDM]+|\d+[a-z]?)$")
 RE_PARAGRAF = re.compile(r"^„?§\s*(\d+[a-z]*)$")
 # bod novely: „15. V § …“, číslo může stát i samo na řádku a text pokračuje dalším řádkem
@@ -90,7 +94,27 @@ class _Uroven:
 RADOVE = ["PRVNÍ", "DRUHÁ", "TŘETÍ", "ČTVRTÁ", "PÁTÁ", "ŠESTÁ", "SEDMÁ", "OSMÁ", "DEVÁTÁ", "DESÁTÁ",
           "JEDENÁCTÁ", "DVANÁCTÁ", "TŘINÁCTÁ", "ČTRNÁCTÁ", "PATNÁCTÁ", "ŠESTNÁCTÁ", "SEDMNÁCTÁ",
           "OSMNÁCTÁ", "DEVATENÁCTÁ", "DVACÁTÁ"]
+DESITKY = {"DVACÁTÁ": 20, "TŘICÁTÁ": 30, "ČTYŘICÁTÁ": 40, "PADESÁTÁ": 50, "ŠEDESÁTÁ": 60, "SEDMDESÁTÁ": 70,
+           "OSMDESÁTÁ": 80, "DEVADESÁTÁ": 90}
+STOVKY = {"STÁ": 100, "STO": 100}
 RIMSKE = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def _radova(nazev: str) -> int | None:
+    """Řadová číslovka části slovy → číslo: „PRVNÍ“ 1, „DVACÁTÁ ČTVRTÁ“ 24, „STO DRUHÁ“ 102; jinak None.
+    Pořadí slov je stovka, desítka, jednotka (nebo 11–19), každé nejvýš jednou."""
+    slova = nazev.upper().split()
+    cislo, rad = 0, 3
+    for s in slova:
+        if s in STOVKY and rad > 2:
+            cislo, rad = cislo + STOVKY[s], 2
+        elif s in DESITKY and rad > 1:
+            cislo, rad = cislo + DESITKY[s], 1
+        elif s in RADOVE[:19] and rad > 0 and (rad > 1 or RADOVE.index(s) < 9):
+            cislo, rad = cislo + RADOVE.index(s) + 1, 0
+        else:
+            return None
+    return cislo or None
 
 
 def _rimske(s: str) -> int | None:
@@ -109,8 +133,10 @@ def _nadpis(radky: list[tuple[int, str]], i: int) -> tuple[str, str, int | None]
     s = radky[i][1].strip()
     if m := RE_CAST.match(s):
         nazev = m.group(1).upper()
-        cislo = RADOVE.index(nazev) + 1 if nazev in RADOVE else (int(nazev) if nazev.isdigit() else None)
+        cislo = int(nazev) if nazev.isdigit() else _radova(nazev)
         return "cast", "ČÁST " + nazev, cislo
+    if (m := RE_CAST_VICE.match(s)) and (cislo := _radova(m.group(1))) is not None:
+        return "cast", "ČÁST " + " ".join(m.group(1).upper().split()), cislo
     if m := RE_CLANEK.match(s):
         return "clanek", "Čl. " + m.group(1), _rimske(m.group(1))
     if m := RE_PARAGRAF.match(s):

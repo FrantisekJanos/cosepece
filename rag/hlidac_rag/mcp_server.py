@@ -144,6 +144,10 @@ def get_tisk(ct: int, vcetne: list[str] | None = None) -> dict:
     projevu_vse, recniku, prvni, posledni. vcetne (výchozí rozbor, zakony): rozbor (AI rozbor, odvozený text), zakony,
     kroky, pn, upozorneni, body (body_poradu: jedna položka na schůzi, body = čísla bodů, projevu bez předsedajících
     od 200 znaků, projevu_vse; i schůze bez projevů a sloučená rozprava).
+    S kroky i senat (null = návrh do Senátu nedošel): doruceno, vysledek (schvalen, vracen, zamitnut, nezabyval,
+    necinny, bez_usneseni), snemovna (setrvala = přehlasovala Senát, prijala = přijala jeho znění), veto,
+    veto_prehlasovano a popis větami. Kroky se jmenují podle místa, kam tisk míří: „Prezident / setrváno“ je
+    přehlasování Senátu, „Sbírka zákonů / setrváno“ přehlasování veta.
     texty: {puvodni, schvalene} = která verze textu je dostupná pro osnova_textu / get_cel.
     ai_pole = pole s textem od AI. Příklad: get_tisk(311, ["rozbor", "kroky"])."""
     return _call("get_tisk", tools.get_tisk, ct, vcetne)
@@ -151,10 +155,12 @@ def get_tisk(ct: int, vcetne: list[str] | None = None) -> dict:
 
 @server.tool(annotations=READ_ONLY)
 def seznam_tisku(q: str = "", min_skore: int = 0, faze: str = "", typ_navrhu: str = "",
-                 razeni: str = "skore", limit: int = 50) -> dict:
+                 razeni: str = "skore", limit: int = 50, senat: str = "") -> dict:
     """Seznam sledovaných návrhů zákonů. q hledá v názvu, předkladateli a číslech zákonů; razeni skore|posledni|predlozeno.
-    typ_navrhu: vládní, poslanecký, senátní. Příklad: seznam_tisku(q="daních z příjmů")."""
-    return _call("seznam_tisku", tools.seznam_tisku, q, min_skore, faze, typ_navrhu, razeni, limit)
+    typ_navrhu: vládní, poslanecký, senátní. senat filtruje podle průchodu Senátem z historie tisku: zamitnut nebo
+    vracen (Senátem), prehlasovan (Sněmovna setrvala na svém znění a Senát přehlasovala), veto (prezident nepodepsal),
+    veto_prehlasovano. Příklad: seznam_tisku(q="daních z příjmů"), seznam_tisku(senat="prehlasovan")."""
+    return _call("seznam_tisku", tools.seznam_tisku, q, min_skore, faze, typ_navrhu, razeni, limit, senat)
 
 
 @server.tool(annotations=READ_ONLY)

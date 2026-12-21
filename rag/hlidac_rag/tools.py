@@ -969,6 +969,12 @@ def stav_dat(conn) -> dict:
                                     "programy_ok": programy.get("ok"),
                                     "programy": {k: v for k, v in programy.items() if k != "ok"
                                                  and isinstance(v, int) and not isinstance(v, bool)} or None}
+        otisky = raw.get("otisky")
+        if isinstance(otisky, dict):
+            # otisky odstavců pro shody_textu: ok a počty z posledního běhu (0 dokumentů = nebylo co počítat)
+            out["steno_last_result"]["otisky_ok"] = otisky.get("ok")
+            out["steno_last_result"]["otisky"] = {k: v for k, v in otisky.items() if k != "ok"
+                                                  and isinstance(v, int) and not isinstance(v, bool)} or None
         emb = raw.get("embeddingy")
         if isinstance(emb, dict):
             # indexování embeddingů: čísla a příznaky, místo textu chyby jen chyba True

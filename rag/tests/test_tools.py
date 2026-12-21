@@ -705,6 +705,17 @@ def test_stav_dat_ma_vysledek_ingestu_textu():
     assert r["steno_last_result"]["texty_ok"] is False and r["steno_last_result"]["texty"] is None
 
 
+def test_stav_dat_ma_vysledek_otisku():
+    raw = json.dumps({"seconds": 1, "otisky": {"ok": True, "dokumentu": 3, "odstavcu": 120, "chyby": 0}})
+    r = tools.stav_dat(FakeConn([{"projevu": 1}], [{"v": raw}], [], [{"ok": False}], [{"ok": False}], _BEZ_HLIDANI))
+    assert r["steno_last_result"]["otisky_ok"] is True
+    assert r["steno_last_result"]["otisky"] == {"dokumentu": 3, "odstavcu": 120, "chyby": 0}
+    # běh bez kroku otisků (starší výsledek) klíče nemá
+    r = tools.stav_dat(FakeConn([{"projevu": 1}], [{"v": json.dumps({"seconds": 1})}], [], [{"ok": False}],
+                                [{"ok": False}], _BEZ_HLIDANI))
+    assert "otisky_ok" not in r["steno_last_result"]
+
+
 def test_stav_dat_ma_vysledek_programu():
     raw = json.dumps({"seconds": 1, "programy": {"ok": False, "zkontrolovano": 1, "zmeneno": 0, "chyby": 1}})
     r = tools.stav_dat(FakeConn([{"projevu": 1}], [{"v": raw}], [], [{"ok": False}], [{"ok": False}], _BEZ_HLIDANI))

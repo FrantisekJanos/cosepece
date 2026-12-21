@@ -43,6 +43,7 @@ $tools = [
         ['osnova_textu', 'osnova textu (části, články, paragrafy, body), původní i schválené znění'],
         ['get_cel', 'jeden celek textu, např. „§ 17c“ nebo „Čl. I“'],
         ['hledej_v_textech', 'hledání v textech návrhů a PN podle slov i podle významu, i podle měněného zákona'],
+        ['shody_textu', 'dokumenty Sněmovny, ve kterých stojí doslova stejné pasáže jako v daném návrhu nebo PN, s místem shody a odkazem na psp.cz; nic nehodnotí a neříká, kdo text napsal'],
     ],
     'Programové prohlášení vlády' => [
         ['seznam_programu', 'programové dokumenty po bodech (zatím programové prohlášení vlády z vlada.gov.cz)'],

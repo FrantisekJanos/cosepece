@@ -29,6 +29,14 @@ HTTP 5xx) po 24 h („jen PDF“ se neopakuje), schválené znění po 24 h
 Když dělení selže, celky dokumentu se smažou a nástroje vrací chybu, dokud se text nezmění.
 Výsledek běhu (ok a počty) je v `stav_dat` jako `steno_last_result.texty_ok` a `steno_last_result.texty`.
 
+Po rozdělení spočítá krok `hlidac_rag.texty.otisky.sync_otisky` otisky odstavců nově rozdělených dokumentů
+(`schema_otisky.sql`: `texty.otisk`, `texty.otisk_stav`) pro nástroj `shody_textu`. Běží bez sítě, tabulky
+`texty.dokument` a `texty.cel` nemění (embeddingy se nepřepočítávají) a chyba neshodí běh. První běh po nasazení
+otiskne všechny dokumenty (na datech z 20. 12. 2026 asi 20 s, 226 tisíc odstavců, 46 MB i s indexem); po změně
+pravidel stačí zvýšit `otisky.VERZE`. Chyba u jednoho dokumentu se započítá a zkusí se při dalším běhu; výsledek
+je v `stav_dat` jako `steno_last_result.otisky_ok` a `steno_last_result.otisky` (`dokumentu`, `odstavcu`, `chyby`).
+Pravidla a měření: [`docs/shody-textu.md`](docs/shody-textu.md).
+
 ## Programové dokumenty (schéma `programy`)
 
 Programová prohlášení vlády rozdělená na body, aby šlo dohledat, co vláda slíbila, a porovnat to s tisky, projevy
@@ -129,6 +137,15 @@ Nástroje: `get_tisk`, `seznam_tisku`, `tisky_menici_zakon`, `tisk_podle_sbirky`
 - `over_citaci(citace, klic | ct | pn, oznaceni | poradi, verze)`: ověří, že citace (3 slova až 2 000 znaků) zazněla
   v projevu, nebo stojí v celku textu; `shoda` presne | priblizne | nenalezeno, `nalezeny_text` k citování, `kontext`
   a celek (`poradi`, `oznaceni`), kde shoda začíná. Bez `oznaceni` hledá v celém dokumentu (u největšího PN do ~1 s).
+- `shody_textu(ct | pn, verze, poradi, vztah, vcetne_duvodove, limit, offset, pasazi)`: dokumenty Sněmovny (návrhy
+  zákonů, schválená znění, PN), ve kterých stojí doslova stejné pasáže jako v zadaném textu. Shoda = souvislá pasáž
+  celých odstavců se stejným zněním, nejméně 200 znaků mimo krátké a obvyklé odstavce; bílé znaky se sjednotí
+  a vlastní číslo bodu na začátku odstavce se neporovnává, jinak znak po znaku. U každého dokumentu `vztah`
+  (`jiny_tisk`, `tisk_a_jeho_pn`, `pn_tehoz_tisku`, `jina_verze_tisku`), `url_psp`, `url_docx` a nejdelší pasáže
+  s místem na obou stranách (`zde`, `tam`: `poradi` a `offset_znaku` pro `get_cel`) a úryvkem. Nic nehodnotí: shoda
+  neříká, kdo text napsal ani odkud ho kdo převzal, a prázdný výsledek neznamená, že text jinde není. Důvodové
+  zprávy a odůvodnění jen s `vcetne_duvodove`. Nejvýš 10 dokumentů na stránku a 5 pasáží u dokumentu. Jen MCP,
+  chat nástroj nemá. Pravidla, prahy a měření: [`docs/shody-textu.md`](docs/shody-textu.md).
 
 Nad rozpravou:
 

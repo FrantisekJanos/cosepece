@@ -3,7 +3,7 @@ import asyncio
 from dataclasses import replace
 
 import pytest
-from test_chat_smycka import (EV, MODEL, N, ODP_STOP, ODP_TEXT, ODP_TOOL, ODP_TOOLS, FalesnyLLM, M, nastroj_ok,
+from test_chat_smycka import (EV, MALA, MODEL, N, ODP_STOP, ODP_TEXT, ODP_TOOL, ODP_TOOLS, FalesnyLLM, M, nastroj_ok,
                                sber)
 
 from hlidac_rag.chat.beh import BehTahu
@@ -305,3 +305,117 @@ async def test_zachrana_se_musi_vejit_do_casu_tahu():
     f = ZaznamLLM([JEN_PREMYSLENI, replace(ODP_TEXT("Celá."), model=HAIKU)])
     await _tah(f, n, HAIKU, zbyva_s=lambda: 300.0)
     assert f.prijate_max == [8000, 8000]                                # nikdy víc než max_tokenu_odpovedi
+
+
+# ---------------------------------------------------------------- limit přemýšlení jednoho volání (#271, třetí kolo)
+# Na produkci třetí podoba téže příčiny: model po velkých výsledcích nástrojů přemýšlel přes 30 s, stream byl celou
+# dobu tichý a volání skončilo ReadTimeoutem (stav chyba, hláška „přetížený“). Volání, které do limitu nevydá
+# žádný text ani nedoběhne, se proto ruší a následuje stejné záchranné závěrečné volání jako po max_tokens.
+
+from hlidac_rag.chat.llm import CasVyprsel, Pretizeno  # noqa: E402
+
+NHL = replace(NH, limit_premysleni_s=0.05)
+VISI = "visi"
+
+
+class PomalyLLM(ZaznamLLM):
+    """ZaznamLLM; odpověď VISI = volání, které přemýšlí bez konce (stream mlčí), dokud ho smyčka nezruší."""
+
+    def __init__(self, odpovedi):
+        super().__init__(odpovedi)
+        self.zruseno = 0
+
+    async def volej(self, *, premysleni=True, **kw):
+        if self.odpovedi and self.odpovedi[0] == VISI:
+            self.odpovedi.pop(0)
+            self.premysleni.append(premysleni)
+            self.prijate_tool_choice.append(kw.get("tool_choice"))
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                self.zruseno += 1
+                raise
+        return await super().volej(premysleni=premysleni, **kw)
+
+
+async def test_volani_ktere_jen_premysli_se_zrusi_a_nasleduje_zachrana():
+    f = PomalyLLM([replace(ODP_TOOL("get_tisk", {"ct": 1}), model=HAIKU), VISI, replace(ODP_TEXT("Shrnutí."), model=HAIKU)])
+    u = await _tah(f, NHL, HAIKU)
+    k = u[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "premysleni", "Shrnutí.")
+    assert f.zruseno == 1 and f.premysleni == [True, True, False]
+    assert f.prijate_tool_choice == [None, None, {"type": "none"}]
+    # zrušené volání mohlo být účtováno: horní odhad jde do ceny tahu a služba se o něm dozví
+    zruseno = [x for x in u if x.typ == "volani_zruseno"]
+    ceny = [x.data["cena_usd"] for x in u if x.typ == "volani_llm"]
+    assert len(zruseno) == 1 and zruseno[0].data["cena_usd"] > 0
+    assert k["cena_usd"] == pytest.approx(sum(ceny) + zruseno[0].data["cena_usd"])
+
+
+async def test_zrusene_volani_bez_mista_na_zachranu_konci_chybou_cas_ne_pretizenim():
+    f = PomalyLLM([VISI])
+    k = (await _tah(f, replace(NHL, strop_tahu=0.0001), HAIKU))[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("chyba", "cas", "") and f.zruseno == 1
+    casy = iter([40.0, 9.0])                       # při volání zbývá dost, po zrušení už na záchranu ne
+    f = PomalyLLM([VISI])
+    k = (await _tah(f, NHL, HAIKU, zbyva_s=lambda: next(casy)))[-1].data
+    assert (k["stav"], k["duvod"]) == ("chyba", "cas") and f.zruseno == 1
+
+
+async def test_ke_konci_tahu_se_volani_nerusi_a_uvodni_veta_zachrane_nevadi():
+    # do konce tahu zbývá míň než na záchranu: volání se nechá doběhnout
+    class Pozde:
+        async def volej(self, *, na_text, **kw):
+            await asyncio.sleep(0.2)
+            await na_text("Stihl jsem to.")
+            return replace(ODP_TEXT("Stihl jsem to."), model=HAIKU)
+
+    k = (await _tah(Pozde(), NHL, HAIKU, zbyva_s=lambda: 15.01))[-1].data      # 0,01 s nad rezervou na záchranu
+    assert (k["stav"], k["text"]) == ("ok", "Stihl jsem to.")
+    # úvodní věta před nástrojem z dřívějšího kola: záchrana proběhne a naváže na ni
+    uvod = Odpoved([{"type": "text", "text": "Podívám se do dat."},
+                    {"type": "tool_use", "id": "tu_u", "name": "get_tisk", "input": {"ct": 1}}], "tool_use", MALA, HAIKU, 10)
+    f = PomalyLLM([uvod, VISI, replace(ODP_TEXT("Shrnutí."), model=HAIKU)])
+    k = (await _tah(f, NHL, HAIKU))[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "premysleni", "Podívám se do dat.\n\nShrnutí.")
+    f = ZaznamLLM([uvod, JEN_PREMYSLENI, replace(ODP_TEXT("Shrnutí."), model=HAIKU)])      # totéž po max_tokens
+    assert (await _tah(f, NH, HAIKU))[-1].data["text"] == "Podívám se do dat.\n\nShrnutí."
+    useknuto = replace(JEN_PREMYSLENI, stop_reason="model_context_window_exceeded")
+    f = ZaznamLLM([useknuto, replace(ODP_TEXT("x"), model=HAIKU)])
+    assert (await _tah(f, NH, HAIKU))[-1].data["duvod"] == "premysleni"
+
+
+async def test_limit_premysleni_se_netyka_volani_ktere_uz_pise_ani_jinych_modelu():
+    class PiseLLM:
+        async def volej(self, *, na_text, **kw):
+            await na_text("První věta. ")
+            await asyncio.sleep(0.2)                    # déle než limit, ale text už teče
+            await na_text("Druhá.")
+            return replace(ODP_TEXT(""), content=[{"type": "text", "text": "První věta. Druhá."}], model=HAIKU)
+
+    k = (await _tah(PiseLLM(), NHL, HAIKU))[-1].data
+    assert (k["stav"], k["text"]) == ("ok", "První věta. Druhá.")
+
+    class PomalySonnet:
+        async def volej(self, *, na_text, **kw):
+            await asyncio.sleep(0.2)
+            await na_text("Odpověď.")
+            return ODP_TEXT("Odpověď.")
+
+    n = replace(N, limit_premysleni_s=0.05)             # Sonnet neumí závěr bez přemýšlení: rušit nemá smysl
+    assert (await _tah(PomalySonnet(), n, MODEL))[-1].data["stav"] == "ok"
+    f = PomalyLLM([replace(ODP_TEXT("x"), model=HAIKU)])
+    assert (await _tah(f, replace(NH, limit_premysleni_s=0.0), HAIKU))[-1].data["stav"] == "ok"   # 0 = vypnuto
+
+
+async def test_casovy_limit_volani_bez_textu_vede_k_zachrane_jinak_chyba_cas():
+    # ReadTimeout tichého streamu (llm.CasVyprsel): není to přetížení, ale přemýšlení přes limit čtení
+    f = ZaznamLLM([CasVyprsel("časový limit ve streamu: ReadTimeout"), replace(ODP_TEXT("Stručně."), model=HAIKU)])
+    k = (await _tah(f, NH, HAIKU))[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "premysleni", "Stručně.") and f.premysleni == [True, False]
+    assert k["cena_usd"] > 0.0009                      # i odhad nedoběhlého volání (služba ho už zapsala sama)
+    f = ZaznamLLM([CasVyprsel("x")])
+    k = (await _tah(f, N, MODEL))[-1].data             # Sonnet: bez záchrany, hláška o čase
+    assert (k["stav"], k["duvod"]) == ("chyba", "cas")
+    k = await _konec([Pretizeno("529")])               # skutečné přetížení zůstává přetížením
+    assert (k["stav"], k["duvod"]) == ("chyba", "pretizeno")

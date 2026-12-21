@@ -27,6 +27,7 @@ které tah nemá) je `chyba`.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import math
 import re
@@ -37,7 +38,7 @@ from dataclasses import dataclass
 from .cenik import CENY, Cena, cena_usd
 from .config import Nastaveni
 from .historie import ZNAKU_NA_TOKEN, odhad_tokenu
-from .llm import LLM, Odpoved, Pretizeno, Usage, umi_bez_premysleni
+from .llm import LLM, CasVyprsel, Odpoved, Pretizeno, Usage, umi_bez_premysleni
 from .nastroje import SCHEMATA, Polozka, Vysledek
 from .prompt import SYSTEM
 from .registr import Registr, Zdroj
@@ -55,6 +56,18 @@ MIN_ZBYTEK_TOKENU = 50         # menší zbytek rozpočtu už nemá smysl plnit 
 # Záchranné závěrečné volání: na text nechá jen tolik tokenů, kolik se stihne do konce tahu. Rychlost je opatrný
 # odhad (na produkci 8 000 tokenů za 31–34 s, tedy asi 250 za sekundu); pod MIN_TOKENU_ZACHRANY nemá smysl volat.
 ZACHRANA_REZERVA_S = 5.0
+# Limit přemýšlení (Nastaveni.limit_premysleni_s) se zkrátí, když do konce tahu zbývá málo: po zrušeném volání má
+# zbýt aspoň tolik sekund na záchranné závěrečné volání. Pod MIN_LIMIT_PREMYSLENI_S se ale neruší nikdy.
+CAS_NA_ZACHRANU_S = 15.0
+MIN_LIMIT_PREMYSLENI_S = 5.0
+
+
+# stop_reason, po kterém je odpověď useknutá (limit výstupu nebo kontextového okna)
+USEKNUTO = frozenset({"max_tokens", "model_context_window_exceeded"})
+
+
+class _PrilisPremysli(Exception):
+    """Volání do limitu nevydalo žádný text ani nedoběhlo; smyčka ho zrušila."""
 ZACHRANA_TOKENU_ZA_S = 150
 MIN_TOKENU_ZACHRANY = 1500
 NASTROJ_SELHAL = "Nástroj {nazev} selhal na chybě serveru. Zkuste jiný dotaz nebo jiný nástroj."
@@ -285,8 +298,8 @@ def _zachrana(usage: Usage, cena: float, model: str, n: Nastaveni, cenik: dict[s
 
 
 async def _volani(llm: LLM, n: Nastaveni, model: str, zpravy: list[dict], tool_choice: dict | None,
-                  oddelit: bool, bez_premysleni: bool = False,
-                  max_tokens: int | None = None) -> AsyncIterator[tuple[str, object]]:
+                  oddelit: bool, bez_premysleni: bool = False, max_tokens: int | None = None,
+                  limit_bez_textu: float | None = None) -> AsyncIterator[tuple[str, object]]:
     """Jedno volání modelu: ("text", kousek) průběžně, nakonec ("odpoved", Odpoved). Text z `na_text`
     jde přes frontu, ať ho generátor může vydávat během streamu. `oddelit` = před prvním kouskem odstavec.
     `bez_premysleni` = volání s `premysleni=False` (jen závěrečná odpověď, viz docstring modulu)."""
@@ -307,21 +320,28 @@ async def _volani(llm: LLM, n: Nastaveni, model: str, zpravy: list[dict], tool_c
                                             na_text=na_text,
                                             tool_choice=tool_choice,
                                             **({"premysleni": False} if bez_premysleni else {})))
+    konec_limitu = None if limit_bez_textu is None else time.monotonic() + limit_bez_textu
     try:
         while not uloha.done() or not fronta.empty():
             if not fronta.empty():
                 yield "text", fronta.get_nowait()
                 continue
             cteni = asyncio.ensure_future(fronta.get())
-            await asyncio.wait({uloha, cteni}, return_when=asyncio.FIRST_COMPLETED)
+            # limit platí jen do prvního kousku textu: volání, které už píše, se neruší
+            cekat = max(0.0, konec_limitu - time.monotonic()) if konec_limitu is not None and prvni else None
+            await asyncio.wait({uloha, cteni}, timeout=cekat, return_when=asyncio.FIRST_COMPLETED)
             if cteni.done():
                 yield "text", cteni.result()
             else:
                 cteni.cancel()
+                if cekat is not None and prvni and not uloha.done() and time.monotonic() >= konec_limitu:
+                    raise _PrilisPremysli()
         yield "odpoved", uloha.result()
     finally:
         if not uloha.done():
             uloha.cancel()
+            # počkat, až zrušení doběhne (spojení s API se zavře dřív, než začne další volání); nejvýš sekundu
+            await asyncio.wait({uloha}, timeout=1.0)
 
 
 async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]], messages: list[dict],
@@ -343,6 +363,20 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
     umi_bez = n.zaver_bez_premysleni and umi_bez_premysleni(model, n.effort)
     zaver_bez = False
     max_zaveru: int | None = None      # max_tokens záchranného závěrečného volání (jinak max_tokenu_odpovedi)
+    # odhad vstupu příštího volání v tokenech (pro cenu volání, které nedoběhne a usage nevrátí)
+    vstup_pristi = odhad_tokenu(SYSTEM + json.dumps(SCHEMATA, ensure_ascii=False)
+                                + json.dumps(zpravy, ensure_ascii=False, default=str))
+
+    def limit_premysleni() -> float | None:
+        """Kolik sekund smí běžné volání mlčet, než ho smyčka zruší; None = neruší se (závěrečné volání, model
+        bez závěru bez přemýšlení, vypnuto)."""
+        if posledni or not umi_bez or n.limit_premysleni_s <= 0:
+            return None
+        limit = n.limit_premysleni_s
+        if zbyva_s is not None:
+            limit = min(limit, zbyva_s() - CAS_NA_ZACHRANU_S)
+        # ke konci tahu už by na záchranu čas nezbyl: volání se nechá doběhnout (hlídá ho časový limit volání)
+        return limit if limit >= min(MIN_LIMIT_PREMYSLENI_S, n.limit_premysleni_s) else None
 
     def konec() -> Udalost:
         return Udalost("konec", {"text": "".join(text), "stav": stav, "duvod": duvod, "cena_usd": cena, "kol": kol,
@@ -357,14 +391,23 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
     while True:
         odp: Odpoved | None = None
         volani = _volani(llm, n, model, zpravy, {"type": "none"} if posledni else None, bool(text),
-                         posledni and zaver_bez, max_zaveru if posledni else None)
+                         posledni and zaver_bez, max_zaveru if posledni else None, limit_premysleni())
+        nedobehlo: str | None = None       # zruseno (limit přemýšlení) | timeout (časový limit volání)
+        psal = False                       # toto volání už vydalo text (čtenář ho vidí ve streamu)
         try:
             async for druh, hodnota in volani:
                 if druh == "text":
+                    psal = psal or bool(hodnota.strip())
                     text.append(hodnota)
                     yield Udalost("text", {"text": hodnota})
                 else:
                     odp = hodnota
+        except _PrilisPremysli:
+            nedobehlo = "zruseno"
+        except CasVyprsel as e:
+            # tichý stream přes limit čtení: model přemýšlel (nebo spojení viselo), přetížení to není
+            log.warning("volání modelu nedoběhlo v časovém limitu: %s", e)
+            nedobehlo = "timeout" if not getattr(e, "pred_streamem", False) else "neodeslano"
         except Pretizeno as e:
             log.warning("model přetížený: %s", e)
             stav, duvod = "chyba", "pretizeno"
@@ -375,6 +418,28 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
             break
         finally:
             await volani.aclose()     # zavřený tah (odpojený klient) zruší i rozběhnuté volání modelu
+        if nedobehlo:
+            # Nedoběhlé volání mohlo být účtováno a usage nevrátilo: do ceny tahu jde horní odhad (celý vstup
+            # sazbou zápisu do cache, plný výstup). U zrušeného volání ho služba zapíše podle události
+            # `volani_zruseno`, u časového limitu ho zapsala sama (app._LLMVTahu).
+            odhad = 0.0 if nedobehlo == "neodeslano" else _ocen(model, 0, n.max_tokenu_odpovedi, 0, vstup_pristi,
+                                                                 cenik)
+            cena += odhad
+            if nedobehlo == "zruseno":
+                log.warning("volání zrušeno: do %.0f s žádný text (limit přemýšlení), závěrečné %s",
+                            n.limit_premysleni_s, posledni)
+                yield Udalost("volani_zruseno", {"model": model, "cena_usd": odhad, "kolo": kol + 1})
+            # Záchrana jen když toto volání nic nenapsalo: text z dřívějších kol (úvodní věta před nástrojem)
+            # nevadí, závěr na něj naváže; rozepsanou odpověď by druhé volání zdvojilo.
+            if not posledni and umi_bez and not psal:
+                max_zaveru = _zachrana(Usage(vstup_pristi, 0, 0, 0), cena, model, n, cenik, zbyva_s)
+                if max_zaveru is not None:
+                    zpravy = [*zpravy[:-1], _s_pokynem(zpravy[-1])]
+                    posledni, zaver_bez, duvod = True, True, "premysleni"
+                    yield Udalost("stav", {"text": "Píšu odpověď z toho, co mám…"})
+                    continue
+            stav, duvod = "chyba", "cas"
+            break
         cena_volani = _cena(odp, cenik)
         cena += cena_volani
         posledni_model = odp.model
@@ -383,7 +448,7 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
                                      "vystup": u.vystup, "cache_cteni": u.cache_cteni, "cache_zapis": u.cache_zapis,
                                      "premysleni": u.premysleni, "cena_usd": cena_volani, "ms": odp.ms,
                                      "kolo": kol + 1})
-        if odp.stop_reason == "max_tokens":
+        if odp.stop_reason in USEKNUTO:
             # do logu, ať je příště vidět, co limit spotřebovalo (typy bloků, ne jejich obsah)
             log.warning("volání skončilo na max_tokens: výstup %s tokenů, z toho přemýšlení %s, bloky %s, "
                         "závěrečné %s", u.vystup, u.premysleni,
@@ -391,7 +456,7 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
         if odp.stop_reason == "refusal":
             stav, duvod = "odmitnuto", None
             break
-        if odp.stop_reason == "max_tokens" and not posledni and umi_bez and not "".join(text).strip():
+        if odp.stop_reason in USEKNUTO and not posledni and umi_bez and not psal:
             # Limit odpovědi spotřebovalo přemýšlení dřív, než model napsal text nebo dokončil volání nástroje.
             # Jedno záchranné závěrečné volání: useknutá odpověď se zahodí (do zpráv nejde), nástroje i přemýšlení
             # jsou vypnuté. Další pokus už není: `posledni` je nastavené.
@@ -401,9 +466,9 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
                 posledni, zaver_bez, duvod = True, True, "premysleni"
                 yield Udalost("stav", {"text": "Píšu odpověď z toho, co mám…"})
                 continue
-        if posledni or odp.stop_reason == "max_tokens":
+        if posledni or odp.stop_reason in USEKNUTO:
             stav = "strop"      # tool_use v posledním volání se nevykoná
-            if odp.stop_reason == "max_tokens":
+            if odp.stop_reason in USEKNUTO:
                 duvod = "delka"
             break
         if odp.stop_reason == "pause_turn":
@@ -470,6 +535,7 @@ async def tah(llm: LLM, spust_nastroj: Callable[[str, dict], Awaitable[Vysledek]
             vysledky.append({"type": "text", "text": POKYN_STROP})
             posledni = True
         zpravy.append({"role": "user", "content": vysledky})
+        vstup_pristi = u.vstup + u.cache_cteni + u.cache_zapis + u.vystup + novych
     if stav in ("ok", "strop") and duvod in (None, "delka", "premysleni") and not "".join(text).strip():
         # Model nenapsal žádný text (max_tokens spotřebované přemýšlením nebo useknutým voláním nástroje,
         # případně prázdná odpověď). Není to „useknutý text“: čtenář dostane vlastní hlášku, ne prázdnou bublinu

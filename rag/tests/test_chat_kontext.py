@@ -415,3 +415,14 @@ def test_karta_tisku_rika_co_se_stalo_v_senatu(monkeypatch):      # #271
     assert "Sněmovna setrvala na původním znění a Senát přehlasovala (9. 9. 2026, 16 dní poté)." in radky
     hlas, _ = karta._radky_posledniho_hlasovani(None, 67)
     assert "krok: Prezident / setrváno (Sněmovna přehlasovala Senát: setrvala)" in hlas[0]
+
+
+def test_poznamka_k_navazujici_otazce_jen_na_nezmenene_strance():      # #271, K-sled-dph
+    from hlidac_rag.chat.kontext import NAVAZUJICI, s_poznamkou
+    pn, tisk = K("tisk", ct=72, pn=918), K("tisk", ct=72)
+    karta = "Kontext obrazovky: uživatel je na stránce PN 918."
+    assert s_poznamkou(karta, pn, pn, True) == karta + "\n" + NAVAZUJICI
+    assert "naposledy" in NAVAZUJICI and "jmenuje" in NAVAZUJICI
+    assert s_poznamkou(karta, pn, None, False) == karta          # první otázka: kotví se na stránku
+    assert s_poznamkou(karta, pn, tisk, True) == karta           # stránka se změnila: platí nová stránka
+    assert s_poznamkou(None, pn, pn, True) is None               # bez karty není co doplňovat

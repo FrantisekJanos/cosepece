@@ -143,6 +143,21 @@ def popis(k: Kontext) -> str:
     return out
 
 
+# Karta stránky jde modelu za každou otázkou jako poslední zpráva, a tak navazující otázku („Kdy se o něm
+# hlasuje?“ po otázce na zákon o DPH) táhne zpět k položce na stránce (#271, K-sled-dph). Poznámka stojí přímo
+# v kartě, kde ten tah vzniká; do prefixu promptu nic nepřidává. Jen u navazující otázky na nezměněné stránce.
+NAVAZUJICI = ("Stránka se od minulé otázky nezměnila. Otázka, která jmenuje jiný zákon, tisk nebo návrh, se týká "
+              "toho jmenovaného. Navazující otázka bez jména („o něm“, „kdy“, „a kdo“) se týká toho, o čem byla "
+              "řeč naposledy v konverzaci, ne nutně položky na této stránce.")
+
+
+def s_poznamkou(karta: str | None, k: Kontext, predchozi: Kontext | None, ma_historii: bool) -> str | None:
+    """Karta s poznámkou NAVAZUJICI, když konverzace už má tahy a stránka se nezměnila; jinak beze změny."""
+    if karta is None or not ma_historii or predchozi is None or _stranka(predchozi) != _stranka(k):
+        return karta
+    return karta + "\n" + NAVAZUJICI
+
+
 def znacka(k: Kontext, predchozi: Kontext | None) -> str:
     """Značka serveru do uživatelské zprávy (spec 5.5): `[stránka: tisk 221, PN 2329 · stranka_zmenena: ne]`.
     Stejný tvar jako eval/chat/f0.znacka. `stranka_zmenena: ano` = jiná stránka nebo jiná vybraná položka

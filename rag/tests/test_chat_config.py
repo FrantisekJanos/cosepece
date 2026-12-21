@@ -120,3 +120,10 @@ def test_zaver_bez_premysleni_je_vychozi_a_jde_vypnout():      # #271
     assert nacti({"CHAT_ZAVER_BEZ_PREMYSLENI": "0"}).zaver_bez_premysleni is False
     with pytest.raises(ValueError, match="CHAT_ZAVER_BEZ_PREMYSLENI"):
         nacti({"CHAT_ZAVER_BEZ_PREMYSLENI": "mozna"})
+
+
+def test_limit_premysleni_z_prostredi():      # #271
+    assert nacti({}).limit_premysleni_s == 20.0
+    assert nacti({"CHAT_LIMIT_PREMYSLENI_S": "0"}).limit_premysleni_s == 0.0
+    with pytest.raises(ValueError, match="CHAT_LIMIT_PREMYSLENI_S"):
+        nacti({"CHAT_LIMIT_PREMYSLENI_S": "-1"})

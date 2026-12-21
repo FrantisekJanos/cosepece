@@ -1175,7 +1175,8 @@ async def test_chyba_pred_streamem_zapise_odhad_jen_po_odeslani(chyba, odhad):  
     s.sluzba.llm = _LLMSKlientem(_KlientSChybou(pri_otevreni=chyba()))
     r = await post(s)
     await s.dobehni()
-    assert [v["stop_reason"] for v in s.ulozit.volani_llm] == (["odhad_timeout"] if odhad else [])
+    # timeout čtení před streamem SDK opakuje: odhad za každý pokus (#271), jinak by útrata byla podhodnocená
+    assert [v["stop_reason"] for v in s.ulozit.volani_llm] == (["odhad_timeout"] * 2 if odhad else [])
     assert s.ulozit.zpravy[-1]["stav"] == "chyba" and ("chyba", {"kod": "chyba"}) in [(t, d) for t, d, _ in sse(r.telo)]
 
 

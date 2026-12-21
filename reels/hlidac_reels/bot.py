@@ -72,6 +72,9 @@ from .threads import Threads
 log = logging.getLogger("hlidac_reels.bot")
 
 ERROR_PAUSE = 10
+# stavy, ze kterých jde video vrátit ke schválení tlačítkem Přesto schválit
+RESTORABLE = ("rejected", "expired", "withdrawn")
+UNSENDABLE = "nelze poslat do Telegramu: "  # začátek chyby videa, které Telegram odmítl (Bot._give_up)
 SEND_INTERVAL = 50  # s, jak často smyčka sama zkusí poslat další položku
 INGEST_INTERVAL = 60  # s, jak často smyčka převezme hotové sady z mezisložky
 EVENTS_INTERVAL = 60  # s, jak často smyčka pošle události (selhání, stav PC) a hledá vydání bez známky života
@@ -399,6 +402,7 @@ class Bot:
                     # noset: tlačítko zpráv sad odeslaných před výběrem více variant
                     "pick": self._pick, "doneset": self._reject_set, "noset": self._reject_set,
                     "sendretry": self._send_retry, "drop": self._drop_held,
+                    "restore": self._restore,  # Přesto schválit u zamítnutých, vypršelých a stažených videí
                     "resend": self._resend_buttons,  # resend:0 pod přehledem /fronta
                     # zadání generátoru: id úlohy (reel_jobs), ne položky fronty
                     "jobcancel": self._job_cancel, "jobretry": self._job_retry,
@@ -552,7 +556,7 @@ class Bot:
             return
         self._answer(cb_id, "Zamítnuto")
         self._drop_buttons(msg_id)
-        self._say(f"#{reel_id} zamítnuto.")
+        self._say_rejected(f"#{reel_id} zamítnuto.", [reel_id])
         reel = queue.get(self.conn, reel_id)
         if reel is not None:
             self._offer_remaining(reel.set_id)
@@ -651,8 +655,49 @@ class Bot:
             queue.transition(self.conn, r.id, "pending", "rejected", decided_at=_now())
         self._answer(cb_id, "Zamítnuto")
         self._drop_buttons(msg_id)
-        self._say(f"Sada #{set_id}: zbylé varianty zamítnuty." if any_picked else f"Sada #{set_id} zamítnuta.")
+        self._say_rejected(f"Sada #{set_id}: zbylé varianty zamítnuty." if any_picked
+                           else f"Sada #{set_id} zamítnuta.", [r.id for r in rest])
         self._safe_send_next()
+
+    def _restorable(self, reel_ids: list[int]) -> list[Reel]:
+        """Položky, které jde vrátit ke schválení; video, které Telegram odmítl, mezi ně nepatří."""
+        items = [queue.get(self.conn, i) for i in reel_ids]
+        return [r for r in items if r is not None and r.status in RESTORABLE
+                and not (r.error or "").startswith(UNSENDABLE)]
+
+    def _say_rejected(self, text: str, reel_ids: list[int]):
+        """Ohlásí zamítnutí (tlačítkem, lhůtou i stažením): která videa to byla a u každého Přesto schválit."""
+        items = self._restorable(reel_ids)
+        return self._say(messages.rejected_text(text, items), messages.restore_buttons(items) or None)
+
+    def _restore(self, reel_id: int, cb_id, msg_id) -> None:
+        """Přesto schválit: pošle video a náhled se Schválit a položku vrátí do pending jako vybranou.
+
+        Zveřejní až Schválit pod náhledem: přesný text pro sítě vlastník u nevybrané varianty ještě neviděl
+        a příspěvek na IG a Threads nejde přes API smazat. Když Telegram video nebo náhled nepřijme, nic se
+        nemění. Vybraná varianta nevyprší s nevybranými ani se nestáhne (fresh.retire).
+        """
+        items = self._restorable([reel_id])
+        if not items:
+            self._answer(cb_id, "Video už zamítnuté není, nebo ho nejde poslat.")
+            return
+        reel = items[0]
+        self._answer(cb_id, "Posílám video a náhled, zveřejní ho Schválit")
+        try:
+            caption = set_video_caption(reel) if reel.set_id is not None else video_caption(reel)
+            video_id = self.tg.send_video(self.chat_id, reel.video_path, caption)
+            preview_id = self._send_preview(reel)
+        except (TelegramError, OSError) as e:
+            log.warning("vrácení #%s ke schválení selhalo: %s", reel.id, self._safe(e))
+            self._say(f"#{reel.id} se nepodařilo poslat ke schválení, zůstává zamítnuté. Zkus to znovu.")
+            return
+        if reel.set_id is not None:
+            queue.mark_picked(self.conn, reel.set_id, reel.id)
+        now = _now()
+        queue.transition(self.conn, reel.id, RESTORABLE, "pending", decided_at=None, error=None, picked_at=now,
+                         sent_at=reel.sent_at or now, telegram_video_msg_id=video_id, telegram_msg_id=preview_id)
+        rest = [(text, data) for text, data in self._cb_buttons() if data != f"restore:{reel.id}"]
+        self._try("editMessageReplyMarkup", self.tg.edit_buttons, self.chat_id, msg_id, rest or None)
 
     def _offer_remaining(self, set_id: int | None) -> None:
         """Po rozhodnutí o poslední vybrané variantě připomene nevybrané (zpráva „zbývá varianta N“).
@@ -1792,7 +1837,7 @@ class Bot:
 
         Vrací text hlášení (prázdný, když se stav nezměnil); announce=False ho nepošle (pošle ho volající).
         """
-        error = f"nelze poslat do Telegramu: {self._safe(exc)}"[:500]
+        error = f"{UNSENDABLE}{self._safe(exc)}"[:500]
         log.warning("#%s vyřazeno (video %s): %s", reel.id, shape, error)
         if not queue.transition(self.conn, reel.id, "queued", "rejected", error=error):
             return ""
@@ -1970,14 +2015,14 @@ class Bot:
                 continue
             for msg_id in {r.telegram_msg_id for r in items if r.telegram_msg_id}:
                 self._drop_buttons(msg_id)
-            self._say(messages.withdrawn_text(set_id))
+            self._say_rejected(messages.withdrawn_text(set_id), [r.id for r in items])
 
     def _expire(self) -> None:
         """Vypršelé jednotky (queue.expire): tlačítka pryč a jedna zpráva za jednotku."""
         for e in queue.expire(self.conn, self.now()):
             for msg_id in e.msg_ids:
                 self._drop_buttons(msg_id)
-            if not self._say(messages.expired_text(e)):
+            if not self._say_rejected(messages.expired_text(e), e.reel_ids):
                 # stav se už změnil; ztracená zpráva aspoň v logu (a nevybrané varianty v denním souhrnu)
                 log.warning("zpráva o vypršení (%s, sada %s, položky %s) neodešla", e.kind, e.set_id, e.reel_ids)
 

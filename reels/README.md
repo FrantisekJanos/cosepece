@@ -383,6 +383,9 @@ pošle variantě vlastní náhled se Schválit / Upravit popisek / Zamítnout (j
 jen o její tlačítko, takže jde vybrat víc variant. Hotovo zamítne zbylé nevybrané varianty (před výběrem celou sadu);
 starší zprávy sad s tlačítkem Zamítnout vše fungují stejně. Schválit ani úprava popisku nejde u nevybrané varianty,
 odpověď na zprávu sady nemění žádnou. `/fronta` pošle znovu zprávu sady se zbylými variantami a náhledy vybraných.
+Každá zpráva o zamítnutí (Zamítnout, Hotovo), vypršení lhůty nebo stažení sady vypíše, která videa to byla, a má
+u každého tlačítko **Přesto schválit**. Stisk pošle znovu video a náhled se Schválit (`Bot._restore`, stav zpět
+`pending`, varianta se bere jako vybraná); zveřejní až Schválit. Video, které Telegram odmítl, tlačítko nemá.
 Po rozhodnutí poslední vybrané varianty bot napíše „Zbývá varianta N“ (co ještě čeká na výběr). Sada s jedinou
 variantou se bere jako samostatné video.
 

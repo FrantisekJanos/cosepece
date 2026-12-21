@@ -374,6 +374,24 @@ def expired_text(e: Expired) -> str:
     return f"{ids} vypršelo: {days} dní bez rozhodnutí."
 
 
+def rejected_text(text: str, items: list[Reel]) -> str:
+    """Zpráva o zamítnutí, vypršení nebo stažení a pod ní, která videa to byla (začátek popisku každého)."""
+    lines = []
+    for r in items:
+        first = next((line.strip() for line in r.caption.splitlines() if line.strip()), "")
+        first = first if len(first) <= REASON_LIMIT else first[:REASON_LIMIT - 1] + "…"
+        what = (f"Varianta {r.variant} ({_variant_label(r)})" if r.set_id is not None
+                else f"#{r.id}" + (f" (tisk {r.ct})" if r.ct is not None else ""))
+        lines.append(f"{what}: {first}")
+    return "\n\n".join([text, *lines])[:TEXT_LIMIT]
+
+
+def restore_buttons(items: list[Reel]) -> list[tuple[str, str]]:
+    """Přesto schválit u každého zamítnutého videa; stisk pošle video a náhled se Schválit (Bot._restore)."""
+    return [("Přesto schválit" + (f" variantu {r.variant}" if r.set_id is not None else ""), f"restore:{r.id}")
+            for r in items]
+
+
 def reminder_text(set_id: int) -> str:
     """Nedotčená automatická sada čeká AUTO_HOLD h (už nebrzdí další automatickou)."""
     return f"Sada #{set_id} čeká {AUTO_HOLD} h. Vybrat, nebo Hotovo."

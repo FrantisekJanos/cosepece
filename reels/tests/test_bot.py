@@ -203,6 +203,11 @@ def _msg(text: str, chat: int = CHAT, reply_to: int | None = None) -> dict:
     return {"update_id": next(_uid), "message": m}
 
 
+def _heads(api) -> list[str]:
+    """První odstavec každé zprávy (u zamítnutí za ním následuje výpis videí)."""
+    return [t.split("\n\n")[0] for t in api.texts()]
+
+
 def _get(conn, rid):
     from hlidac_reels import queue
     return queue.get(conn, rid)
@@ -1492,7 +1497,7 @@ def test_vybrat_vice_variant(bot, conn, api, media_dir):
     bot.handle(_cb("doneset:7", msg_id=set_msg))
     assert [_get(conn, i).status for i in ids] == ["pending", "rejected", "pending"]
     assert (set_msg, []) in _edits(api)
-    assert "Sada #7: zbylé varianty zamítnuty." in api.texts()
+    assert "Sada #7: zbylé varianty zamítnuty." in _heads(api)
 
 
 @pg
@@ -1696,7 +1701,7 @@ def test_zamitnout_vse(bot, conn, api, media_dir, action):
     bot.handle(_cb(f"{action}:7", msg_id=set_msg))
     assert [_get(conn, i).status for i in ids] == ["rejected"] * 3
     assert set_msg in _dropped(api)
-    assert "Sada #7 zamítnuta." in api.texts()
+    assert "Sada #7 zamítnuta." in _heads(api)
 
 
 @pg
@@ -2324,7 +2329,7 @@ def test_cerstve_stazeni_sady(bot, conn, api, media_dir, monkeypatch):
     monkeypatch.setattr(fresh, "detect", lambda c, now: [])
     monkeypatch.setattr(fresh, "retire", retire)
     bot.maybe_fresh()
-    assert "#1 staženo: nález už není mezi hlavními" in api.texts()
+    assert "#1 staženo: nález už není mezi hlavními" in _heads(api)
     assert set_msg in _dropped(api)
 
 
@@ -2349,7 +2354,7 @@ def test_vyprseni_posle_zpravu_a_odebere_tlacitka(bot, conn, api, media_dir):
     _later(bot, days=7, minutes=5)
     bot.maybe_fresh()
     assert {_get(conn, i).status for i in ids} == {"expired"}
-    assert "Sada #1 vypršela: 7 dní bez výběru." in api.texts()
+    assert "Sada #1 vypršela: 7 dní bez výběru." in _heads(api)
     assert set_msg in _dropped(api)
     # podruhé už nic
     api.calls.clear()
@@ -2371,7 +2376,7 @@ def test_vyprseni_zbylych_variant_po_rozhodnuti(bot, conn, api, media_dir):
     api.calls.clear()
     _later(bot, hours=25)
     bot.maybe_fresh()
-    assert "Sada #7: nevybrané varianty vypršely (24 h od posledního rozhodnutí)." in api.texts()
+    assert "Sada #7: nevybrané varianty vypršely (24 h od posledního rozhodnutí)." in _heads(api)
     assert _dropped(api) == [rest_msg]
     assert [_get(conn, i).status for i in ids] == ["rejected", "expired", "expired"]
 
@@ -2386,7 +2391,7 @@ def test_stare_tlacitko_po_vyprseni(bot, conn, api, meta, media_dir):
     _later(bot, days=14, minutes=5)
     bot.maybe_fresh()
     assert _get(conn, ids[0]).status == "expired"
-    assert "Sada #7: vybraná varianta #%d vypršela (14 dní bez schválení)." % ids[0] in api.texts()
+    assert "Sada #7: vybraná varianta #%d vypršela (14 dní bez schválení)." % ids[0] in _heads(api)
     assert preview in _dropped(api)
     # Review Focus 3: staré Schválit na vypršelé položce nic nezmění
     api.calls.clear()
@@ -2413,7 +2418,7 @@ def test_vyprseni_held_zamitne_a_odebere_tlacitka(bot, conn, api, media_dir):
     bot.maybe_fresh()
     r = _get(conn, rid)
     assert r.status == "rejected"
-    assert f"#{rid} zamítnuto: 7 dní se nepodařilo poslat ke schválení." in api.texts()
+    assert f"#{rid} zamítnuto: 7 dní se nepodařilo poslat ke schválení." in _heads(api)
     assert held_msg in _dropped(api)
     # staré Zkusit znovu už nic nezmění
     bot.handle(_cb(f"sendretry:{rid}", msg_id=held_msg))
@@ -6138,3 +6143,117 @@ def test_bot_prepocet(bot, api, monkeypatch):
     assert seen == [False, True]
     assert api.texts()[-3].startswith("Zkontrolováno 2 videí.")
     assert api.texts()[-1].startswith("Nanečisto")
+
+
+# --- Přesto schválit u zamítnutých, vypršelých a stažených videí ----------------
+
+
+def _restore_msg(api) -> dict:
+    """Poslední zpráva s tlačítky restore:."""
+    return [b for b in api.sent() if any(d.startswith("restore:") for d in _buttons(b))][-1]
+
+
+@pg
+def test_hotovo_nabidne_presto_schvalit(bot, conn, api, meta, media_dir):
+    ids = _add_set(conn, media_dir, 7)
+    bot.send_next()
+    set_msg = _set_msg_id(conn, ids[0])
+    bot.handle(_cb(f"pick:{ids[0]}", msg_id=set_msg))
+    bot.handle(_cb("doneset:7", msg_id=set_msg))
+    body = _restore_msg(api)
+    # zpráva říká, co přesně bylo zamítnuto, a nabízí jen zamítnuté varianty
+    assert body["text"].splitlines()[0] == "Sada #7: zbylé varianty zamítnuty."
+    assert "Varianta 2 (v2): Varianta 2 řádek 1" in body["text"]
+    assert "Varianta 3 (v3 vysledek): Varianta 3 řádek 1" in body["text"]
+    assert _buttons(body) == [f"restore:{ids[1]}", f"restore:{ids[2]}"]
+    api.calls.clear()
+    bot.handle(_cb(f"restore:{ids[1]}", msg_id=900, markup=body["reply_markup"]))
+    # znovu přijde video a pod ním náhled se Schválit; samo se nic nezveřejní
+    assert "varianta 2" in api.sent("sendVideo")[0]["_multipart"]
+    assert api.methods().index("sendVideo") < api.methods().index("sendMessage")
+    assert [_buttons(b)[0] for b in _previews(api)] == [f"ok:{ids[1]}"]
+    assert _edits(api) == [(900, [f"restore:{ids[2]}"])]
+    r = _get(conn, ids[1])
+    assert r.status == "pending" and r.decided_at is None and r.picked_at is not None
+    assert sum(meta.calls.values()) == 0
+    # druhý stisk téhož tlačítka nic nepošle
+    api.calls.clear()
+    bot.handle(_cb(f"restore:{ids[1]}", msg_id=900))
+    assert api.sent() == [] and api.sent("sendVideo") == []
+    bot.handle(_cb(f"ok:{ids[1]}"))
+    assert _get(conn, ids[1]).status == "published"
+    assert _get(conn, ids[2]).status == "rejected"
+
+
+@pg
+def test_zamitnute_samostatne_video_jde_vratit(bot, conn, api, media_dir):
+    rid = _add(conn, media_dir)
+    bot.send_next()
+    bot.handle(_cb(f"no:{rid}"))
+    body = _restore_msg(api)
+    assert body["text"].splitlines()[0] == f"#{rid} zamítnuto."
+    assert _buttons(body) == [f"restore:{rid}"]
+    bot.handle(_cb(f"restore:{rid}", msg_id=900, markup=body["reply_markup"]))
+    assert _get(conn, rid).status == "pending"
+    assert (900, []) in _edits(api)
+
+
+@pg
+@pytest.mark.parametrize("status", ["expired", "withdrawn"])
+def test_automaticky_zamitnuta_sada_nabidne_presto_schvalit(bot, conn, api, media_dir, monkeypatch, status):
+    from hlidac_reels import fresh
+    ids = _add_set(conn, media_dir, 1)
+    bot.send_next()
+
+    def retire(c, now):
+        if status != "withdrawn":
+            return []
+        for i in ids:
+            _to(c, i, "withdrawn")
+        return [(1, "withdrawn")]
+    monkeypatch.setattr(fresh, "detect", lambda c, now: [])
+    monkeypatch.setattr(fresh, "retire", retire)
+    _later(bot, days=8 if status == "expired" else 0)
+    bot.maybe_fresh()
+    assert {_get(conn, i).status for i in ids} == {status}
+    body = _restore_msg(api)
+    assert _buttons(body) == [f"restore:{i}" for i in ids]
+    bot.handle(_cb(f"restore:{ids[2]}", msg_id=900, markup=body["reply_markup"]))
+    assert _get(conn, ids[2]).status == "pending"
+    # vrácenou variantu další hodinový průchod znovu nezamítne
+    monkeypatch.setattr(fresh, "retire", lambda c, now: [])
+    bot._next_fresh = float("-inf")
+    bot.maybe_fresh()
+    assert _get(conn, ids[2]).status == "pending"
+
+
+@pg
+def test_presto_schvalit_vypadek_telegramu_nic_nezmeni(bot, conn, api, media_dir):
+    rid = _add(conn, media_dir)
+    bot.send_next()
+    bot.handle(_cb(f"no:{rid}"))
+    api.calls.clear()
+    api.fail["sendVideo"] = httpx.Response(502, json={"ok": False, "error_code": 502, "description": "Bad Gateway"})
+    bot.handle(_cb(f"restore:{rid}", msg_id=900))
+    assert _get(conn, rid).status == "rejected"
+    assert _edits(api) == [] and _previews(api) == []
+    assert any("nepodařilo" in t for t in api.texts())
+
+
+@pg
+def test_presto_schvalit_nejde_u_zverejneneho(bot, conn, api, media_dir):
+    rid = _add(conn, media_dir)
+    bot.send_next()
+    bot.handle(_cb(f"ok:{rid}"))
+    api.calls.clear()
+    bot.handle(_cb(f"restore:{rid}", msg_id=900))
+    assert _get(conn, rid).status == "published"
+    assert api.sent() == [] and api.sent("sendVideo") == []
+
+
+@pg
+def test_neodeslatelne_video_tlacitko_nema(bot, conn, media_dir):
+    from hlidac_reels import queue
+    rid = _add(conn, media_dir)
+    queue.transition(conn, rid, "queued", "rejected", error="nelze poslat do Telegramu: chybí soubor")
+    assert bot._restorable([rid]) == []

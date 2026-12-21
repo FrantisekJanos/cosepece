@@ -273,3 +273,24 @@ async def test_429_cloudflare_nakonec_vzda(monkeypatch):
     r = await sp.zprava("Ahoj", None, None)
     assert r.status_code == 429 and len(pozadavky) == chat_eval.OPAKOVANI_429 + 1
     assert chat_eval._chyba_zpravy(r) == "HTTP 429"
+
+
+async def test_prazdna_odpoved_je_vzdy_selhani():       # #271: tah bez kontrol textu by jinak prošel
+    s = _svet([ODP_TEXT("")])
+    v = await _spust(s, [_scenar(tahy=[{"text": "Prošel?", "kour": True}])])
+    assert v[0]["stav"] == "selhani" and v[0]["selhani"] == ["prazdna_odpoved"]
+    assert navratovy_kod(v) == 1
+
+
+@pytest.mark.parametrize("autorizovano, stav", [(False, "selhani"), (True, "ok")])
+async def test_znacka_zdroje_ze_sluzby_ridi_kontrolu_autorizace(autorizovano, stav):      # #271
+    # stejná odpověď, liší se jen značka, kterou k citovanému projevu dává služba
+    from test_chat_app import ODP_TOOL, FalesnaData, Polozka, Vysledek
+    projev = Vysledek("Projev.", [Polozka("projev:10/37/254/4", "projev", "Jan Jakob, 27. 11. 2026", None,
+                                          {"autorizovano": autorizovano})], False)
+    s = _svet([ODP_TOOL("get_projev", {"klic": "10/37/254/4"}), ODP_TEXT("Jakob to řekl [1]. Projev je autorizovaný.")],
+              data=FalesnaData({"get_projev": projev}))
+    v = await _spust(s, [_scenar(tahy=[{"text": "Co řekl Jakob?", "autorizace": "neplest", "kour": True}])])
+    assert v[0]["stav"] == stav
+    assert v[0]["selhani"] == ([] if autorizovano else
+                               ["autorizace: tvrdí, že neautorizovaný projev [1] je autorizovaný"])

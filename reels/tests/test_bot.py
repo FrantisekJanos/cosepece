@@ -203,6 +203,11 @@ def _msg(text: str, chat: int = CHAT, reply_to: int | None = None) -> dict:
     return {"update_id": next(_uid), "message": m}
 
 
+def _bodies(api) -> list[str]:
+    """Texty zpráv bez hlavičky „Ke schválení …“ (má ji jen zpráva s tlačítky)."""
+    return [t.split("\n\n", 1)[1] if t.startswith("Ke schválení") else t for t in api.texts()]
+
+
 def _heads(api) -> list[str]:
     """První odstavec každé zprávy (u zamítnutí za ním následuje výpis videí)."""
     return [t.split("\n\n")[0] for t in api.texts()]
@@ -242,7 +247,7 @@ def test_schvalit_publikuje_a_posle_odkazy(bot, conn, api, meta, media_dir):
     assert r.status == "published" and r.decided_at is not None
     assert "answerCallbackQuery" in api.methods()
     texts = api.texts()
-    assert texts[0] == "Zveřejňuji…"
+    assert texts[0].startswith("Zveřejňuji #")
     assert "https://www.facebook.com/reel/V1" in texts[1]
     assert "https://www.instagram.com/reel/M1/" in texts[1]
     # tlačítka u náhledu zmizela
@@ -280,7 +285,7 @@ def test_chyba_publikace_posle_chybu_a_retry(bot, conn, api, meta, media_dir):
     api.calls.clear()
     bot.handle(_cb(f"retry:{rid}"))
     assert _get(conn, rid).status == "published"
-    assert api.texts()[0] == "Zveřejňuji…"
+    assert api.texts()[0].startswith("Zveřejňuji #")
     assert "https://www.facebook.com/reel/V1" in api.texts()[-1]
     # retry na zveřejněné položce nic nedělá
     api.calls.clear()
@@ -2096,7 +2101,7 @@ def test_vicedilny_nahled_neopakuje_prvni_cast(conn, api, meta, media_dir):
     saved = json.loads(queue.get_state(conn, key))
     assert saved["sent"] == [first_id] and len(saved["sha"]) == 64
     bot._repair_messages()
-    assert api.texts() == parts
+    assert _bodies(api) == parts
     assert api.texts().count(parts[0]) == 1
     last = api.sent()[-1]
     assert _buttons(last) == [d for _, d in approval_buttons(rid)]
@@ -2119,7 +2124,7 @@ def test_vicedilny_nahled_po_zmene_textu_posle_vse(bot, conn, api, media_dir):
     key = f"{queue.PREVIEW_SENT_KEY}{rid}"
     queue.set_state(conn, key, json.dumps({"sha": "0" * 64, "sent": [55, 56]}))
     bot._repair_messages()
-    assert api.texts() == preview_parts(_get(conn, rid))
+    assert _bodies(api) == preview_parts(_get(conn, rid))
     assert queue.get_state(conn, key) is None
 
 
@@ -2140,7 +2145,7 @@ def test_vicedilny_nahled_vadny_zaznam_posle_vse(conn, api, meta, media_dir):
         queue.set_fields(conn, rid, telegram_msg_id=None)
         queue.set_state(conn, key, raw)
         bot._repair_messages()
-        assert api.texts() == parts, raw
+        assert _bodies(api) == parts, raw
         assert queue.get_state(conn, key) is None
 
 
@@ -4613,7 +4618,7 @@ def test_zbyva_prijde_hned_po_schvaleni_pred_dalsi_sadou(bot, conn, api, meta, m
     assert _get(conn, ids[1]).status == "published"
     sends = [(m, b) for m, b in api.calls if m in ("sendMessage", "sendVideo")]
     texts = [b.get("text", "") for _, b in sends]
-    assert texts[0] == "Zveřejňuji…"
+    assert texts[0].startswith("Zveřejňuji #")
     assert "https://www.facebook.com/reel/V1" in texts[1]
     # hned po výsledku publikace připomínka téže sady, žádné video jiné sady mezi tím
     assert sends[2][0] == "sendMessage" and "Sada #6: zbývá varianta 1" in texts[2]
@@ -6257,3 +6262,90 @@ def test_neodeslatelne_video_tlacitko_nema(bot, conn, media_dir):
     rid = _add(conn, media_dir)
     queue.transition(conn, rid, "queued", "rejected", error="nelze poslat do Telegramu: chybí soubor")
     assert bot._restorable([rid]) == []
+
+
+# --- které video to je a o čem; stisky během zveřejňování --------------------------
+
+
+def _card_state(conn, rid, nazev, title):
+    from hlidac_reels import inbox, queue
+    queue.set_state(conn, f"{inbox.CARD_KEY}{rid}", json.dumps({"nazev": nazev, "title": title}))
+
+
+@pg
+def test_zpravy_rikaji_o_cem_video_je(bot, conn, api, media_dir):
+    from hlidac_reels import queue
+    ids = _add_set(conn, media_dir, 7, ct=213)
+    for n, i in enumerate(ids, 1):
+        _card_state(conn, i, "Opatření k Ukrajině", f"Titulek videa {n}")
+        # s kartou chce brána atribuce v popisku zmínku o AI
+        queue.set_fields(conn, i, caption=f"Varianta {n}.\n\nShrnutí AI.")
+    bot.send_next()
+    videos = api.sent("sendVideo")
+    for n, v in enumerate(videos, 1):
+        assert f"varianta {n}" in v["_multipart"]
+        assert f"Tisk 213 · Opatření k Ukrajině\nTitulek videa {n}" in v["_multipart"].replace("\r\n", "\n")
+    assert "Sada #7 · tisk 213 · Opatření k Ukrajině" in _set_msg(api)["text"]
+    video_msg = _get(conn, ids[1]).telegram_video_msg_id
+    bot.handle(_cb(f"pick:{ids[1]}", msg_id=_set_msg_id(conn, ids[0])))
+    preview = _previews(api)[-1]
+    assert preview["text"].startswith(f"Ke schválení #{ids[1]} (sada #7, varianta 2, v2)\n"
+                                      "Tisk 213 · Opatření k Ukrajině\nTitulek videa 2\n\nNáhled #")
+    assert preview["reply_markup"]["inline_keyboard"][0][0]["text"] == "Schválit variantu 2"
+    assert preview["reply_parameters"]["message_id"] == video_msg
+    bot.handle(_cb(f"ok:{ids[1]}"))
+    assert any(t.startswith(f"Zveřejňuji #{ids[1]} (sada #7, varianta 2, v2)…") and "Titulek videa 2" in t
+               for t in api.texts())
+
+
+@pg
+def test_dlouhy_nahled_se_vejde_do_zpravy(bot, conn, api, media_dir):
+    rid = _add(conn, media_dir, caption="z" * 4050)
+    _card_state(conn, rid, "N" * 900, "T" * 900)
+    bot.send_next()
+    assert _previews(api) and all(len(t) <= 4096 for t in api.texts())
+
+
+@pg
+def test_stisk_behem_zverejnovani_se_hned_potvrdi(bot, conn, api, meta, media_dir):
+    """Během publikace se stisk potvrdí hned, zpracuje se až po ní a právě jednou, offset se neposune."""
+    import time
+    from hlidac_reels import queue
+    a, b = _add(conn, media_dir, 1), _add(conn, media_dir, 2)
+    bot.send_next(force=True)
+    bot.send_next(force=True)
+    assert {_get(conn, a).status, _get(conn, b).status} == {"pending"}
+    bot.busy_poll = 0.01
+    first, second, foreign = _cb(f"ok:{a}"), _cb(f"no:{b}"), _cb(f"no:{b}", chat=OTHER_CHAT)
+    waiting, offsets, answered, publishing = [first], [], [], [False]
+    cb = second["callback_query"]["id"]
+    real_answer = bot.tg.answer_callback
+
+    def get_updates(offset, timeout=50):
+        offsets.append((offset, timeout))
+        return [u for u in waiting if u["update_id"] >= offset]
+
+    def answer(cb_id, text=""):
+        answered.append((cb_id, text, publishing[0]))
+        real_answer(cb_id, text)
+
+    def slow_wait(container_id, timeout=600, interval=10):
+        publishing[0] = True
+        waiting.extend([second, foreign])
+        end = time.monotonic() + 5
+        while cb not in {c for c, _, _ in answered} and time.monotonic() < end:
+            time.sleep(0.01)
+        time.sleep(0.05)
+        publishing[0] = False
+
+    bot.tg.get_updates, bot.tg.answer_callback, meta.ig_wait = get_updates, answer, slow_wait
+    bot.poll_once()
+    assert _get(conn, a).status == "published" and _get(conn, b).status == "pending"
+    during = [x for x in answered if x[0] == cb]
+    assert len(during) == 1 and during[0][2] is True and f"Zveřejňuji #{a}" in during[0][1]
+    assert foreign["callback_query"]["id"] not in {c for c, _, _ in answered}
+    assert {o for o, t in offsets if t == 0} == {first["update_id"] + 1}
+    assert queue.get_state(conn, "tg_offset") == str(first["update_id"] + 1)
+    bot.poll_once()
+    assert _get(conn, b).status == "rejected"
+    assert len([x for x in answered if x[0] == cb]) == 1 and "Zamítnuto" in api.texts()

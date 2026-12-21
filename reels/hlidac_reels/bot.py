@@ -48,7 +48,9 @@ import logging
 import re
 import os
 import sys
+import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
@@ -72,6 +74,7 @@ from .threads import Threads
 log = logging.getLogger("hlidac_reels.bot")
 
 ERROR_PAUSE = 10
+BUSY_POLL = 2.0  # s, jak často bot během zveřejňování hledá nové stisky tlačítek (Bot._answer_while_busy)
 # stavy, ze kterých jde video vrátit ke schválení tlačítkem Přesto schválit
 RESTORABLE = ("rejected", "expired", "withdrawn")
 UNSENDABLE = "nelze poslat do Telegramu: "  # začátek chyby videa, které Telegram odmítl (Bot._give_up)
@@ -334,6 +337,10 @@ class Bot:
         self._next_alive = float("-inf")
         # reply_markup zprávy právě obsluhovaného tlačítka (Telegram ho posílá s každým callback_query)
         self._cb_markup: dict | None = None
+        # stisky potvrzené během zveřejňování (_answer_while_busy); druhou odpověď Telegram odmítá
+        self._busy_answered: set[str] = set()
+        self._update_id: int | None = None  # právě zpracovávaná zpráva Telegramu (poll_once)
+        self.busy_poll = BUSY_POLL
         # None = Threads není nastavené (bez THREADS_USER_ID)
         self.threads = threads
         self.threads_env_token = threads_env_token or None
@@ -422,7 +429,56 @@ class Bot:
 
     def _answer(self, cb_id, text: str = "") -> None:
         self._answered = True
+        if cb_id in self._busy_answered:
+            # hlášku nad tlačítkem už stisk dostal během zveřejňování: výsledek jde zprávou
+            self._busy_answered.discard(cb_id)
+            if text:
+                self._say(text)
+            return
         self._try("answerCallbackQuery", self.tg.answer_callback, cb_id, text)
+
+    @contextmanager
+    def _answer_while_busy(self, reel: Reel | None):
+        """Během zveřejňování (asi 1,5 min) hned potvrzuje stisky tlačítek, ať vlastník ví, že klik platí.
+
+        Vlákno jen čte getUpdates a odpovídá na callback_query z chatu vlastníka. Offset nad právě zpracovanou
+        zprávu neposune, takže Telegram všechny stisky vydá znovu a zpracuje je poll_once ve stejném pořadí
+        (nic se neztratí ani při pádu). Databáze se vlákno nedotýká, spojení patří hlavnímu vláknu.
+        """
+        if reel is None:
+            yield
+            return
+        offset = (self._update_id + 1 if self._update_id is not None
+                  else int(queue.get_state(self.conn, "tg_offset") or 0))
+        text = messages.busy_text(reel)
+        stop = threading.Event()
+
+        def answer() -> None:
+            while not stop.wait(self.busy_poll):
+                try:
+                    updates = self.tg.get_updates(offset, timeout=0)
+                except Exception as e:  # noqa: BLE001 – potvrzení je navíc, zveřejňování nesmí ohrozit
+                    log.warning("getUpdates během zveřejňování selhalo: %s", self._safe(e))
+                    continue
+                for update in updates:
+                    cq = update.get("callback_query")
+                    if not isinstance(cq, dict) or stop.is_set():
+                        continue
+                    chat = ((cq.get("message") or {}).get("chat") or {}).get("id", (cq.get("from") or {}).get("id"))
+                    cb_id = cq.get("id")
+                    if chat != self.chat_id or cb_id in self._busy_answered:
+                        continue
+                    self._busy_answered.add(cb_id)
+                    self._try("answerCallbackQuery", self.tg.answer_callback, cb_id, text)
+
+        thread = threading.Thread(target=answer, name="busy-answers", daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            # dočkat se konce: dvě souběžná getUpdates Telegram odmítá (409)
+            stop.set()
+            thread.join(timeout=20)
 
     def _drop_buttons(self, msg_id: int | None) -> None:
         if msg_id:
@@ -465,14 +521,19 @@ class Bot:
 
     def _attribution_errors(self, reel: Reel) -> list[str]:
         """Kontrola atribuce nad popiskem (a kartou autopilota uloženou při převzetí, inbox.CARD_KEY)."""
-        card = None
+        return attribution.public_text_errors(self._card(reel), reel.caption, reel.ct)
+
+    def _card(self, reel: Reel) -> dict | None:
+        """Karta videa uložená při převzetí sady (inbox.CARD_KEY); ručně vložené video ji nemá."""
         raw = queue.get_state(self.conn, f"{inbox.CARD_KEY}{reel.id}")
-        if raw:
-            try:
-                card = json.loads(raw)
-            except ValueError:
-                card = None
-        return attribution.public_text_errors(card, reel.caption, reel.ct)
+        try:
+            return json.loads(raw) if raw else None
+        except ValueError:
+            return None
+
+    def _topic(self, reel: Reel) -> str:
+        """O čem video je (messages.topic_text): název tisku a titulek videa z karty."""
+        return messages.topic_text(reel, self._card(reel))
 
     def _attribution_gate(self, reel_id: int, auto: bool) -> Reel | None:
         """Brána před zveřejněním (docs/reels-citace-bezpecne.md, U3): popisek s výrokem přisouzeným osobě,
@@ -503,10 +564,12 @@ class Bot:
             blocked = self._attribution_gate(reel_id, auto)
             if blocked is not None:
                 return blocked
-        self._say("Zveřejňuji…")
+        current = queue.get(self.conn, reel_id)
+        self._say(f"Zveřejňuji {messages.which(current)}…\n{self._topic(current)}" if current else "Zveřejňuji…")
         try:
-            reel = fn(self.conn, self.meta, reel_id, media_dir=self.media_dir, public_base=self.public_base,
-                      threads=self.threads)
+            with self._answer_while_busy(current):
+                reel = fn(self.conn, self.meta, reel_id, media_dir=self.media_dir, public_base=self.public_base,
+                          threads=self.threads)
         except Exception as e:  # noqa: BLE001 – položka nesmí zůstat viset v approved/publishing
             if self._db_lost(e):
                 raise
@@ -685,8 +748,9 @@ class Bot:
         self._answer(cb_id, "Posílám video a náhled, zveřejní ho Schválit")
         try:
             caption = set_video_caption(reel) if reel.set_id is not None else video_caption(reel)
-            video_id = self.tg.send_video(self.chat_id, reel.video_path, caption)
-            preview_id = self._send_preview(reel)
+            video_id = self.tg.send_video(self.chat_id, reel.video_path,
+                                          messages.with_topic(caption, self._topic(reel)))
+            preview_id = self._send_preview(dataclasses.replace(reel, telegram_video_msg_id=video_id))
         except (TelegramError, OSError) as e:
             log.warning("vrácení #%s ke schválení selhalo: %s", reel.id, self._safe(e))
             self._say(f"#{reel.id} se nepodařilo poslat ke schválení, zůstává zamítnuté. Zkus to znovu.")
@@ -731,8 +795,10 @@ class Bot:
         skipped = jobs.skipped(self.conn, set_id) if first else None
         warnings = self._set_warnings(set_id) if first else None
         # chyby nevzniklých variant a vadné šířky píše generátor: bez tokenů jako ostatní hlášení
+        card = self._card(pending[0])
+        name = str(card.get("nazev") or "") if isinstance(card, dict) else ""
         text = self._scrub(set_text(pending, remaining=remaining, skipped=skipped, reminder=reminder,
-                                    warnings=warnings))
+                                    warnings=warnings, name=name))
         msg_id = self._try("zpráva sady", self.tg.send_text, self.chat_id, text, set_buttons(pending))
         if not msg_id:
             return False
@@ -766,7 +832,8 @@ class Bot:
             if reel.status != "queued" or reel.telegram_video_msg_id:
                 continue
             try:
-                video_id = self.tg.send_video(self.chat_id, reel.video_path, set_video_caption(reel))
+                video_id = self.tg.send_video(self.chat_id, reel.video_path,
+                                              messages.with_topic(set_video_caption(reel), self._topic(reel)))
             except TelegramError as e:
                 if not e.rejected:
                     # sada se odloží: už vyřazené varianty se ohlásí hned, jinak by o nich nikdo nevěděl
@@ -1635,6 +1702,7 @@ class Bot:
         Vícedílný náhled si odeslané nekoncové části pamatuje (reel_state preview_sent:<id>): když další část
         neodejde, nový pokus se stejným textem pošle jen chybějící části (jiný text = celý náhled od první
         části). Po odeslání poslední části se záznam smaže.
+        Zpráva s tlačítky začíná tím, které video to je a o čem, a je odpovědí na video na výšku.
         """
         parts = preview_parts(reel, threads=self.threads is not None)
         key = f"{queue.PREVIEW_SENT_KEY}{reel.id}"
@@ -1645,7 +1713,12 @@ class Bot:
             last = i == len(parts) - 1
             if not last and i < len(sent):
                 continue  # tahle část náhledu už v chatu je
-            msg_id = self.tg.send_text(self.chat_id, part, approval_buttons(reel.id) if last else None)
+            if last:
+                head = messages.preview_head(reel, self._topic(reel))[:max(TELEGRAM_TEXT_LIMIT - len(part) - 2, 0)]
+                msg_id = self.tg.send_text(self.chat_id, f"{head}\n\n{part}" if head else part,
+                                           approval_buttons(reel.id, reel.variant), reply_to=reel.telegram_video_msg_id)
+            else:
+                msg_id = self.tg.send_text(self.chat_id, part)
             if not last:
                 # i na první část náhledu jde odpovědět novým popiskem
                 queue.set_state(self.conn, f"edit_msg:{msg_id}", str(reel.id))
@@ -1718,7 +1791,8 @@ class Bot:
         shape = "na výšku"
         try:
             if not reel.telegram_video_msg_id:
-                video_id = self.tg.send_video(self.chat_id, reel.video_path, video_caption(reel))
+                video_id = self.tg.send_video(self.chat_id, reel.video_path,
+                                              messages.with_topic(video_caption(reel), self._topic(reel)))
                 queue.mark_video_sent(self.conn, reel.id, video_id)
             if reel.video_landscape_path and reel.telegram_landscape_msg_id is None:
                 shape = "na šířku"
@@ -2186,6 +2260,7 @@ class Bot:
     def poll_once(self) -> None:
         offset = int(queue.get_state(self.conn, "tg_offset") or 0)
         for update in self.tg.get_updates(offset):
+            self._update_id = int(update["update_id"])
             try:
                 self.handle(update)
             except Exception as e:  # noqa: BLE001 – jedna rozbitá zpráva nesmí zastavit bota
@@ -2193,6 +2268,8 @@ class Bot:
                     raise
                 log.error("zpracování zprávy %s selhalo: %s", update.get("update_id"), self._safe(e))
                 self._rollback()
+            finally:
+                self._update_id = None
             # posunout i po chybě: restart nesmí znovu zpracovat tlačítko
             queue.set_state(self.conn, "tg_offset", str(int(update["update_id"]) + 1))
 

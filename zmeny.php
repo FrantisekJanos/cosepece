@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-21', 'AI asistent už nevrátí prázdnou odpověď',
+        'U velmi širokých otázek (třeba „shrň celý průběh projednávání zákona“) se stávalo, že AI asistent vyčerpal limit jedné odpovědi dřív, než začal psát, a čtenář dostal prázdnou bublinu s radou „napište pokračuj“. Závěrečnou odpověď teď asistent píše rovnou, a když se mu ji přesto napsat nepodaří, řekne to a poradí otázku zúžit.',
+        [277], false],
     ['2026-12-21', 'Server MCP najde doslova stejný text v jiných dokumentech',
         'Server MCP má nový nástroj shody_textu. K návrhu zákona nebo pozměňovacímu návrhu najde jiné dokumenty Sněmovny, ve kterých stojí doslova stejné pasáže, a u každé uvede místo v obou dokumentech a odkaz na originál na psp.cz. Porovnává jen texty, které web už má: předložené návrhy, schválená znění a pozměňovací návrhy tohoto volebního období. Hledá jen stejné znění, pozměněnou formulaci nenajde. Odliší shodu mezi různými návrhy od shod, které jsou běžné, třeba mezi variantami jednoho pozměňovacího návrhu nebo mezi předloženým a schváleným zněním. Nástroj nic nehodnotí: shoda neříká, kdo text napsal ani odkud ho kdo převzal, a údaje o osobách z vlastností souborů nepoužívá. Na webu ani v chatu tato funkce zatím není a skóre se nemění.',
         [276], false],

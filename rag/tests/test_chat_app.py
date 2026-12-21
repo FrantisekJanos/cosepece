@@ -644,6 +644,39 @@ async def test_cely_tah_ulozi_vse():
     assert otazka["kontext"]["typ"] == "tisk" and otazka["kontext"]["znacka"].startswith("[stránka: tisk 221")
 
 
+async def test_prazdna_odpoved_ma_duvod_a_nejde_jako_ok():      # #271
+    # závěrečné volání na max_tokens bez textu (limit spotřebovalo přemýšlení)
+    s = Svet([ODP_TOOL("get_pn", {"cislo": 2329}), ODP_TEXT("", stop="max_tokens")], n=N(CHAT_MAX_KOL="1"))
+    r = await post(s)
+    await s.dobehni()
+    ud = sse(r.telo)
+    konec = ud[-1][1]
+    assert (konec["stav"], konec["duvod"]) == ("strop", "prazdna")
+    assert not [d for t, d, _ in ud if t == "delta"]
+    z = s.ulozit.zpravy[-1]
+    assert (z["stav"], z["text"], z["overeni"]["duvod"]) == ("strop", "", "prazdna")
+    assert len(s.ulozit.volani_llm) == 2        # cena obou volání je zapsaná
+
+
+async def test_odpoved_jen_z_neznamych_odkazu_je_prazdna():     # #271: po vyčištění nezbyl žádný text
+    s = Svet([ODP_TEXT("[7]")])
+    r = await post(s)
+    await s.dobehni()
+    konec = sse(r.telo)[-1][1]
+    assert (konec["stav"], konec["duvod"]) == ("strop", "prazdna")
+    assert s.ulozit.zpravy[-1]["stav"] == "strop"
+
+
+async def test_useknuta_odpoved_s_textem_zustava_delka():       # #271: text čtenář dostane, hláška je jiná
+    s = Svet([ODP_TEXT("Začátek odpovědi, která", stop="max_tokens")])
+    r = await post(s)
+    await s.dobehni()
+    ud = sse(r.telo)
+    assert (ud[-1][1]["stav"], ud[-1][1]["duvod"]) == ("strop", "delka")
+    assert "".join(d["text"] for t, d, _ in ud if t == "delta") == "Začátek odpovědi, která"
+    assert s.ulozit.zpravy[-1]["text"] == "Začátek odpovědi, která"
+
+
 async def test_odstavec_s_citatem_jde_ven_az_po_overeni():
     projev = Polozka("projev:10/1/2/3", "projev", "Jan Novák (ANO), 1. 2. 2026",
                      "Tento zákon přinese lidem levnější energie a nižší účty.", {"recnik": "Jan Novák", "klub": "ANO"})

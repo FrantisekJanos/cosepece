@@ -798,6 +798,10 @@ class Sluzba:
             for typ, data in await vystup.konec():
                 beh.pridej(typ, data)
             text = vystup.text
+            if not text.strip() and stav in ("ok", "strop") and duvod in (None, "delka"):
+                # pojistka (#271): čtenář nikdy nedostane prázdnou odpověď jako hotovou. Smyčka to hlásí sama,
+                # tady se zachytí i text, ze kterého po vyčištění odkazů nic nezbylo.
+                stav, duvod = "strop", "prazdna"
         citovane = p.registr.oznac_citovane(text) if text else []
         ulozit = {z.n: z for z in p.registr.nove()}
         for c in citovane:

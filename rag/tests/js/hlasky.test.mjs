@@ -77,8 +77,19 @@ test("strop: useknutá odpověď má vlastní hlášku, ne prázdnou bublinu", (
   assert.equal(x.blokuje, false);
 });
 
+test("prázdná odpověď: hláška neříká, že text skončil uprostřed, ani ať čtenář píše pokračuj", () => {
+  const x = hlaskaKonce({stav: "strop", duvod: "prazdna", text: ""});
+  assert.match(x.text, /nestihl napsat/);
+  assert.doesNotMatch(x.text, /uprostřed|pokračuj/);
+  assert.equal(x.blokuje, false);
+  // useknutý text bez znaku (starší odpovědi s důvodem delka) dostane stejnou hlášku, ne „skončila uprostřed“
+  assert.equal(hlaskaKonce({stav: "strop", duvod: "delka", text: ""}).text, x.text);
+  assert.equal(hlaskaKonce({stav: "strop", duvod: "delka", text: "  \n"}).text, x.text);
+  assert.match(hlaskaKonce({stav: "strop", duvod: "delka", text: "Useknutá"}).text, /uprostřed/);
+});
+
 test("každý důvod zastavení má vlastní hlášku a říká, co dál", () => {
-  const konce = [["strop", "delka"], ["strop", "kola"], ["strop", "data"], ["strop", "cena"], ["strop", "cas"],
+  const konce = [["strop", "prazdna"], ["strop", "delka"], ["strop", "kola"], ["strop", "data"], ["strop", "cena"], ["strop", "cas"],
     ["preruseno", "uzivatel"], ["preruseno", "odpojeni"], ["preruseno", "spojeni"], ["chyba", "cas"],
     ["chyba", "pretizeno"], ["strop", undefined], ["preruseno", undefined], ["chyba", undefined], ["odmitnuto"]];
   const texty = konce.map(([stav, duvod]) => hlaskaKonce({stav, duvod, text: "x"}).text);

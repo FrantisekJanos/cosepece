@@ -3,7 +3,10 @@
 Volání jde přes `client.beta.messages.stream`: text se streamuje přes `na_text`, výsledek je z
 `stream.get_final_message()`. Systémový prompt a poslední blok poslední zprávy nesou `cache_control`
 (posuvná zarážka: další volání tahu čte celou předchozí konverzaci z cache). Bez `thinking` (modely 5.5
-přemýšlejí adaptivně, `disabled` je 400), bez `temperature`, `top_p`, `top_k`; hloubku řídí `effort`.
+přemýšlejí adaptivně), bez `temperature`, `top_p`, `top_k`; hloubku řídí `effort`. Výjimka je volání
+s `premysleni=False` (závěrečná odpověď tahu, #271): `max_tokens` platí pro přemýšlení i text dohromady
+a přemýšlení umí limit spotřebovat celý, takže odpověď nemá žádný text. Kde to API přijme
+(`umi_bez_premysleni`), jde takové volání s `thinking: disabled`.
 Opakování při 429, 5xx a výpadku spojení dělá SDK (`max_retries`, výchozí 2); co nevyjde ani potom,
 je `Pretizeno`. Ostatní chyby API (400, 401…) se propustí, smyčka z nich udělá stav `chyba`.
 """
@@ -24,6 +27,19 @@ import httpx2 as httpx
 _CACHE = {"type": "ephemeral"}
 # Chyba ve streamu (událost `error`) přijde se stavem HTTP 200; o přetížení rozhoduje typ chyby v těle.
 _TYPY_PRETIZENI = frozenset({"overloaded_error", "rate_limit_error", "api_error"})
+
+
+# Kde API přijme `thinking: {"type": "disabled"}` (dokumentace Anthropic, Thinking configuration, tabulka
+# „Thinking types by model“, stav 21. 12. 2026): Haiku 5.5 při effortu high a nižším. Sonnet 5.5 a Opus 5.5
+# vracejí 400, neznámý model sem nepatří. Nový model přidej až podle té tabulky.
+_BEZ_PREMYSLENI: dict[str, frozenset[str]] = {
+    "claude-haiku-5-5": frozenset({"low", "medium", "high"}),
+}
+
+
+def umi_bez_premysleni(model: str, effort: str) -> bool:
+    """Přijme API pro tento model a effort volání s vypnutým přemýšlením?"""
+    return effort in _BEZ_PREMYSLENI.get(model, ())
 
 
 class Pretizeno(Exception):
@@ -71,6 +87,7 @@ class Usage:
     vystup: int
     cache_cteni: int
     cache_zapis: int
+    premysleni: int = 0   # část `vystup` spotřebovaná přemýšlením (usage.output_tokens_details), cena je ve vystup
 
 
 @dataclass(frozen=True)
@@ -85,7 +102,8 @@ class Odpoved:
 class LLM(Protocol):
     async def volej(self, *, model: str, effort: str, system: str, tools: list[dict], messages: list[dict],
                     max_tokens: int, na_text: Callable[[str], Awaitable[None]],
-                    tool_choice: dict | None = None, timeout_s: float | None = None) -> Odpoved: ...
+                    tool_choice: dict | None = None, timeout_s: float | None = None,
+                    premysleni: bool = True) -> Odpoved: ...
 
 
 def _se_zarazkou(messages: list[dict]) -> list[dict]:
@@ -129,7 +147,8 @@ def _usage(u) -> Usage:
     if pokusy:
         soucet = [sum(c) for c in zip(*(_cisla_usage(p) for p in pokusy))]
         horni = [max(a, b) for a, b in zip(horni, soucet)]
-    return Usage(*horni)
+    podrobnosti = getattr(u, "output_tokens_details", None)
+    return Usage(*horni, premysleni=int(getattr(podrobnosti, "thinking_tokens", 0) or 0))
 
 
 TIMEOUT_VOLANI_S = 30   # výchozí strop jednoho pokusu; služba posílá timeout_s ze zbývajícího času tahu
@@ -147,15 +166,22 @@ class AnthropicLLM:
 
     async def volej(self, *, model: str, effort: str, system: str, tools: list[dict], messages: list[dict],
                     max_tokens: int, na_text: Callable[[str], Awaitable[None]],
-                    tool_choice: dict | None = None, timeout_s: float | None = None) -> Odpoved:
-        """`timeout_s` = strop jednoho pokusu (SDK opakuje nejvýš MAX_OPAKOVANI); vypršení = `CasVyprsel`."""
+                    tool_choice: dict | None = None, timeout_s: float | None = None,
+                    premysleni: bool = True) -> Odpoved:
+        """`timeout_s` = strop jednoho pokusu (SDK opakuje nejvýš MAX_OPAKOVANI); vypršení = `CasVyprsel`.
+        `premysleni=False` vypne přemýšlení tam, kde to API přijme (`umi_bez_premysleni`), jinde se nic nemění.
+        Změna `thinking.type` uprostřed tahu podle dokumentace nevrací chybu, ale zneplatní cache zpráv: volání
+        proto jde bez zarážky na zprávách (zápis do cache by už nikdo nepřečetl) a platí vstup plnou sazbou."""
+        bez = not premysleni and umi_bez_premysleni(model, effort)
         kwargs: dict = {
             "model": model,
             "max_tokens": max_tokens,
             "system": [{"type": "text", "text": system, "cache_control": dict(_CACHE)}],
-            "messages": _se_zarazkou(messages),
+            "messages": list(messages) if bez else _se_zarazkou(messages),
             "output_config": {"effort": effort},
         }
+        if bez:
+            kwargs["thinking"] = {"type": "disabled"}
         if tools:
             kwargs["tools"] = tools
         if tool_choice is not None:

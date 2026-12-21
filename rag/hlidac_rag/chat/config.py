@@ -107,6 +107,10 @@ class Nastaveni:
     # CHAT_EVAL_ROZPOCET_DEN_USD: vlastní denní rozpočet evalu chatu (hlavička X-Chat-Eval). 0 = eval podléhá stropům
     # čtenářů jako dřív; > 0 = eval má jen tento strop a do útraty čtenářů (den, hodina, měsíc, IP) se nepočítá (#207)
     eval_rozpocet_den: float = 0.0
+    # CHAT_ZAVER_BEZ_PREMYSLENI: závěrečná odpověď tahu (po stropu kol, ceny, dat nebo času, bez nástrojů) jde bez
+    # přemýšlení, kde to model umí (llm.umi_bez_premysleni). Přemýšlení se počítá do max_tokens a umělo spotřebovat
+    # celý limit, takže odpověď neměla žádný text (#271). 0 = závěr přemýšlí jako ostatní volání.
+    zaver_bez_premysleni: bool = True
 
 
 def _hodnota(env: Mapping[str, str], jmeno: str, vychozi, typ, minimum=0):
@@ -199,4 +203,5 @@ def nacti(env: Mapping[str, str]) -> Nastaveni:
         max_nahlaseni_den=_hodnota(env, "CHAT_MAX_NAHLASENI_DEN", 200, int),
         provozovatel=_hodnota(env, "CHAT_PROVOZOVATEL", "", str),
         eval_rozpocet_den=_hodnota(env, "CHAT_EVAL_ROZPOCET_DEN_USD", 0.0, float),
+        zaver_bez_premysleni=_hodnota(env, "CHAT_ZAVER_BEZ_PREMYSLENI", True, bool),
     )

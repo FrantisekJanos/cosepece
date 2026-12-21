@@ -81,13 +81,20 @@ def test_cena_sonnet():
 
 def test_cena_haiku_a_neznamy_model():
     assert cena_usd("claude-haiku-5-5", 10000, 1000) == pytest.approx(0.0015)
+    # prompt nad 100 000 tokenů (vstup + čtení cache + zápis do cache): všechny sazby pětinásobné (#271)
+    assert cena_usd("claude-haiku-5-5", 100_000, 1000) == pytest.approx(0.0105)
+    assert cena_usd("claude-haiku-5-5", 100_001, 1000) == pytest.approx(5 * (100_001 * 0.10 + 1000 * 0.50) / 1e6)
+    assert cena_usd("claude-haiku-5-5", 1, 1000, 60_000, 40_000) == pytest.approx(
+        5 * (1 * 0.10 + 1000 * 0.50 + 60_000 * 0.01 + 40_000 * 0.125) / 1e6)
+    assert cena_usd("claude-sonnet-5-5", 200_000, 0) == pytest.approx(0.4)        # Sonnet má jednu sazbu
     with pytest.raises(KeyError):
         cena_usd("claude-neco", 1, 1)
 
 
 def test_cenik_z_env():
     c = nacti_cenik({"CHAT_CENIK": '{"claude-haiku-5-5": [0.2, 1.0, 0.02, 0.25]}'})
-    assert cena_usd("claude-haiku-5-5", 1_000_000, 0, cenik=c) == pytest.approx(0.2)
+    assert cena_usd("claude-haiku-5-5", 100_000, 0, cenik=c) == pytest.approx(0.02)
+    assert cena_usd("claude-haiku-5-5", 1_000_000, 0, cenik=c) == pytest.approx(1.0)      # dlouhý prompt 5×
 
 
 def test_neplatny_cenik_selze():

@@ -89,7 +89,7 @@ test("prázdná odpověď: hláška neříká, že text skončil uprostřed, ani
 });
 
 test("každý důvod zastavení má vlastní hlášku a říká, co dál", () => {
-  const konce = [["strop", "prazdna"], ["strop", "delka"], ["strop", "kola"], ["strop", "data"], ["strop", "cena"], ["strop", "cas"],
+  const konce = [["strop", "prazdna"], ["strop", "premysleni"], ["strop", "delka"], ["strop", "kola"], ["strop", "data"], ["strop", "cena"], ["strop", "cas"],
     ["preruseno", "uzivatel"], ["preruseno", "odpojeni"], ["preruseno", "spojeni"], ["chyba", "cas"],
     ["chyba", "pretizeno"], ["strop", undefined], ["preruseno", undefined], ["chyba", undefined], ["odmitnuto"]];
   const texty = konce.map(([stav, duvod]) => hlaskaKonce({stav, duvod, text: "x"}).text);

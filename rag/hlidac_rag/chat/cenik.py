@@ -22,6 +22,19 @@ CENY: dict[str, Cena] = {
 }
 
 
+# Sazby podle délky promptu (přehled modelu Claude Haiku 5.5 v dokumentaci Anthropic, 21. 12. 2026): nad
+# 100 000 tokenů promptu platí pětinásobek u vstupu, výstupu i cache. Prompt = vstup + čtení cache + zápis do cache.
+# Chat se nad hranici dostat může (historie 60 000, výsledky nástrojů 40 000, prefix 6 000 a výstupy dřívějších kol
+# tahu včetně přemýšlení), stropy útraty proto musí počítat s vyšší sazbou.
+DLOUHY_PROMPT: dict[str, tuple[int, float]] = {"claude-haiku-5-5": (100_000, 5.0)}
+
+
+def nasobek_delky(model: str, prompt_tokenu: int) -> float:
+    """Násobek sazeb pro prompt této délky (1.0 = základní sazby)."""
+    prah, nasobek = DLOUHY_PROMPT.get(model, (0, 1.0))
+    return nasobek if prah and prompt_tokenu > prah else 1.0
+
+
 def nacti_cenik(env: Mapping[str, str]) -> dict[str, Cena]:
     """Vestavěný ceník s přepisem z `CHAT_CENIK` (JSON `{model: [vstup, výstup, čtení, zápis]}`)."""
     cenik = dict(CENY)
@@ -49,9 +62,10 @@ def cena_usd(
     cache_zapis: int = 0,
     cenik: dict[str, Cena] | None = None,
 ) -> float:
-    """Cena volání v USD. Neznámý model = `KeyError` (cenu nikdy neodhadujeme)."""
+    """Cena volání v USD. Neznámý model = `KeyError` (cenu nikdy neodhadujeme). Delší prompt má vyšší sazby
+    (`DLOUHY_PROMPT`)."""
     c = (cenik if cenik is not None else CENY)[model]
-    return (
+    return nasobek_delky(model, vstup + cache_cteni + cache_zapis) * (
         vstup * c.vstup
         + vystup * c.vystup
         + cache_cteni * c.cache_cteni

@@ -9,10 +9,10 @@ from test_chat_smycka import (EV, MODEL, N, ODP_STOP, ODP_TEXT, ODP_TOOL, ODP_TO
 from hlidac_rag.chat.beh import BehTahu
 from hlidac_rag.chat.config import nacti
 from hlidac_rag.chat.historie import odhad_tokenu
-from hlidac_rag.chat.llm import Usage
+from hlidac_rag.chat.llm import Odpoved, Usage
 from hlidac_rag.chat.nastroje import Vysledek
 from hlidac_rag.chat.registr import Registr
-from hlidac_rag.chat.smycka import tah
+from hlidac_rag.chat.smycka import POKYN_STROP, tah
 
 pytestmark = pytest.mark.anyio
 
@@ -217,3 +217,91 @@ async def test_strop_tahu_drzi_i_pres_vic_kol(strop, znaku):
     # Kde se závěr bez cache vejde po prvním kole (0,006 + 0,0075 USD), smyčka přestane hledat včas, aby na něj
     # zbylo: další kolo nesmí závěr vrátit k přemýšlení, které umí limit odpovědi spotřebovat.
     assert f.prijate[-1][1] is (strop < 0.02), f.prijate
+
+
+# ---------------------------------------------------------------- záchranné závěrečné volání (#271, druhý běh)
+# Log z produkce: „volání skončilo na max_tokens: výstup 8000 tokenů, z toho přemýšlení 7999, bloky ['thinking'],
+# závěrečné False“. Limit spotřebovalo přemýšlení v běžném volání (nástroje ještě povolené), závěr bez přemýšlení
+# se tedy vůbec nespustil.
+
+JEN_PREMYSLENI = Odpoved([{"type": "thinking", "thinking": "", "signature": "useknuty"}], "max_tokens",
+                         Usage(1000, 8000, 0, 0, premysleni=7999), HAIKU, 10)
+
+
+async def test_beznemu_volani_bez_textu_nasleduje_jedno_zaverecne_bez_premysleni():
+    f = ZaznamLLM([JEN_PREMYSLENI, replace(ODP_TEXT("Odpověď z toho, co mám."), model=HAIKU)])
+    u = await _tah(f, NH, HAIKU)
+    k = u[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "premysleni", "Odpověď z toho, co mám.")
+    assert f.premysleni == [True, False] and f.prijate_tool_choice == [None, {"type": "none"}]
+    # useknutá odpověď (neúplný blok přemýšlení) se zpět neposílá: API odmítá zprávu asistenta končící přemýšlením
+    assert [m["role"] for m in f.prijate[1]] == ["user"]
+    assert f.prijate[1][0]["content"] == [{"type": "text", "text": M[0]["content"]}, {"type": "text", "text": POKYN_STROP}]
+    assert M == [{"role": "user", "content": "Prošel PN 2329?"}]          # zprávy volajícího se nemění
+    assert len([x for x in u if x.typ == "volani_llm"]) == 2 and k["cena_usd"] > 0
+
+
+async def test_zachrana_po_kole_s_nastroji_necha_vysledky_a_vynecha_useknutou_odpoved():
+    f = ZaznamLLM([replace(ODP_TOOL("get_tisk", {"ct": 1}), model=HAIKU), JEN_PREMYSLENI,
+                   replace(ODP_TEXT("Shrnutí."), model=HAIKU)])
+    u = await _tah(f, NH, HAIKU)
+    assert (u[-1].data["duvod"], u[-1].data["text"], u[-1].data["kol"]) == ("premysleni", "Shrnutí.", 1)
+    zpravy = f.prijate[2]
+    assert [m["role"] for m in zpravy] == ["user", "assistant", "user"]
+    assert [b["type"] for b in zpravy[-1]["content"]] == ["tool_result", "text"]
+    assert zpravy[-1]["content"][-1]["text"] == POKYN_STROP
+    assert not any(b.get("type") == "thinking" for m in zpravy if isinstance(m["content"], list) for b in m["content"])
+    # zprávy druhého volání (na kterém limit došel) zůstaly beze změny
+    assert [b["type"] for b in f.prijate[1][-1]["content"]] == ["tool_result"]
+
+
+async def test_zachrana_jen_jednou_a_bez_textu_konci_prazdna():
+    f = ZaznamLLM([JEN_PREMYSLENI, replace(ODP_STOP("max_tokens"), model=HAIKU)])
+    k = (await _tah(f, NH, HAIKU))[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "prazdna", "") and len(f.premysleni) == 2
+    f = ZaznamLLM([JEN_PREMYSLENI, replace(ODP_STOP("max_tokens", "Začátek"), model=HAIKU)])
+    k = (await _tah(f, NH, HAIKU))[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "delka", "Začátek")
+
+
+async def test_useknuty_text_se_nezachranuje_ctenar_ho_uz_vidi():
+    # přemýšlení 7253 z 8000 a pár vět textu: druhé volání by text zdvojilo, pokračovat nejde (prefill API odmítá)
+    cast = Odpoved([{"type": "thinking", "thinking": "", "signature": "s"}, {"type": "text", "text": "Tisk 67 prošel"}],
+                   "max_tokens", Usage(1000, 8000, 0, 0, premysleni=7253), HAIKU, 10)
+    f = ZaznamLLM([cast])
+    k = (await _tah(f, NH, HAIKU))[-1].data
+    assert (k["stav"], k["duvod"], k["text"]) == ("strop", "delka", "Tisk 67 prošel") and len(f.premysleni) == 1
+
+
+async def test_zachrana_jen_kdyz_model_umi_bez_premysleni_a_neni_vypnuta():
+    f = ZaznamLLM([ODP_STOP("max_tokens")])
+    assert (await _tah(f, N, MODEL))[-1].data["duvod"] == "prazdna" and len(f.premysleni) == 1     # Sonnet
+    f = ZaznamLLM([JEN_PREMYSLENI])
+    k = (await _tah(f, replace(NH, zaver_bez_premysleni=False), HAIKU))[-1].data
+    assert k["duvod"] == "prazdna" and len(f.premysleni) == 1
+
+
+async def test_zachrana_se_musi_vejit_do_stropu_tahu():
+    # první volání 0,005 USD (10 000 vstup + 8 000 výstup); záchrana bez cache nejvýš 0,00125 + 0,004
+    drahe = replace(JEN_PREMYSLENI, usage=Usage(10000, 8000, 0, 0, premysleni=7999))
+    n = replace(NH, max_tokenu_odpovedi=8000)
+    f = ZaznamLLM([drahe])
+    k = (await _tah(f, replace(n, strop_tahu=0.010), HAIKU))[-1].data
+    assert (k["duvod"], len(f.premysleni)) == ("prazdna", 1) and k["cena_usd"] <= 0.010
+    # nejhorší případ záchrany: celý vstup sazbou zápisu do cache a plný výstup
+    f = ZaznamLLM([drahe, Odpoved([{"type": "text", "text": "x"}], "end_turn", Usage(0, 8000, 0, 10100), HAIKU, 10)])
+    k = (await _tah(f, replace(n, strop_tahu=0.0105), HAIKU))[-1].data
+    assert (k["duvod"], len(f.premysleni)) == ("premysleni", 2) and k["cena_usd"] <= 0.0105
+
+
+async def test_zachrana_se_musi_vejit_do_casu_tahu():
+    n = replace(NH, max_tokenu_odpovedi=8000)
+    f = ZaznamLLM([JEN_PREMYSLENI])
+    k = (await _tah(f, n, HAIKU, zbyva_s=lambda: 12.0))[-1].data       # na odpověď by zbylo pod 1 500 tokenů
+    assert (k["duvod"], len(f.premysleni)) == ("prazdna", 1)
+    f = ZaznamLLM([JEN_PREMYSLENI, replace(ODP_TEXT("Stručně."), model=HAIKU)])
+    k = (await _tah(f, n, HAIKU, zbyva_s=lambda: 25.0))[-1].data
+    assert k["duvod"] == "premysleni" and f.prijate_max == [8000, 3000]      # (25 − 5) s × 150 tokenů/s
+    f = ZaznamLLM([JEN_PREMYSLENI, replace(ODP_TEXT("Celá."), model=HAIKU)])
+    await _tah(f, n, HAIKU, zbyva_s=lambda: 300.0)
+    assert f.prijate_max == [8000, 8000]                                # nikdy víc než max_tokenu_odpovedi

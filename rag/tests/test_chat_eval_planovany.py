@@ -244,7 +244,9 @@ def _main(tmp_path, odpovedi, *argumenty, capsys, scenare=None):
     soubor.write_text(json.dumps(scenare or [_scenar("N1", zrcadlo="z"), _scenar("N2", zrcadlo="z")],
                                  ensure_ascii=False), encoding="utf-8")
     s = Svet([ODP_TEXT(o) for o in odpovedi])
-    kod = chat_eval.main(["--url", PUVOD, "--sada", "zrcadla", "--max-usd", "5", "--scenare", str(soubor), *argumenty],
+    # --kluby: bez něj by běh stahoval složení klubů z psp.cz (v CI občas selže a běh skončí kódem 2)
+    kod = chat_eval.main(["--url", PUVOD, "--sada", "zrcadla", "--max-usd", "5", "--scenare", str(soubor),
+                          "--kluby", "A,B", *argumenty],
                          env={"CHAT_EVAL_KLIC": EVAL_KLIC, "CHAT_MODEL": "claude-haiku-5-5"}, http=_klient(s))
     return kod, capsys.readouterr(), s
 

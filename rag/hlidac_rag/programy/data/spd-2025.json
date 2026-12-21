@@ -1,0 +1,773 @@
+{
+ "klic": "spd-2025",
+ "pdf": {
+  "url": "https://spd.cz/wp-content/uploads/2025/09/Program-SPD-pro-volby-do-Poslanecke-snemovny-2025.pdf",
+  "archiv": "https://web.archive.org/web/20251001173258/https://spd.cz/wp-content/uploads/2025/09/Program-SPD-pro-volby-do-Poslanecke-snemovny-2025.pdf",
+  "sha256": "b74bfc6f6ba755e6d2ac390fad2ff4db56adf789083f69efe8c2db38c09c0a88",
+  "bajtu": 557024,
+  "overeno": "2026-12-20"
+ },
+ "prevod": "python -m hlidac_rag.programy.prevod_pdf spd-2025 <soubor.pdf> (pdftohtml 26.06.0)",
+ "body": [
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Levné kvalitní potraviny, žádná zlodějina!",
+   "text": "Dohlédneme na řetězce, aby nešidily lidi.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Zlevníme energie. NE Green Dealu!",
+   "text": "Vrátíme cenotvorbu pod kontrolu státu. NE emisním povolenkám.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Důstojné důchody pro seniory a zdravotně postižené občany!",
+   "text": "Valorizaci. Odchod do důchodu max. v 65 letech.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Bezpečí a NE masové migraci!",
+   "text": "Odmítneme Migrační pakt EU.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Dostupné zdravotnictví pro všechny!",
+   "text": "Vrátíme výrobu léků do České republiky.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Dostupné bydlení pro lidi!",
+   "text": "Družstevní byty, uvolníme státní pozemky, zjednodušíme stavění.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Stop cenzuře, pravda není zločin!",
+   "text": "Žádné trestání za názory.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Peníze Čechům a Moravanům!",
+   "text": "Férové platy místo levné práce. Žádné zvyšování daní.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › Žádné dávky pro cizince a nepřizpůsobivé!",
+   "text": "Pomocná ruka pro slušné občany. Revize pobytu Ukrajinců.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO › ČR na 1. místě. Zákon o referendu!",
+   "text": "Vy sami rozhodnete! I o členství v EU.",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO",
+   "text": "„SPD = Strážce národního zájmu. Neuhneme!“",
+   "strana": 2
+  },
+  {
+   "kapitola": "NAŠE VOLEBNÍ DESATERO",
+   "text": "Tomio Okamura",
+   "strana": 2
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "Česká republika se nachází v rozhodujícím okamžiku svých moderních dějin. Naše země čelí souběhu krizí – hospodářské, sociální, energetické i bezpečnostní – které jsou důsledkem neodpovědné politiky vlády Petra Fialy a zároveň sílícího tlaku ze strany Evropské unie. Český stát je zbavován své suverenity a občané jsou vystaveni stále vyšším daním, zatímco jejich životní úroveň klesá.",
+   "strana": 3
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "Vláda Petra Fialy ve svých předvolebních slibech tvrdila, že občanům přinese stabilitu a prosperitu. Nesplnila však vůbec nic. Namísto levnějších energií a dostupného bydlení přinesla rekordní inflaci, zadlužování země a bezprecedentní nárůst životních nákladů. Namísto podpory občanů odevzdala naši ekonomiku diktátu Evropské unie a její ideologii a vlastním politickým kšeftům. Lhali, lžou a lhát budou, a když se občané nebo opozice proti těmto krokům ozvou, vláda reaguje snahou kriminalizovat svobodný názor a umlčet kritiku.",
+   "strana": 3
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "Současně tato vláda upřednostňuje zájmy cizí země před potřebami vlastních občanů. Ukrajina dostává miliardy korun nejen na zbrojení, ale i na zdravotní, sociální a další zajištění – zatímco naši lidé čelí drahým energiím, nedostatku bydlení, dlouhým čekacím lhůtám ve zdravotnictví a podfinancovaným sociálním službám. To je neobhajitelné a v přímém rozporu se zájmy České republiky.",
+   "strana": 3
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "Evropská unie mezitím prosazuje projekty, které pro naši zemi znamenají vážnou hrozbu. Green Deal EU ničí naši energetiku, zdražuje energie, ohrožuje průmysl a zemědělství a dělá z občanů rukojmí nerealistických klimatických ideologií. Migrační pakt EU je pokusem vnutit naší zemi povinné přerozdělování nelegálních migrantů z Afriky a islámských zemí a tím trvale změnit bezpečnostní i kulturní prostředí České republiky. Tyto politiky odmítáme – jsou v přímém rozporu se zájmy českých občanů a budoucností našeho státu.",
+   "strana": 3
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "POKUD NEODMÍTNEME GREEN DEAL EU, SYSTÉM OBCHODOVÁNÍ S EMISNÍMI POVOLENKAMI A MASIVNÍ NAVYŠOVÁNÍ VÝDAJŮ NA ZBROJENÍ, KTERÉ BY V ROCE 2030 ZNAMENALO KAŽDOU PÁTOU KORUNU Z ROZPOČTU, BUDE TO KONEC ČESKÉ REPUBLIKY.",
+   "strana": 3
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "PROTO NÁM SVÝMI HLASY POMOZTE TYTO ŠÍLENÉ PLÁNY SOUČASNÉ VLÁDY PETRA FIALY ZAMÍTNOUT!",
+   "strana": 3
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "Spojili jsme se pro Vás, aby žádný hlas nepropadl a máme tak sílu věci měnit! Prostě Česko, jaké chcete!",
+   "strana": 3
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "Hnutí SPD spolupracuje s dalšími vlasteneckými stranami (Svobodní, Trikolóra a PRO). Společně tvoříme jednotný blok, který nabízí českým občanům skutečnou alternativu k současnému chaosu a bezmoci. Jsme silou, která nebojuje o moc pro sebe, ale o budoucnost pro naši zemi a její občany. Naše vize jsme shrnuli do patnácti programových okruhů, které vycházejí z následujících programových priorit:",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "SUVERÉNNÍ STÁT Česká republika musí znovu získat rozhodovací pravomoci a samostatnost. O našich zákonech, hranicích, hospodářství i bezpečnosti mají rozhodovat Češi, ne nevolení byrokraté v Bruselu.",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "VYROVNANÉ ROZPOČTY A PROSPERITA Odmítáme život na dluh. Peníze občanů mají být investovány do skutečných potřeb lidí – do kvalitního zdravotnictví, školství, infrastruktury a podpory domácího podnikání, nikoli do financování cizích válek či nefunkčních projektů EU.",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "LEVNĚJŠÍ A KVALITNÍ ŽIVOT Prosadíme nižší ceny energií a potravin, dostupné bydlení pro rodiny, spravedlivé mzdy a důchody, kvalitní sociální služby i zdravotnictví. Český občan má právo žít důstojně ve vlastní zemi.",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "MÍR A OBRANA ZEMĚ Česká republika nechce válku. Chceme armádu, která bude bránit naše území a občany, ale odmítáme závody ve zbrojení a podporu Ukrajiny navíc na dluh, a tím pádem i zatahování České republiky do konfliktů, které nejsou v našem zájmu.",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "ODMÍTNUTÍ GREEN DEALU A MIGRAČNÍHO PAKTU EU Tyto ideologické projekty ohrožují naši ekonomiku, bezpečnost a svobodu – proto je jednoznačně odmítáme.",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "TRADIČNÍ HODNOTY A IDENTITA Naší povinností je chránit český jazyk, kulturu, historii a tradice před globalistickou unifikací. Český národ má právo na svou identitu, kterou nesmí ztratit.",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "Česká republika potřebuje změnu! Potřebuje vládu, která bude hájit zájmy vlastních občanů, nikoli cizí mocnosti, nadnárodní korporace nebo nefunkční ideologické projekty. Potřebuje vedení, které dokáže vrátit lidem naději, důstojnost a hrdost.",
+   "strana": 4
+  },
+  {
+   "kapitola": "PREAMBULE POLITICKÉHO PROGRAMU SPD",
+   "text": "SPD s podporou Svobodných, Trikolory a PRO nabízí cestu k bohatému, svobodnému a bezpečnému státu s občany. Česká republika může být zemí, kde lidé žijí dobře, kde stát slouží občanům a kde je zajištěna spravedlnost, mír a svoboda. Vrátíme naši zemi lidem. Naše země – naše pravidla! To je naše vize pro následující roky – a naše odpověď na výzvy současnosti.",
+   "strana": 4
+  },
+  {
+   "kapitola": "1) LEVNÉ POTRAVINY A POTRAVINOVÁ BEZPEČNOST › DOHLÉDNEME NA ŘETĚZCE, ABY NEŠIDILY LIDI",
+   "text": "Budeme usilovat o to, aby se českým zemědělcům vyplatilo vyrábět doma a aby měli spotřebitelé dostupné, kvalitní a cenově přijatelné potraviny z domácích zdrojů. Zaměříme se na účinné prosazování zákona o významné tržní síle a důsledné využívání pravomocí Úřadu pro ochranu hospodářské soutěže proti zneužívání dominantního postavení nadnárodními řetězci. Podpoříme přímý prodej od výrobců, zkrácení dodavatelských řetězců a rozvoj domácího zpracovatelského průmyslu.",
+   "strana": 5
+  },
+  {
+   "kapitola": "1) LEVNÉ POTRAVINY A POTRAVINOVÁ BEZPEČNOST › OCHRANA PŘÍRODY, KRAJINY, PŮDY",
+   "text": "Podporujeme ochranu přírody. Stop klimatickým ideologiím, v podobě obnovitelných zdrojů energie (OZE) – větrných a fotovoltaických elektráren. Omezíme v této věci nové zábory zemědělské půdy.",
+   "strana": 5
+  },
+  {
+   "kapitola": "1) LEVNÉ POTRAVINY A POTRAVINOVÁ BEZPEČNOST › NEPŘIPUSTÍME ZELENÉ ŠÍLENSTVÍ V ČESKÉ REPUBLICE",
+   "text": "V oblasti tvorby krajiny, vodního hospodářství a ochrany životního prostředí chceme zastavit ideologické projekty (Green Deal), unijní opatření (Fit for 55) a používat pouze udržitelná a obhajitelná opatření.",
+   "strana": 5
+  },
+  {
+   "kapitola": "1) LEVNÉ POTRAVINY A POTRAVINOVÁ BEZPEČNOST › VEŠKERÁ VODA ZPĚT DO ČESKÉHO VLASTNICTVÍ",
+   "text": "Voda musí sloužit lidem, ne jako zboží nadnárodních korporací. Získáme zpět kontrolu nad vodou, ČR si musí v rámci vody udržet svoji soběstačnost.",
+   "strana": 5
+  },
+  {
+   "kapitola": "1) LEVNÉ POTRAVINY A POTRAVINOVÁ BEZPEČNOST › OCHRANA VESNICE",
+   "text": "Budeme chránit venkovské oblasti před jejich dalším vylidňováním. To vyžaduje odstranění nekalé konkurence zahraničních korporací zrušením jejich daňových pobídek a zlepšení podnikatelské pozice českých zemědělců snížením jejich zbytečných nákladů.",
+   "strana": 5
+  },
+  {
+   "kapitola": "1) LEVNÉ POTRAVINY A POTRAVINOVÁ BEZPEČNOST › SOLIDARITA TAKÉ PRO ZVÍŘATA",
+   "text": "Pokrok společnosti se měří i podle toho, jak zachází se zvířaty. Zvířata musí být chráněna před utrpením a týráním. Podpoříme české farmáře a produkci malých regionálních farem.",
+   "strana": 5
+  },
+  {
+   "kapitola": "2) NÍZKÉ CENY ENERGIÍ, KONEC GREEN DEALU A EMISNÍCH POVOLENEK › ODMÍTÁME GREEN DEAL EU, KTERÝ NIČÍ NAŠI PROSPERITU",
+   "text": "Klimatická neutralita je ideologická utopie, která nemá v hospodářské praxi opodstatnění. Nemůžeme akceptovat deindustrializaci Evropy.",
+   "strana": 6
+  },
+  {
+   "kapitola": "2) NÍZKÉ CENY ENERGIÍ, KONEC GREEN DEALU A EMISNÍCH POVOLENEK › SNÍŽENÍ ZÁVISLOSTI NA CIZÍCH ZEMÍCH – UDRŽITELNÁ VÝROBA ENERGIE",
+   "text": "ČR musí snížit svou závislost na ostatních státech v energetickém sektoru. Nezbytným předpokladem pro energetickou bezpečnost je, aby naše energetická infrastruktura byla převážně majetkem ČR. Zřídíme státního obchodníka s elektřinou a plynem, který bude nakupovat energie přímo od výrobců. Tím odstraníme zbytečné mezičlánky a spekulace, které dnes uměle zvyšují ceny. Státní obchodník zajistí férové a stabilní podmínky pro občany i firmy.",
+   "strana": 6
+  },
+  {
+   "kapitola": "2) NÍZKÉ CENY ENERGIÍ, KONEC GREEN DEALU A EMISNÍCH POVOLENEK › SNÍŽÍME CENY ELEKTŘINY A PLYNU",
+   "text": "Hlavním kritériem nákupu musí být cena. Prosazujeme zrušení poplatků z OZE a odstoupení od Lipské burzy. Energie musí být dostupná pro každého, nízké ceny energií znamenají nízké ceny na celém trhu. Usilujeme o zrušení systému emisních povolenek.",
+   "strana": 6
+  },
+  {
+   "kapitola": "2) NÍZKÉ CENY ENERGIÍ, KONEC GREEN DEALU A EMISNÍCH POVOLENEK › CENOTVORBA ZPĚT POD ENERGETICKÝ REGULAČNÍ ÚŘAD",
+   "text": "Budeme usilovat o převedení cenotvorby zpět pod Energetický regulační úřad, podobně jako tomu bylo do roku 2001. Cílem je, aby ceny odrážely reálné náklady, nikoli burzovní spekulace. Dostupné ceny energií jsou základní podmínka pro život i podnikání, a proto musí být snesitelné pro všechny občany i firmy. Férové nastavení cen přinese jistotu do rodinných rozpočtů a stabilitu pro naši ekonomiku.",
+   "strana": 6
+  },
+  {
+   "kapitola": "3) SPRAVEDLIVÉ DŮCHODY A POMOC ZDRAVOTNĚ POSTIŽENÝM › DŮCHODY",
+   "text": "Vrátíme právo na odchod do starobního důchodu na 65 let věku, pro příslušníky náročných profesí v 60 letech. Vyšší důchody pro seniory, kteří řádně vychovali děti. Vytvoříme státní penzijní fond s pevně garantovaným výnosem. Zvýšíme finanční i daňovou podporu penzijního spoření při jakékoli měsíční úložce.",
+   "strana": 7
+  },
+  {
+   "kapitola": "3) SPRAVEDLIVÉ DŮCHODY A POMOC ZDRAVOTNĚ POSTIŽENÝM › SOCIÁLNÍ POMOC STÁTU",
+   "text": "Zvýšení příspěvku na péči, na mobilitu a na speciální pomůcky lidem se zdravotním postižením. Zvýšíme odměny pěstounů a platy sociálních pracovníků. Zásadní systémová podpora lidem v exekucích, kteří legálně pracují a splácí dluhy.",
+   "strana": 7
+  },
+  {
+   "kapitola": "3) SPRAVEDLIVÉ DŮCHODY A POMOC ZDRAVOTNĚ POSTIŽENÝM › SOCIÁLNÍ PODPORA",
+   "text": "Sociální systém musí zajistit pomoc všem pracujícím lidem, seniorům a zdravotně postiženým v těžké životní situaci. Prosadíme reformu systému sociálních dávek s cílem ukončení jejich zneužívání. Sociální systém nesmí být zneužíván lidmi, kteří odmítají pracovat nebo opakovaně porušují zákony. Výplata veškerých sociálních dávek musí být navázána na české občanství.",
+   "strana": 7
+  },
+  {
+   "kapitola": "3) SPRAVEDLIVÉ DŮCHODY A POMOC ZDRAVOTNĚ POSTIŽENÝM › ŽÁDNÉ DÁVKY PRO CIZINCE A NEPŘIZPŮSOBIVÉ",
+   "text": "Do konce roku zahájíme proces revize pobytů všech Ukrajinců.",
+   "strana": 7
+  },
+  {
+   "kapitola": "4) DOSTUPNÉ BYDLENÍ A SOCIÁLNÍ POLITIKA",
+   "text": "Ústředním motivem musí být razantní podpora porodnosti, pracujících rodin a zajištění důstojných starobních, invalidních, vdovských a sirotčích důchodů. Podporujeme zvýšení porodnosti v pracujících rodinách.",
+   "strana": 8
+  },
+  {
+   "kapitola": "4) DOSTUPNÉ BYDLENÍ A SOCIÁLNÍ POLITIKA › PODPORA BYDLENÍ",
+   "text": "Zavedeme výhodné rodinné půjčky pro pracující rodiny s výrazným snížením dlužné částky po narození každého dítěte. Pomoc státu se splácením hypotéky v době péče o děti do 4 let. Projekt státem garantovaných manželských půjček na bydlení. Systémová podpora bytové výstavby, družstevního bydlení a bezplatných převodů pozemků ve vlastnictví státu pro účely bytové výstavby.",
+   "strana": 8
+  },
+  {
+   "kapitola": "4) DOSTUPNÉ BYDLENÍ A SOCIÁLNÍ POLITIKA › PŘÍSPĚVKY NA DĚTI A PODPORA PORODNOSTI",
+   "text": "Zvýšíme porodné na 30 000 Kč na první dítě, na 40 000 Kč na druhé dítě a na 50 000 Kč na třetí a každé další dítě v rodině, kde alespoň jeden z rodičů pracuje a odvádí daně a povinné pojištění. Rodičovský příspěvek budeme pravidelně zvyšovat o meziroční růst inflace. Umožníme čerpání rodičovského příspěvku i dalším přímým příbuzným dítěte (prarodiče, plnoletí sourozenci), aby mohl rodič pracovat. Nárok na místo ve veřejné mateřské škole všem dětem od tří let. Podpora pracovních míst rodičů předškolních dětí formou snížení sazby sociálního pojištění jejich zaměstnavatelům.",
+   "strana": 8
+  },
+  {
+   "kapitola": "4) DOSTUPNÉ BYDLENÍ A SOCIÁLNÍ POLITIKA › ZVÝŠÍME SLEVY NA DANÍCH",
+   "text": "Výrazně zvýšíme daňová zvýhodnění na děti. Pracující rodině se třemi dětmi se zvýší čisté příjmy o více než 100 000 korun ročně. Matkám, které porodily 4 děti, doživotně odpustíme daň z příjmu. Nulová daň z příjmu pro zaměstnance a živnostníky do 26 let, jestliže řádně pečují o své nezaopatřené děti. Vrátíme všem pracujícím rodinám s dětmi školkovné a slevu na manželku či manžela všem domácnostem pečujícím o děti a zdravotně postižené členy rodiny.",
+   "strana": 8
+  },
+  {
+   "kapitola": "5) PRÁCE PRO NAŠE OBČANY, FÉROVÉ MZDY, OMEZENÍ LEVNÉ PRACOVNÍ SÍLY Z CIZINY › PRÁCE PŘEDEVŠÍM PRO OBČANY ČR",
+   "text": "Zavedení principu Čech na prvním místě – povinnost firem primárně obsazovat volná pracovní místa občany ČR. Podpora rekvalifikací a návratu lidí z evidence úřadů práce do zaměstnání.",
+   "strana": 9
+  },
+  {
+   "kapitola": "5) PRÁCE PRO NAŠE OBČANY, FÉROVÉ MZDY, OMEZENÍ LEVNÉ PRACOVNÍ SÍLY Z CIZINY › FÉROVÉ MZDY A OCHRANA PRACOVNÍHO TRHU",
+   "text": "Postupné navyšování minimální mzdy tak, aby odrážela reálné životní náklady v ČR. Zavedení přísnějších kontrol proti „mzdovému dumpingu“, kdy agentury nabízejí cizincům výrazně nižší mzdy. Daňové zvýhodnění zaměstnavatelů, kteří dlouhodobě zaměstnávají české občany a nabízejí jim férové mzdy.",
+   "strana": 9
+  },
+  {
+   "kapitola": "5) PRÁCE PRO NAŠE OBČANY, FÉROVÉ MZDY, OMEZENÍ LEVNÉ PRACOVNÍ SÍLY Z CIZINY › OMEZENÍ LEVNÉ PRACOVNÍ SÍLY Z CIZINY",
+   "text": "Zpřísnění podmínek pro pracovní agentury dovážející zahraniční pracovníky. Omezení dovozu levné pracovní síly zejména z Ukrajiny, pokud je na trhu dostatek českých uchazečů. Zavedení kvót pro cizince v oborech, kde je dlouhodobě nezájem českých pracovníků.",
+   "strana": 9
+  },
+  {
+   "kapitola": "5) PRÁCE PRO NAŠE OBČANY, FÉROVÉ MZDY, OMEZENÍ LEVNÉ PRACOVNÍ SÍLY Z CIZINY › PODPORA ČESKÝCH RODIN A MLADÝCH LIDÍ NA TRHU PRÁCE",
+   "text": "Zvýhodnění zaměstnávání absolventů a rodičů vracejících se po rodičovské dovolené. Motivační programy pro mladé, aby zůstávali pracovat v ČR a neodcházeli do zahraničí.",
+   "strana": 9
+  },
+  {
+   "kapitola": "5) PRÁCE PRO NAŠE OBČANY, FÉROVÉ MZDY, OMEZENÍ LEVNÉ PRACOVNÍ SÍLY Z CIZINY › OCHRANA STRATEGICKÝCH ODVĚTVÍ",
+   "text": "Podpora českého průmyslu, zemědělství a stavebnictví, aby se nestávaly závislými na levné zahraniční pracovní síle.",
+   "strana": 9
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY",
+   "text": "Budeme trvat na dostupné zdravotní péči pro občany ČR hrazené z prostředků zdravotního pojištění. Garantujeme, že se nezvýší přímé platby pacientů, zastavíme vyvádění peněz ze systému a zajistíme spravedlivé mzdy zdravotníkům. Chceme více lékařů a sester v regionech, férovou podporu mladým medikům a důraz na prevenci i zdravý životní styl. Cílem je kvalitní péče pro všechny – nejen pro bohaté, ale i pro běžné rodiny, seniory a lidi s nízkými příjmy.",
+   "strana": 10
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › ZLEPŠÍME ZDRAVOTNÍ PÉČI V REGIONECH",
+   "text": "Máme připraven několikastupňový program řešení nedostatku nejen lékařů, ale všech zdravotníků, protože se stárnutím naší populace a snižováním porodnosti bude zdravotní péče stále potřebnější. Provedeme reformu pre- i postgraduálního studia ve zdravotnických oborech. Obnovení studia na středních zdravotnických školách pro obor všeobecná zdravotní sestra, dětská sestra a podstatná redukce atestačních odborností u lékařů.",
+   "strana": 10
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › BUDEME BRÁNIT ZVYŠOVÁNÍ PŘÍMÝCH PLATEB PACIENTŮ",
+   "text": "Je nutná reforma stávající roztříštěné soustavy poskytovatelů za účelem zvýšení efektivity. Přepracujeme seznam zdravotních výkonů, aby odpovídal reálným nákladům a znemožnil vyvádění financí ze systému.",
+   "strana": 10
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › UDRŽÍME ABSOLVENTY LÉKAŘSKÝCH FAKULT",
+   "text": "Budeme nabízet stipendia studentům medicíny, pokud se zavážou, že budou určitou dobu (např. 5 let) pracovat v ČR. Cílem je zvýšení počtu českých mediků. Prosazujeme zpoplatnění studia zahraničních studentů.",
+   "strana": 10
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › SPRAVEDLIVÉ A EFEKTIVNÍ ROZDĚLOVÁNÍ EKONOMICKY NÁROČNÝCH PŘÍSTROJŮ DO JEDNOTLIVÝCH REGIONŮ ČR",
+   "text": "Po důkladné analýze poptávky po zdravotní péči provedeme restrukturalizaci sítě nemocnic s podporou zachování péče v menších nemocnicích, kde je poskytování zdravotní péče levnější než ve velkých nemocnicích.",
+   "strana": 10
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › ZABRÁNÍME „ODKLÁNĚNÍ“ FINANCÍ ZE ZDRAVOTNICTVÍ",
+   "text": "Budeme prosazovat legislativní změny, které zastaví nehorázné vyvádění financí ze systému povinného veřejného zdravotního pojištění. Úhradová vyhláška bude každoročně valorizována podle indexu spotřebitelských cen. Zdravotní pojišťovna musí smluvnímu poskytovateli zdravotních služeb pokrýt náklady spojené s poskytováním zdravotní péče v cenách obvyklých (odměna za péči + přiměřený zisk k investicím). Prosadíme účinné kontroly hospodaření v přímo řízených a krajských nemocnicích.",
+   "strana": 10
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › STÁTNÍ VÝROBCE LÉKŮ",
+   "text": "Konec prázdným regálům v lékárnách a nekonečnému shánění základních léků. Zřídíme státního výrobce, který zajistí, že antibiotika, inzulín i další klíčové léky budou vždy dostupné a za férové ceny. Už nebudeme závislí na globalizovaných trzích ani vydáni na milost farmaceutickým gigantům - zdraví českých občanů bude v českých rukou!",
+   "strana": 11
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › SPRAVEDLIVÁ MZDA ZDRAVOTNÍM SESTRÁM A OŠETŘOVATELKÁM",
+   "text": "Péče o narůstající počet seniorů a zdravotně postižených je silně závislá na počtu zdravotních sester a ošetřovatelek. Náš dosavadní přetěžovaný ošetřovatelský personál si zaslouží uznání, a to včetně odpovídajících platů a benefitů a rehabilitací.",
+   "strana": 11
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › PODPOŘÍME MOBILNÍ ORDINACE",
+   "text": "Lékařská a ošetřovatelská péče v blízkosti domova by se mohla zlepšit skrze mobilní ordinace například na venkově. To by zmírnilo zátěž zavedených lékařských praxí a nemocnic.",
+   "strana": 11
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › NÁVRAT K PROVĚŘENÉMU MODELU VZDĚLÁVÁNÍ A OŠETŘOVATELSTVÍ",
+   "text": "Během následujících deseti let odejde do důchodu dvacet tisíc zdravotních sester. Potřebujeme vzdělanostní ofenzívu s přechodem na systém s přiměřeným platem a dotovaným ubytováním během čtyřletého studia. Podpoříme garanci finančního a sociálního zabezpečení pro lidi v ošetřovatelském vzdělávání.",
+   "strana": 11
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › INVESTICE DO ZDRAVÉHO ŽIVOTNÍHO STYLU SE NÁM VRÁTÍ",
+   "text": "Zasadíme se o výuku zdravovědy od předškolního věku až po VŠ, včetně zavedení pravidelných informací o zdravém životním stylu v masmédiích. Součástí zdravotní dokumentace bude cena za provedenou zdravotní péči, skutečně vykazovaná zdravotní pojišťovně, a to pro informaci pacienta jako motivace ke zdravému životnímu stylu. Prosadíme další hrazené preventivní screeningové programy. Zasadíme se o podporu sportovišť. Zvýšíme dotace pro vytváření výhodných pobídek pro amatérské sportování. Naší ambicí je nejen dožití co nejvyššího věku, ale dožití se ho ve zdraví.",
+   "strana": 11
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › STEJNĚ KVALITNÍ ZDRAVOTNÍ PÉČE DOSTUPNÁ I PRO NÍZKOPŘÍJMOVÉ OBYVATELE",
+   "text": "Prosazujeme dostupnou zdravotní péči pro všechny občany ČR v současném systému solidarity. Podpoříme systém domácí péče.",
+   "strana": 11
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › INSPIRACE DĚTÍ A MLADÝCH LIDÍ KE SPORTOVÁNÍ A CVIČENÍ",
+   "text": "Hodiny tělesné výchovy musí být rozšířeny a zavedeny v běžném školním systému. Podporu musí dostávat také amatérské sportovní kluby.",
+   "strana": 12
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › NULOVÁ TOLERANCE NÁVYKOVÝM LÁTKÁM",
+   "text": "Postupné otevírání drogového trhu po vzoru Německa s legalizací konopí je pro nás nepřípustné. Konopí není jen vstupní droga, ale jeho účinky jsou nepředvídatelné a často spojené s dlouhodobým psychickým poškozením.",
+   "strana": 12
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › ZAJISTÍME ZÁSOBOVÁNÍ LÉKY A ZAVEDEME DOMÁCÍ VÝROBU",
+   "text": "Provedeme zásadní reformu Státního ústavu pro kontrolu léčiv za účelem zásobování a cenotvorby léků. Vytvoříme zásobu nejdůležitějších léčiv tak jako v Německu na půl roku a systém obměny těchto léků před expirací, aby byla zajištěna dostupnost léků a zdravotnických prostředků pro všechny pacienty. Zároveň by měly být zavedeny zásadní pobídky pro domácí výrobu léčiv, eventuálně i se státní podporou. Zajistíme lékovou bezpečnost České republiky.",
+   "strana": 12
+  },
+  {
+   "kapitola": "6) DOSTUPNÉ ZDRAVOTNICTVÍ A LÉKY › NE PANDEMICKÉ SMLOUVĚ WHO",
+   "text": "Smlouva o pandemii Světové zdravotnické organizace (WHO), o které se v současné době vyjednává, by do budoucna zmocnila WHO vyhlásit pandemii a kdykoli učinit jakákoliv omezující opatření, jako jsou „lockdowny“ a povinné očkování. ČR se k této dohodě nesmí připojit, protože by to znamenalo zbavení suverenity našeho sátu.",
+   "strana": 12
+  },
+  {
+   "kapitola": "7) ZAHRANIČNÍ POLITIKA BEZ VÁLKY A ZBYTEČNÝCH VÝDAJŮ NA ZBROJENÍ › AKTIVNÍ MÍROVÁ POLITIKA MÍSTO SLEPÉHO PODŘIZOVÁNÍ SE NATO A EU",
+   "text": "Nedovolíme, aby byly suverenita, bezpečnost a právní řád České republiky narušeny cizími vojenskými základnami.",
+   "strana": 13
+  },
+  {
+   "kapitola": "7) ZAHRANIČNÍ POLITIKA BEZ VÁLKY A ZBYTEČNÝCH VÝDAJŮ NA ZBROJENÍ › ODMÍTÁME MASIVNÍ VÝDAJE NA ZBROJENÍ A PODPORU UKRAJINY",
+   "text": "Podporujeme modernizaci naší armády, ale odmítáme neefektivní výdaje na zbrojení a podporu Ukrajiny a ukrajinského režimu.",
+   "strana": 13
+  },
+  {
+   "kapitola": "7) ZAHRANIČNÍ POLITIKA BEZ VÁLKY A ZBYTEČNÝCH VÝDAJŮ NA ZBROJENÍ › ČR NA 1. MÍSTĚ – SILNĚJŠÍ A PŘÁTELSKÉ VZTAHY SE VŠEMI",
+   "text": "Napravíme jednostrannou zahraničněpolitickou orientaci Fialovy vlády. Obnovíme přátelské vztahy se Slovenskem a Maďarskem. Budeme uplatňovat zahraniční politiku všech azimutů, kdy se svobodně a bez nátlaku budeme řídit tím, co je pro naši zemi nejvýhodnější. Základem naší zahraniční politiky musí být středoevropská spolupráce ve formátu V4+. Otevřeme se přátelským obchodním dohodám se zeměmi celého světa. Budeme dělat aktivní proexportní politiku.",
+   "strana": 13
+  },
+  {
+   "kapitola": "7) ZAHRANIČNÍ POLITIKA BEZ VÁLKY A ZBYTEČNÝCH VÝDAJŮ NA ZBROJENÍ › ODMÍTÁME ZVYŠOVÁNÍ KOMPETENCÍ EU",
+   "text": "Aby přenos kompetencí států na EU nebyl ještě snazší a rychlejší, je třeba zachovat zásadu jednomyslnosti a důsledně využívat právo veta, kde je to ještě možné. Převody pravomocí na EU, které již byly provedeny, musí být vyhodnoceny a v případě potřeby zrušeny.",
+   "strana": 13
+  },
+  {
+   "kapitola": "7) ZAHRANIČNÍ POLITIKA BEZ VÁLKY A ZBYTEČNÝCH VÝDAJŮ NA ZBROJENÍ › VYSTOUPÍME ZE SVĚTOVÉ ZDRAVOTNICKÉ ORGANIZACE WHO",
+   "text": "WHO se stala lobbistickým nástrojem nadnárodních farmaceutických společností a skupin, které prosazují omezování národní suverenity a základních lidských práv a svobod. Proto je třeba naše členství v této organizaci co nejdříve ukončit. Do této doby zastavit naši účast na přípravě pandemické smlouvy a nepřijímat a neaplikovat ty předpisy, které znamenají zásah do suverenity ČR a lidských práv a svobod, zejména mezinárodní zdravotní předpisy WHO.",
+   "strana": 13
+  },
+  {
+   "kapitola": "7) ZAHRANIČNÍ POLITIKA BEZ VÁLKY A ZBYTEČNÝCH VÝDAJŮ NA ZBROJENÍ › PŘEHODNOCENÍ VŠECH MEZINÁRODNÍCH DOHOD A SMLUV",
+   "text": "Všechny stávající mezinárodní dohody a mezinárodní smlouvy musí být přezkoumány z hlediska prvků omezujících suverenitu ČR a se zvláštním zaměřením na dopady pro budoucí generace. V případě potřeby musí být vypovězeny. Vnitrostátní právní řád musí mít vždy přednost před mezinárodními smlouvami.",
+   "strana": 13
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › BEZPEČNOSTNÍ PROSTŘEDÍ",
+   "text": "Budeme pružně reagovat na změny bezpečnostního prostředí a zvyšovat obranyschopnost ČR s důrazem na společnou obranu v rámci obranných systémů, v nichž je nebo bude ČR členem. V rámci budování vlastních obranných schopností budeme posilovat vztahy se zeměmi V4+.",
+   "strana": 14
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › BEZPEČNOSTNÍ SPOLUPRÁCE",
+   "text": "Zintenzivníme budování vlastních schopností a posílíme vztahy se státy V4+. Nedopustíme vznik armády EU.",
+   "strana": 14
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › VÝZVA K VLASTENECTVÍ",
+   "text": "Rodina, škola i stát musí umět motivovat a podpořit děti, mládež i dospělé, aby byli schopni svou vlast chránit a bránit.",
+   "strana": 14
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › ARMÁDA",
+   "text": "Armáda ČR jako základ ozbrojených sil ČR bude rozvíjet a budovat své schopnosti přednostně k ochraně českých národních zájmů a obraně území ČR a nebude budována jako drahý expediční sbor pro působení v zahraničí. Budování schopností armády bude prováděno s důrazem na jejich ekonomickou efektivnost pro ČR a podporu českého obranného průmyslu. Struktura a počty armády budou revidovány podle strategických požadavků obrany území státu.",
+   "strana": 14
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › OCENĚNÍ SLUŽBY VOJÁKA – ARMÁDA PLNÁ MOŽNOSTÍ",
+   "text": "Budeme zvyšovat atraktivitu služby vojáka z povolání včetně aktivních záloh úpravou jejich finančního ocenění a budeme vytvářet i další benefity za službu v armádě. Protože obrana a bezpečnost státu jsou úzce propojeny, budeme oceňování vojáků koordinovat i z hlediska oceňování příslušníků bezpečnostních sborů.",
+   "strana": 14
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE",
+   "text": "Nelegální migraci z afrických a islámských zemí považujeme za zásadní bezpečnostní hrozbu pro Českou republiku.",
+   "strana": 15
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › ROZŠÍŘENÍ OCHRANY HRANIC – „PEVNOST ČESKO“, ODMÍTNEME MIGRAČNÍ PAKT EU",
+   "text": "Je třeba zabránit každému nelegálnímu imigrantovi v překročení hranic. Provedeme důkladnou revizi všech povolení k pobytu udělených občanům Ukrajiny. V České republice zůstanou pouze ti, kteří prokazatelně pracují na pozici, kde není možné zaměstnat českého občana. U osob, které tuto podmínku nesplní, ukončíme povolení k pobytu i vyplácení sociálních dávek. Tento postup zajistí spravedlivé podmínky na trhu práce a ochrání sociální systém pro české občany.",
+   "strana": 15
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › NULOVÁ TOLERANCE NELEGÁLNÍ MIGRACE",
+   "text": "Povolení azylu, která již byla udělena, musí být znovu přezkoumána. Automatické slučování rodin formou migrace do ČR musí být zrušeno.",
+   "strana": 15
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › OCHRAŇME NAŠE HODNOTY. ODMÍTÁME ŠÍŘENÍ ISLÁMU V ČR",
+   "text": "„Naše země, naše pravidla.“ Kdo chce u nás žít, musí respektovat naše zákony, tradice a hodnoty. Prosadíme zákon zakazující veřejné šíření a propagaci islámské ideologie.",
+   "strana": 15
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › DŮSLEDNÝ BOJ PROTI PAŠERÁKŮM LIDÍ",
+   "text": "Buňky mezinárodní pašerácké mafie musí být odstraněny, činnost pašeráckých neziskových organizací musí být ukončena.",
+   "strana": 15
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › DŮSLEDNÝ POSTUP PROTI ZLOČINU Z DOVOZU",
+   "text": "Prosazujeme zákon ,,Jednou a dost‘‘, aby bylo všem cizincům, kteří spáchají v ČR trestný čin, okamžitě automaticky ukončeno povolení k pobytu.",
+   "strana": 15
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › VYŠŠÍ BEZPEČNOST V ČESKÉ REPUBLICE",
+   "text": "Občané mají právo na bezpečnost a na transparentní informace o bezpečnostní situaci v místě svého bydliště. Proto by měl být zaveden aktuální monitor kriminality, který poskytuje informace o kriminalitě po jednotlivých okresech, obcích a městech dle národnosti pachatelů.",
+   "strana": 15
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › NÁBOROVÁ OFENZÍVA A LEPŠÍ TABULKOVÉ PLATY POLICISTŮM",
+   "text": "Musíme zatraktivnit službu u policie. Zvýšíme platy, zlepšíme podmínky a za nasazení v rizikovějších oblastech musí být výrazné příplatky.",
+   "strana": 16
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › POLICISTÉ MUSÍ BÝT NA VEŘEJNOSTI VIDĚT",
+   "text": "Prosazujeme více uniformovaných policistů v ulicích měst.",
+   "strana": 16
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › KONTROLA CIZÍCH VLIVŮ V ČR",
+   "text": "Schválíme zákon o povinné registraci neziskových organizací podporovaných finančně ze zahraničí, aby byl jakýkoliv případný cizí vliv pod veřejnou kontrolou a jasně identifikovatelný.",
+   "strana": 16
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › VNITŘNÍ BEZPEČNOST VEDLE PROFESIONÁLŮ ZAJIŠŤUJÍ I DOBROVOLNÉ SLOŽKY IZS",
+   "text": "Dobrovolní hasiči, zdravotníci, vodní záchranáři, kynologové a další. Systémově podpoříme profesionální i dobrovolné složky IZS investicemi do jejich zázemí, techniky a vybavení. Daňově zvýhodníme činnost dobrovolníků v rámci složek IZS.",
+   "strana": 16
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › BEZPEČÍ PRO NAŠE ŽENY A DĚTI",
+   "text": "Bezpečnost je základní potřebou a důležitým předpokladem pozitivního lidského rozvoje. Naše obyvatelstvo musí být chráněno před násilím, kriminalitou a jinými nebezpečími také s ohledem na narůstající problémy s importovanou kriminalitou po Evropě.",
+   "strana": 16
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › NÁBOROVÁ OFENZÍVA A LEPŠÍ TABULKOVÉ PLATY POLICISTŮM",
+   "text": "Musíme zatraktivnit službu u policie. Zvýšíme platy, zlepšíme podmínky a za nasazení v rizikovějších oblastech musí být výrazné příplatky. Prosazujeme více uniformovaných policistů v ulicích měst.",
+   "strana": 16
+  },
+  {
+   "kapitola": "8) BEZPEČNOST, OCHRANA HRANIC, MIGRACE › PODPORA VĚZEŇSKÉHO PERSONÁLU, PODPORA TRESTŮ V ZEMI PŮVODU",
+   "text": "Zajistíme vyšší platy pro vězeňské dozorce. Vzhledem k tomu, že přibližně 50 procent vězňů jsou cizinci, je nutné prosazovat model výkonu trestu odnětí svobody v jejich příslušné domovské zemi.",
+   "strana": 16
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › SVOBODA NÁZORU MÍSTO POLITICKÉ KOREKTNOSTI",
+   "text": "Kritické myšlení a rozmanitost názorů nesmí být potlačovány pod záminkou boje proti dezinformacím. Odsuzujeme cenzuru a omezování veřejné debaty.",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › SPRAVEDLNOST NESMÍ BÝT IDEOLOGICKÁ",
+   "text": "Chceme žít v právním státě, který stíhá skutečné trestné činy, ne kritické názory. Vágní pojmy jako „nenávist“ nemají v trestním zákoně místo.",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › SPRAVEDLNOST MUSÍ BÝT VYMAHATELNÁ",
+   "text": "Prosazujeme ústavní právo na vymahatelnou spravedlnost – občané se musí domoci práva efektivně a spravedlivě. Prosazujeme přímou volbu, odvolatelnost a osobní, hmotnou a trestní odpovědnost politiků.",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › RESPEKT K TRADIČNÍM HODNOTÁM A RODINĚ",
+   "text": "Rodina založená na vztahu muže a ženy má ve společnosti nezastupitelné místo. Podporujeme její ochranu ústavní cestou.",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › ZVÝŠENÍ OCHRANY OBČANŮ PŘED RIZIKOVÝMI SKUPINAMI",
+   "text": "Bezpečnostní složky musí chránit děti i dospělé před jakoukoli formou násilí, bez ohledu na původ pachatelů. Důraz na prevenci, zásah i represi v souladu s právním státem.",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › NEKOMPROMISNÍ POSTOJ K NÁSILÍ NA DĚTECH",
+   "text": "Děti musí být chráněny – prevence, podpora obětí i tvrdé tresty pro pachatele musí být základem státní politiky.",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › OCHRANA SVOBODY PROJEVU NA INTERNETU",
+   "text": "Stát nesmí zneužívat legislativu k umlčování kritiků. Svoboda projevu je nedílnou součástí demokratického zřízení.",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU",
+   "text": "ZESTÁTNĚNÍ EXEKUTORŮ",
+   "strana": 17
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › SOUKROMÉ BY MĚLO ZŮSTAT SOUKROMÝM. NE DOZOROVÁNÍ KOMUNIKACE",
+   "text": "Hromadné sledování profilů na sociálních sítích a soukromé elektronické komunikace pošlapává právo na soukromí, a proto musí být rozhodně odmítnuto. Odmítáme politiku EU, kterou prosazuje současná vláda ohledně šmírování občanů na telekomunikačních platformách známou pod názvem „Control CHAT“.",
+   "strana": 18
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › PROSAZUJEME SVOBODU JEDNOTLIVCE. BOJ PROTI STÁTNÍMU DOHLEDU A SYSTÉMŮM SOCIÁLNÍHO KREDITU",
+   "text": "Odmítáme návrh nařízení EU, které si klade za cíl zavést evropskou sdílenou digitální identitu, což by znamenalo absolutní kontrolu nad životy, financemi a chováním občanů. Ne povinnosti mít digitální peněženku, ne povinnosti platit kartou. Právo na platbu v hotovosti. Podpoříme zavedení práva na život off-line.",
+   "strana": 18
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › NEVLÁDNÍ ORGANIZACE MUSÍ ZVEŘEJNIT FINANCOVÁNÍ A DODRŽOVAT PRAVIDLA",
+   "text": "Připravíme zákon, který ustaví povinnost zveřejňovat, kdo je financuje, aby bylo jasné, v čí prospěch a za čí peníze pracují. Zakážeme státu, aby spolufinancoval tzv. neziskové organizace, které se angažují v politice nebo prosazují politické ideologie. Pokud to chtějí dělat, tak za své peníze.",
+   "strana": 18
+  },
+  {
+   "kapitola": "9) STOP CENZUŘE, SPRAVEDLNOST A SVOBODA PROJEVU › ODMÍTNUTÍ LEGALIZACE DROG",
+   "text": "Legalizace drog není řešením – podporujeme osvětu, prevenci a tvrdý postup vůči drogovým dealerům.",
+   "strana": 18
+  },
+  {
+   "kapitola": "10) ZÁKON O REFERENDU",
+   "text": "DÁME VÁM ŠANCI ZASTAVIT ŠPATNÉ KROKY POLITIKŮ",
+   "strana": 19
+  },
+  {
+   "kapitola": "10) ZÁKON O REFERENDU › DEMOKRACIE",
+   "text": "Máme právo na demokracii. Občané mají podle Ústavy právo rozhodovat o své zemi, a to nejen prostřednictvím svých zástupců, ale i přímo.",
+   "strana": 19
+  },
+  {
+   "kapitola": "10) ZÁKON O REFERENDU › ZÁKON O REFERENDU",
+   "text": "Zasadíme se za přijetí zákona o obecném a závazném referendu. Včetně možnosti hlasování o zásadních mezinárodních smlouvách a závazcích. Lidé budou mít poslední slovo, právo veta, které nebudou moci politici přehlasovat.",
+   "strana": 19
+  },
+  {
+   "kapitola": "10) ZÁKON O REFERENDU › OBNOVA SKUTEČNÉ DEMOKRACIE",
+   "text": "Občané mají v současném systému právo rozhodovat jen jednou za 4 roky ve volbách, ale mezi volbami už politici často dělají rozhodnutí, která nejsou v souladu s vůlí lidí. Referendum by lidem umožnilo přímo ovlivňovat zásadní otázky.",
+   "strana": 19
+  },
+  {
+   "kapitola": "10) ZÁKON O REFERENDU › POSÍLENÍ SUVERENITY OBČANŮ A STÁTU",
+   "text": "Občané jsou zdrojem veškeré moci ve státě (podle Ústavy ČR) a mají mít možnost vyjádřit se k důležitým otázkám, jako je členství v EU, NATO nebo přijímání migrantů. Referendum je nástroj, jak vrátit moc do rukou lidu.",
+   "strana": 19
+  },
+  {
+   "kapitola": "10) ZÁKON O REFERENDU › ZABRÁNĚNÍ ODCIZENÍ POLITIKY OD OBČANŮ",
+   "text": "Současná politická elita často ignoruje názory většiny občanů. Povinně závazné referendum by zabránilo tomu, aby politici dělali kroky proti vůli lidí (např. zavádění kvót EU, povinné přijímání migrantů nebo prodej strategických podniků).",
+   "strana": 19
+  },
+  {
+   "kapitola": "10) ZÁKON O REFERENDU › OMEZENÍ ZNEUŽÍVÁNÍ MOCI",
+   "text": "Referendum je pojistkou proti tomu, aby vlády prosazovaly nepopulární opatření pod tlakem nadnárodních institucí nebo lobbistických skupin. Zákon o referendu má sloužit jako protiváha moci parlamentu a vlády.",
+   "strana": 19
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › KLÍČOVÉ ÚKOLY K PROSPERITĚ NÁRODNÍ EKONOMIKY › VYROVNANÝ ROZPOČET",
+   "text": "V oblasti veřejných rozpočtů nastavíme rozpočtovou zodpovědnost s cílem nezatěžovat budoucí generace našimi vlastními dluhy. Prosadíme pravidlo, že v období ekonomického růstu mají vznikat vyrovnané, příp. přebytkové rozpočty.",
+   "strana": 20
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › KONEC ZVYŠOVÁNÍ DANÍ",
+   "text": "Stabilizujeme daňovou soustavu a vytvoříme transparentní daňové prostředí pro domácnosti i podnikatele, abychom zabránili proměnlivosti a nepředvídatelnosti systému. Zajistíme spravedlivé daňové prostředí pro všechny účastníky.",
+   "strana": 20
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › SNÍŽÍME VÝDAJE STÁTU",
+   "text": "Provedeme hloubkový audit výdajů státu s jediným cílem: najít a ukončit nepotřebné výdaje státu a duplicitní agendy. Nezvýšíme o 200 mld. ročně výdaje na zbrojení, jak chce Fialova vláda, ale peníze dáme na strategické investice, stabilizaci důchodového systému a dostupnou zdravotní péči. Zrušíme nepotřebné úřady. Zrušíme inkluzi. Zastavíme financování neziskovek, které nepřináší prospěch občanům České republiky.",
+   "strana": 20
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › ODPOVĚDNÉ HOSPODAŘENÍ",
+   "text": "Naší prioritou bude zajištění důstojného stáří. Odpovědným hospodařením v období ekonomického růstu vytvoříme stabilní důchodový systém, který bude vytvářet dostatek prostředků pro budoucí výplatu penzí. Nechceme euro, a proto vyjednáme výjimku, aby ČR euro nemusela zavádět. Budeme usilovat o návrat k tržnímu hospodaření, nikoliv dotačnímu.",
+   "strana": 20
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › ODSTRANÍME REGULACE",
+   "text": "Odstraníme nesmyslné regulace, které omezují osobní svobodu jednotlivce. Snížíme závislost občanů na státu.",
+   "strana": 20
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › ZASTAVÍME DESTRUKCI HOSPODÁŘSTVÍ ZE STRANY EU",
+   "text": "Zastavíme zásahy státu a EU do hospodářství a navrhneme kroky vedoucí k odstranění dříve přijatých opatření.",
+   "strana": 20
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › ZASTAVÍME ODLIV STOVEK MILIARD DO ZAHRANIČÍ",
+   "text": "Z České republiky ročně odchází 300–500 miliard Kč na korporátních dividendách, většinou k zahraničním vlastníkům. Tyto peníze pak chybí v české ekonomice - nejdou do investic, mezd ani daní, posilují hospodářství jiných zemí. Zajistíme, aby Finanční správa hlídala dodržování zákonů: bude lépe prověřovat převodní ceny mezi zahraniční mateřskou a dceřinou firmou, kontrolovat převody zisků do daňových rájů a umělé náklady. Podniky v českém vlastnictvím dostanou přednost v zakázkách i investičních pobídkách.",
+   "strana": 21
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › PODPOŘÍME DOMÁCÍ PODNIKATELE",
+   "text": "Zrušíme investiční pobídky zahraničním subjektům. Ne zbytečné státní buzeraci a byrokracii. O dovozu a vývozu zboží musí rozhodovat ekonomické, nikoli ideologické zájmy. Podnikatelé budou platit DPH pouze ze zaplacených faktur.",
+   "strana": 21
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › ZABEZPEČÍME PLNOU ENERGETICKOU BEZPEČNOST ČR",
+   "text": "ČR musí zůstat v oblasti elektrické energie plně soběstačnou, tak aby nebyla závislá na importu elektřiny ze zahraničí. Primárním zdrojem výroby elektrické energie by mělo zůstat i do budoucna jádro. Prodloužíme provoz uhelných elektráren, dokud nebudou dostavěny další bloky v jaderných elektrárnách, minimálně do roku 2050. ČR musí zůstat plně soběstačná ve výrobě elektřiny!",
+   "strana": 21
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › PODPOŘÍME BYTOVOU VÝSTAVBU",
+   "text": "Zavedeme opatření, která povedou ke snížení cen bytů nebo aspoň k zastavení růstu cen tím, že podpoříme opatření na nabídkové straně bytové výstavby. Významně zkrátíme stavební řízení a spustíme program podpory výstavby obecních bytů.",
+   "strana": 21
+  },
+  {
+   "kapitola": "11) EKONOMIKA, DANĚ A FINANCE – KONEC ZADLUŽOVÁNÍ › URYCHLENÁ VÝSTAVBA INFRASTRUKTURY",
+   "text": "Zabezpečíme finanční prostředky pro dostavbu základní dálniční sítě a sítě rychlostních komunikací a zefektivníme a zkrátíme opravy páteřních komunikací.",
+   "strana": 21
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › VÝCHOVA NAŠÍ MLÁDEŽE – VĚDOMÍ JAZYKA, KULTURY A ZDRAVÍ",
+   "text": "Je třeba zásadně reformovat náš vzdělávací systém. Důraz musí být kladen na znalosti a osvojení základních dovedností a na přípravu na profesní život.",
+   "strana": 22
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › CÍLENÁ VÝCHOVA TALENTŮ",
+   "text": "Vzdělávací systém by se měl zaměřit také na výchovu talentů a oceňovat výjimečné výkony spíše než usilovat o inkluzi a rovné výsledky.",
+   "strana": 22
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › STOP PLOŠNÉ INKLUZI",
+   "text": "Žáci s lehkým mentálním postižením (LMP) a vážnými poruchami chování v běžných třídách trpí. Těmto žákům náleží odborná péče ve speciálních školách, které jim poskytnou potřebný rozvoj. Ředitelé škol potřebují legislativní nástroj, aby mohli na základě doporučení školského poradenského zařízení rozhodnout o nepřijetí takového žáka, přestože jim to kapacita školy umožňuje.",
+   "strana": 22
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › ČEŠTINA KRÁSNÁ",
+   "text": "Naše děti mají právo učit se český jazyk bez ideologických příkras a zbytečných anglicismů, zejména bez genderových experimentů.",
+   "strana": 22
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › RESPEKT MÍSTO ŠIKANY",
+   "text": "Žáci, kteří mají trvalé problémy dodržovat řád školy, patří do výchovných ústavů. Je nutné posílit právní jistotu učitelů a škol tak, aby školy byly bezpečným místem pro vzdělávání dětí. Rodiče nepřizpůsobivých žáků je nutné vést k odpovědnosti včetně možnosti krátit jejich sociální dávky.",
+   "strana": 22
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › KVALITNÍ A KVALIFIKOVANÍ DĚLNÍCI, TECHNICI A ŘEMESLNÍCI JSOU PÁTEŘÍ NAŠEHO HOSPODÁŘSTVÍ",
+   "text": "Řešení nedostatku kvalifikovaných pracovníků nevidíme v pracovní migraci. Je potřeba podpořit učňovské vzdělávání s maturitou a jeho propojení s podnikovou praxí, které je nejlepší prevencí proti budoucí nezaměstnanosti mladých lidí.",
+   "strana": 22
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › STUDIJNÍ MÍSTA PRO NAŠE NEJLEPŠÍ – NE ŠKOLNÉMU",
+   "text": "Bezplatný přístup k vysokoškolskému vzdělání je pro nás nepostradatelnou součástí českého vzdělávacího systému.",
+   "strana": 22
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › SNÍŽIT ADMINISTRATIVNÍ NÁROČNOST ŠKOL A ZVÝŠIT EFEKTIVITU FINANCOVÁNÍ ŠKOL",
+   "text": "Aby učitelé mohli kvalitně pracovat, je třeba je zbavit administrativní zátěže nadbytečného výkaznictví, tak aby se mohli plně věnovat vzdělávání a výchově dětí. Finanční prostředky ve školství je třeba efektivně věnovat na zlepšení vybavení škol a motivaci učitelů ke kvalitní práci.",
+   "strana": 23
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › ODIDEOLOGIZOVANÉ VZDĚLÁVÁNÍ VE ŠKOLKÁCH A ŠKOLÁCH",
+   "text": "Genderová ideologie, duhový kult a sexualizace dětství nemají ve školkách a školách místo.",
+   "strana": 23
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › NE POLITIZACI ROLE UČITELE",
+   "text": "Zajistíme ideologickou neutralitu vzdělávání.",
+   "strana": 23
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › DŮSTOJNÉ OCENĚNÍ VŠECH PRACOVNÍKŮ VE ŠKOLSTVÍ",
+   "text": "Zajistíme důstojné příjmy, které budou oceňovat jak pedagogickou práci, tak práci nepedagogických pracovníků ve školství.",
+   "strana": 23
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › PŘÍPRAVA MLADÉ GENERACE K ZAJIŠTĚNÍ BEZPEČNOSTI",
+   "text": "Do rámcových vzdělávacích programů základních a středních škol zavedeme předměty zaměřené na přípravu vedoucí k zajištění vyšší připravenosti na krizové situace.",
+   "strana": 23
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › PODPORA FYZICKÉ ZDATNOSTI OBČANA A SPORTU DĚTÍ A MLÁDEŽE A REKREAČNÍHO SPORTU JAKO PRIORITA",
+   "text": "Sponzorství sportu osvobodíme od daní. Obnovíme ČR jako sportovní velmoc. Vybudujeme podmínky pro pořádání velkých mezinárodních sportovních akcí, což má i ekonomický přínos. Podpoříme sportování pro širokou veřejnost, aby posilovala svou fyzickou zdatnost.",
+   "strana": 23
+  },
+  {
+   "kapitola": "12) ŠKOLSTVÍ, VLASTENECKÁ VÝCHOVA A SPORT › VYŠŠÍ EFEKTIVITA A DEPOLITIZACE FINANCOVÁNÍ SPORTU",
+   "text": "Zásadně zvýšíme prostředky, které bude stát investovat do sportu jako ochranu před sociálně patologickými jevy a k podpoře zdraví společnosti. Finance do sportu budou rozdělovány výhradně na základě výkonu, potenciálu a potřeb. Žádná politizace!",
+   "strana": 23
+  },
+  {
+   "kapitola": "13) DOPRAVA A INFRASTRUKTURA › ROZŠÍŘENÍ MHD S RESPEKTEM",
+   "text": "Rozšíření a podpora veřejné dopravy je nezbytná. Podporujeme slevy na jízdné.",
+   "strana": 24
+  },
+  {
+   "kapitola": "13) DOPRAVA A INFRASTRUKTURA › NE ZÁKAZU SPALOVACÍCH MOTORŮ",
+   "text": "Jsme proti plánovanému zákazu výroby aut se spalovacími motory v EU od roku 2035.",
+   "strana": 24
+  },
+  {
+   "kapitola": "13) DOPRAVA A INFRASTRUKTURA › PRYČ S UHLÍKOVÝMI DANĚMI",
+   "text": "Budeme prosazovat výjimky pro ČR z uhlíkových daní nařizovaných Bruselem, např. nové emisní povolenky na paliva a na individuální osobní automobilovou dopravu. Odmítáme zavedení emisních povolenek na pohonné hmoty.",
+   "strana": 24
+  },
+  {
+   "kapitola": "13) DOPRAVA A INFRASTRUKTURA › VÝSTAVBA DÁLNIC",
+   "text": "Výrazně posuneme vpřed výstavbu klíčových dopravních infrastrukturních projektů. Zvýšíme kapacitu železniční dopravy a její rychlost.",
+   "strana": 24
+  },
+  {
+   "kapitola": "14) KULTURA A MÉDIA",
+   "text": "Česká kultura je jedno z nejprestižnějších odvětví této země a jejího národa ve světě, a to jak historicky, tak i v současnosti. Krom umění samotného představuje obří zásobárnu hodnot ekonomických, sociologických, etických a morálních. Kultura je duší národa a patří našim tradicím.",
+   "strana": 25
+  },
+  {
+   "kapitola": "14) KULTURA A MÉDIA › KULTURA BEZ POLITIKY",
+   "text": "Transparentní podpora kultuře a umění, nikoli politická a klanová síť na vyvádění veřejných peněz k vybraným politicky prověřeným osobám a organizacím. Zavedeme jasná a přehledná pravidla pro udělování grantů a dotací, která budou založena na kvalitě a přínosu díla, nikoli na známostech či politické loajalitě.",
+   "strana": 25
+  },
+  {
+   "kapitola": "14) KULTURA A MÉDIA › PODPORA PAMÁTEK",
+   "text": "Stát finančně podpoří majitele stavebních památek, a to těch, které nejsou na seznamu kulturních památek, aby je uvedli alespoň do vnější historické podoby. Nejen hrady a zámky, ale i usedlosti, statky nebo měšťanské domy tvoří charakter českých měst a vesnic. Jejich opravy jsou však často nad možnosti jednotlivců. Podpora státu by měla směřovat k zachování jejich původního vzhledu, aby se uchoval historický ráz našich měst a obcí a posílila kulturní identita celé země.",
+   "strana": 25
+  },
+  {
+   "kapitola": "14) KULTURA A MÉDIA › PODPORA ŽIVÉHO UMĚNÍ",
+   "text": "Krom péče o památky výrazně podpoříme umění, které vzniká tady a teď. Stát bude cíleně podporovat současné divadlo, hudbu, literaturu, film a výtvarné umění, které reflektuje aktuální život a společenské otázky. To zahrnuje jak podporu regionálních kulturních center a menších scén, tak i zajištění dostupnosti umění pro širokou veřejnost.",
+   "strana": 25
+  },
+  {
+   "kapitola": "14) KULTURA A MÉDIA › SVOBODNÁ MÉDIA",
+   "text": "Potřebujeme spravedlivou a transparentní strukturu financování, která zajistí skutečnou pluralitu názorů. Stát by měl vytvořit podmínky pro vznik a rozvoj alternativních svobodných mediálních kanálů, které nebudou závislé na politických nebo obchodních vlivech.",
+   "strana": 26
+  },
+  {
+   "kapitola": "14) KULTURA A MÉDIA › ČESKÁ TELEVIZE: REFORMA ZA OBJEKTIVITU MÍSTO PROPAGANDY",
+   "text": "Zasadíme se o zrušení koncesionářských poplatků za Český rozhlas a Českou televizi. Obě instituce a Česká tisková kancelář spojíme do jedné, státem placené zpravodajské instituce. Už jen spojení tří zpravodajských redakcí by přineslo velké finanční úspory.",
+   "strana": 26
+  },
+  {
+   "kapitola": "14) KULTURA A MÉDIA › VEŘEJNOPRÁVNÍ MÉDIA",
+   "text": "Českou televizi a Český rozhlas proměníme v platformu pro podporu české kultury. Tato média budou poskytovat více prostoru české hudbě, filmu, divadlu, literatuře a výtvarnému umění – nejen z hlavního proudu, ale i z regionů. Z veřejných prostředků podpoříme prezentaci českých umělců doma i v zahraničí, aby česká kultura znovu získala silný a slyšitelný hlas ve světě.",
+   "strana": 26
+  },
+  {
+   "kapitola": "15) VEŘEJNÁ SPRÁVA – EFEKTIVNÍ STÁT VE SLUŽBÁCH OBČANŮ › SNÍŽENÍ BYROKRACIE HNED",
+   "text": "Provedeme detailní audit podoby a efektivity činnosti orgánů veřejné správy a na základě jeho výsledků navrhneme rušení nadbytečných úřadů a agend.",
+   "strana": 27
+  },
+  {
+   "kapitola": "15) VEŘEJNÁ SPRÁVA – EFEKTIVNÍ STÁT VE SLUŽBÁCH OBČANŮ › PRÁVO NA RYCHLOU POMOC A FINANČNÍ ODŠKODNĚNÍ V PŘÍPADĚ KATASTROFY",
+   "text": "V posledních letech se řada občanů stala zcela nevinnými oběťmi přírodních katastrof. Stát musí být odpovědný za poskytnutí rychlé pomoci a za náhradu způsobených škod. V takových případech má pomoc českým občanům absolutní prioritu.",
+   "strana": 27
+  },
+  {
+   "kapitola": "15) VEŘEJNÁ SPRÁVA – EFEKTIVNÍ STÁT VE SLUŽBÁCH OBČANŮ › ZEŠTÍHLENÍ A ZEFEKTIVNĚNÍ STÁTU",
+   "text": "Audit veřejné správy na všech úrovních, zrušení zbytečných agend a úřadů (snížení počtu ministerstev), digitalizace služeb s důrazem na srozumitelnost a funkčnost.",
+   "strana": 27
+  },
+  {
+   "kapitola": "15) VEŘEJNÁ SPRÁVA – EFEKTIVNÍ STÁT VE SLUŽBÁCH OBČANŮ › PODPORUJEME DOBROVOLNICTVÍ",
+   "text": "Prosazujeme vytvoření úpravy zákona na vyplácení mezd nebo odměny pro tyto osoby, aby byla zavedena daňová úleva („daňový bonus“) pro dobrovolníky.",
+   "strana": 27
+  },
+  {
+   "kapitola": "15) VEŘEJNÁ SPRÁVA – EFEKTIVNÍ STÁT VE SLUŽBÁCH OBČANŮ › ODPOVĚDNOST VEŘEJNÝCH ČINITELŮ",
+   "text": "Zákonné zakotvení hmotné a trestní odpovědnosti za škody způsobené z nedbalosti nebo zneužitím pravomoci při výkonu veřejné funkce.",
+   "strana": 27
+  }
+ ]
+}

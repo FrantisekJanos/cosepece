@@ -483,6 +483,33 @@ def test_program_starsi_nez_obdobi_nic_nehleda_a_rekne_proc(conn, monkeypatch):
 
 
 @pg
+def test_k_volebnimu_programu_se_nic_nehleda(conn, monkeypatch):
+    """K volebním programům nástroj nic nepáruje, ani kdyby v databázi chyběl začátek období (pravidlo podle data
+    by pak neplatilo)."""
+    from hlidac_rag.programy.zdroje import ZDROJE
+
+    volebni = [z for z in ZDROJE if z.druh == "volebni"]
+    assert len(volebni) == 6
+    for z in volebni:
+        conn.execute("""INSERT INTO programy.dokument (klic, nazev, vlastnik, druh, datum, url, hash, stazeno_at)
+                        VALUES (%s, %s, %s, %s, %s, %s, 'h', now())""",
+                     (z.klic, z.nazev, z.vlastnik, z.druh, z.datum, z.url))
+        bod(conn, 1, "Připravíme nový stavební zákon.", program=z.klic)
+    tisk(conn, 67, "Novela z. - stavební zákon", uplny_nazev=NAZEV_67, zakony="283/2021")
+    monkeypatch.setattr(hledani, "je_zapnuto", lambda: True)
+    monkeypatch.setattr(hledani, "vektor_dotazu", lambda d: pytest.fail("embedding se nemá volat"))
+    for znamy_zacatek in (True, False):
+        if not znamy_zacatek:
+            conn.execute("TRUNCATE steno.schuze CASCADE")
+            conn.commit()
+        for z in volebni:
+            r = s._souvisejici_k_bodu(conn, z.klic, 1)
+            assert r["tisky"] == [] and r["projevy"] == [] and r["bod"]["text"] == "Připravíme nový stavební zákon."
+            assert r["bez_vysledku"] == ("Je to volební program. Související tisky a projevy hledám jen "
+                                         "k programovým prohlášením vlády, k volebním programům nic nepáruji.")
+
+
+@pg
 def test_bez_znameho_zacatku_obdobi_se_hleda(conn):
     conn.execute("TRUNCATE steno.schuze CASCADE")
     bod(conn, 1, "Připravíme nový stavební zákon.")

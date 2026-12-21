@@ -11,16 +11,18 @@ Dokument se mění zřídka, proto se stránka zdroje stahuje nejvýš jednou za
 Když stažení nebo rozdělení selže (síť, 404, uříznutá stránka, jiná struktura stránky), zapíše se důvod do sloupce
 chyba a body z dřívějšího stažení zůstanou.
 
-Zdroj s datovým souborem (Zdroj.soubor: body připravené jednou z PDF, viz prevod_pdf.py) se nestahuje. Každý běh
-soubor z balíku načte a porovná otisk bodů s databází: stejný otisk nic nezapisuje, jiný body nahradí. Tady to pravidlo
-o nepřepisování neplatí, protože soubor nemění vlastník dokumentu, ale commit do repozitáře, který prošel kontrolou
-(oprava převodu). Bod nese místo kotvy stranu PDF (`page=N`), den stažení je den, kdy byl otisk PDF ověřen. Vadný
-nebo chybějící soubor je chyba zdroje a dosavadní body zůstanou.
+Zdroj s datovým souborem (Zdroj.soubor: body připravené jednou z PDF, viz prevod_pdf.py, nebo z archivní kopie
+stránky, viz prevod_html.py) se nestahuje. Každý běh soubor z balíku načte a porovná otisk bodů s databází: stejný
+otisk nic nezapisuje, jiný body nahradí. Tady to pravidlo o nepřepisování neplatí, protože soubor nemění vlastník
+dokumentu, ale commit do repozitáře, který prošel kontrolou (oprava převodu). Bod z PDF nese místo kotvy stranu
+(`page=N`), bod ze stránky kotvu kapitoly; den stažení je den, kdy byl otisk předlohy ověřen, a do sloupce archiv
+jde adresa její kopie ve Wayback Machine. Vadný nebo chybějící soubor je chyba zdroje a dosavadní body zůstanou.
 """
 from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import date
 from pathlib import Path
 
@@ -39,7 +41,9 @@ NEUPLNA = "stránka je neúplná (článek s programem neskončil)"
 ZMENA_TEXTU = ("text na stránce se změnil (jiný otisk bodů); uložené znění zůstává, nové znění přidat ručně "
                "jako nový dokument")
 MAX_STRANKA = 5_000_000    # strop velikosti stažené stránky v bajtech (dnešní stránka má asi 190 kB)
-ADRESAR_DAT = Path(__file__).parent / "data"    # datové soubory dokumentů připravených z PDF
+ADRESAR_DAT = Path(__file__).parent / "data"    # datové soubory dokumentů připravených z PDF nebo z kopie stránky
+RE_ARCHIV = re.compile(r"https://web\.archive\.org/web/\d{14}/https?://\S+")
+RE_KOTVA = re.compile(r"[A-Za-z0-9_-]{1,100}")  # stejné znaky pustí do odkazu nastroje.programy
 
 # Údaje zdroje se přepíšou jen při změně; nová adresa zruší čas kontroly, ať se stáhne hned.
 ZAPIS_ZDROJE = """
@@ -82,50 +86,71 @@ def _zapis_kontrolu(conn: psycopg.Connection, dokument_id: int, chyba: str | Non
 
 
 def _uloz_body(conn: psycopg.Connection, dokument_id: int, body: list[Bod], hash_: str,
-               stazeno: str | None = None) -> None:
+               stazeno: str | None = None, archiv: str | None = None) -> None:
     """Nahradí body dokumentu novým rozdělením; čtenář (MCP) vidí buď staré, nebo nové body, nikdy prázdno.
-    `stazeno` (RRRR-MM-DD) je den stažení u bodů z datového souboru, jinak platí okamžik zápisu."""
+    `stazeno` (RRRR-MM-DD) je den stažení u bodů z datového souboru, jinak platí okamžik zápisu; `archiv` je
+    adresa archivní kopie předlohy z datového souboru."""
     with conn.cursor() as cur:
         cur.execute("DELETE FROM programy.bod WHERE dokument_id = %s", (dokument_id,))
         cur.executemany(
             "INSERT INTO programy.bod (dokument_id, poradi, kapitola, text, kotva) VALUES (%s, %s, %s, %s, %s)",
             [(dokument_id, b.poradi, b.kapitola, b.text, b.kotva) for b in body])
         cur.execute("""UPDATE programy.dokument
-                       SET hash = %s, zkontrolovano_at = now(), chyba = NULL,
+                       SET hash = %s, zkontrolovano_at = now(), chyba = NULL, archiv = %s,
                            stazeno_at = COALESCE(%s::date::timestamp AT TIME ZONE 'Europe/Prague', now())
-                       WHERE id = %s""", (hash_, stazeno, dokument_id))
+                       WHERE id = %s""", (hash_, archiv, stazeno, dokument_id))
     conn.commit()
 
 
-def _body_ze_souboru(zdroj: Zdroj) -> tuple[list[Bod], str]:
-    """(body, den ověření otisku PDF) z datového souboru zdroje; soubor, který ke zdroji nepatří, je ValueError."""
+def _kotva_ze_souboru(zdroj: Zdroj, bod: dict) -> str:
+    """Bod z PDF má stranu (odkaz `#page=N`), bod ze stránky kotvu její kapitoly."""
+    if "strana" in bod:
+        return f"page={int(bod['strana'])}"
+    kotva = str(bod["kotva"])
+    if not RE_KOTVA.fullmatch(kotva):
+        raise ValueError(f"soubor {zdroj.soubor}: kotva „{kotva[:40]}“ nemá povolený tvar")
+    return kotva
+
+
+def _body_ze_souboru(zdroj: Zdroj) -> tuple[list[Bod], str, str]:
+    """(body, den ověření otisku předlohy, adresa její archivní kopie) z datového souboru zdroje. Předlohu popisuje
+    blok `pdf`, u dokumentu z kopie stránky blok `stranka`. Soubor, který ke zdroji nepatří, je ValueError."""
     data = json.loads((ADRESAR_DAT / zdroj.soubor).read_text(encoding="utf-8"))
     if data["klic"] != zdroj.klic:
         raise ValueError(f"soubor {zdroj.soubor} patří dokumentu {data['klic']}")
-    if data["pdf"]["url"] != zdroj.url:
+    blok = next((b for b in ("pdf", "stranka") if b in data), None)
+    if blok is None:
+        raise ValueError(f"soubor {zdroj.soubor} nemá blok pdf ani stranka (údaje o předloze)")
+    predloha = data[blok]
+    if predloha["url"] != zdroj.url:
         raise ValueError(f"soubor {zdroj.soubor} je z jiné adresy, než má zdroj")
-    body = [Bod(poradi, str(b["kapitola"]), str(b["text"]), f"page={int(b['strana'])}")
+    archiv = str(predloha["archiv"])
+    if not RE_ARCHIV.fullmatch(archiv):
+        raise ValueError(f"soubor {zdroj.soubor}: archiv není adresa kopie ve Wayback Machine")
+    body = [Bod(poradi, str(b["kapitola"]), str(b["text"]), _kotva_ze_souboru(zdroj, b))
             for poradi, b in enumerate(data["body"], start=1)]
     if len(body) < zdroj.min_bodu or not all(b.text.strip() for b in body):
         raise ValueError(f"soubor {zdroj.soubor} má {len(body)} bodů (čekám aspoň {zdroj.min_bodu}, žádný prázdný)")
     try:
-        overeno = date.fromisoformat(str(data["pdf"]["overeno"])).isoformat()
+        overeno = date.fromisoformat(str(predloha["overeno"])).isoformat()
     except ValueError:
-        raise ValueError(f"soubor {zdroj.soubor}: pdf.overeno není datum RRRR-MM-DD") from None
-    return body, overeno
+        raise ValueError(f"soubor {zdroj.soubor}: {blok}.overeno není datum RRRR-MM-DD") from None
+    return body, overeno, archiv
 
 
 def _nacti_soubor(conn: psycopg.Connection, zdroj: Zdroj, dokument_id: int, hash_: str | None, st: dict) -> None:
     """Body z datového souboru: zapisuje jen při jiném otisku, než má databáze (první načtení, opravený soubor)."""
-    body, overeno = _body_ze_souboru(zdroj)
+    body, overeno, archiv = _body_ze_souboru(zdroj)
     novy = otisk(body)
     if novy == hash_:
-        with conn.cursor() as cur:      # beze změny: jen zruší chybu z dřívějšího vadného souboru
-            cur.execute("UPDATE programy.dokument SET chyba = NULL WHERE id = %s AND chyba IS NOT NULL",
-                        (dokument_id,))
+        # beze změny bodů: jen zruší chybu z dřívějšího vadného souboru a doplní nebo opraví adresu archivní kopie
+        with conn.cursor() as cur:
+            cur.execute("""UPDATE programy.dokument SET chyba = NULL, archiv = %s
+                           WHERE id = %s AND (chyba IS NOT NULL OR archiv IS DISTINCT FROM %s)""",
+                        (archiv, dokument_id, archiv))
         conn.commit()
         return
-    _uloz_body(conn, dokument_id, body, novy, stazeno=overeno)
+    _uloz_body(conn, dokument_id, body, novy, stazeno=overeno, archiv=archiv)
     log.info("program %s: %d bodů z datového souboru %s", zdroj.klic, len(body), zdroj.soubor)
     st["zmeneno"] += 1
 

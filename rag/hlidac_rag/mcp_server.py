@@ -60,12 +60,19 @@ Necituj zákon zpaměti a uveď url_psp.
 hledej_v_projevech a hledej_v_textech hledají i podle významu (rezim="auto", výchozí): najdou i jiná slova se
 stejným smyslem, pole shoda říká slova | vyznam | obe. Úplný výčet všech shod slov dá rezim="fulltext"
 (auto vrací nejvýš 100 nejlepších). rezim_pouzity a poznamka řeknou, když se hledalo jen podle slov.
-Programová prohlášení vlády po bodech (zdroj vlada.gov.cz): seznam_programu → hledej_v_programech(dotaz) →
-get_bod_programu(program, poradi). Bod patří vlastníkovi programu jako celku (pole vlastnik), ne jednotlivému
-poslanci ani ministrovi; cituj ho doslova a uveď url. Program říká, co vláda slíbila, ne co se stalo.
+Programová prohlášení vlády (zdroj vlada.gov.cz) a volební programy 2025 po bodech: seznam_programu →
+hledej_v_programech(dotaz) → get_bod_programu(program, poradi). Bod patří vlastníkovi programu jako celku (pole
+vlastnik), ne jednotlivému poslanci ani ministrovi; cituj ho doslova a uveď url. Program říká, co vlastník slíbil,
+ne co se stalo.
 Prohlášení může mít víc znění, každé je samostatný dokument: u citace uveď, ze kterého je (program a jeho datum).
-K bodu programu související tisky a projevy: souvisejici_k_bodu(program, poradi). Vrací kandidáty s důvodem nálezu
-(pole duvody), nic nehodnotí: souvislost není důkaz, že se bod plní, a prázdný výsledek neznamená, že se neplní.
+Volební programy (druh "volebni") jsou všech šesti subjektů zvolených do Sněmovny v roce 2025, každý z webu své
+strany ve znění z doby před koncem voleb (pole archiv; uveď ho, když url na webu strany nefunguje). Program koalice
+patří koalici, ne jedné z jejích stran ani jednomu klubu. Body cituj doslova u každé strany zvlášť, nehodnoť je
+a nevyvozuj z nich, kdo co splnil: strany nemají stejnou možnost program prosadit. Ptá-li se uživatel na víc stran,
+hledej v každém programu zvlášť (parametr program), ať žádná nechybí jen kvůli pořadí výsledků.
+K bodu prohlášení vlády související tisky a projevy: souvisejici_k_bodu(program, poradi); k volebním programům nic
+nepáruje. Vrací kandidáty s důvodem nálezu (pole duvody), nic nehodnotí: souvislost není důkaz, že se bod plní,
+a prázdný výsledek neznamená, že se neplní.
 Nevyvozuj z toho splněno ani nesplněno; u tisku uveď předkladatele, typ návrhu a fázi, jak jsou v datech.
 Stejný text jinde: shody_textu(ct nebo pn) najde dokumenty Sněmovny (návrhy zákonů, schválená znění, PN), ve kterých
 stojí doslova stejné pasáže, a u každé místo v obou dokumentech (get_cel) a odkaz na psp.cz. Nástroj nic nehodnotí:

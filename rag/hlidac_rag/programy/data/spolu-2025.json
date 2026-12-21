@@ -1,0 +1,718 @@
+{
+ "klic": "spolu-2025",
+ "pdf": {
+  "url": "https://spolu25.cz/pdf/SPOLU-program-2025.pdf",
+  "archiv": "https://web.archive.org/web/20250925230252/https://spolu25.cz/pdf/SPOLU-program-2025.pdf",
+  "sha256": "892814e6fd356477d515c4338889c0ef9bd974fa9d8e83b96459b20c5c3fd3f3",
+  "bajtu": 179648,
+  "overeno": "2026-12-20"
+ },
+ "prevod": "python -m hlidac_rag.programy.prevod_pdf spolu-2025 <soubor.pdf> (pdftohtml 26.06.0)",
+ "body": [
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Představte si Českou republiku, která po dalších čtyřech letech odpovědné práce udržela správný směr. Ne díky slibům, ale reálnou prací s konkrétními výsledky. Neuhnuli jsme z Vize 2030 a z Česka se stala země, která dobře funguje.",
+   "strana": 3
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Ekonomika šlape. Stabilní růst 2–4 % HDP ročně přináší vyšší mzdy, investice a prosperitu ve všech regionech. Rozpočet máme pod kontrolou včetně provozních výdajů. Neutrácíme na dluh, investujeme do budoucnosti, využíváme evropské fondy, úvěry od Evropské investiční banky a uzavíráme partnerství s privátním sektorem (PPP). Daňové prostředí je férové a předvídatelné, držíme nízkou míru zdanění, aby firmy mohly růst, zaměstnávat a inovovat.",
+   "strana": 3
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Inflace? Ta je pod kontrolou. S přispěním ČNB se drží v rozmezí 2–3 %.",
+   "strana": 3
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Klíčovou energetickou infrastrukturu máme ve vlastních rukou. Stavíme nové jaderné bloky v Dukovanech a plynové zdroje. Jsme zcela nezávislí na ruských surovinách, investujeme do nových sítí a akumulačních zařízení. Ceny energií jsou stabilní a konkurenceschopné.",
+   "strana": 3
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "I díky tomu české firmy vyrábějí bez překážek – a rostou.",
+   "strana": 3
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Zajišťujeme bezpečnost českých občanů. Naše armáda je silná, moderní a připravená i proto, že výdaje na obranu jsme navýšili na 3 % HDP. Aktivně působíme v NATO, účastníme se mezinárodních misí – víme, že svět nekončí na našich hranicích.",
+   "strana": 3
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Moderní policie zajišťuje, že pravidla a zákony platí pro všechny stejně. Nadále patříme mezi země s nejnižší kriminalitou a právo platí pro každého. Nelegální migrace je pod kontrolou – řešíme ji důsledně a prioritně mimo území EU. Ti, kteří byli nuceni uprchnout z Ukrajiny a chtěli u nás zůstat, jsou přirozenou součástí naší společnosti a zapojeni do pracovního trhu. Chráníme naši zemi. Společně a odpovědně.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Rodina zůstává základním kamenem společnosti. Svobodě, odpovědnosti a solidaritě se dál učíme od našich rodičů a prarodičů. Stát je přátelský k rodičům. Lidem se daří sladit rodinný a pracovní život. Dobře funguje mezigenerační solidarita a důstojnost. Chráníme integritu lidského života. Mladí lidé se nebojí mít děti a porodnost roste.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Během čtyř let jsme ještě více zpřístupnili bydlení. Hypotéky jsou dostupné pro mladé i střední třídu. Díky fungujícímu digitálnímu stavebnímu řízení získá kdokoliv povolení za měsíce, a ne za rok.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Doprava je rychlejší, dostupnější, chytřejší. Nejen, že Česko má dalších 240 km nových dálnic, ale rozjeli jsme i stavby vysokorychlostních tratí. Vyrůstá u nás gigafactory, která s sebou přináší tisíce pracovních míst a moderní průmysl.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "V Evropě máme silný hlas a neuhýbáme. Aktivně tlačíme EU ke změně od Green Dealu ke konkurenceschopnosti, omezení regulací a energetické bezpečnosti.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Vyjednali jsme možnost pokračovat ve výrobě spalovacích motorů po roce 2035. Dotační závislost měníme na investiční odpovědnost.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Přebujelá byrokracie už nemá v České republice místo. Provedli jsme totiž centrální audit agend, odstranili nesmyslné duplicity a díky tomu přestali přidávat zbytečné úředníky. Funguje Jednotný portál občana i Jednotné inkasní místo.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Stali jsme se zemí moderních technologií, kdy značka Made in Czechia je zárukou kvality a inovace. Rozvíjíme robotiku, špičkové strojírenství, AI i moderní výrobu. Podporujeme vesmírný program a český astronaut byl na vesmírné stanici. Díky tomu zájem mladých o techniku stoupá a technické vzdělání posiluje.",
+   "strana": 4
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Zdravotnictví je dostupné, efektivní a moderní. Termíny jako telemedicína, péče na míru nebo digitalizace jsou standardem. Lidé na svého lékaře čekají kratší dobu, žijí déle a zdravěji. Stabilizovali jsme důchodový systém, je předvídatelný a především spravedlivý.",
+   "strana": 5
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Způsob řízení škol šetří čas i peníze, když jsme optimalizovali počty pracovníků ve školství. Pedagogové mají prostor učit, ne pouze vyplňovat formuláře. Inkluze se vrátila k původním záměrům a není zátěží pro učitele ani pro samotné žáky, funguje smysluplně. Výuku se daří propojovat s praxí a lépe tak odpovídá reálnému životu.",
+   "strana": 5
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Přírodu chráníme rozumně. Bez fanatismu, ale důsledně. Dokončili jsme protipovodňová opatření a začali výstavbu nových přehrad. Chráněná území jsou přístupná, udržitelná a v rovnováze s potřebami místních obyvatel i návštěvníků. Daří se nám zajišťovat dostatek pitné vody a potravinovou bezpečnost. Podporujeme malé a střední zemědělce a jejich lokální produkci – jsou totiž klíčem pro rozvoj venkova.",
+   "strana": 5
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Česko hostí fotbalové Euro a další významné sportovní i kulturní události. Stavíme sportovní infrastrukturu, dokončujeme špičkové architektonické stavby, nové budovy pro filharmonii, operu a nejrůznější velké koncerty.",
+   "strana": 5
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Tvoříme obraz země, která nečeká, ale koná. Česká republika je bezpečným domovem, spolehlivým partnerem v Evropě i v NATO a místem, kde lidé mohou naplno rozvíjet svůj potenciál.",
+   "strana": 5
+  },
+  {
+   "kapitola": "VIZE 2030 – ČESKO, ÚSPĚŠNÁ A BEZPEČNÁ ZEMĚ, VE KTERÉ CHCEME ŽÍT!",
+   "text": "Toto není nějaký plán. Toto je výsledek naší společné práce, ve které jsme připraveni pokračovat. A dotáhnout ji až do cíle.",
+   "strana": 5
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Silná obrana jako záruka svobody a prosperity",
+   "text": "Modernizace armády: Budeme pokračovat v největší modernizaci armády v její novodobé historii. Podpoříme české firmy vyrábějící obranné technologie jejich maximálním zapojením do modernizačních projektů i tvorbou příznivých podmínek pro jejich rozvoj.",
+   "strana": 7
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Silná obrana jako záruka svobody a prosperity",
+   "text": "Stabilní výdaje na obranu a jejich hospodárné využití: Na obranu budeme do roku 2030 vynakládat minimálně 3 % HDP. Splníme závazek ze summitu v Haagu v roce 2035 vynakládat 3,5 % HDP na obranu a 1,5 % HDP na výdaje související s obranou a bezpečností.",
+   "strana": 7
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Silná obrana jako záruka svobody a prosperity",
+   "text": "Posílení aliančních závazků: Budeme aktivně spolupracovat s našimi spojenci v rámci NATO i mimo něj na rozvoji moderních vojenských kapacit, naplňování aliančních cílů a rozvoji evropského pilíře NATO.",
+   "strana": 7
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Silná obrana jako záruka svobody a prosperity",
+   "text": "Odolná a připravená společnost: Prohloubíme spolupráci obrany a armády se spolky, sportovními a dalšími svazy, vysokými školami, samosprávami a všemi, kdo mají vůli a odhodlání zapojit se do přípravy na krizové situace.",
+   "strana": 7
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Silná obrana jako záruka svobody a prosperity",
+   "text": "Motivovaná společnost: Budeme rozvíjet další nástroje a prostředky pro motivaci společnosti k převzetí branné povinnosti. Ať už jde o vstup do armády, aktivní zálohy, absolvování dobrovolného výcviku, či dobrovolné předurčení. Rozšíříme programy pro školy a další organizace.",
+   "strana": 7
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Aktivní role ve světě: Pro bezpečí Čechů i prosperitu země budeme aktivně vystupovat ve světě a budeme prohlubovat spolupráci s tradičními spojenci. Nebudeme ustupovat agresorům. Postavíme se za osoby perzekuované nedemokratickými režimy a za všechny, kteří jsou pronásledováni pro svou víru či etnický původ.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Ekonomická a vědecká diplomacie: Ambasády a diplomatické mise budou podporovat úspěch českého exportu, expanzi firem na nové trhy a budování ekonomiky s vyšší přidanou hodnotou.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Ochrana zájmů českých občanů: Budeme důsledně prosazovat zájmy ČR v EU. Zasadíme se o prohlubování svobody jednotného trhu.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Aktivní role v reformě EU: ČR bude aktivním členem reformované EU zaměřené na konkurenceschopnost průmyslu, bezpečnost, méně regulací a změnu Green Dealu.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Zachování výroby spalovacích motorů: Prosadíme zrušení zákazu prodeje aut se spalovacími motory po roce 2035. Jde nám o český automobilový průmysl i dostupnost dopravy pro lidi.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Nový přístup k dotacím v EU: Dotační politika se změní na systém zvýhodněných, ale návratných půjček pro efektivní využití prostředků.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Euro jen za výhodných podmínek: Přijmeme euro, až to bude ekonomicky a politicky výhodné pro ČR.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Sebevědomá zahraniční politika a silná demokratická Evropa",
+   "text": "Rozšiřování EU: Přijímání dalších členů vnímáme jako posílení stability a prosperity kontinentu.",
+   "strana": 8
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Vnitřní bezpečnost jako priorita",
+   "text": "Bezpečné hranice a boj proti nelegální migraci: Prosadíme zvýšenou kontrolu na vnějších hranicích EU a přísnější pravidla. Nadále budeme odmítat povinné kvóty. Zásadní bude kontrola zneužívání azylového systému a podpora příchodu potřebných pracovníků.",
+   "strana": 9
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Vnitřní bezpečnost jako priorita",
+   "text": "Efektivní policie: Úkolem policie je zajištění bezpečnosti občanů. Zrušíme vyplňování nadbytečných dokumentů.",
+   "strana": 9
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Vnitřní bezpečnost jako priorita",
+   "text": "Modernizace vybavení: Investujeme do nákupu moderní techniky pro hasiče a policisty, aby mohli lépe chránit bezpečnost občanů.",
+   "strana": 9
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Vnitřní bezpečnost jako priorita",
+   "text": "Bezpečné komunity: Podpoříme projekty prevence kriminality na lokální úrovni, které přispějí k ještě bezpečnějšímu prostředí pro všechny. Podpoříme sbory dobrovolných hasičů včetně rychlejší obnovy jejich vybavení.",
+   "strana": 9
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Vnitřní bezpečnost jako priorita",
+   "text": "Rozvoj kybernetické bezpečnosti: Posílíme kybernetickou bezpečnost a dále rozvineme právní prostředí pro ochranu kyberprostoru. Zavedeme detekci kybernetických hrozeb ve všech veřejných institucích.",
+   "strana": 9
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Vnitřní bezpečnost jako priorita",
+   "text": "Ochrana před novými hrozbami: Posílíme systémové nástroje pro odhalování hybridních hrozeb a jejich aktivní potírání.",
+   "strana": 9
+  },
+  {
+   "kapitola": "BEZPEČNÉ ČESKO & ÚČINNÁ OBRANA › Vnitřní bezpečnost jako priorita",
+   "text": "Integrace uprchlíků z Ukrajiny: Posílíme integraci ukrajinských uprchlíků prostřednictvím vybraných programů.",
+   "strana": 9
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Menší byrokracie a digitalizace",
+   "text": "Jednotný Portál občana: Sjednotíme platformu, kde občané snadno vyřídí své úřední záležitosti, sociální dávky či zdravotní pojištění na pár kliknutí. Zavedeme využití umělé inteligence pro vyřízení nejjednodušších žádostí občanů.",
+   "strana": 11
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Menší byrokracie a digitalizace",
+   "text": "Digitální daně bez starostí: Navazujeme na schválené jednotné měsíční hlášení zaměstnavatelů a dotáhneme vznik jednotného inkasního místa. Plně tak automatizujeme daňové povinnosti pro občany i podnikatele.",
+   "strana": 11
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Menší byrokracie a digitalizace",
+   "text": "Chytré technologie pro obce: Podpoříme obce při implementaci inteligentních technologií, které povedou k modernímu řízení služeb.",
+   "strana": 11
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Menší byrokracie a digitalizace",
+   "text": "Rychlejší povolovací procesy: Zkrátíme a zjednodušíme postupy při vyřizování povolení pro občany i podnikatele. Rozšíříme automatický souhlas při nesplnění lhůt.",
+   "strana": 11
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Odpovědné veřejné finance",
+   "text": "Stabilní růst ekonomiky: Podpoříme ekonomický růst nad 2 % HDP ročně.",
+   "strana": 11
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Odpovědné veřejné finance",
+   "text": "Odpovědné rozpočty: Budeme pokračovat ve snižování schodků s cílem dosáhnout vyrovnané rozpočty.",
+   "strana": 11
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Odpovědné veřejné finance",
+   "text": "Investice s dlouhodobým přínosem: Veřejné prostředky směřujeme do strategických projektů, jako je jaderná energetika, digitalizace, rozvoj infrastruktury, věda a výzkum – včetně vesmírného a obranného.",
+   "strana": 11
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Odpovědné veřejné finance",
+   "text": "Podpora reinvestic: Zvýhodníme firmy, které reinvestují svůj zisk do české ekonomiky. Například formou rychlejších odpisů pro firmy, které investují do moderních technologií.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Odpovědné veřejné finance",
+   "text": "Efektivní využití veřejných prostředků: Zrušíme nesmyslné dotace a místo některých dosavadních zavedeme zvýhodněné státní půjčky.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Odpovědné veřejné finance",
+   "text": "Štíhlejší státní správa: Zrušíme Ministerstvo pro místní rozvoj a omezíme duplicity agend, abychom zvýšili efektivitu veřejné správy.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Odpovědné veřejné finance",
+   "text": "Investice do veřejných služeb: Rozšíříme využití modelu PPP (partnerství veřejného a soukromého sektoru) i do dalších oblastí veřejných služeb.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Efektivní daňový systém",
+   "text": "Jednotné inkasní místo (JIM): Navážeme na projekt jednotného měsíčního hlášení zaměstnavatele a dokončíme projekt jednotného inkasního místa, který sloučí odvody daní a sociálního i zdravotního pojištění do jednoho místa.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Efektivní daňový systém",
+   "text": "Přehledné daně bez starostí: Modernizujeme daňový informační systém tak, aby automaticky vypočítal částku k zaplacení a předvyplnil údaje na základě dostupných dat.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Efektivní daňový systém",
+   "text": "Stabilní daňové prostředí: Zásadní změny daní maximálně jednou za volební období.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Podpora podnikatelů",
+   "text": "Online zakládání firem: Umožníme založení firmy online během jednoho dne prostřednictvím Portálu občana. Díky tomu budeme moci zrušit živnostenské úřady.",
+   "strana": 12
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Podpora podnikatelů",
+   "text": "Podpora malých firem: Zavedeme paušální režim a omezíme administrativní zátěž pro malé firmy do určitého obratu, aby mohly růst bez zbytečné byrokracie.",
+   "strana": 13
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Podpora podnikatelů",
+   "text": "Debyrokratizace podnikání: Snížíme administrativní zátěž, odstraníme zbytečná hlášení a zjednodušíme legislativu, která komplikuje podnikání. Rozšíříme funkční digitalizaci tak, aby stát nepožadoval, co už zná. Poslouží k tomu vylepšený Portál podnikatele.",
+   "strana": 13
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Podpora podnikatelů",
+   "text": "Moderní technologie pro podnikání: Podpoříme rozvoj FinTech sektoru jako součást DNA moderního státu.",
+   "strana": 13
+  },
+  {
+   "kapitola": "SILNÁ EKONOMIKA & SNADNÉ PODNIKÁNÍ › Podpora podnikatelů",
+   "text": "Podpora start-upů: Umožníme vyšší odpisy firmám, které investují do moderních technologií, postupů a AI. Efektivní zaměstnanecké akcie jako podpora start-upů a inovativních firem.",
+   "strana": 13
+  },
+  {
+   "kapitola": "DOSTUPNÉ BYDLENÍ & KVALITNÍ ŽIVOT › Dostupné klíče od domova",
+   "text": "Oživení brownfieldů: Podpoříme využití brownfieldů pro bydlení i občanskou vybavenost. Usnadníme jejich převody v územních plánech a zjednodušíme povolovací procesy pro novou výstavbu.",
+   "strana": 15
+  },
+  {
+   "kapitola": "DOSTUPNÉ BYDLENÍ & KVALITNÍ ŽIVOT › Dostupné klíče od domova",
+   "text": "Projekty na klíč: Vytvoříme katalog projektů s předpřipravenou dokumentací pro povolení stavby. Výstavba domů bude výrazně jednodušší a rychlejší.",
+   "strana": 15
+  },
+  {
+   "kapitola": "DOSTUPNÉ BYDLENÍ & KVALITNÍ ŽIVOT › Dostupné klíče od domova",
+   "text": "Zjednodušené stavební řízení: Napravíme nepovedenou digitalizaci stavebního řízení.",
+   "strana": 15
+  },
+  {
+   "kapitola": "DOSTUPNÉ BYDLENÍ & KVALITNÍ ŽIVOT › Dostupné klíče od domova",
+   "text": "Podpora družstevního bydlení: Jedná se o dostupnou formu vlastního bydlení. Odstraníme problémovou byrokracii pro její rozvoj, včetně úpravy vypořádacích podílů.",
+   "strana": 15
+  },
+  {
+   "kapitola": "DOSTUPNÉ BYDLENÍ & KVALITNÍ ŽIVOT › Dostupné klíče od domova",
+   "text": "Státní pozemky pro levnější nájemní bydlení: Využijeme státní pozemky k výstavbě dostupného bydlení s nižšími nájmy. Efektivně tak zhodnotíme nepotřebný majetek státu.",
+   "strana": 15
+  },
+  {
+   "kapitola": "DOSTUPNÉ BYDLENÍ & KVALITNÍ ŽIVOT › Dostupné klíče od domova",
+   "text": "Podpoříme obce a města ve výstavbě dostupných nájemních a družstevních bytů, zejména v lokalitách, kde nejvíce chybí.",
+   "strana": 15
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Moderní školy ukotvené do reality a připravující na budoucnost",
+   "text": "Vzdělání jako základ bezpečnosti a stability Česka: Zmodernizujeme výuku ve školách, aby rozvíjela občanskou odolnost žáků – kritické myšlení, rozpoznání manipulací a dezinformací, mediální gramotnost a orientaci v digitálním světě.",
+   "strana": 17
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Moderní školy ukotvené do reality a připravující na budoucnost",
+   "text": "Inkluze s rozumem: Upravíme pravidla inkluze, aby nebránila rozvoji nadaných studentů. Zajistíme, aby byla cílená a smysluplná, přizpůsobíme výuku individuálním potřebám studentů. Každý tak bude rozvíjet svůj potenciál na maximum.",
+   "strana": 17
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Moderní školy ukotvené do reality a připravující na budoucnost",
+   "text": "Moderní základní i střední školy: Žáci a studenti se ve škole připraví na skutečné uplatnění v současném i budoucím světě.",
+   "strana": 17
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Moderní školy ukotvené do reality a připravující na budoucnost",
+   "text": "Implementujeme AI do výuky: Studenty i učitele naučíme bezpečně využívat umělou inteligenci ve školách.",
+   "strana": 17
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Celoživotní vzdělávání a rovný přístup k vysokým školám",
+   "text": "Nový zákon o vysokých školách: Společně s univerzitami, vědci i zaměstnavateli vytvoříme koncepci vysokoškolského vzdělávání pro budoucnost.",
+   "strana": 17
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Celoživotní vzdělávání a rovný přístup k vysokým školám",
+   "text": "Vzdělání bez překážek: Budeme hledat finanční nástroje na podporu vysokoškolských studentů ze sociálně znevýhodněných rodin.",
+   "strana": 17
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Celoživotní vzdělávání a rovný přístup k vysokým školám",
+   "text": "Budeme podporovat vzdělávání po celý profesní život.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Stát jako efektivní partner škol",
+   "text": "Smysluplná školní správa: Podpoříme spojování škol do větších celků, aby měly dostatek kvalitních učitelů, psychologů a podpůrného personálu. Sdílením služeb zvýšíme efektivitu a ušetřené prostředky investujeme do zlepšení výuky a podpory dětí.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Stát jako efektivní partner škol",
+   "text": "Podpora pedagogů: Upravíme počet hodin, které učitel musí odučit. Přehodnotíme počty speciálních pedagogů a asistentů, aby finance směřovaly tam, kde jsou nejvíce potřeba.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Stát jako efektivní partner škol",
+   "text": "Vzdělávání s praxí: Zintenzivníme spolupráci škol se zaměstnavateli a zapojíme je do výuky.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Stát jako efektivní partner škol",
+   "text": "Kariérní systém pro učitele: Zavedeme třístupňový kariérní systém s jasnými pravidly pro profesní rozvoj, vzdělávání a odměňování učitelů i ředitelů. Zvýšíme kvalitu jejich přípravy a zajistíme motivaci k dalšímu vzdělávání, což povede ke zlepšení výuky.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Stát jako efektivní partner škol",
+   "text": "Nastavíme jasná kritéria pro hodnocení škol a podpoříme ty, které zaostávají.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Výzkum, vývoj a inovace jako motor prosperity",
+   "text": "Podpora výzkumu a vývoje: Posílíme investice do aplikovaného výzkumu a inovací v klíčových odvětvích, jako jsou čipy, autonomní systémy, energetická úložiště a vesmírné technologie.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Výzkum, vývoj a inovace jako motor prosperity",
+   "text": "AI jako nezbytnost: Podpoříme zapojení umělé inteligence v českých firmách, státní správě a ve vzdělávání. Pokud má být země připravena na AI transformaci, musíme mít občany, kteří s ní budou umět pracovat.",
+   "strana": 18
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Výzkum, vývoj a inovace jako motor prosperity",
+   "text": "Světové standardy: Financování a hodnocení vědy bude fungovat podle světově uznávaných kritérií a se zaměřením na uplatnění výsledků.",
+   "strana": 19
+  },
+  {
+   "kapitola": "KVALITNÍ VZDĚLÁNÍ & ŠPIČKOVÁ VĚDA › Výzkum, vývoj a inovace jako motor prosperity",
+   "text": "Česko ve vesmíru: Budeme rozvíjet projekt Česká cesta do vesmíru. Jde o strategický nástroj pro podporu vesmírného průmyslu a studium technických a přírodovědných oborů.",
+   "strana": 19
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Péče na míru: Podpoříme individuální přístup a důraz na komfort a důstojnost každého pacienta. Lidem dáme větší možnost volby a přizpůsobení zdravotní péče jejich individuálním potřebám.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Co největší dostupnost léčiv: Vytvoříme lepší podmínky pro investice do farmaceutického průmyslu, aby se výroba léků v regionu vyplatila a byla zajištěna jejich dostupnost.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Zdravotnictví bez front: Zavedeme on-line objednávkový systém u všech zdravotnických zařízení včetně screeningu, aby pacienti nemuseli zbytečně čekat.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Bonusy za zdravý životní styl a prevenci: Formou bonusů podpoříme zdravý životní styl a prevenci. Místo zbytečných regulací zvýšíme povědomí občanů.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Silnější role pojišťoven: Posílíme odpovědnost zdravotních pojišťoven tak, aby aktivně přispívaly k efektivitě a dostupnosti péče ve všech regionech.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Jednotná zdravotnická databáze: Zdigitalizujeme zdravotnickou dokumentaci a vytvoříme jednotný elektronický systém, který zjednoduší a zpřehlední péči.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Posílíme primární psychiatrickou péči, zejména pro děti.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Moderní trendy ve zdravotní péči: Vytvoříme podmínky pro rozvoj telemedicíny a pro fungování mobilních ordinací zubařů a praktických lékařů.",
+   "strana": 21
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Kvalita a transparentnost zdravotní péče: Zavedeme objektivní hodnocení kvality zdravotnických zařízení. Zajistíme transparentní a jednotný systém nákladů zdravotnických výkonů (sjednocení sazeb), aby bylo jasné, za co se platí. Každý pacient tak bude mít rychlý přehled o tom, kolik jeho péče stála.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Dostupné zdravotnictví a prevence",
+   "text": "Zlepšíme stravování v nemocnicích.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Rozumná ochrana životního prostředí",
+   "text": "Voda v krajině je priorita: Podpoříme obnovu mokřadů, lesních remízků, výstavbu retenčních nádrží a odpovědné hospodaření s vodou, aby ji krajina lépe zadržovala a zmírnily se dopady sucha. Dokončíme systémy protipovodňové ochrany.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Rozumná ochrana životního prostředí",
+   "text": "Ochrana přírody: O přírodu budeme pečovat a rozumně ji využívat bez fanatického aktivismu.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Rozumná ochrana životního prostředí",
+   "text": "Zelenější města: Podpoříme efektivní ozelenění měst a rozšíření zelených ploch, aby byla města zdravější a příjemnější pro život.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Rozumná ochrana životního prostředí",
+   "text": "Moudrý přístup k chráněným územím: Zajistíme kvalitní správu chráněných území tak, aby se podařilo skloubit jejich ochranu a zároveň potřeby místních obyvatel. Vyřešíme systémové financování státní ochrany přírody. Jde nám o zachování přírody a krajiny pro budoucí generace.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Rozumná ochrana životního prostředí",
+   "text": "Zaměříme se na využití recyklace a odpadů jako zdroje druhotných surovin a energie.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Krajina a zemědělství, rozvoj venkova",
+   "text": "Méně byrokracie pro zemědělce: Odstraníme duplicity, snížíme byrokracii a zjednodušíme předpisy. Výrazně omezíme administrativu, abychom usnadnili a posílili domácí výrobu potravin.",
+   "strana": 22
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Krajina a zemědělství, rozvoj venkova",
+   "text": "Dotace těm, kteří je opravdu potřebují: Omezíme dotace pro největší agroholdingy a posílíme podporu menších a středních zemědělců včetně vlastního zpracování potravin.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Krajina a zemědělství, rozvoj venkova",
+   "text": "Inovativní zemědělství: Ještě více podpoříme precizní zemědělství. Takové, které využívá moderní technologie pro efektivní hospodaření s půdou, závlahou a hnojivy a zároveň má minimální negativní dopad na životní prostředí.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Krajina a zemědělství, rozvoj venkova",
+   "text": "Lokální potraviny na prvním místě: Podpoříme farmářské trhy, místní zpracování potravin a krátké distribuční řetězce, abychom snížili ekologickou stopu a posílili lokální ekonomiku. Dostaneme české potraviny na český stůl.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Krajina a zemědělství, rozvoj venkova",
+   "text": "Pestrá a zdravá krajina: Klíčová je ochrana půdy, vody a podpora rozmanité, ekologicky stabilní krajiny.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Krajina a zemědělství, rozvoj venkova",
+   "text": "Obnova lesů: Zasadíme se o přirozenou obnovu lesů s důrazem na výsadbu původních dřevin. Tím posílíme odolnost ekosystému proti změnám klimatu. Lesy zůstanou otevřené lidem.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Sport pro všechny",
+   "text": "Podpora sportu dětí: Zvýšíme finanční podporu, a tím pádem i dostupnost sportovních oddílů a klubů, které poskytují sportovní aktivity pro děti do 18 let.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Sport pro všechny",
+   "text": "Modernizace sportovišť: Zajistíme vícezdrojové financování a modernizaci sportovních areálů, včetně zapojení PPP projektů.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Sport pro všechny",
+   "text": "Sport ve školách: Podpoříme sportovní kroužky přímo ve školách a budeme motivovat k zavedení týdenního pohybového programu ve spolupráci s místními sportovními kluby.",
+   "strana": 23
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Sport pro všechny",
+   "text": "Otevřená sportoviště: Veřejné investice do sportovních areálů podmíníme jejich dostupností pro širokou veřejnost (včetně školních sportovišť).",
+   "strana": 24
+  },
+  {
+   "kapitola": "ZDRAVÉ ČESKO & ČISTÁ PŘÍRODA › Sport pro všechny",
+   "text": "Rozšíříme možnosti pro aktivity parasportovců.",
+   "strana": 24
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Investice do infrastruktury",
+   "text": "Dostavba klíčových dopravních projektů: Dokončíme dálniční síť a modernizaci železnic. Posílíme funkční příměstskou dopravu. Otevřeme dalších 240 km dálnic a dokončíme rozpracované projekty tak, aby byla dálniční síť zcela hotová v roce 2033.",
+   "strana": 25
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Investice do infrastruktury",
+   "text": "Rozvoj vysokorychlostní železnice: Zahájíme výstavbu prvních kilometrů vysokorychlostní železnice. Dokončíme modernizaci klíčových železničních uzlů a zajistíme, aby Česko bylo pevnou součástí evropské železniční páteře směrem na Západ.",
+   "strana": 25
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Investice do infrastruktury",
+   "text": "Jedna jízdenka pro Česko: Zavedeme jednotnou jízdenku (aplikaci) pro veřejnou dopravu ve všech módech a po celé republice.",
+   "strana": 25
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Investice do infrastruktury",
+   "text": "Vysokorychlostní internet a signál: Zajistíme pokrytí celého území ČR vysokorychlostním internetem a telefonním signálem do roku 2030.",
+   "strana": 25
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Zodpovědná a moderní energetika",
+   "text": "Ochráníme domácnosti a podnikatele před růstem cen energií: Budeme na evropské úrovni prosazovat odklad zavedení systému EU ETS 2 a zastropování emisních povolenek jako klíčový krok ke snížení nákladů domácností i firem.",
+   "strana": 25
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Zodpovědná a moderní energetika",
+   "text": "Energetická bezpečnost jako základ prosperity: Díky efektivnímu využívání zdrojů zajistíme moderní funkční energetiku a posílíme kontrolu nad základní energetickou infrastrukturou. Podpoříme přechodné zdroje, jako jsou plynové elektrárny.",
+   "strana": 25
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Zodpovědná a moderní energetika",
+   "text": "Inovace a moderní energetika: Masivní investice do energetických úložišť a inteligentní řízení distribuce energie. Součástí moderní české energetiky budou i systémy a kroky pro úsporu energie.",
+   "strana": 26
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Zodpovědná a moderní energetika",
+   "text": "Kontrola a efektivita OZE: Podporu získají jen obnovitelné zdroje energie, které odpovídají lokálním podmínkám a jsou skutečně efektivní.",
+   "strana": 26
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Zodpovědná a moderní energetika",
+   "text": "Jaderná = čistá energie: Zahájíme výstavbu dalších bloků jaderné elektrárny Dukovany a posuneme vývoj modulárních reaktorů.",
+   "strana": 26
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Zodpovědná a moderní energetika",
+   "text": "Zjednodušené povolování: Zefektivníme povolovací procesy pro instalaci menších decentralizovaných zdrojů energie a úložišť, aby byly dostupnější a vznikaly rychleji.",
+   "strana": 26
+  },
+  {
+   "kapitola": "MODERNÍ INFRASTRUKTURA & DOSTUPNÉ ENERGIE › Zodpovědná a moderní energetika",
+   "text": "Nulový tarif pro domácnosti: V době přebytku elektřiny umožníme domácnostem využívat levnou dostupnou energii, místo toho, aby stát dotoval maření výroby.",
+   "strana": 26
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Lepší podmínky pro mladé lidi a pro rodiny",
+   "text": "Dostupné školky a dětské skupiny: Zajistíme dostupné předškolní vzdělávání pro každé dítě.",
+   "strana": 27
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Lepší podmínky pro mladé lidi a pro rodiny",
+   "text": "Flexibilní práce pro rodiče: Zaměstnavatel s flexibilní pracovní dobou a sdílenými pracovními místy pro rodiče malých dětí získá daňové výhody.",
+   "strana": 27
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Lepší podmínky pro mladé lidi a pro rodiny",
+   "text": "Adiktologie, prevence a duševní zdraví mladých: Podpoříme prevenci a nastavíme regulaci návykových látek podle jejich škodlivosti. Upravíme spotřební daně tak, aby motivovaly k méně rizikovým alternativám. Posílíme prevenci užívání drog u mladistvých a zvýšíme osvětu o duševním zdraví.",
+   "strana": 27
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Moderní služby pro seniory",
+   "text": "Nové kapacity domovů pro seniory: Zajistíme výstavbu nových domovů pro seniory a zařízení se zvláštním režimem. Do spolupráce zapojíme také soukromý sektor.",
+   "strana": 27
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Moderní služby pro seniory",
+   "text": "Péče v domácím prostředí: Podpoříme individuální péči, odlehčovací terénní služby a denní stacionáře, aby senioři a další osoby se zvýšenou potřebou péče mohli zůstat co nejdéle doma.",
+   "strana": 27
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Moderní služby pro seniory",
+   "text": "Vytvoříme co nejlepší podmínky pro aktivní a zdravé stárnutí.",
+   "strana": 27
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Kvalitní zákoník práce, pružný pracovní trh",
+   "text": "Zjednodušení pracovních smluv: Zavedeme flexibilnější pravidla, která usnadní zaměstnavatelům uzavírání pracovních smluv a podpoří pružnost pracovního trhu.",
+   "strana": 28
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Kvalitní zákoník práce, pružný pracovní trh",
+   "text": "Podpora kratších úvazků: Zvýhodníme firmy, které zaměstnávají rodiče a seniory na zkrácené pracovní úvazky a podpoříme tak jejich zapojení na trhu práce.",
+   "strana": 28
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Kvalitní zákoník práce, pružný pracovní trh",
+   "text": "Adresné dávky a superdávka: Budeme dále rozvíjet systém, který efektivně brání zneužívání sociální podpory. Pomoc bude cílit na skutečně potřebné a rodiny.",
+   "strana": 28
+  },
+  {
+   "kapitola": "PŘÍVĚTIVÉ ČESKO & SPOKOJENÉ RODINY › Kvalitní zákoník práce, pružný pracovní trh",
+   "text": "Odstranění nelegálního zaměstnávání: Posílíme otevřenost, pružnost a přehlednost pracovního trhu jako způsob odstranění nelegálního zaměstnávání.",
+   "strana": 28
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Spravedlnost a právní stát",
+   "text": "Digitalizace justice: Zajistíme nejen dostupnost soudních spisů, ale především rychlejší předávání informací v rámci soudní soustavy. To bude znamenat větší ochranu účastníků a úsporu administrativních nákladů.",
+   "strana": 29
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Spravedlnost a právní stát",
+   "text": "Rychlejší soudní řízení: Zavedeme časové limity pro vyřizování některých případů. Upravíme procesní předpisy a díky racionalizaci a digitalizaci justice zajistíme efektivnější a rychlejší vymahatelnost práva. Provedeme reformu soudních poplatků, aby spravedlnost byla vždy dostupná pro slabší účastníky a šikanózní návrhy se nevyplatily. Zjednodušíme systém doručování soudních písemností a omezíme rozsah odůvodnění soudních rozhodnutí, což přispěje k rychlejšímu a efektivnějšímu soudnímu řízení.",
+   "strana": 29
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Spravedlnost a právní stát",
+   "text": "Další úklid právního řádu: Zbytečné zákony zrušíme a nebudeme přijímat duplicity norem z EU. Přibrzdíme přijímání nových zákonů. Za každou novou povinnost dvě zrušíme.",
+   "strana": 29
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Spravedlnost a právní stát",
+   "text": "Alternativní výkon trestů: Podpoříme širší využití náhradních trestů. Jsou totiž efektivnější a přínosnější pro společnost, včetně nápravy křivd způsobených obětem. Zároveň se zaměříme na začleňování odsouzených zpět do společnosti, aby nedocházelo k drahé recidivě.",
+   "strana": 29
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Spravedlnost a právní stát",
+   "text": "Právní ochrana důstojnosti a integrity lidského života: Právo musí reagovat na nové výzvy v oblasti etiky a medicíny, ale vždy tak musí činit s respektem k základním ústavním hodnotám.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Nezávislá média veřejné služby: Zajistíme stabilitu a nezávislost médií veřejné služby, aby zůstala klíčovým pilířem demokratické společnosti.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Kultura a cestovní ruch ruku v ruce: Propojíme financování památek s rozvojem cestovního ruchu, čímž podpoříme udržitelnou péči o kulturní dědictví. Oblast cestovního ruchu připadne pod Ministerstvo kultury.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Moderní kulturní organizace: Posílíme modernizaci kulturních institucí, aby lépe odpovídaly současným potřebám a přilákaly širší publikum.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Svoboda digitální tvorby: Zajistíme bezpečný prostor pro činnost influencerů a tvůrců na digitálních platformách. Zároveň jsme připraveni chránit principy demokratického právního státu přiměřenými nástroji proti masivnímu šíření dezinformací.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Podpora audiovize a herního průmyslu: Rozšíříme vzdělávací programy pro rozvoj herního průmyslu a designu.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Podpora harmonického života národnostních menšin v naší společnosti.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Připomínání dějin a obětí obou totalitních režimů 20. století: Budeme podporovat vznik expozic v místech paměti s důrazem na vzdělávání.",
+   "strana": 30
+  },
+  {
+   "kapitola": "OCHRANA DEMOKRACIE & SPRAVEDLIVÝ STÁT › Kultura a svobodná a kreativní média",
+   "text": "Vstup zdarma do stálých expozic Národního muzea a Národní galerie: Otevřeme národní kulturní dědictví všem a podpoříme vzdělávání i širší přístup k našemu národnímu pokladu a uměleckému bohatství.",
+   "strana": 30
+  }
+ ]
+}

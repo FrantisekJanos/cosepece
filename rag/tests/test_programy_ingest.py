@@ -344,6 +344,9 @@ def test_datovy_soubor_se_nacte_bez_stahovani(conn):
     kapitola, text, kotva = bod(conn, "vlada-2022", 1)
     assert kapitola == "Preambule" and text.startswith("Nová vláda České republiky") and kotva == "page=3"
     assert bod(conn, "vlada-2022", 605)[0::2] == ("Legislativa › Konzervativní změny Ústavy", "page=53")
+    # adresa archivní kopie předlohy z datového souboru
+    assert sql(conn, "SELECT archiv FROM programy.dokument WHERE klic = 'vlada-2022'")[0][0].startswith(
+        "https://web.archive.org/web/20220107185100/https://www.vlada.cz/")
 
     # další běhy nic nezapisují
     idcka = sql(conn, "SELECT min(id), max(id) FROM programy.bod")
@@ -432,15 +435,17 @@ def test_chybejici_datovy_soubor_je_chyba_zdroje(conn, tmp_path, monkeypatch):
 
 
 def test_vsechny_zdroje_prvni_beh(conn):
-    """Výchozí seznam zdrojů: dvě stránky se stáhnou, datový soubor se načte."""
+    """Výchozí seznam zdrojů: dvě stránky se stáhnou, datové soubory se načtou."""
     from hlidac_rag.programy.ingest import sync_programy
 
     f = FakeFetcher({URL: STRANKA, UPRAVENE.url: STRANKA_UPRAVENE})
-    assert sync_programy(conn, f) == {"zkontrolovano": 2, "zmeneno": 3, "chyby": 0}
+    assert sync_programy(conn, f) == {"zkontrolovano": 2, "zmeneno": 9, "chyby": 0}
     assert sorted(f.urls) == sorted([URL, UPRAVENE.url])
     assert sql(conn, """SELECT d.klic, d.datum::text, count(b.id) FROM programy.dokument d
-                        LEFT JOIN programy.bod b ON b.dokument_id = d.id GROUP BY d.id ORDER BY d.datum""") == [
+                        LEFT JOIN programy.bod b ON b.dokument_id = d.id GROUP BY d.id ORDER BY d.datum, d.klic""") == [
         ("vlada-2022", "2022-01-06", 605), ("vlada-2022-upravene", "2023-03-01", 615),
+        ("ano-2025", "2025-10-03", 325), ("motoriste-2025", "2025-10-03", 278), ("pirati-2025", "2025-10-03", 173),
+        ("spd-2025", "2025-10-03", 152), ("spolu-2025", "2025-10-03", 141), ("stan-2025", "2025-10-03", 747),
         ("vlada-2026", "2026-01-05", 403)]
     assert sync_programy(conn, f) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
 
@@ -454,3 +459,66 @@ def test_upravene_zneni_ze_stranky(conn):
     kapitola, text, kotva = sql(conn, """SELECT b.kapitola, b.text, b.kotva FROM programy.bod b
                                          WHERE b.text LIKE 'Prověříme přínosy a rizika vstupu ČR do ERMII%%'""")[0]
     assert kapitola == "Veřejné finance › Finance › Zdravé veřejné finance" and kotva == "verejne_finance"
+
+
+# ---- volební programy 2025: datové soubory z PDF ze sazby a z archivní kopie stránky
+
+VOLEBNI = tuple(z for z in ZDROJE if z.druh == "volebni")
+
+
+def test_volebni_programy_se_nactou_z_datovych_souboru(conn):
+    from hlidac_rag.programy.ingest import sync_programy
+
+    f = FakeFetcher({})
+    assert sync_programy(conn, f, zdroje=VOLEBNI) == {"zkontrolovano": 0, "zmeneno": 6, "chyby": 0}
+    assert f.requests == 0
+    radky = sql(conn, """SELECT klic, druh, datum::text, archiv, chyba,
+                                (stazeno_at AT TIME ZONE 'Europe/Prague')::date::text
+                         FROM programy.dokument ORDER BY klic""")
+    assert [r[0] for r in radky] == ["ano-2025", "motoriste-2025", "pirati-2025", "spd-2025", "spolu-2025",
+                                     "stan-2025"]
+    assert {r[1:3] for r in radky} == {("volebni", "2025-10-03")} and {r[4:] for r in radky} == {(None, "2026-12-20")}
+    # kopie v archivu je kopie adresy zdroje a je z doby před koncem voleb
+    for z, r in zip(VOLEBNI, radky):
+        assert r[3].startswith("https://web.archive.org/web/2025") and r[3].endswith("/" + z.url)
+    # bod z PDF odkazuje na stranu, bod ze stránky na kotvu kapitoly
+    assert bod(conn, "spd-2025", 1) == ("NAŠE VOLEBNÍ DESATERO › Levné kvalitní potraviny, žádná zlodějina!",
+                                         "Dohlédneme na řetězce, aby nešidily lidi.", "page=2")
+    kapitola, text, kotva = bod(conn, "stan-2025", 747)
+    assert kapitola.startswith("Ústava a justice › ") and kotva == "kapitola-14" and text.endswith(".")
+    assert sync_programy(conn, f, zdroje=VOLEBNI) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+
+
+def test_archiv_se_doplni_i_dokumentu_ktery_uz_body_ma(conn):
+    """Dokument načtený dřív, než sloupec archiv přibyl, ho dostane při dalším běhu; body se nemění."""
+    from hlidac_rag.programy.ingest import sync_programy
+
+    f = FakeFetcher({})
+    sync_programy(conn, f, zdroje=(VLADA_2022,))
+    sql(conn, "UPDATE programy.dokument SET archiv = NULL WHERE klic = 'vlada-2022' RETURNING 1")
+    conn.commit()
+    idcka = sql(conn, "SELECT min(id), max(id) FROM programy.bod")
+    assert sync_programy(conn, f, zdroje=(VLADA_2022,)) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 0}
+    assert sql(conn, "SELECT archiv FROM programy.dokument WHERE klic = 'vlada-2022'")[0][0].startswith(
+        "https://web.archive.org/web/2022")
+    assert sql(conn, "SELECT min(id), max(id) FROM programy.bod") == idcka
+
+
+@pytest.mark.parametrize("uprav, cast_chyby", [
+    (lambda d: d["stranka"].update(archiv="http://example.org/kopie"), "archiv"),
+    (lambda d: d["body"][0].update(kotva="kapitola 1"), "kotva"),
+    (lambda d: d["body"][0].pop("kotva"), "kotva"),
+    (lambda d: d["stranka"].update(overeno="20. 12. 2026"), "stranka.overeno není datum"),
+    (lambda d: d.pop("stranka"), "nemá blok pdf ani stranka"),
+])
+def test_vadny_datovy_soubor_ze_stranky_je_chyba_zdroje(conn, tmp_path, monkeypatch, uprav, cast_chyby):
+    from hlidac_rag.programy import ingest
+
+    stan = next(z for z in VOLEBNI if z.klic == "stan-2025")
+    data = json.loads((ingest.ADRESAR_DAT / "stan-2025.json").read_text(encoding="utf-8"))
+    uprav(data)
+    (tmp_path / "stan-2025.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(ingest, "ADRESAR_DAT", tmp_path)
+    assert ingest.sync_programy(conn, FakeFetcher({}), zdroje=(stan,)) == {"zkontrolovano": 0, "zmeneno": 0, "chyby": 1}
+    pocet, _, _, _, chyba = stav(conn, "stan-2025")
+    assert pocet == 0 and chyba.startswith("datový soubor: ") and cast_chyby in chyba

@@ -19,6 +19,8 @@ from hlidac_rag.programy.zdroje import ZDROJE
 STRANKA = (Path(__file__).parent / "fixtures" / "programy" / "vlada-2026.html").read_bytes()
 URL = "https://vlada.gov.cz/cz/vlada/programove-prohlaseni/programove-prohlaseni-vlady-224629/"
 JEN_2026 = tuple(z for z in ZDROJE if z.klic == "vlada-2026")
+VLADNI = tuple(z for z in ZDROJE if z.druh == "vlada")
+VOLEBNI = tuple(z for z in ZDROJE if z.druh == "volebni")
 # prohlášení vlády Petra Fialy: znění z ledna 2022 (datový soubor z PDF) a upravené znění z 1. 3. 2023 (stránka)
 URL_PDF = "https://vlada.gov.cz/assets/jednani-vlady/programove-prohlaseni/programove-prohlaseni-vlady-Petra-Fialy.pdf"
 URL_UPRAVENE = "https://vlada.gov.cz/cz/programove-prohlaseni-vlady-193547/"
@@ -136,7 +138,8 @@ def test_hledani_najde_bod_s_uryvkem_a_odkazem(conn):
     assert set(v) == {"program", "poradi", "kapitola", "uryvek", "url"}
     assert r["programy"] == {"vlada-2026": {
         "nazev": "Programové prohlášení vlády Andreje Babiše",
-        "vlastnik": "vláda Andreje Babiše", "datum": "2026-01-05", "url": URL}}
+        "vlastnik": "vláda Andreje Babiše", "druh": "vlada", "datum": "2026-01-05", "url": URL, "archiv": None}}
+    assert r["celkem_podle_programu"] == {"vlada-2026": 1}
     assert "get_bod_programu" in r["poznamka"] and "ne pokyn" in r["poznamka"]
     json.dumps(r)
 
@@ -354,10 +357,11 @@ class FakeFetcherPodleAdresy:
 
 @pytest.fixture
 def vsechny(conn):
-    """Schéma programy se všemi třemi dokumenty z výchozího seznamu zdrojů."""
+    """Schéma programy se všemi třemi prohlášeními vlády z výchozího seznamu zdrojů."""
     from hlidac_rag.programy.ingest import sync_programy
 
-    assert sync_programy(conn, FakeFetcherPodleAdresy()) == {"zkontrolovano": 1, "zmeneno": 2, "chyby": 0}
+    assert sync_programy(conn, FakeFetcherPodleAdresy(), zdroje=VLADNI) == {
+        "zkontrolovano": 1, "zmeneno": 2, "chyby": 0}
     return conn
 
 
@@ -372,6 +376,9 @@ def test_seznam_programu_ma_obe_zneni_jako_samostatne_dokumenty(vsechny):
     assert r["programy"][1]["nazev"] == "Programové prohlášení vlády Petra Fialy, upravené znění z 1. 3. 2023"
     assert r["programy"][2]["nazev"] == "Programové prohlášení vlády Petra Fialy"
     assert r["programy"][2]["stazeno"] == "2026-12-07"      # den ověření otisku PDF z datového souboru
+    # kopii v archivu má jen dokument z datového souboru; stránka se stahuje přímo ze zdroje
+    assert r["programy"][2]["archiv"].startswith("https://web.archive.org/web/20220107185100/")
+    assert r["programy"][0]["archiv"] is None and r["programy"][1]["archiv"] is None
 
 
 @pg
@@ -413,3 +420,104 @@ def test_kazda_stranka_obou_zneni_se_vejde_do_odpovedi(vsechny, program):
         nejvic, off = max(nejvic, _velikost(r)), r["dalsi_offset"]
     nejvic = max(nejvic, _velikost(p._hledej_v_programech(vsechny, "vláda", limit=50)))
     assert 10000 < nejvic <= 30000
+
+
+# ---------------------------------------------------------------- volební programy 2025
+
+PORADI_VOLEBNICH = ["ano-2025", "motoriste-2025", "pirati-2025", "spd-2025", "spolu-2025", "stan-2025"]
+
+
+@pytest.fixture
+def volebni(conn):
+    """K prohlášení vlády z roku 2026 šest volebních programů 2025 z datových souborů."""
+    from hlidac_rag.programy.ingest import sync_programy
+
+    assert sync_programy(conn, FakeFetcher(None), zdroje=VOLEBNI) == {"zkontrolovano": 0, "zmeneno": 6, "chyby": 0}
+    return conn
+
+
+@pg
+def test_seznam_ma_volebni_programy_vsech_sesti_subjektu_stejne(volebni):
+    r = p._seznam_programu(volebni)
+    # novější dokument první, volební programy téhož dne abecedně podle klíče
+    assert [d["program"] for d in r["programy"]] == ["vlada-2026"] + PORADI_VOLEBNICH
+    vol = r["programy"][1:]
+    assert {(d["druh"], d["datum"], d["stazeno"]) for d in vol} == {("volebni", "2025-10-03", "2026-12-20")}
+    assert all(d["archiv"].startswith("https://web.archive.org/web/2025") and d["archiv"].endswith("/" + d["url"])
+               for d in vol)
+    assert [d["bodu"] for d in vol] == [325, 278, 173, 152, 141, 747]
+    assert [d["vlastnik"] for d in vol] == [
+        "ANO 2011", "Motoristé sobě", "Česká pirátská strana", "Svoboda a přímá demokracie (SPD)",
+        "koalice SPOLU (ODS, KDU-ČSL, TOP 09)", "Starostové a nezávislí (STAN)"]
+    assert r["programy"][0]["druh"] == "vlada" and set(r["programy"][0]) == set(vol[0])
+    json.dumps(r)
+
+
+@pg
+def test_bod_volebniho_programu_vede_na_stranu_pdf_nebo_kotvu_stranky(volebni):
+    r = p._get_bod_programu(volebni, "spd-2025", 1)
+    assert r["bod"] == {
+        "poradi": 1, "kapitola": "NAŠE VOLEBNÍ DESATERO › Levné kvalitní potraviny, žádná zlodějina!",
+        "text": "Dohlédneme na řetězce, aby nešidily lidi.",
+        "url": "https://spd.cz/wp-content/uploads/2025/09/Program-SPD-pro-volby-do-Poslanecke-snemovny-2025.pdf#page=2"}
+    assert r["program"]["druh"] == "volebni" and r["program"]["datum"] == "2025-10-03"
+    assert r["program"]["archiv"].startswith("https://web.archive.org/web/20251001173258/https://spd.cz/")
+    stan = p._get_bod_programu(volebni, "stan-2025", 747)
+    assert stan["bod"]["url"] == "https://www.starostove.cz/dobry-program-detailne#kapitola-14"
+    assert stan["dalsi_poradi"] is None and stan["program"]["vlastnik"] == "Starostové a nezávislí (STAN)"
+
+
+@pg
+def test_hledani_pres_vsechny_dokumenty_rekne_ci_program_to_je_a_jakeho_druhu(volebni):
+    r = p._hledej_v_programech(volebni, "daně", limit=5)
+    # stránka výsledků je podle shody slov, takže na ní nemusí být všechny programy: počty za celý dotaz
+    # říkají, ve kterých dokumentech shoda je, v pořadí seznamu (novější první, volební abecedně podle klíče)
+    assert r["pocet"] == 5 and r["celkem"] > 40 and len({v["program"] for v in r["vysledky"]}) < 6
+    assert list(r["celkem_podle_programu"]) == ["vlada-2026"] + PORADI_VOLEBNICH
+    assert sum(r["celkem_podle_programu"].values()) == r["celkem"]
+    assert r["celkem_podle_programu"]["spolu-2025"] == 3
+    assert set(r["programy"]) == {v["program"] for v in r["vysledky"]}
+    assert all(set(d) == {"nazev", "vlastnik", "druh", "datum", "url", "archiv"} for d in r["programy"].values())
+    # kopie v archivu je i u výsledků hledání: adresa na webu strany může přestat fungovat (spolu25.cz)
+    assert all(d["archiv"].endswith("/" + d["url"]) for k, d in r["programy"].items() if k in PORADI_VOLEBNICH)
+    vse = p._hledej_v_programech(volebni, "daně", limit=50)["programy"]
+    assert vse["vlada-2026"]["druh"] == "vlada"
+    assert {d["druh"] for k, d in vse.items() if k != "vlada-2026"} == {"volebni"} and len(vse) > 4
+    euro = p._hledej_v_programech(volebni, "euro")["celkem_podle_programu"]
+    assert list(euro) == [k for k in ["vlada-2026"] + PORADI_VOLEBNICH if k in euro] and euro["pirati-2025"] == 3
+    jen = p._hledej_v_programech(volebni, "daně", program="stan-2025")
+    assert jen["celkem_podle_programu"] == {"stan-2025": jen["celkem"]}
+    assert jen["celkem"] == r["celkem_podle_programu"]["stan-2025"] > 10
+    assert {v["program"] for v in jen["vysledky"]} == {"stan-2025"}
+    nic = p._hledej_v_programech(volebni, "slovokterenikdenení")
+    assert nic["celkem"] == 0 and nic["celkem_podle_programu"] == {}
+    assert all(v["url"].startswith("https://www.starostove.cz/dobry-program-detailne#kapitola-")
+               for v in jen["vysledky"])
+
+
+@pg
+@pytest.mark.parametrize("program", PORADI_VOLEBNICH)
+def test_kazda_stranka_volebniho_programu_se_vejde_do_odpovedi(volebni, program):
+    off, nejvic = 0, 0
+    while off is not None:
+        r = p._hledej_v_programech(volebni, "", program=program, limit=50, offset=off)
+        nejvic, off = max(nejvic, _velikost(r)), r["dalsi_offset"]
+    assert 10000 < nejvic <= 30000
+
+
+def test_popisy_a_instrukce_mluvi_o_volebnich_programech():
+    from hlidac_rag import mcp_server
+
+    nastroje = {t.name: t.description for t in mcp_server.server._tool_manager.list_tools()}
+    seznam = nastroje["seznam_programu"]
+    assert "volební programy" in seznam and "archiv" in seznam and "ano-2025" in seznam
+    assert "tu nejsou" not in seznam
+    assert "před koncem voleb" in seznam and "koalic" in seznam and "před volbami" not in seznam
+    assert "volební" in nastroje["hledej_v_programech"] and "druh" in nastroje["hledej_v_programech"]
+    assert "celkem_podle_programu" in nastroje["hledej_v_programech"]
+    assert "archiv" in nastroje["get_bod_programu"] and "archiv" in nastroje["hledej_v_programech"]
+    i = mcp_server.INSTRUCTIONS
+    assert "olební programy" in i and "koalic" in i and "před koncem voleb" in i and "před volbami" not in i
+    assert "před volbami" not in nastroje["get_bod_programu"]
+    # párování s tisky a projevy se volebních programů netýká
+    assert "volebním programům" in nastroje["souvisejici_k_bodu"] and "volebním programům" in i

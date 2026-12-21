@@ -90,7 +90,8 @@ async def test_zly_klic_je_odmitnut_jako_sluzba_a_klic_se_nevypise(capsys):
     async with _klient(s) as http:
         v = await spust(http, PUVOD, [_scenar()], tajny)
         a = type("A", (), {"scenare": str(SCENARE), "sada": "kour", "url": PUVOD, "cookie_beta": None,
-                           "max_usd": 0.3, "kluby": None, "vypis": None})()
+                           "max_usd": 0.3, "kluby": None, "vypis": None, "planovany": False,
+                               "i_mimo_provoz": False, "souhrn": None, "verze": None})()
         kod = await chat_eval._hlavni(a, tajny, http)
     assert v[0]["stav"] == "sluzba" and "428" in v[0]["chyba"] and kod == 2    # bez klíče chce Turnstile
     ven = capsys.readouterr()
@@ -124,7 +125,7 @@ def test_vyber_kour_ze_scenare_json():
     assert any(s.get("jen_endpoint") for s in kour)
     anafora = next(s for s in kour if s["id"] == "K-anafora-po-zmene")
     assert len(anafora["tahy"]) == 2                               # dřívější tah nese kontext, poslední kour tah končí
-    assert vyber_scenare(vsechny, "vse") == vsechny
+    assert vyber_scenare(vsechny, "vse", mimo_provoz=True) == vsechny
 
 
 async def test_beta_z_prostredi_projde_skrytym_rezimem(capsys, tmp_path):

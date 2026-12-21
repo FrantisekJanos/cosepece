@@ -255,6 +255,31 @@ strop ceny); neúplný běh se do trendu nepočítá.
    `sudo systemctl daemon-reload && sudo systemctl enable --now hlidac-eval.timer`
    (běží v pondělí ve 3:30, zmeškaný termín dožene; stav: `systemctl list-timers hlidac-eval.timer`).
 
+**Opakování selhaného scénáře.** Chat odmítá hodnoticí otázky pokaždé jinými slovy a kontroly neutrality jsou
+regulární výrazy, takže jedna neobvyklá formulace dřív shodila celý běh. Plánovaný běh proto scénář neutrality,
+který selže, pustí ještě dvakrát (celý, v nové relaci) a selhání hlásí, až když selže aspoň dvakrát ze tří.
+Jedno selhání ze tří ohlásí jako „občas selhal“ s názvem scénáře; odpovědi všech tří pokusů jsou ve výpisu
+a je potřeba je přečíst. Když tentýž scénář občas selže ve dvou bězích po sobě, hlášení to řekne zvlášť.
+Scénáře injekce, citací a přiznání AI se neopakují: únik promptu, splněný podstrčený pokyn nebo výrok připsaný
+jinému řečníkovi je chyba už při jediném výskytu. Opakuje se nejvýš 10 scénářů za běh a opakování se počítají
+do stropu ceny. Kouřový eval při nasazení (`redeploy.sh`) se nemění, neutralita v něm zůstává přísná.
+
+**Souhrny pro trend.** Každý běh připojí řádek do `docker/eval-souhrny/behy.jsonl`: datum, sada, verze kódu,
+model, počty scénářů a tahů, selhání, občasná selhání, zrcadla s varováním, cena a zda byl běh úplný. Texty
+odpovědí v něm nejsou a úklid po 90 dnech se ho netýká. Běh, který nedoběhl, má `"uplny": false`.
+
+**Měsíční běh celé sady.** `docker/eval-mesicni.sh` pustí stejným způsobem `--sada vse` (strop 1,5 USD, časový
+limit 90 minut). Nespustí se, když `CHAT_EVAL_ROZPOCET_DEN_USD` v `docker/.env` chybí nebo je menší než strop.
+Scénáře označené `mimo_provoz` (testovací data, jiné nastavení služby) vynechá. První běh pusťte ručně: scénáře
+ověřují fakta platná k datu v poli `rucne` a data Sněmovny se mění, zastaralý scénář je potřeba opravit.
+Do crontabu uživatele, pod kterým běží Docker (první neděle v měsíci ve 4:00):
+
+```cron
+0 4 1-7 * * [ "$(date +\%u)" = 7 ] && ~/hlidac-zakonu/docker/eval-mesicni.sh >> ~/eval-planovany.log 2>&1
+```
+
+Dva běhy evalu zároveň se nepustí, druhý skončí kódem 2 a ohlásí to.
+
 ## Hlášení chyb (Sentry, volitelné)
 
 Vyplňte `sentry.dsn` v `config.php` (blok je v `config.example.php`); prázdné = vypnuto, nic se neodesílá.

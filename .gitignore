@@ -20,3 +20,5 @@ docker/.previous-commit
 
 # výpisy plánovaného evalu chatu (odpovědi modelu, docker/eval-planovany.sh)
 docker/eval-vysledky/
+# souhrny běhů evalu chatu pro trend (nemažou se, docker/eval-planovany.sh)
+docker/eval-souhrny/

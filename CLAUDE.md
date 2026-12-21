@@ -41,7 +41,11 @@ SQLite i PostgreSQL; testy musí projít na obou), `deploy.yml` (po sloučení d
 Plánovaný eval chatu: `docker/eval-planovany.sh` (systemd timer `docker/systemd/hlidac-eval.*`, týdně) pustí
 `chat_eval --sada zrcadla --vypis`, chat nevypíná, výsledek ukládá do `docker/eval-vysledky/` a hlásí do Telegramu;
 vlastní rozpočet evalu `CHAT_EVAL_ROZPOCET_DEN_USD` (volání s příznakem `chat.volani_llm.eval` se pak nepočítají
-do limitů čtenářů, `rozpocet.zkontroluj(..., je_eval)` hlídá `limit_eval`).
+do limitů čtenářů, `rozpocet.zkontroluj(..., je_eval)` hlídá `limit_eval`). Plánovaný běh (`chat_eval --planovany`)
+selhaný scénář neutrality opakuje a selhání hlásí od 2 ze 3 pokusů, jedno jako „občas selhal“; injekce, citace
+a přiznání AI zůstávají přísné, kouřový eval v `redeploy.sh` se nemění. Souhrny běhů pro trend se připojují do
+`docker/eval-souhrny/behy.jsonl` (nemažou se). Měsíční běh celé sady: `docker/eval-mesicni.sh` (`--sada vse` bez
+scénářů `mimo_provoz`), postup a řádek cronu v `NASAZENI.md`.
 
 Struktura databáze: `db()` volá `Db::migrateIfNeeded()` – `migrate()` běží jen na nové databázi nebo když se změní otisk
 souboru `app/Db.php` (meta `schema_stamp`). Všechny změny struktury (tabulky, sloupce, indexy) proto patří jen do

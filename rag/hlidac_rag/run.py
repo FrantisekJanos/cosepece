@@ -202,7 +202,8 @@ def main(argv: list[str] | None = None) -> int:
             result["texty"] = {"ok": False}
         # otisky odstavců pro nástroj shody_textu (bez sítě, jen nově rozdělené dokumenty); vlastní try
         try:
-            result["otisky"] = {"ok": True, **sync_otisky(conn)}
+            otisky = sync_otisky(conn)
+            result["otisky"] = {"ok": not otisky["chyby"], **otisky}
         except Exception:
             log.exception("otisky selhaly")
             conn.rollback()

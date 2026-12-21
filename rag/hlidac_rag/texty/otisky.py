@@ -119,7 +119,8 @@ def odstavce(text: str, cely: list[tuple[int, int]], *, druh: str, nazev: str | 
 def sync_otisky(conn: psycopg.Connection) -> dict:
     """Spočítá otisky dokumentů, které byly nově rozděleny na celky nebo mají otisky starší verze pravidel.
 
-    Každý dokument commituje zvlášť. Vrací {dokumentu, odstavcu}. Nic nestahuje a nemění celky ani dokumenty."""
+    Každý dokument commituje zvlášť; chyba u jednoho se započítá a pokračuje se dalším. Vrací {dokumentu, odstavcu,
+    chyby}. Nic nestahuje a nemění celky ani dokumenty."""
     with conn.cursor() as cur:
         cur.execute("""SELECT d.id FROM texty.dokument d LEFT JOIN texty.otisk_stav s ON s.dokument_id = d.id
                        WHERE d.text IS NOT NULL AND d.rozdeleno_at IS NOT NULL
@@ -131,28 +132,43 @@ def sync_otisky(conn: psycopg.Connection) -> dict:
             cur.execute("SELECT ct, max(uplny_nazev) FROM tisky GROUP BY ct")
             nazvy = {ct: nazev for ct, nazev in cur.fetchall() if nazev}
     conn.commit()
-    st = {"dokumentu": 0, "odstavcu": 0}
+    st = {"dokumentu": 0, "odstavcu": 0, "chyby": 0}
     for dokument_id in fronta:
-        with conn.cursor() as cur:
-            cur.execute("SELECT druh, ct, text, rozdeleno_at FROM texty.dokument WHERE id = %s", (dokument_id,))
-            radek = cur.fetchone()
-            if not radek or radek[2] is None or radek[3] is None:
-                conn.commit()
-                continue
-            druh, ct, text, rozdeleno_at = radek
-            cur.execute("SELECT od_znaku, poradi FROM texty.cel WHERE dokument_id = %s ORDER BY poradi", (dokument_id,))
-            ods = odstavce(text, cur.fetchall(), druh=druh, nazev=nazvy.get(ct))
-            cur.execute("DELETE FROM texty.otisk WHERE dokument_id = %s", (dokument_id,))
-            with cur.copy("COPY texty.otisk (dokument_id, poradi, cel_poradi, od_znaku, znaku, vaha, otisk) "
-                          "FROM STDIN") as copy:
-                for x in ods:
-                    copy.write_row((dokument_id, x.poradi, x.cel_poradi, x.od_znaku, x.znaku, x.vaha, x.otisk))
-            cur.execute("""INSERT INTO texty.otisk_stav (dokument_id, rozdeleno_at, verze, odstavcu)
-                           VALUES (%s, %s, %s, %s)
-                           ON CONFLICT (dokument_id) DO UPDATE SET rozdeleno_at = EXCLUDED.rozdeleno_at,
-                             verze = EXCLUDED.verze, odstavcu = EXCLUDED.odstavcu""",
-                        (dokument_id, rozdeleno_at, VERZE, len(ods)))
-        conn.commit()
-        st["dokumentu"] += 1
-        st["odstavcu"] += len(ods)
+        try:
+            n = _otiskni(conn, dokument_id, nazvy)
+        except Exception:
+            # jeden dokument nesmí zablokovat ostatní; zkusí se znovu při dalším běhu
+            conn.rollback()
+            log.exception("otisky dokumentu %s se nepodařilo spočítat", dokument_id)
+            st["chyby"] += 1
+            continue
+        if n is not None:
+            st["dokumentu"] += 1
+            st["odstavcu"] += n
     return st
+
+
+def _otiskni(conn: psycopg.Connection, dokument_id: int, nazvy: dict[int, str]) -> int | None:
+    """Přepíše otisky jednoho dokumentu a zapíše, ke kterému rozdělení patří; vrací počet odstavců (None, když
+    dokument mezitím zmizel nebo přišel o text)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT druh, ct, text, rozdeleno_at FROM texty.dokument WHERE id = %s", (dokument_id,))
+        radek = cur.fetchone()
+        if not radek or radek[2] is None or radek[3] is None:
+            conn.commit()
+            return None
+        druh, ct, text, rozdeleno_at = radek
+        cur.execute("SELECT od_znaku, poradi FROM texty.cel WHERE dokument_id = %s ORDER BY poradi", (dokument_id,))
+        ods = odstavce(text, cur.fetchall(), druh=druh, nazev=nazvy.get(ct))
+        cur.execute("DELETE FROM texty.otisk WHERE dokument_id = %s", (dokument_id,))
+        with cur.copy("COPY texty.otisk (dokument_id, poradi, cel_poradi, od_znaku, znaku, vaha, otisk) "
+                      "FROM STDIN") as copy:
+            for x in ods:
+                copy.write_row((dokument_id, x.poradi, x.cel_poradi, x.od_znaku, x.znaku, x.vaha, x.otisk))
+        cur.execute("""INSERT INTO texty.otisk_stav (dokument_id, rozdeleno_at, verze, odstavcu)
+                       VALUES (%s, %s, %s, %s)
+                       ON CONFLICT (dokument_id) DO UPDATE SET rozdeleno_at = EXCLUDED.rozdeleno_at,
+                         verze = EXCLUDED.verze, odstavcu = EXCLUDED.odstavcu""",
+                    (dokument_id, rozdeleno_at, VERZE, len(ods)))
+    conn.commit()
+    return len(ods)

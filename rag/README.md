@@ -33,7 +33,9 @@ Po rozdělení spočítá krok `hlidac_rag.texty.otisky.sync_otisky` otisky odst
 (`schema_otisky.sql`: `texty.otisk`, `texty.otisk_stav`) pro nástroj `shody_textu`. Běží bez sítě, tabulky
 `texty.dokument` a `texty.cel` nemění (embeddingy se nepřepočítávají) a chyba neshodí běh. První běh po nasazení
 otiskne všechny dokumenty (na datech z 20. 12. 2026 asi 20 s, 226 tisíc odstavců, 46 MB i s indexem); po změně
-pravidel stačí zvýšit `otisky.VERZE`. Pravidla a měření: [`docs/shody-textu.md`](docs/shody-textu.md).
+pravidel stačí zvýšit `otisky.VERZE`. Chyba u jednoho dokumentu se započítá a zkusí se při dalším běhu; výsledek
+je v `stav_dat` jako `steno_last_result.otisky_ok` a `steno_last_result.otisky` (`dokumentu`, `odstavcu`, `chyby`).
+Pravidla a měření: [`docs/shody-textu.md`](docs/shody-textu.md).
 
 ## Programové dokumenty (schéma `programy`)
 

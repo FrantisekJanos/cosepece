@@ -210,12 +210,12 @@ def _vloz(conn, druh, ct, pn, text, verze="puvodni"):
 @pg
 def test_sync_otisky_zapise_a_podruhe_nic_nedela(conn):
     did = _vloz(conn, "pn", 114, 5, TEXT_PN)
-    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 11}
+    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 11, "chyby": 0}
     radky = conn.execute("SELECT poradi, cel_poradi, znaku, vaha FROM texty.otisk WHERE dokument_id = %s "
                          "ORDER BY poradi", (did,)).fetchall()
     assert len(radky) == 11
     assert radky[5][3] == 0 and radky[6][3] == radky[6][2]      # název tisku z tabulky tisky váhu nemá, bod ano
-    assert o.sync_otisky(conn) == {"dokumentu": 0, "odstavcu": 0}
+    assert o.sync_otisky(conn) == {"dokumentu": 0, "odstavcu": 0, "chyby": 0}
 
 
 @pg
@@ -232,10 +232,10 @@ def test_sync_otisky_prepocita_po_novem_rozdeleni_a_po_zmene_verze(conn, monkeyp
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
                      (did, c.poradi, c.typ, c.oznaceni, c.cesta, c.text, len(c.text), c.od_znaku))
     conn.commit()
-    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 1}
+    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 1, "chyby": 0}
     assert conn.execute("SELECT count(*) FROM texty.otisk").fetchone()[0] == 1
     monkeypatch.setattr(o, "VERZE", o.VERZE + 1)                # změna pravidel = přepočet všeho
-    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 1}
+    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 1, "chyby": 0}
 
 
 @pg
@@ -266,5 +266,24 @@ def test_dokument_bez_celku_se_oznaci_a_neopakuje(conn):
                                                 chyba) VALUES ('tisk', 9, 0, 'puvodni', 'vlastni_stazeni', 'x', 'h', 1,
                                                                now(), 'dělení selhalo')""")
     conn.commit()
-    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 0}
-    assert o.sync_otisky(conn) == {"dokumentu": 0, "odstavcu": 0}
+    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 0, "chyby": 0}
+    assert o.sync_otisky(conn) == {"dokumentu": 0, "odstavcu": 0, "chyby": 0}
+
+
+@pg
+def test_chyba_jednoho_dokumentu_nezablokuje_ostatni(conn, monkeypatch):
+    prvni = _vloz(conn, "pn", 114, 5, TEXT_PN)
+    _vloz(conn, "pn", 114, 6, TEXT_PN)
+    puvodni = o.odstavce
+
+    def vadne(text, cely, **kw):
+        if vadne.poprve:
+            vadne.poprve = False
+            raise RuntimeError("vadný dokument")
+        return puvodni(text, cely, **kw)
+
+    vadne.poprve = True
+    monkeypatch.setattr(o, "odstavce", vadne)
+    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 11, "chyby": 1}
+    assert conn.execute("SELECT count(*) FROM texty.otisk WHERE dokument_id = %s", (prvni,)).fetchone()[0] == 0
+    assert o.sync_otisky(conn) == {"dokumentu": 1, "odstavcu": 11, "chyby": 0}      # další běh ho dožene

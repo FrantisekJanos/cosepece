@@ -298,7 +298,8 @@ def zmeny_projevu(od: str | None = None, ct: int | None = None, limit: int = 50)
 
 @server.tool(annotations=READ_ONLY)
 def stav_dat() -> dict:
-    """Stav dat: počty projevů a částí, poslední stažená schůze, výsledek posledního běhu synchronizace,
+    """Stav dat: počty projevů a částí, poslední stažená schůze, výsledek posledního běhu synchronizace
+    (steno_last_result: mj. texty_ok, programy_ok, otisky_ok a počty; otisky = podklad nástroje shody_textu),
     texty: {dokumentu, celku, jen_pdf, schvalenych} (None, dokud se texty poprvé nenačtou),
     sync: {posledni_uspesny, posledni_beh: {zacatek, konec, ok}} (synchronizace s psp.cz),
     ai_fronta: {cekajicich, nejstarsi_cekajici, posledni_vysledek, klient_naposledy} (AI rozbor),

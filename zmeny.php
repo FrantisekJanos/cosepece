@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-21', 'Server MCP zná volební programy 2025',
+        'Server MCP má vedle programových prohlášení vlády i volební programy 2025 šesti subjektů, které se dostaly do Sněmovny: ANO 2011, koalice SPOLU, STAN, Piráti, SPD a Motoristé sobě. Všechny jsou ve stejné podobě, rozdělené na body a doslova podle znění zveřejněného před volbami. Bereme je z kopie v internetovém archivu (Wayback Machine), u každého programu je odkaz na web strany, na kopii v archivu a datum kopie. Program patří straně nebo koalici jako celku. Body se dají vyhledat a přečíst, nástroj je ale s tisky ani hlasováním nepáruje a nic nehodnotí. Párování by snadno vypadalo jako hodnocení stran, vrátíme se k němu po posouzení vyváženosti webu. Na webu ani v AI asistentovi tato data zatím nejsou a skóre se nemění.',
+        [274], false],
     ['2026-12-21', 'Přehlasování Senátu a veta poznáte v datech na první pohled',
         'V historii tisku na psp.cz se krok jmenuje podle toho, kam návrh míří dál. Když Sněmovna přehlasuje Senát, stojí tam „Prezident / setrváno“, a AI asistenti to četli jako hlasování o vetu. Server MCP i AI asistent na webu teď u tisku vracejí souhrn, co se v Senátu a po něm stalo (stejný jako na stránce tisku), u hlasování je vyznačené přehlasování Senátu nebo veta a seznam návrhů jde podle toho filtrovat. U hlasování je nově i odkaz na projev, ve kterém předsedající řekl, o čem se hlasuje. Opravili jsme také dělení textu na části: u rozsáhlých zákonů se nepoznaly části s číslovkou o dvou slovech („ČÁST DVACÁTÁ ČTVRTÁ“), doprovodný zákon ke služebnímu zákonu tak měl v osnově 26 částí místo 82.',
         [279], false],

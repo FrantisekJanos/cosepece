@@ -45,11 +45,11 @@ $tools = [
         ['hledej_v_textech', 'hledání v textech návrhů a PN podle slov i podle významu, i podle měněného zákona'],
         ['shody_textu', 'dokumenty Sněmovny, ve kterých stojí doslova stejné pasáže jako v daném návrhu nebo PN, s místem shody a odkazem na psp.cz; nic nehodnotí a neříká, kdo text napsal'],
     ],
-    'Programové prohlášení vlády' => [
-        ['seznam_programu', 'programové dokumenty po bodech (zatím programové prohlášení vlády z vlada.gov.cz)'],
+    'Programové prohlášení vlády a volební programy' => [
+        ['seznam_programu', 'programové dokumenty po bodech: programová prohlášení vlády z vlada.gov.cz a volební programy 2025 šesti subjektů zvolených do Sněmovny (z kopie v internetovém archivu před volbami)'],
         ['hledej_v_programech', 'hledání v bodech programu podle slov, vrací doslovný text a odkaz na zdroj'],
-        ['get_bod_programu', 'celý bod programu s kapitolou a odkazem na vlada.gov.cz'],
-        ['souvisejici_k_bodu', 'tisky a projevy, které s bodem programu mohou souviset, u každého důvod nálezu; souvislost není důkaz, že se bod plní, a nic nehodnotí'],
+        ['get_bod_programu', 'celý bod programu s kapitolou a odkazem na zdroj, u volebních programů i na kopii v archivu'],
+        ['souvisejici_k_bodu', 'tisky a projevy, které s bodem programového prohlášení vlády mohou souviset, u každého důvod nálezu; souvislost není důkaz, že se bod plní, a nic nehodnotí. K volebním programům nic nepáruje'],
     ],
     'Pozměňovací návrhy' => [
         ['pn_k_tisku', 'pozměňovací návrhy k tisku s autory, hodnocením AI a větou, co by návrh změnil v praxi'],

@@ -1,0 +1,105 @@
+{
+  "verze_schematu": 1,
+  "tisk": 222,
+  "datum": "2026-12-22",
+  "model": "claude-opus-5-5 (Claude Code)",
+  "souhrn": "Zkontrolován jediný PN 2003 (vysvětlení v praxi, rozbor AI), rozbor návrhu a všechny důvody skóre. Vysvětlení i rozbory věcně sedí na text změn; vysvětlení ale vynechává institucionální část PN (výběrová řízení na předsedu a místopředsedu ÚOHS, platy členů Rady) a nový režim zpětvzetí popisuje nepřesně. Důvody skóre sedí; seznam jiných zákonů u přílepku je neúplný a výsledek PN ve 3. čtení se zatím ukazuje jako „čeká“.",
+  "vysvetleni": [
+    {
+      "pn": 2003,
+      "verze": "2026-12-04 17:40:17",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení popisuje jen řízení o přezkumu. Vynechává, že PN zavádí výběrové řízení na předsedu ÚOHS a na místopředsedu pro veřejné zakázky (toho by nově jmenovala vláda), hodnotící komisi s členy navrženými prezidentem NKÚ a prezidentem republiky a plat členů Rady. To je podstatná část textu změn (části čtvrtá, pátá a šestá).",
+          "doklad": "Vláda navrhne na jmenování předsedy Úřadu osobu, která uspěla ve výběrovém řízení podle § 1b.",
+          "zdroj_dokladu": "pn:2003:text_zmen",
+          "oprava": "Přezkum veřejných zakázek u Úřadu by měl jen jeden stupeň, rozhodovala by nová Rada pro veřejné zakázky a změnila by se pravidla pro kauce, blokaci smlouvy i žaloby. Předseda Úřadu, místopředseda pro veřejné zakázky i členové Rady by se vybírali ve výběrovém řízení s veřejným slyšením."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta o „zvláštním režimu kauce s částečným vrácením“ vyznívá, jako by PN tento režim zaváděl. Částečné vrácení kauce při zpětvzetí už v zákoně je; PN mění jen podmínku: místo zpětvzetí „před vydáním rozhodnutí ve věci samé“ by platila lhůta 5 pracovních dnů od sdělení předběžného právního názoru.",
+          "doklad": "V § 255 odst. 4 se slova „před vydáním rozhodnutí ve věci samé“ zrušují a za slovo „zpět“ se vkládají slova „ve lhůtě 5 pracovních dnů od sdělení předběžného právního názoru podle § 256b odst. 2“.",
+          "zdroj_dokladu": "pn:2003:text_zmen",
+          "oprava": "Částečné vrácení kauce při zpětvzetí návrhu by platilo jen při zpětvzetí do 5 pracovních dnů od sdělení předběžného právního názoru (dnes do vydání rozhodnutí); při pozdějším zpětvzetí by kauce připadla státu."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Závažnost 8 ověřená Sonnetem × 3 = 24 bodů; jediný PN (1 z 1, tj. 100 % ≥ 25 %), takže plné body.",
+      "doklad": "závažnost 8/10; 1 z 1 PN se závažností ≥ 6",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "pn_other_law",
+      "verdikt": "sedi",
+      "popis": "Vládní návrh mění jen zákon č. 134/2016 Sb.; PN přidává změny zákonů o ÚOHS, NKÚ, platech, střetu zájmů, přepravě cestujících, soudních poplatcích a státních zaměstnancích.",
+      "doklad": "Za část druhou se vkládají nové části třetí až devátá, které znějí:",
+      "zdroj_dokladu": "pn:2003:text_zmen"
+    },
+    {
+      "klic": "p90_requested",
+      "verdikt": "sedi",
+      "popis": "V historii je krok 1. čtení podle § 90 odst. 2 (doporučen 11. 6. 2026). Sněmovna pak 14. 7. 2026 s projednáním v 1. čtení nesouhlasila, body za návrh to podle pravidel nemění.",
+      "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "topic",
+      "verdikt": "sedi",
+      "popis": "Návrh mění zákon o zadávání veřejných zakázek.",
+      "doklad": "o změně zákona č. 134/2016 Sb., o zadávání veřejných zakázek",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": 2003,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí řadí soudní poplatek 50 000 Kč mezi pravidla řízení u ÚOHS; jde o poplatek za žalobu u soudu proti rozhodnutí vydanému v tomto řízení (změna zákona o soudních poplatcích).",
+          "doklad": "proti rozhodnutí vydanému v řízení o návrhu na přezkoumání úkonů zadavatele podle zákona o zadávání veřejných zakázek",
+          "zdroj_dokladu": "pn:2003:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "„Zkrácení lhůty pro žalobu“: text změn stanoví lhůtu 2 týdny a přechodné ustanovení potvrzuje, že se délka lhůty mění, dosavadní délka ale v podkladech není, takže směr změny nelze z podkladů ověřit. Citace jsou doslova v textu změn, počet sedmi dalších zákonů sedí, závažnost 8 je u rozsáhlého přílepku přiměřená.",
+          "doklad": "Délka lhůty pro podání žaloby proti rozhodnutí Úřadu pro ochranu hospodářské soutěže v řízení o přezkoumání úkonů zadavatele",
+          "zdroj_dokladu": "pn:2003:text_zmen",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": null,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Seznam jiných zákonů u PN 2003 (priznaky.jine_zakony a popis důvodu pn_other_law) neobsahuje zákon č. 549/1991 Sb., o soudních poplatcích, ani zákon o státních zaměstnancích (č. …/2026 Sb.), které PN také mění.",
+      "doklad": "V položce 18 bodu 2 přílohy k zákonu č. 549/1991 Sb., o soudních poplatcích",
+      "zdroj_dokladu": "pn:2003:text_zmen"
+    },
+    {
+      "popis": "Výsledek PN 2003 ve 3. čtení je „čeká“, ačkoli podle kroků 3. čtení začalo 16. 12. 2026 a Sněmovna návrh schválila (odesláno do Senátu). Pravděpodobně jen ještě nedorazil stenozáznam.",
+      "doklad": "Odesíláno do Senátu",
+      "zdroj_dokladu": "tisk:kroky"
+    }
+  ]
+}

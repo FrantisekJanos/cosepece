@@ -1452,6 +1452,9 @@ foreach (db()->all('SELECT klub, pro, proti, zdrzel, nepritomen FROM hlasovani_k
 }
 check('rozdělení podle klubů', $byClub, ['ANO2011' => [1, 0, 0, 0], 'ODS' => [0, 0, 0, 1], 'Piráti' => [0, 0, 1, 0]]);
 check('normalizace názvu hlasování', Hlidac\Votes::normName('Novela z. o státních svátcích**'), 'novela z. o státních svátcích');
+check('normalizace názvu hlasování s příponou EU', Hlidac\Votes::normName('Vl.n.z. o řešení mimořádných situacích na vnitřním trhu - EU'), 'vl.n.z. o řešení mimořádných situacích na vnitřním trhu');
+check('přípona EU s hvězdičkami', Hlidac\Votes::normName('Vl.n.z. o kybernetické bezpečnosti - EU**'), 'vl.n.z. o kybernetické bezpečnosti');
+check('EU uprostřed názvu zůstává', Hlidac\Votes::normName('Novela z. - EU fondy'), 'novela z. - eu fondy');
 $_GET = ['ct' => '78'];
 ob_start();
 (function (string $file): void {

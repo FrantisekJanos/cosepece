@@ -5640,6 +5640,17 @@ check('API pn: texty rozdělené jako pro model, příznaky, rozbor AI a vysvět
     [200, 9980, "Pozměňovací návrh\nV čl. I bodě 2 se částka „1 000 Kč“ nahrazuje částkou „2 000 Kč“.", true, 'Poplatek pokryje náklady.', true,
         ['jine_zakony' => ['250/2025'], 'rozsahly' => true, 'zmena_lhut' => [], 'zpetne_pouziti' => []], 4, '2031-05-02 10:00:00', 'drobnost', false, absUrl('tisk', ['ct' => 9980], 'pn-9981')]);
 check('API pn: krátký návrh je v kontextu celý', $apiPn['texty']['dotcena_cast_vyber'] ?? null, false);
+// rozbor AI dostává i stav před změnou (#256 bod 1): přiložené znění a dotčenou část návrhu, jen jako kontext
+$ctxRow = db()->one('SELECT x.*, t.uplny_nazev FROM pn_text x JOIN tisky t ON t.ct = x.ct WHERE x.cislo = 9981');
+$ctxPrompt = (new Hlidac\AiReviewer(db(), config()))->pnPromptForRow($ctxRow);
+$ctxOff = (new Hlidac\AiReviewer(db(), ['ai' => ['context_max' => 0] + (config()['ai'] ?? [])] + config()))->pnPromptForRow($ctxRow);
+// přiložené znění za odůvodněním jde do kontextu zvlášť; když už stojí v textu změn, podruhé se nepřikládá
+$ctxAfter = (new Hlidac\AiReviewer(db(), config()))->pnPromptForRow(['text' => "Pozměňovací návrh\nV čl. I bodě 2 se částka „1 000 Kč“ nahrazuje částkou „2 000 Kč“.\n\n"
+    . "Odůvodnění\nPoplatek pokryje náklady.\n\nPlatné znění s vyznačením navrhovaných změn\n§ 5\nPoplatek činí 1 000 Kč 2 000 Kč."] + $ctxRow);
+check('rozbor PN: kontext pro stav před změnou', [str_contains($ctxPrompt, 'Kontext pro stav před změnou'), str_contains($ctxPrompt, 'Dotčená část projednávaného návrhu'),
+    substr_count($ctxPrompt, '<<<'), str_contains($ctxAfter, 'Znění s vyznačením změn přiložené předkladatelem'), str_contains($ctxAfter, 'Poplatek činí 1 000 Kč 2 000 Kč.'),
+    str_contains($ctxAfter, 'Poplatek pokryje náklady.'), substr_count($ctxAfter, '<<<'), str_contains($ctxOff, 'Kontext pro stav před změnou'), substr_count($ctxOff, '<<<')],
+    [true, true, 2, true, true, false, 3, false, 1]);
 $apiHidden = $apiX->handle(['pn' => '9982'])[1]['pn'] ?? [];
 check('API pn: skryté vysvětlení se nevydá, neznámý nebo neplatný návrh je 404', [array_key_exists('v_praxi', $apiHidden) ? $apiHidden['v_praxi'] : 'chybí',
     $apiX->handle(['pn' => '999999'])[0], $apiX->handle(['pn' => 'abc'])[0], $apiX->handle(['pn' => ['1']])[0]], [null, 404, 404, 404]);

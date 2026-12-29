@@ -1,0 +1,173 @@
+{
+  "verze_schematu": 1,
+  "tisk": 221,
+  "datum": "2026-12-28",
+  "model": "claude-opus-5-6 (Claude Code)",
+  "souhrn": "Zkontrolována vysvětlení a rozbory AI obou PN (1344, 1462), rozbor návrhu a všech pět důvodů skóre. Nejdůležitější: rozbor PN 1344 připisuje pozměňovacímu návrhu cíl, který odůvodnění připisuje samotnému návrhu zákona, a za změnu názvu dává závažnost 4/10 (12 bodů skóre). Rozbor návrhu správně zachytil zkrácení lhůty SZIF z 10 na 4 roky i zpětně, ale neprávem totéž tvrdí o odvodech za porušení rozpočtové kázně.",
+  "vysvetleni": [
+    {
+      "pn": 1344,
+      "verze": "2026-12-09 22:23:11",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 1462,
+      "verze": "2026-11-28 22:11:05",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Počátek lhůty „od okamžiku, kdy došlo k nesrovnalosti“ uvádí vysvětlení (i v poli v_praxi) obecně pro všechny platby SZIF. Návrh ho mění jen v § 11a odst. 1; v odst. 2 mění pouze číslo 10 na 4 a počátek lhůty nechává. Podle odůvodnění PN se posun počátku týká prostředků financovaných z EU.",
+          "doklad": "V § 11a odst. 2 větě druhé se číslo „10“ nahrazuje číslem „4“.",
+          "zdroj_dokladu": "pn:1462:dotcena_cast_navrhu",
+          "oprava": "Podle návrhu by se lhůta, ve které SZIF může zahájit řízení o vrácení neoprávněné platby dotace, zkrátila z 10 na 4 roky, a to i u plateb vyplacených před účinností zákona. V případech podle § 11a odst. 1 by se navíc počítala od okamžiku, kdy došlo k nesrovnalosti, místo od vyplacení."
+        },
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Věta spojuje novou čtyřletou lhůtu se zrušením počítání od 1. ledna, jako by šlo o jednu lhůtu. Návrh čtyřletou lhůtu vkládá před poslední větu § 44a odst. 11 a počítání od 1. ledna ruší až v této poslední větě, tedy u jiné lhůty (podle odůvodnění PN u desetileté lhůty pro vyměření odvodu a penále).",
+          "doklad": "V § 44a odst. 11 větě poslední se slova „1. ledna roku následujícího po roce, v němž došlo k“ zrušují.",
+          "zdroj_dokladu": "pn:1462:dotcena_cast_navrhu",
+          "oprava": "U rozpočtové kázně by se zavedla nová lhůta 4 let od porušení pro zahájení řízení o odvodu. U další lhůty v témže odstavci by se zrušilo počítání od 1. ledna roku následujícího po roce porušení."
+        },
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Tvrzení, že by nárok na dotaci mohl založit dotační program (i v poli po), stojí jen v odůvodnění předkladatelky. Dotčená část návrhu pouze vkládá do § 14 odst. 1 slova o programu, bez znění celého odstavce to z ní ověřit nelze. Vysvětlení to uvádí jako fakt.",
+          "doklad": "dotace stanou nárokovými pouze na základě toho, že tak stanoví poskytovatel dotace v dotačním programu",
+          "zdroj_dokladu": "pn:1462:oduvodneni",
+          "oprava": "Tvrzení o nároku na dotaci přesunout do pole podle_predkladatele."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Chybí podmínka, že povinnost zveřejnit záměr by podle návrhu platila jen u dotací, na které není právní nárok (pole po ji uvádí).",
+          "doklad": "Před poskytnutím dotace, na kterou není právní nárok, obchodní společnosti, jejímž skutečným majitelem je veřejný funkcionář",
+          "zdroj_dokladu": "pn:1462:dotcena_cast_navrhu",
+          "oprava": "Poskytovatelé dotací podle rozpočtových pravidel by nemuseli zveřejňovat záměr poskytnout dotaci bez právního nároku firmě, jejímž skutečným majitelem je veřejný funkcionář, ani rozhodovat o námitkách do 60 dnů."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Závažnost 8 × 3 = 24 bodů a hlavní nález (zkrácení lhůty SZIF i pro dřívější platby) v textu je. Popis důvodu ale přebírá nepřesnost rozboru o odvodech, viz rozbor_ai návrhu.",
+      "doklad": "i tehdy, pokud byla neoprávněná platba dotace poskytnuta přede dnem nabytí účinnosti tohoto zákona",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "nesedi",
+      "popis": "Výpočet sedí (4 × 3 = 12), ale důvod stojí na chybném rozboru PN 1344: odůvodnění neříká, že cílem pozměňovacího návrhu je prospěch jedné osoby, říká to o návrhu zákona. PN mění jen název. Bez těchto 12 bodů by součet ostatních důvodů byl 44, tedy pod hranicí 50.",
+      "doklad": "Změny navržené poslanci Radkem Vondráčkem, Davidem Pražákem, Marií Pošarovou a Filipem Turkem mají za cíl jediné",
+      "zdroj_dokladu": "pn:1344:oduvodneni"
+    },
+    {
+      "klic": "watched",
+      "verdikt": "nelze_overit",
+      "popis": "Tisk mění zákon č. 159/2006 Sb., o střetu zájmů; seznam sledovaných zákonů v podkladech není.",
+      "doklad": null,
+      "zdroj_dokladu": null
+    },
+    {
+      "klic": "mp_bill",
+      "verdikt": "sedi",
+      "popis": "Typ návrhu je poslanecký a tisk je v 1. čtení (5 bodů). Údaj o připomínkách 7 míst na 8 dní z podkladů ověřit nelze.",
+      "doklad": "1. čtení doporučen",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "klic": "topic",
+      "verdikt": "sedi",
+      "popis": "Návrh mění zákon o střetu zájmů.",
+      "doklad": "kterým se mění zákon č. 159/2006 Sb., o střetu zájmů",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor tvrdí, že se podle přechodného ustanovení použije na dřívější platby i zkrácení lhůt pro odvody. Přechodné ustanovení čl. VI ale mluví jen o lhůtě pro vrácení dotace podle zákona o SZIF. U rozpočtových pravidel se čl. VIII týká jen řízení o poskytnutí dotace a o lhůtách pro odvody nic neříká.",
+          "doklad": "Lhůta pro zahájení řízení o vrácení dotace se posuzuje podle zákona č. 256/2000 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Lhůta SZIF pro zahájení řízení o vrácení dotace se zkracuje z 10 na 4 roky a podle přechodného ustanovení se použije i na platby poskytnuté před účinností. U odvodů za porušení rozpočtové kázně se zavádí nová čtyřletá lhůta pro zahájení řízení. S ochranou před střetem zájmů to souvisí jen volně."
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Zkrácení „z 10 na 4 roky“ platí podle textu jen pro SZIF (§ 11a). U odvodů návrh nenahrazuje číslo 10 číslem 4, ale vkládá novou větu s lhůtou 4 let pro zahájení řízení.",
+          "doklad": "V § 44a odst. 11 se za větu předposlední vkládá věta „Řízení o uložení odvodu za porušení rozpočtové kázně lze zahájit nejpozději do 4 let od porušení rozpočtové kázně.“.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí uvádí jen nová pravidla o střetu zájmů. Vynechává, že návrh zrušuje § 4b a do zákazu dotací v § 4c doplňuje podmínku, že poskytovatelem je úřad vedený týmž funkcionářem.",
+          "doklad": "je-li poskytovatelem dotace nebo investiční pobídky ústřední správní úřad, v jehož čele stojí tento veřejný funkcionář",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        }
+      ]
+    },
+    {
+      "pn": 1344,
+      "verze": 3,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "vysoka",
+          "popis": "Rozbor tvrdí, že podle odůvodnění je cílem změny (tedy PN) prospěch jedné konkrétní osoby. Odůvodnění to ale připisuje návrhu zákona podanému jinými poslanci; PN chce tento údajný cíl jen vyjádřit v názvu. Čtenář by mohl nabýt dojmu, že předkladatelé PN sami prosazují něčí prospěch.",
+          "doklad": "Pozměňovacím návrhem se navrhuje upravit název novely zákonů tak, aby reflektoval jeho skutečný cíl",
+          "zdroj_dokladu": "pn:1344:oduvodneni",
+          "oprava": "Mění se jen název návrhu zákona; podle odůvodnění má vyjádřit cíl, který předkladatelé PN připisují samotnému návrhu."
+        },
+        {
+          "pole": "zavaznost",
+          "zavaznost": "stredni",
+          "popis": "Závažnost 4/10 neodpovídá textu: PN nemá zpětné použití, zkrácení lhůt, přílepek ani úpravu ve prospěch úzké skupiny, mění jen název. Samo shrnutí rozboru uvádí, že věcná ustanovení nemění.",
+          "doklad": "V názvu návrhu zákona se za slova „kterým se“ vkládají slova „v zájmu Andreje Babiše“.",
+          "zdroj_dokladu": "pn:1344:text_zmen",
+          "oprava": "Závažnost 0–1."
+        },
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek říká, že se název mění „na“ „v zájmu Andreje Babiše“. PN tato slova do dosavadního názvu jen vkládá.",
+          "doklad": "Název návrhu zákona se mění na „v zájmu Andreje Babiše“",
+          "zdroj_dokladu": "pn:1344:rozbor_ai",
+          "oprava": "Do názvu návrhu zákona se vkládají slova „v zájmu Andreje Babiše“"
+        }
+      ]
+    },
+    {
+      "pn": 1462,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Mezi důvody skóre chybí omnibus (souhrnná novela), ačkoli návrh podle názvu mění „další související zákony“ a v textu mění šest zákonů (159/2006, 252/1997, 256/2000, 218/2000, 72/2000 a 134/2016 Sb.). Zda jde o záměr pravidla, z podkladů ověřit nelze.",
+      "doklad": "o střetu zájmů, ve znění pozdějších předpisů, a další související zákony",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "popis": "Pole zmena_lhut u rozboru návrhu uvádí jen § 44a rozpočtových pravidel. Chybí v něm hlavní zkrácení lhůty v § 11a zákona o SZIF z 10 na 4 roky.",
+      "doklad": "V § 11a odst. 1 větě druhé se číslo „10“ nahrazuje číslem „4“",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ]
+}

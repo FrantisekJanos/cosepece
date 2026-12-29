@@ -16,17 +16,28 @@ final class Http
         curl_setopt_array($ch, [
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
+            // s vlastními hlavičkami (token pro ai_api.php) se přesměrování nenásleduje: curl by je poslal i cíli
+            // přesměrování, tedy token jinému serveru
+            CURLOPT_FOLLOWLOCATION => $headers === [],
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_TIMEOUT => 60,
             CURLOPT_CONNECTTIMEOUT => 20,
             CURLOPT_USERAGENT => 'HlidacZakonu/1.0',
             CURLOPT_MAXFILESIZE => $maxBytes,
+            // CURLOPT_MAXFILESIZE platí jen u odpovědi se známou délkou; odpověď po částech hlídá průběh stahování
+            CURLOPT_NOPROGRESS => false,
+            CURLOPT_PROGRESSFUNCTION => static fn($handle, $total, $now): int => $now > $maxBytes ? 1 : 0,
         ]);
         $body = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
         if ($body === false || $status >= 400) {
             throw new RuntimeException(self::redact("HTTP $status při stahování $url: $error"));
+        }
+        if ($status >= 300) {
+            // nenásledované přesměrování: prázdné tělo by vypadalo jako prázdná odpověď (např. prázdná fronta)
+            throw new RuntimeException(self::redact("HTTP $status při stahování $url: adresa přesměrovává jinam, opravte ji"));
         }
         return (string)$body;
     }

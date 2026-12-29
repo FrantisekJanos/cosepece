@@ -18,9 +18,13 @@ OUT="${OUT:-$(dirname "$DIR")/hlidac-zakonu.zip}"
 case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
 rm -f "$OUT"
 cd "$DIR"
-zip -qr "$OUT" . \
-  -x '.git/*' '.claude/*' '*.DS_Store' 'config.php' 'data/*' 'deploy/ai-remote.env' \
-     'tests/fixtures/*' '.hlidac_import.tgz' '*.zip' 'docker/.env' 'docker/config.php' 'pristupy.md'
+# do balíku jdou jen soubory, které zná git: místní a tajné soubory (.env, klíče, kopie konfigurace, logy, poznámky)
+# v pracovním adresáři se tak nepřibalí, ani když na ně seznam výjimek nepamatuje
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "Balík se staví ze souborů sledovaných gitem: spusťte skript v repozitáři" >&2
+  exit 1
+fi
+git ls-files | grep -v -e '^\.claude/' -e '^data/' -e '^tests/fixtures/' -e '\.zip$' | zip -q "$OUT" -@
 zip -q "$OUT" data/.htaccess
 
 if [ "$WITH_DATA" = 1 ] && [ -f data/hlidac.sqlite ]; then

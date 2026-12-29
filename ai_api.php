@@ -36,12 +36,12 @@ $expected = (string)config('ai.remote_token', '');
 // jen v hlavičce X-Hlidac-Token (token v adrese by končil v logu přístupů)
 $token = Hlidac\Http::requestToken($_SERVER, $_GET);
 // po 10 chybných tokenech za 15 minut se adresa dočasně odmítá (hádání tokenu)
-$blocked = Hlidac\RateLimit::authBlocked();
+$blocked = Hlidac\RateLimit::authBlocked('ai');
 if ($blocked !== null) {
     aiApiReply(['error' => 'Příliš mnoho chybných pokusů, zkuste to za ' . $blocked . ' s'], 429);
 }
 if ($expected === '' || str_starts_with($expected, 'ZMENTE') || !hash_equals($expected, $token)) {
-    Hlidac\RateLimit::authFailed();
+    Hlidac\RateLimit::authFailed('ai');
     aiApiReply(['error' => 'Neplatný token'], 403);
 }
 if (empty(config('ai.enabled'))) {
@@ -126,6 +126,9 @@ try {
         aiApiReply(['ok' => true]);
     }
     aiApiReply(['error' => 'Neznámá akce'], 400);
+} catch (InvalidArgumentException $ex) {
+    // neznámý druh textu nebo id: chyba v požadavku klienta, ne chyba serveru
+    aiApiReply(['error' => Hlidac\Http::redact($ex->getMessage())], 400);
 } catch (Throwable $ex) {
     error_log('ai_api.php: ' . $ex->getMessage());
     Hlidac\Sentry::capture($ex, ['kde' => 'ai_api.php']);

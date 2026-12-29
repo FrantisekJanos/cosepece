@@ -120,13 +120,15 @@ function asset(string $file): string
  * a žádné číslo mimo rozsah sloupce INTEGER, které by skončilo chybou databáze (500); tak velké číslo tisku
  * ani stránky není. Porovnává se hodnota, kterou z textu udělá přetypování na číslo, tedy i zápisy „1e12“,
  * „+99999999999“ nebo „1e12abc“ (PHP bere číselný začátek). Hledaný výraz (q) je volný text a nemění se.
+ * Stejně tak token webcronu (token) a otisk indexu hledání (index): náhodné řetězce, které se jen porovnávají
+ * a mohou číslem začínat („12e9ab…“, deset číslic); přepsané by se nikdy neshodly.
  */
 function normalizeQuery(array $query): array
 {
     foreach ($query as $key => $value) {
         if (!is_string($value)) {
             unset($query[$key]);
-        } elseif ($key !== 'q' && abs((float)$value) > 999999999) {
+        } elseif (!in_array($key, ['q', 'token', 'index'], true) && abs((float)$value) > 999999999) {
             $query[$key] = '999999999';
         }
     }

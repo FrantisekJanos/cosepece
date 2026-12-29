@@ -270,8 +270,11 @@ TXT;
         [$table, $column] = self::target($kind);
         $text = $this->db->value("SELECT text FROM $table WHERE $column = ?", [$id]);
         if ($text === null) {
-            throw new \RuntimeException('Neznámý text ' . $kind . ' ' . $id);
+            throw new \InvalidArgumentException('Neznámý text ' . $kind . ' ' . $id);
         }
+        // z odpovědi modelu (nebo klienta s tokenem) se berou jen pole, o která zadání žádá. Pole „upravy“ píší jen
+        // pojistky (sanitize): text od modelu by se na webu ukázal jako „Automatická korekce“
+        $result = array_intersect_key($result, array_flip(self::resultKeys()));
         // opožděný výsledek 1. kola nesmí přepsat rozbor, který už ověřil silnější model (#2 bod 4)
         $model = mb_substr($model ?? self::model($this->config), 0, 60);
         $verifier = self::verifyModel($this->config);
@@ -337,6 +340,17 @@ TXT;
         }
     }
 
+    /**
+     * Pole rozboru, o která zadání žádá: klíče vzoru JSON ve FORMAT. Nové pole v zadání se tak přijímá samo.
+     *
+     * @return list<string>
+     */
+    public static function resultKeys(): array
+    {
+        preg_match_all('~"([a-z_]+)"\s*:~', (string)strtok(strstr(self::FORMAT, '{') ?: '', "\n"), $m);
+        return array_values(array_unique($m[1]));
+    }
+
     public static function sanitize(array $result): array
     {
         // pojistky nad odpovědí modelu (levný model občas přehání):
@@ -353,9 +367,11 @@ TXT;
                 $result[$field] = is_string($result[$field]) ? mb_substr($result[$field], 0, $max) : '';
             }
         }
-        foreach (['citace', 'jine_zakony', 'upravy'] as $field) {
+        // seznamy jen z textů, s rozumným počtem a délkou položek (čísla zákonů jsou krátká, citací je nejvýš pár)
+        foreach (['citace' => [10, 2000], 'jine_zakony' => [30, 60], 'upravy' => [20, 300]] as $field => [$count, $max]) {
             if (array_key_exists($field, $result)) {
-                $result[$field] = array_values(array_filter(is_array($result[$field]) ? $result[$field] : [], 'is_string'));
+                $items = array_values(array_filter(is_array($result[$field]) ? $result[$field] : [], 'is_string'));
+                $result[$field] = array_map(fn(string $item): string => mb_strlen($item) > $max ? mb_substr($item, 0, $max) : $item, array_slice($items, 0, $count));
             }
         }
         $direction = (string)($result['zpetnost_smer'] ?? 'neni');

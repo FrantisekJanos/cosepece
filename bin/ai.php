@@ -126,6 +126,12 @@ try {
     // --all: po dávkách, dokud hosting něco vrací (první spuštění dožene celé období)
     // token v hlavičce, ne v URL (nedostane se do access logů ani do chybových hlášek);
     // z proměnné HLIDAC_TOKEN, aby nebyl vidět v argumentech procesu (--token zůstává pro ruční spuštění)
+    // token jde v hlavičce každého požadavku: mimo vlastní počítač jen šifrovaně
+    $remoteUrl = parse_url((string)$opt['remote']) ?: [];
+    if (($remoteUrl['scheme'] ?? '') !== 'https' && !in_array(strtolower((string)($remoteUrl['host'] ?? '')), ['localhost', '127.0.0.1', '[::1]'], true)) {
+        fwrite(STDERR, "--remote musí být adresa https:// (token by šel sítí nešifrovaně)\n");
+        exit(1);
+    }
     $tokenHeader = ['X-Hlidac-Token: ' . (string)($opt['token'] ?? getenv('HLIDAC_TOKEN') ?: '')];
     $base = rtrim((string)$opt['remote'], '/') . '/ai_api.php?v=2';
     // hlášení třídí rychlý model, nahlášená vysvětlení kontroluje silnější (--hlaseni --verify)

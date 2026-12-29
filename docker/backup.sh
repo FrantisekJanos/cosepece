@@ -2,6 +2,8 @@
 # Denní záloha databáze (pg_dump, vlastní formát). Spuštění z cronu, např. 15 3 * * * ~/hlidac-zakonu/docker/backup.sh
 # Zálohy jdou do BACKUP_DIR (výchozí ~/backups), ponechá se posledních KEEP_DAYS dní.
 set -euo pipefail
+# záloha obsahuje celou databázi včetně uložených tokenů sítí: číst ji smí jen vlastník
+umask 077
 cd "$(dirname "$0")"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"

@@ -152,7 +152,7 @@ kde je uložené přihlášení Claude Code).
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/cz.hlidac.ai.plist
    ```
    Úloha se spustí hned a pak každou hodinu (po probuzení Macu dožene prošvihnutý termín).
-   Souběžné běhy hlídá zámek, takže dlouhý první běh se nepřekrývá s dalším.
+   Souběžné běhy hlídá zámek s číslem procesu, takže ani mnohahodinový první běh se nepřekryje s dalším.
 
    Kontrola a správa:
    ```bash

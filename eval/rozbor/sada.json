@@ -1990,6 +1990,16 @@
     4
    ],
    "proc": "Kontrola rozbor potvrdila (závažnost 3)."
+  },
+  {
+   "pn": 2084,
+   "ct": 174,
+   "kontrola": 176,
+   "zavaznost": [
+    2,
+    6
+   ],
+   "proc": "Kontrola vytkla obrácený směr v titulku (zákaz lovu lišky v norách podaný jako povolení), závažnost nerozporovala (závažnost 4)."
   }
  ]
 }

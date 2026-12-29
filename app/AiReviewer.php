@@ -15,7 +15,7 @@ final class AiReviewer
     // verze promptu a pravidel: po změně promptu ji zvyšte, fronta pak postupně znovu posoudí starší rozbory
     // (původní výsledek zůstává zobrazený, dokud ho nový nenahradí). 2 = bez jména předkladatele a typu návrhu (#7),
     // 3 = jména předkladatelů nahrazená i v textu, hlavičce, podpisu a názvu návrhu (PersonNames, #209, #210)
-    public const PROMPT_VERSION = 3;
+    public const PROMPT_VERSION = 4;
     // namátkový vzorek nízkých hodnocení pro silnější model: texty s číslem ≡ SAMPLE_REMAINDER (mod sample_every)
     public const SAMPLE_REMAINDER = 3;
 
@@ -45,7 +45,7 @@ Text pozměňovacího návrhu{TRUNCATED}:
 <<<
 {TEXT}
 >>>
-{GUARD}
+{CONTEXT}{GUARD}
 
 {FORMAT}
 TXT;
@@ -78,6 +78,7 @@ Odpověz pouze JSON objektem bez dalšího textu:
 "titulek": nejdůležitější konkrétní změna srozumitelně pro běžného čtenáře, nejvýš 90 znaků, bez názvu zákona a bez čísel zákonů (např. „Lhůta pro vymáhání neoprávněných dotací se zkracuje na 4 roky – i zpětně“). Slovo „zpětně“ použij v titulku jen tehdy, když zpětnost není ve prospěch veřejnosti.
 "perex": jedna věta, nejvýš 160 znaků, proč je postup procedurálně sporný (např. zpětné použití, přílepek, zkrácení lhůty). Pokud nic sporného není, popiš věcně hlavní změnu.
 Pravidla pro všechny texty: piš jen to, co přímo vyplývá z citovaného textu. Žádná hodnoticí ani expresivní slova, žádné spekulace o motivech, žádná jména osob ani firem, která v textu nejsou. „souvisi_s_predmetem“ dej false jen tehdy, když změna nemá s předmětem ani názvem návrhu nic společného; změny zákonů, které název návrhu výslovně ohlašuje („a další související zákony“), za nesouvisející nepovažuj.
+Směr změny (zavádí, ruší, zpřísňuje, zmírňuje, rozšiřuje, zužuje) v titulku a shrnutí uváděj jen tehdy, když ho doloží novelizační věta nebo kontext pro stav před změnou. Když dosavadní stav z podkladů nepoznáš, popiš, co text výslovně říká (např. „doplňuje do výčtu zakázaných způsobů lovu“), a směr neodhaduj.
 "zavaznost" je celé číslo 0–10 (0 = technická úprava, 10 = závažný procedurální problém).
 "citace" obsahuje 0–3 věty zkopírované z textu přesně znak po znaku (bez úprav a zkracování), první citace má dokládat titulek; pokud nic problematického nenajdeš, dej prázdné pole.
 TXT;
@@ -473,9 +474,45 @@ TXT;
             '{HINTS}' => PersonNames::redact(self::hints((string)$row['signals'])),
             '{TRUNCATED}' => $truncated ? ' (zkráceno)' : '',
             '{TEXT}' => self::fence(PersonNames::redact($body)),
+            '{CONTEXT}' => $this->pnContext($row, $text, $cfg),
             '{GUARD}' => self::GUARD,
             '{FORMAT}' => self::FORMAT,
         ]);
+    }
+
+    /** @var array<int, string> normativní část textu návrhu podle čísla tisku (kontext rozboru PN) */
+    private array $billNormative = [];
+
+    /**
+     * Kontext pro stav před změnou (#256 bod 1): znění s vyznačením změn, které předkladatel přiložil za odůvodnění,
+     * a dotčená část projednávaného návrhu (stejný výběr jako u vysvětlení „v praxi“, PnPractice::billContext).
+     * Bez něj rozbor zná jen novelizační větu a hádá směr změny („povolení lovu“ u doplnění do výčtu zákazů).
+     * Citace se dál ověřují jen proti textu PN. ai.context_max = nejvýš znaků každého bloku, 0 = bez kontextu.
+     */
+    private function pnContext(array $row, string $normative, array $cfg): string
+    {
+        $max = max(0, (int)($cfg['context_max'] ?? 20000));
+        if ($max === 0) {
+            return '';
+        }
+        $blocks = '';
+        $attachment = PnPractice::parts((string)($row['text'] ?? ''))[2];
+        // příloha, která stojí už v textu změn (PN bez nadpisu odůvodnění), se podruhé nepřikládá
+        if ($attachment !== '' && !str_contains($normative, mb_substr($attachment, 0, 200))) {
+            [$a, $cut] = self::clip($attachment, $max);
+            $blocks .= 'Znění s vyznačením změn přiložené předkladatelem' . ($cut ? ' (zkráceno)' : '') . "; po převodu z Wordu v něm rušená a nová slova stojí za sebou:\n<<<\n"
+                . self::fence(PersonNames::redact($a)) . "\n>>>\n";
+        }
+        $ct = (int)($row['ct'] ?? 0);
+        if ($ct > 0) {
+            $this->billNormative[$ct] ??= trim(PnText::normativePart((string)$this->db->value('SELECT text FROM tisk_text WHERE ct = ?', [$ct])));
+            $context = PnPractice::billContext($this->billNormative[$ct], $normative, $max);
+            if ($context !== '') {
+                $blocks .= 'Dotčená část projednávaného návrhu zákona' . (str_contains($context, PnPractice::CONTEXT_GAP)
+                    ? ' (výběr bodů, „' . PnPractice::CONTEXT_GAP . '“ označuje body, které tu nejsou)' : '') . ":\n<<<\n" . self::fence(PersonNames::redact($context)) . "\n>>>\n";
+            }
+        }
+        return $blocks === '' ? '' : "\nKontext pro stav před změnou. Použij ho jen k určení, co se proti dosavadnímu stavu mění; neposuzuj ho a necituj z něj:\n" . $blocks;
     }
 
     /**

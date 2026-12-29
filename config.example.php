@@ -137,6 +137,8 @@ return [
         'praxe_check' => true, 'praxe_check_model' => 'claude-opus-5-5', 'praxe_rewrites' => 2,
         'per_run' => 20,       // kolik textů (tisky + PN) posoudit za běh
         'max_chars' => 150000, // delší texty se zkrátí
+        // rozbor PN dostane i stav před změnou (přiložené znění, dotčená část návrhu): nejvýš znaků každého bloku, 0 = vypnuto
+        'context_max' => 20000,
         'timeout' => 300,      // s na jeden rozbor přes CLI
     ],
 

@@ -257,12 +257,16 @@ final class Balance
      * (reel_predkladatele, klub ke dni podání PN). Video o legislativní stopě (formát stopa) se nepočítá, netýká se
      * předkladatele. Video k víc PN z různých klubů je „napříč kluby“, video, u jehož PN klub v datech chybí,
      * „neurčeno“ (klub se nedomýšlí). Kluby s méně než MIN_GROUP_VIDEOS videi jsou „ostatní“, i s jejich PN.
+     * Video smazané ze všech sítí (fb_exists, ig_exists i threads_exists = false podle /prepocet) se nepočítá, jen se
+     * uvede počet; neověřené (NULL) se počítá.
      * Tabulky vlastní služba reels/ (PostgreSQL); bez nich nebo bez zveřejněného videa vrací null.
      */
     public static function videos(Db $db): ?array
     {
         try {
-            $rows = $db->all("SELECT q.id, q.ct, q.published_at, j.id AS job, j.source, j.focus_pn FROM reel_queue q
+            $rows = $db->all("SELECT q.id, q.ct, q.published_at, j.id AS job, j.source, j.focus_pn,
+                CASE WHEN COALESCE(q.fb_exists, TRUE) OR COALESCE(q.ig_exists, TRUE) OR COALESCE(q.threads_exists, TRUE) THEN 0 ELSE 1 END AS smazane
+                FROM reel_queue q
                 LEFT JOIN reel_jobs j ON j.id = q.set_id
                 WHERE q.status = 'published' AND (q.format IS NULL OR q.format <> 'stopa')
                 ORDER BY q.published_at, q.id");
@@ -271,6 +275,8 @@ final class Balance
             // web bez Reels (místní SQLite, hosting bez služby reels/): oddíl se nezobrazí
             return null;
         }
+        $published = count($rows);
+        $rows = array_values(array_filter($rows, fn(array $v): bool => (int)$v['smazane'] === 0));
         if ($rows === []) {
             return null;
         }
@@ -378,6 +384,7 @@ final class Balance
             'od' => $day($rows[0]['published_at']),
             'do' => $day($rows[count($rows) - 1]['published_at']),
             'videi' => count($rows),
+            'smazanych' => $published - count($rows),
             'k_navrhu' => array_sum($bills),
             'k_pn' => $pnTotal,
             'navrhy' => $types,

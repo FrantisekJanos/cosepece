@@ -11,7 +11,7 @@ use Hlidac\View;
 $changes = [
     ['2026-12-29', 'Vyváženost: k návrhům kterých klubů vznikají videa',
         'Stránka Jak hodnotíme ukazuje v oddílu Vyváženost i videa, která zveřejňujeme na sociálních sítích. Je vidět, kolik videí vzniklo k celým návrhům zákonů podle předkladatele a kolik k pozměňovacím návrhům podle klubu předkladatele, vedle počtu pozměňovacích návrhů, které klub podal. Přibylo i to, kdo vybral, k čemu video vznikne (člověk, nebo program), a omezení srovnání: většina videí k pozměňovacím návrhům se týká jednoho návrhu zákona a k jednomu návrhu bývá víc videí. Čísla se počítají průběžně z dat a jsou i v API. Skóre se nemění.',
-        [], false],
+        [296], false],
     ['2026-12-21', 'Server MCP zná volební programy 2025',
         'Server MCP má vedle programových prohlášení vlády i volební programy 2025 šesti subjektů, které se dostaly do Sněmovny: ANO 2011, koalice SPOLU, STAN, Piráti, SPD a Motoristé sobě. Všechny jsou ve stejné podobě, rozdělené na body a doslova podle znění zveřejněného před volbami. Bereme je z kopie v internetovém archivu (Wayback Machine), u každého programu je odkaz na web strany, na kopii v archivu a datum kopie. Program patří straně nebo koalici jako celku. Body se dají vyhledat a přečíst, nástroj je ale s tisky ani hlasováním nepáruje a nic nehodnotí. Párování by snadno vypadalo jako hodnocení stran, vrátíme se k němu po posouzení vyváženosti webu. Na webu ani v AI asistentovi tato data zatím nejsou a skóre se nemění.',
         [274], false],

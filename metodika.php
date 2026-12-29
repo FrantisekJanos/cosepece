@@ -227,6 +227,46 @@ View::header('Jak hodnotíme', 'metodika', 'Jak se počítá skóre závažnosti
     </table>
   </div>
   <p class="small muted">Klub předkladatele ke dni podání. Kluby s méně než <?= (int)$rules['min_skupina_pn'] ?> návrhy jsou „ostatní kluby“, návrhy bez určeného klubu „neurčeno“. Nálezy AI a přílepky počítáme stejně jako skóre: nález od <?= (int)$rules['ai_nalez_od'] ?>/10 až po ověření silnějším modelem, přílepek bez zákonů, které mění sám projednávaný návrh, a bez změn, u kterých rozbor AI potvrdil souvislost s předmětem návrhu. Tabulka je jen popis. Pozměňovací návrhy různých klubů se liší obsahem, takže rozdílný podíl nálezů zaujatost modelu nedokazuje a stejný podíl ji nevylučuje. Kluby podávají různý počet návrhů, proto porovnávejte podíly v závorce, ne samotné počty.</p>
+<?php if (($vid = $bal['videa']) !== null): ?>
+  <?php
+    // videa na sociálních sítích (#128, podklady v #185): k čemu vznikla a podle klubu předkladatele PN
+    $pct = fn(?float $v): string => $v === null ? '–' : number_format($v, 1, ',', '') . ' %';
+    $day = fn(?string $d): string => $d !== null ? date('j. n. Y', strtotime($d)) : '–';
+    $plural = fn(int $n, string $one, string $few, string $many): string => $n . ' ' . ($n === 1 ? $one : ($n >= 2 && $n <= 4 ? $few : $many));
+    $billParts = [];
+    foreach ($vid['navrhy'] as $t) {
+        $part = e(mb_strtolower($t['nazev'])) . ' ' . (int)$t['videi'];
+        if ($t['typ'] === 'poslanecký' && (int)$vid['navrhy_poslancu_napric'] > 0) {
+            $part .= ' (z toho ' . (int)$vid['navrhy_poslancu_napric'] . ' k návrhům poslanců z více klubů)';
+        }
+        $billParts[] = $part;
+    }
+    $pick = fn(array $p): string => implode(', ', array_filter([
+        $p['clovek'] > 0 ? 'člověk ' . (int)$p['clovek'] : '', $p['program'] > 0 ? 'program ' . (int)$p['program'] : '',
+        $p['neuvedeno'] > 0 ? 'u ' . (int)$p['neuvedeno'] . ' data výběr neuvádějí' : '']));
+    $other = array_values(array_filter($vid['kluby_pn'], fn(array $r): bool => $r['klub'] === Hlidac\Balance::OTHER))[0] ?? null;
+  ?>
+  <h3 id="vyvazenost-videa">Videa na sociálních sítích</h3>
+  <p>Od <?= e($day($vid['od'])) ?> do <?= e($day($vid['do'])) ?> jsme zveřejnili <?= e($plural((int)$vid['videi'], 'video', 'videa', 'videí')) ?>: <?= (int)$vid['k_navrhu'] ?> k celému návrhu zákona a <?= (int)$vid['k_pn'] ?> k jednotlivým pozměňovacím návrhům.<?php if ($billParts !== []): ?> Videa k celým návrhům podle předkladatele: <?= implode(', ', $billParts) ?>.<?php endif; ?> Videa k pozměňovacím návrhům ukazuje tabulka podle klubu předkladatele ke dni podání. Vedle počtu videí je počet pozměňovacích návrhů, které klub v tomto volebním období podal, protože kluby jich nepodávají stejně.</p>
+  <div class="table-wrap">
+    <table class="table-compact balance-table">
+      <caption>Popis, ne hodnocení: tabulka ukazuje, k návrhům kterých klubů videa vznikla. <?= e(ucfirst($asOf)) ?>.</caption>
+      <thead><tr><th>Klub předkladatele</th><th class="num">Videa</th><th class="num">Podíl videí</th><th class="num">Podané PN</th><th class="num">Podíl PN</th></tr></thead>
+      <tbody>
+        <?php foreach ($vid['kluby_pn'] as $r): ?>
+          <tr><td><?= e($r['nazev']) ?><?php if ($r['kluby'] !== []): ?> <span class="muted">(<?= e(implode(', ', $r['kluby'])) ?>)</span><?php endif; ?></td><td class="num"><?= (int)$r['videi'] ?></td><td class="num"><?= e($pct($r['podil_videi'])) ?></td><td class="num"><?= $r['pn'] > 0 ? (int)$r['pn'] : '–' ?></td><td class="num"><?= e($pct($r['podil_pn'])) ?></td></tr>
+        <?php endforeach; ?>
+        <tr class="balance-group"><th scope="row">celkem</th><td class="num"><?= (int)$vid['k_pn'] ?></td><td></td><td class="num"><?= (int)array_sum(array_column($vid['kluby_pn'], 'pn')) ?></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="small muted">
+    <li>Podíl videí počítáme z <?= e($plural((int)$vid['zaklad_podilu_videi'], 'videa', 'videí', 'videí')) ?> k pozměňovacím návrhům jednoho určeného klubu. Podané PN jsou za celé volební období (<?= e($day($vid['pn_od'])) ?> – <?= e($day($vid['pn_do'])) ?>). Kluby jsou abecedně. Samostatně ukazujeme klub od <?= (int)Hlidac\Balance::MIN_GROUP_VIDEOS ?> videí<?= $other !== null ? ', menší jsou v řádku „ostatní kluby“' : '' ?>.</li>
+    <li>Kdo vybral, k čemu video vznikne: u videí k pozměňovacím návrhům <?= e($pick($vid['vyber']['k_pn'])) ?>; u videí k celým návrhům <?= e($pick($vid['vyber']['k_navrhu'])) ?>.</li>
+    <li>Počet videí se nerovná počtu návrhů: videa k pozměňovacím návrhům se týkají <?= e($plural((int)$vid['pn_ruznych'], 'návrhu', 'různých návrhů', 'různých návrhů')) ?>, k jednomu návrhu může vzniknout víc videí.<?php if ($vid['nejvic_k_tisku'] !== null && (int)$vid['k_pn'] > 0): ?> Nejvíc videí k pozměňovacím návrhům (<?= (int)$vid['nejvic_k_tisku']['videi'] ?> z <?= (int)$vid['k_pn'] ?>) se týká tisku <a href="<?= e(url('tisk', ['ct' => (int)$vid['nejvic_k_tisku']['ct']])) ?>"><?= (int)$vid['nejvic_k_tisku']['ct'] ?></a>, proto čísla závisí hlavně na tom, kolik pozměňovacích návrhů k němu které kluby podaly.<?php endif; ?></li>
+    <li>„Napříč kluby“ jsou videa k víc pozměňovacím návrhům předkladatelů z různých klubů. „Neurčeno“ jsou videa k návrhům, u kterých klub předkladatele v datech chybí, například protože návrh už v otevřených datech Sněmovny není. Klub nedomýšlíme z jiných zdrojů. Videa o legislativní stopě v součtech nejsou, netýkají se předkladatele.</li>
+  </ul>
+<?php endif; ?>
 </section>
 
 <section class="card pad" id="odpovednost" aria-label="Upozornění a omezení odpovědnosti">

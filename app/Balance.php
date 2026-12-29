@@ -18,6 +18,9 @@ final class Balance
     /** klub s menším počtem pozměňovacích návrhů se nezobrazuje samostatně, ale jako „ostatní“ */
     public const MIN_GROUP_PN = 20;
 
+    /** klub s menším počtem videí k PN se v přehledu videí nezobrazuje samostatně, ale jako „ostatní“ (dohoda v #128) */
+    public const MIN_GROUP_VIDEOS = 5;
+
     /** z menšího počtu návrhů se medián a průměr neukazují (šum) */
     public const MIN_STATS = 5;
 
@@ -34,6 +37,12 @@ final class Balance
         'temata' => ['Téma', ['topic', 'omnibus', 'watched']],
     ];
 
+    /** typ předkladatele ve snímku u videa (reel_predkladatele.typ_predkladatele) => klíč TYPES */
+    public const REEL_TYPES = ['vlada' => 'vládní', 'poslanci' => 'poslanecký', 'senat' => 'senátní', 'kraj' => 'krajský'];
+
+    /** kdo vybral, k čemu video vznikne (reel_jobs.source); úloha bez zdroje nebo video bez úlohy = neuvedeno */
+    public const PICKED_BY = ['manual' => 'clovek', 'fresh' => 'program', 'auto_pick' => 'program'];
+
     /** fáze poslaneckého návrhu: klíč => popisek */
     public const PHASES = ['postoupilo' => 'postoupil do 2. čtení', 'nepostoupilo' => 'nepostoupil'];
 
@@ -47,7 +56,7 @@ final class Balance
      * Pole mají české klíče, protože je beze změny vydává API.
      *
      * @return array{stav_k: ?string, predkladatele: list<array>, poslanecke_celkem: array, kluby_navrhy: list<array>,
-     *     kluby_pn: list<array>, pravidla: array}
+     *     kluby_pn: list<array>, videa: ?array, pravidla: array}
      */
     public static function compute(Db $db, array $config): array
     {
@@ -126,9 +135,11 @@ final class Balance
             'poslanecke_celkem' => self::billGroup(array_merge([], ...array_values($byClub)), $config),
             'kluby_navrhy' => $clubs,
             'kluby_pn' => $pn,
+            'videa' => self::videos($db),
             'pravidla' => [
                 'min_skupina_navrhy' => self::MIN_GROUP_BILLS,
                 'min_skupina_pn' => self::MIN_GROUP_PN,
+                'min_skupina_videa' => self::MIN_GROUP_VIDEOS,
                 'min_pro_median' => self::MIN_STATS,
                 'body_pripominky_postupuje' => (int)$w['mp_bill'],
                 'body_pripominky_nepostupuje' => (int)$w['mp_bill_early'],
@@ -229,10 +240,157 @@ final class Balance
             $key = !$special && count($rows) < $min ? self::OTHER : $club;
             $out[$key] = array_merge($out[$key] ?? [], $rows);
         }
-        $order = [self::ACROSS => 1, self::OTHER => 2, self::UNKNOWN => 3];
-        $rank = fn(string $k): array => [$order[$k] ?? 0, self::sortKey(self::clubLabel($k))];
-        uksort($out, fn(string $a, string $b): int => $rank($a) <=> $rank($b));
+        uksort($out, fn(string $a, string $b): int => self::rank($a) <=> self::rank($b));
         return $out;
+    }
+
+    /** Pořadí skupiny klubu: kluby abecedně podle popisku, na konci „napříč kluby“, „ostatní“ a „neurčeno“. */
+    private static function rank(string $club): array
+    {
+        $order = [self::ACROSS => 1, self::OTHER => 2, self::UNKNOWN => 3];
+        return [$order[$club] ?? 0, self::sortKey(self::clubLabel($club))];
+    }
+
+    /**
+     * Zveřejněná videa na sociálních sítích (#128, podklady v #185): k čemu vznikla a podle klubu předkladatele
+     * pozměňovacího návrhu, vedle počtu PN, které klub v období podal. Klub je ze snímku uloženého při zveřejnění
+     * (reel_predkladatele, klub ke dni podání PN). Video o legislativní stopě (formát stopa) se nepočítá, netýká se
+     * předkladatele. Video k víc PN z různých klubů je „napříč kluby“, video, u jehož PN klub v datech chybí,
+     * „neurčeno“ (klub se nedomýšlí). Kluby s méně než MIN_GROUP_VIDEOS videi jsou „ostatní“, i s jejich PN.
+     * Tabulky vlastní služba reels/ (PostgreSQL); bez nich nebo bez zveřejněného videa vrací null.
+     */
+    public static function videos(Db $db): ?array
+    {
+        try {
+            $rows = $db->all("SELECT q.id, q.ct, q.published_at, j.id AS job, j.source, j.focus_pn FROM reel_queue q
+                LEFT JOIN reel_jobs j ON j.id = q.set_id
+                WHERE q.status = 'published' AND (q.format IS NULL OR q.format <> 'stopa')
+                ORDER BY q.published_at, q.id");
+            $snapshot = $db->all('SELECT reel_id, ct, pn, predmet, typ_predkladatele, klub FROM reel_predkladatele');
+        } catch (\PDOException) {
+            // web bez Reels (místní SQLite, hosting bez služby reels/): oddíl se nezobrazí
+            return null;
+        }
+        if ($rows === []) {
+            return null;
+        }
+        $byReel = [];
+        foreach ($snapshot as $r) {
+            $byReel[(int)$r['reel_id']][(string)$r['predmet']][] = $r;
+        }
+        $clubOf = function (?string $club): string {
+            $club = trim((string)$club);
+            return match ($club) {
+                '', 'neurceno' => self::UNKNOWN,
+                'napric_kluby' => self::ACROSS,
+                default => $club,
+            };
+        };
+
+        $bills = array_fill_keys(array_keys(self::TYPES), 0) + [self::UNKNOWN => 0];
+        $billsAcross = 0;
+        $picked = ['k_navrhu' => ['clovek' => 0, 'program' => 0, 'neuvedeno' => 0], 'k_pn' => ['clovek' => 0, 'program' => 0, 'neuvedeno' => 0]];
+        $pnVideos = [];
+        $pnNumbers = [];
+        $pnBills = [];
+        foreach ($rows as $v) {
+            $snap = $byReel[(int)$v['id']] ?? [];
+            $isPn = $v['focus_pn'] !== null && $v['focus_pn'] !== '' && $v['focus_pn'] !== '{}';
+            $by = $v['job'] === null ? 'neuvedeno' : (self::PICKED_BY[(string)$v['source']] ?? 'neuvedeno');
+            $picked[$isPn ? 'k_pn' : 'k_navrhu'][$by]++;
+            if (!$isPn) {
+                $bill = $snap['tisk'][0] ?? null;
+                $type = self::REEL_TYPES[(string)($bill['typ_predkladatele'] ?? '')] ?? self::UNKNOWN;
+                $bills[$type]++;
+                if ($type === 'poslanecký' && $clubOf($bill['klub'] ?? null) === self::ACROSS) {
+                    $billsAcross++;
+                }
+                continue;
+            }
+            // klub videa k PN: jediný klub všech jeho PN; víc klubů = napříč kluby; chybějící klub = neurčeno
+            $clubs = [];
+            $unknown = ($snap['pn'] ?? []) === [];
+            foreach ($snap['pn'] ?? [] as $p) {
+                $club = $clubOf($p['klub'] ?? null);
+                $pnNumbers[(int)$p['pn']] = true;
+                if ($club === self::UNKNOWN) {
+                    $unknown = true;
+                } elseif ($club !== self::ACROSS) {
+                    $clubs[$club] = true;
+                }
+            }
+            $club = count($clubs) > 1 ? self::ACROSS : ($unknown || $clubs === [] ? self::UNKNOWN : (string)array_key_first($clubs));
+            $pnVideos[$club] = ($pnVideos[$club] ?? 0) + 1;
+            $ct = (int)$v['ct'];
+            $pnBills[$ct] = ($pnBills[$ct] ?? 0) + 1;
+        }
+
+        // PN podané v celém období podle klubu (stejně jako tabulka pozměňovacích návrhů výše)
+        $pnFiled = [];
+        foreach ($db->all('SELECT klub, COUNT(*) AS n FROM pn GROUP BY klub') as $r) {
+            $club = $clubOf($r['klub']);
+            $pnFiled[$club] = ($pnFiled[$club] ?? 0) + (int)$r['n'];
+        }
+        $groups = [];
+        foreach (array_unique(array_merge(array_keys($pnVideos), array_keys($pnFiled))) as $club) {
+            $club = (string)$club;
+            $special = in_array($club, [self::ACROSS, self::UNKNOWN], true);
+            $key = !$special && ($pnVideos[$club] ?? 0) < self::MIN_GROUP_VIDEOS ? self::OTHER : $club;
+            $groups[$key]['videi'] = ($groups[$key]['videi'] ?? 0) + ($pnVideos[$club] ?? 0);
+            $groups[$key]['pn'] = ($groups[$key]['pn'] ?? 0) + ($pnFiled[$club] ?? 0);
+            if ($key === self::OTHER) {
+                $groups[$key]['kluby'][] = $club;
+            }
+        }
+        uksort($groups, fn(string $a, string $b): int => self::rank($a) <=> self::rank($b));
+        // podíly jen ze skupin s jedním určeným klubem: videa napříč kluby a neurčená ani PN bez klubu se nedělí
+        $countable = fn(string $k): bool => !in_array($k, [self::ACROSS, self::UNKNOWN], true);
+        $videoBase = array_sum(array_map(fn(string $k): int => $countable($k) ? $groups[$k]['videi'] : 0, array_keys($groups)));
+        $pnBase = array_sum(array_map(fn(string $k): int => $countable($k) ? $groups[$k]['pn'] : 0, array_keys($groups)));
+        $clubsOut = [];
+        foreach ($groups as $club => $g) {
+            $club = (string)$club;
+            $others = $g['kluby'] ?? [];
+            usort($others, fn(string $a, string $b): int => self::rank($a) <=> self::rank($b));
+            $clubsOut[] = [
+                'klub' => $club,
+                'nazev' => self::clubLabel($club),
+                'kluby' => array_map([Clubs::class, 'label'], $others),
+                'videi' => $g['videi'],
+                'podil_videi' => $countable($club) && $videoBase > 0 ? round(100 * $g['videi'] / $videoBase, 1) : null,
+                'pn' => $g['pn'],
+                'podil_pn' => $countable($club) && $pnBase > 0 && $g['pn'] > 0 ? round(100 * $g['pn'] / $pnBase, 1) : null,
+            ];
+        }
+
+        $types = [];
+        foreach (self::TYPES + [self::UNKNOWN => 'neurčeno'] as $type => $label) {
+            if ($bills[$type] > 0) {
+                $types[] = ['typ' => $type, 'nazev' => $label, 'videi' => $bills[$type]];
+            }
+        }
+        arsort($pnBills);
+        $topCt = (int)array_key_first($pnBills);
+        $pnPeriod = $db->one('SELECT MIN(cas) AS od, MAX(cas) AS do_ FROM pn');
+        $day = fn($t): ?string => $t !== null && strtotime((string)$t) !== false ? date('Y-m-d', strtotime((string)$t)) : null;
+        $pnTotal = array_sum($pnVideos);
+        return [
+            'od' => $day($rows[0]['published_at']),
+            'do' => $day($rows[count($rows) - 1]['published_at']),
+            'videi' => count($rows),
+            'k_navrhu' => array_sum($bills),
+            'k_pn' => $pnTotal,
+            'navrhy' => $types,
+            'navrhy_poslancu_napric' => $billsAcross,
+            'vyber' => $picked,
+            'pn_ruznych' => count($pnNumbers),
+            'nejvic_k_tisku' => $pnTotal > 0 ? ['ct' => $topCt, 'videi' => $pnBills[$topCt]] : null,
+            'kluby_pn' => $clubsOut,
+            'zaklad_podilu_videi' => $videoBase,
+            'zaklad_podilu_pn' => $pnBase,
+            'pn_od' => $day($pnPeriod['od'] ?? null),
+            'pn_do' => $day($pnPeriod['do_'] ?? null),
+        ];
     }
 
     /** Medián celých čísel (prázdný seznam = null). */

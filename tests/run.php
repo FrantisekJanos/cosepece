@@ -3433,6 +3433,74 @@ check('stavy po hlášení', array_column(db()->all('SELECT x_status FROM reel_q
 check('missing se po hlášení smaže taky', $rxApi->handle('GET', 'x_pending', [], '', $raH())[1]['remove'], [$rxM, $rxD]);
 $rjReset();
 
+echo "Vyváženost: videa podle klubu (Balance::videos)\n";
+// vyváženost: videa podle klubu (#128); snímek reel_predkladatele v produkci vytváří schema_reels.sql služby reels/
+db()->run("CREATE TABLE IF NOT EXISTS reel_predkladatele (id $rjId, reel_id BIGINT NOT NULL, ct INTEGER, pn INTEGER, predmet VARCHAR(10) NOT NULL,
+    typ_predkladatele VARCHAR(20) NOT NULL, klub VARCHAR(40), zdroj VARCHAR(20) NOT NULL DEFAULT 'publish')");
+db()->run('DELETE FROM reel_predkladatele');
+db()->run('DELETE FROM reel_jobs');
+db()->run('DELETE FROM reel_queue');
+$vbPnClub = [];
+foreach (db()->all("SELECT klub, COUNT(*) AS n FROM pn GROUP BY klub") as $vbR) {
+    $vbPnClub[trim((string)$vbR['klub'])] = (int)$vbR['n'];
+}
+// videa: [ct, zdroj úlohy (null = bez úlohy), PN (null = celý návrh), formát, snímek: tisk [typ, klub] nebo PN [[číslo, klub], …]]
+$vbVideos = [
+    [221, 'manual', '{1}', 'pn', [[1, 'ODS']]], [221, 'manual', '{2}', 'pn', [[2, 'ODS']]], [221, 'manual', '{2}', 'v2', [[2, 'ODS']]],
+    [221, 'manual', '{3}', 'pn', [[3, 'ODS']]], [221, 'manual', '{4}', 'pn', [[4, 'ODS']]], [90, 'manual', '{5}', 'pn', [[5, 'STAN']]],
+    [90, 'manual', '{6,7}', 'pn', [[6, 'STAN'], [7, 'ODS']]], [90, 'manual', '{8}', 'pn', [[8, 'neurceno']]], [90, 'manual', '{9}', 'stopa', [[9, 'ODS']]],
+    [311, 'fresh', null, 'v2', ['vlada', null]], [311, null, null, 'pribeh', ['poslanci', 'napric_kluby']], [78, 'auto_pick', null, 'v2', ['poslanci', 'Piráti']],
+];
+foreach ($vbVideos as $vbI => [$vbCt, $vbSource, $vbFocus, $vbFormat, $vbSnap]) {
+    $vbJob = null;
+    if ($vbSource !== null) {
+        db()->run('INSERT INTO reel_jobs (source, ct, status, created_at, focus_pn) VALUES (?, ?, ?, ?, ?)',
+            [$vbSource, $vbCt, 'done', $rxStamp(strtotime('2026-11-20') + $vbI * 3600), $vbFocus]);
+        $vbJob = (int)db()->value('SELECT MAX(id) FROM reel_jobs');
+    }
+    db()->run('INSERT INTO reel_queue (ct, video_path, video_sha256, caption, status, format, created_at, published_at, set_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$vbCt, 'v.mp4', str_repeat('0', 64), 'popisek', 'published', $vbFormat, $rxStamp(strtotime('2026-11-20') + $vbI * 3600),
+            $rxStamp(strtotime('2026-11-20 10:00:00') + $vbI * 86400), $vbJob]);
+    $vbReel = (int)db()->value('SELECT MAX(id) FROM reel_queue');
+    if ($vbFocus === null) {
+        db()->run('INSERT INTO reel_predkladatele (reel_id, ct, predmet, typ_predkladatele, klub) VALUES (?, ?, ?, ?, ?)', [$vbReel, $vbCt, 'tisk', $vbSnap[0], $vbSnap[1]]);
+    } else {
+        foreach ($vbSnap as [$vbPn, $vbClub]) {
+            db()->run('INSERT INTO reel_predkladatele (reel_id, ct, pn, predmet, typ_predkladatele, klub) VALUES (?, ?, ?, ?, ?, ?)',
+                [$vbReel, $vbCt, $vbPn, 'pn', $vbClub === 'neurceno' ? 'neurceno' : 'poslanci', $vbClub]);
+        }
+    }
+}
+// nezveřejněné video se nepočítá
+db()->run('INSERT INTO reel_queue (ct, video_path, video_sha256, caption, status, format, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [221, 'v.mp4', str_repeat('1', 64), 'popisek', 'queued', 'pn', $rxStamp(strtotime('2026-11-25'))]);
+$vb = Hlidac\Balance::videos(db());
+$vbRows = [];
+foreach ($vb['kluby_pn'] ?? [] as $vbR) {
+    $vbRows[$vbR['klub']] = [$vbR['videi'], $vbR['podil_videi'], $vbR['pn']];
+}
+check('vyváženost videí: počty, bez stopy a nezveřejněných, datum prvního a posledního',
+    [$vb['videi'] ?? null, $vb['k_navrhu'] ?? null, $vb['k_pn'] ?? null, $vb['od'] ?? null, $vb['do'] ?? null], [11, 3, 8, '2026-11-20', '2026-12-01']);
+check('vyváženost videí: celé návrhy podle předkladatele a kdo vybral',
+    [array_column($vb['navrhy'] ?? [], 'videi', 'typ'), $vb['navrhy_poslancu_napric'] ?? null, $vb['vyber'] ?? null],
+    [['vládní' => 1, 'poslanecký' => 2], 1, ['k_navrhu' => ['clovek' => 0, 'program' => 2, 'neuvedeno' => 1], 'k_pn' => ['clovek' => 8, 'program' => 0, 'neuvedeno' => 0]]]);
+// ODS 5 videí samostatně, STAN 1 video do „ostatní“ i se svými PN; video k PN ODS a STAN je napříč kluby
+check('vyváženost videí: kluby, ostatní, napříč kluby a neurčeno, podíly z videí jednoho klubu',
+    [array_keys($vbRows), $vbRows['ODS'] ?? null, $vbRows['napric'][0] ?? null, $vbRows['neurceno'][0] ?? null, $vbRows['ostatni'][0] ?? null, $vb['zaklad_podilu_videi'] ?? null],
+    [['ODS', 'napric', 'ostatni', 'neurceno'], [5, round(100 * 5 / 6, 1), $vbPnClub['ODS'] ?? 0], 1, 1, 1, 6]);
+check('vyváženost videí: různé PN a nejvíc videí k tisku', [$vb['pn_ruznych'] ?? null, $vb['nejvic_k_tisku'] ?? null], [8, ['ct' => 221, 'videi' => 5]]);
+// oddíl v metodice: vykreslí se jen s daty Reels (bez tabulek, na začátku testu, se nevykreslil)
+$_GET = [];
+ob_start();
+(function (): void {
+    require APP_ROOT . '/metodika.php';
+})();
+$vbHtml = (string)ob_get_clean();
+check('vyváženost videí: oddíl v metodice bez varování a jen s daty Reels',
+    [str_contains($vbHtml, 'id="vyvazenost-videa"'), str_contains($vbHtml, 'Warning'), db()->driver !== 'sqlite' || !str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'id="vyvazenost-videa"')],
+    [true, false, true]);
+check('vyváženost videí: v API vyváženosti', array_key_exists('videa', (new Hlidac\Api(db(), new Hlidac\Repo(db()), config()))->handle(['vyvazenost' => '1'])[1]['vyvazenost'] ?? []), true);
+
 echo "Reels: snímek hlavních nálezů (ReelsSnapshot)\n";
 db()->run('UPDATE tisky SET score = 99, reasons = ? WHERE ct = 221', [json_encode([
     ['key' => 'sensitive', 'label' => 'Citlivá oblast', 'points' => 5],
@@ -5783,7 +5851,7 @@ check('zapojte se: hezká adresa, mapa webu, odkaz v patičce a v metodice', [Hl
 check('vyváženost: oddíl v metodice a adresa v API', [str_contains((string)@file_get_contents($tmp . '/metodika.html'), '<section class="card pad" id="vyvazenost"'),
     str_contains((string)@file_get_contents($tmp . '/metodika.html'), 'Návrh postoupí, jen když ho většina Sněmovny pustí dál'), str_contains((string)@file_get_contents($tmp . '/data.html'), 'id="api-vyvazenost"'),
     array_keys(((new Hlidac\Api(db(), new Hlidac\Repo(db()), config()))->handle(['vyvazenost' => '1'])[1]['vyvazenost'] ?? []))],
-    [true, true, true, ['stav_k', 'predkladatele', 'poslanecke_celkem', 'kluby_navrhy', 'kluby_pn', 'pravidla']]);
+    [true, true, true, ['stav_k', 'predkladatele', 'poslanecke_celkem', 'kluby_navrhy', 'kluby_pn', 'videa', 'pravidla']]);
 check('zapojte se: obrázek pro sdílení má vlastní text', Hlidac\OgCard::forPage('zapojte', config(), 10)['title'], 'Zapojte se do kontroly');
 
 echo "\nAI Act: označení textů od AI a stránka Provozovatel (#126)\n";

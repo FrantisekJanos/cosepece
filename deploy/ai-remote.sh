@@ -36,16 +36,31 @@ export LOGNAME="${LOGNAME:-$USER}"
 # předplatné, ne API: klíč z prostředí by se účtoval zvlášť
 unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
 
-# jen jeden běh najednou (první dohánění historie trvá i hodiny)
+# jen jeden běh najednou (první dohánění historie trvá i hodiny). V zámku je PID běhu: zámek živého běhu platí,
+# jak dlouho je třeba, zámek po pádu (proces už neběží) se uvolní hned. Dřív zámek po 6 hodinách přestal platit
+# a dlouhý běh se překryl s dalším: oba brali z fronty totéž a pozdější výsledek přepsal dřívější.
+lock_alive() {
+  # běží proces z PID v zámku a je to tento skript (číslo procesu mohl po pádu dostat jiný program)?
+  local pid
+  pid="$(cat "$LOCK/pid" 2>/dev/null || true)"
+  case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+  kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= 2>/dev/null | grep -q 'ai-remote\.sh'
+}
 if ! mkdir "$LOCK" 2>/dev/null; then
-  # zámek starší 6 hodin = po pádu, uvolníme ho
-  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +360 2>/dev/null)" ]; then
-    rmdir "$LOCK" && mkdir "$LOCK" || exit 0
-  else
+  if lock_alive; then
     exit 0
   fi
+  # zámek bez PID: jiný běh právě startuje, nebo zbyl po starší verzi skriptu; ten se uvolní až po 6 hodinách
+  if [ ! -f "$LOCK/pid" ] && [ -z "$(find "$LOCK" -maxdepth 0 -mmin +360 2>/dev/null)" ]; then
+    exit 0
+  fi
+  rm -f "$LOCK/pid"
+  rmdir "$LOCK" 2>/dev/null
+  mkdir "$LOCK" 2>/dev/null || exit 0
 fi
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+echo "$$" > "$LOCK/pid"
+# uklízí se jen vlastní zámek
+trap 'if [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ]; then rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null; fi' EXIT
 
 STATUS=0
 {

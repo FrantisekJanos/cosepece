@@ -9,6 +9,9 @@ use Hlidac\View;
 
 // [datum, nadpis, popis, čísla PR na GitHubu, mění skóre?]
 $changes = [
+    ['2026-12-29', 'Další bezpečnostní prověrka',
+        'Web, chat, rozhraní pro AI asistenty i generátor videí jsme znovu prověřili zvenku i nezávislou kontrolou kódu. Závažnou chybu jsme nenašli. Opravili jsme několik slabších míst. Dokument z webu Sněmovny, který by byl po rozbalení příliš velký, už nemůže zastavit pravidelné stahování dat. Z odpovědi jazykového modelu ukládáme jen údaje, o které ho žádáme, takže poznámku „Automatická korekce“ u rozboru píší jen naše pojistky. Opakované chybné pokusy o přístup k jednomu strojovému rozhraní už nezablokují ostatní. A úloha, která rozbory pořizuje, se nemůže spustit dvakrát současně.',
+        [], false],
     ['2026-12-29', 'Vyváženost: k návrhům kterých klubů vznikají videa',
         'Stránka Jak hodnotíme ukazuje v oddílu Vyváženost i videa, která zveřejňujeme na sociálních sítích. Je vidět, kolik videí vzniklo k celým návrhům zákonů podle předkladatele a kolik k pozměňovacím návrhům podle klubu předkladatele, vedle počtu pozměňovacích návrhů, které klub podal. Přibylo i to, kdo vybral, k čemu video vznikne (člověk, nebo program), a omezení srovnání: většina videí k pozměňovacím návrhům se týká jednoho návrhu zákona a k jednomu návrhu bývá víc videí. Čísla se počítají průběžně z dat a jsou i v API. Skóre se nemění.',
         [296], false],

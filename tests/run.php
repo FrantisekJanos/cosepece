@@ -1028,6 +1028,16 @@ $dz->addFromString('word/document.xml', '<w:document><w:body><w:p><w:r><w:t>Lhů
     . '<w:ins w:id="2" w:author="X"><w:r><w:t>4 roky</w:t></w:r></w:ins><w:r><w:t>.</w:t></w:r></w:p></w:body></w:document>');
 $dz->close();
 check('smazaný text ze sledovaných změn se nečte', Hlidac\PnText::docxToText((string)file_get_contents($docx)), 'Lhůta činí 4 roky.');
+// strop rozbalené velikosti: dokument, který by po rozbalení vyčerpal paměť, skončí chybou u textu, ne pádem synchronizace
+$docxErr = function (int $max) use ($docx): string {
+    try {
+        return Hlidac\PnText::docxToText((string)file_get_contents($docx), $max);
+    } catch (RuntimeException $ex) {
+        return 'chyba: ' . $ex->getMessage();
+    }
+};
+check('DOCX nad strop rozbalené velikosti se odmítne, pod stropem projde',
+    [str_starts_with($docxErr(100), 'chyba: Dokument je po rozbalení příliš velký'), $docxErr(100_000)], [true, 'Lhůta činí 4 roky.']);
 // automatické číslování z numbering.xml (#254, bod 2): body, písmena pod nimi, pokračování po vložené úrovni,
 // startOverride v dalším seznamu, styl s číslováním, numId 0, odrážka a prázdný odstavec bez čísla
 $np = fn(string $text, string $pPr = ''): string => '<w:p>' . ($pPr === '' ? '' : "<w:pPr>$pPr</w:pPr>") . ($text === '' ? '' : "<w:r><w:t>$text</w:t></w:r>") . '</w:p>';
@@ -1068,6 +1078,18 @@ check('pozdní výsledek 1. kola nepřepíše ověřený rozbor', [(int)db()->va
     db()->value('SELECT ai_model FROM tisk_text WHERE ct = ?', [$guardCt])], [7, $verifier]);
 $guard->saveResult('tisk', $guardCt, ['zavaznost' => 5, 'titulek' => 'y', 'citace' => ['Lhůta činí 4 roky.']], $verifier);
 check('ověřovací model rozbor přepsat smí', (int)db()->value('SELECT ai_score FROM tisk_text WHERE ct = ?', [$guardCt]), 5);
+// z odpovědi modelu (nebo klienta s tokenem) jen pole ze zadání: „upravy“ píší jen pojistky a neznámá pole se neukládají
+$guard->saveResult('tisk', $guardCt, ['zavaznost' => 5, 'titulek' => 'y', 'citace' => ['Lhůta činí 4 roky.'], 'upravy' => ['podvržená korekce'],
+    'neznamy_klic' => str_repeat('x', 5000), 'jine_zakony' => array_merge(array_fill(0, 40, '1/2000'), [str_repeat('9', 500), 7])], $verifier);
+$guardJson = json_decode((string)db()->value('SELECT ai_json FROM tisk_text WHERE ct = ?', [$guardCt]), true);
+check('rozbor: cizí „upravy“ a neznámá pole se neuloží, seznam zákonů má strop počtu',
+    [array_key_exists('upravy', $guardJson), array_key_exists('neznamy_klic', $guardJson), count($guardJson['jine_zakony']), $guardJson['titulek'], (int)$guardJson['zavaznost']],
+    [false, false, 30, 'y', 5]);
+check('rozbor: přijímaná pole jsou klíče ze zadání', [in_array('souvisi_s_predmetem', Hlidac\AiReviewer::resultKeys(), true), in_array('citace', Hlidac\AiReviewer::resultKeys(), true),
+    in_array('upravy', Hlidac\AiReviewer::resultKeys(), true), count(Hlidac\AiReviewer::resultKeys())], [true, true, false, 13]);
+$capped = Hlidac\AiReviewer::sanitize(['zavaznost' => 1, 'citace' => ['a'], 'jine_zakony' => [str_repeat('9', 500)], 'upravy' => array_fill(0, 50, str_repeat('u', 1000))]);
+check('pojistky: položky seznamů mají strop délky a počtu',
+    [mb_strlen($capped['jine_zakony'][0]), count($capped['upravy']), mb_strlen($capped['upravy'][0])], [60, 20, 300]);
 
 echo "Spolehlivost rozboru AI (#7 bod 7)\n";
 check('medián (u sudého počtu nižší)', [Hlidac\AiReviewer::median([5, 2, 6]), Hlidac\AiReviewer::median([5, 2]), Hlidac\AiReviewer::median([4])], [5, 2, 4]);
@@ -2109,6 +2131,13 @@ $states[] = $peek();
 $fail();
 $states[] = is_int($peek());
 check('chybné tokeny: po vyčerpání pokusů je adresa zablokovaná, kontrola sama nepočítá', $states, [null, null, true]);
+// každé chráněné rozhraní má vlastní počítadlo: chybné pokusy na AI frontu nezamknou ze stejné adresy webcron
+for ($i = 0; $i < 10; $i++) {
+    Hlidac\RateLimit::authFailed('ai', '198.51.100.8', $rlDir);
+}
+check('chybné tokeny: zámek platí jen pro rozhraní, kde k pokusům došlo',
+    [is_int(Hlidac\RateLimit::authBlocked('ai', '198.51.100.8', $rlDir)), Hlidac\RateLimit::authBlocked('cron', '198.51.100.8', $rlDir), Hlidac\RateLimit::authBlocked('reels', '198.51.100.8', $rlDir)],
+    [true, null, null]);
 check('limit 0 = bez omezení', Hlidac\RateLimit::hit('api', 0, 60, '203.0.113.5', $rlDir), null);
 
 echo "Které pozměňovací návrhy prošly (#5)\n";
@@ -4806,6 +4835,9 @@ echo "Opravy po kontrole\n";
 check('adresa: číslo mimo rozsah se ořízne v každém zápisu, text hledání a běžné hodnoty zůstanou',
     normalizeQuery(['ct' => '1e12', 'id' => '+99999999999', 'o' => '-1e12', 'tisk' => '1e12abc', 'a' => '99999999999', 'q' => '1e12 korun', 'z' => '159/2006', 'strana' => '3', 'pole' => ['x'], 'typ' => 'pn']),
     ['ct' => '999999999', 'id' => '999999999', 'o' => '999999999', 'tisk' => '999999999', 'a' => '999999999', 'q' => '1e12 korun', 'z' => '159/2006', 'strana' => '3', 'typ' => 'pn']);
+// náhodné řetězce, které se jen porovnávají, se nepřepisují, ani když číslem začínají
+check('adresa: token webcronu a otisk indexu hledání zůstanou beze změny',
+    normalizeQuery(['token' => '12e9abcdef0123', 'index' => '1234567890', 'ct' => '1234567890']), ['token' => '12e9abcdef0123', 'index' => '1234567890', 'ct' => '999999999']);
 check('adresa: po oříznutí se číslo vejde do sloupce INTEGER', [(int)normalizeQuery(['ct' => '1e12'])['ct'] <= 2147483647, (int)'1e12' > 2147483647], [true, true]);
 // rozbor: pole nebo číslo místo textu nesmí skončit chybou typu na stránce tisku
 $fxSan = Hlidac\AiReviewer::sanitize(['titulek' => ['x'], 'perex' => 5, 'shrnuti' => ['pole'], 'duvod' => true, 'zavaznost' => '4', 'zpetnost_smer' => ['x'],

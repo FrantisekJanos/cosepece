@@ -74,14 +74,14 @@ final class ReelsApi
         $method = strtoupper($method);
 
         // po 10 chybných tokenech za 15 minut se adresa dočasně odmítá (hádání tokenu), jako ai_api.php
-        $blocked = RateLimit::authBlocked();
+        $blocked = RateLimit::authBlocked('reels');
         if ($blocked !== null) {
             return [429, ['error' => 'Příliš mnoho chybných pokusů, zkuste to za ' . $blocked . ' s']];
         }
         $expected = (string)($this->config['reels']['worker_token'] ?? '');
         $token = (string)($headers['x-hlidac-token'] ?? '');
         if ($expected === '' || str_starts_with($expected, 'ZMENTE') || !hash_equals($expected, $token)) {
-            RateLimit::authFailed();
+            RateLimit::authFailed('reels');
             return [403, ['error' => 'Neplatný token']];
         }
 

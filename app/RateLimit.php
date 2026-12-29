@@ -103,16 +103,23 @@ final class RateLimit
 
     /**
      * Ochrana tokenu před hádáním: po vyčerpání pokusů (výchozí 10 chybných za 15 minut) se adresa
-     * odmítne i se správným tokenem, dokud okno neskončí. Volat před kontrolou tokenu, failed() po chybné.
+     * odmítne i se správným tokenem, dokud okno neskončí. Volat před kontrolou tokenu, authFailed() po chybné.
+     * Každé rozhraní ($scope: cron, ai, reels) má vlastní počítadlo: chybné pokusy na jednom nezamknou ze stejné
+     * adresy ostatní (např. úlohu AI kvůli pokusům na webcron). Počet pokusů je společný (rate_limit.auth).
      */
-    public static function authBlocked(): ?int
+    public static function authBlocked(string $scope = '', ?string $ip = null, ?string $dir = null): ?int
     {
-        return self::hit('auth', self::limit('auth', 10), 900, null, null, false);
+        return self::hit(self::authBucket($scope), self::limit('auth', 10), 900, $ip, $dir, false);
     }
 
-    public static function authFailed(): void
+    public static function authFailed(string $scope = '', ?string $ip = null, ?string $dir = null): void
     {
-        self::hit('auth', self::limit('auth', 10), 900);
+        self::hit(self::authBucket($scope), self::limit('auth', 10), 900, $ip, $dir);
+    }
+
+    private static function authBucket(string $scope): string
+    {
+        return $scope === '' ? 'auth' : 'auth-' . $scope;
     }
 
     public static function limit(string $bucket, int $default): int

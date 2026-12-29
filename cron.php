@@ -10,7 +10,7 @@ require_once __DIR__ . '/app/bootstrap.php';
 header('Content-Type: application/json; charset=utf-8');
 
 // po 10 chybných tokenech za 15 minut se adresa dočasně odmítá (hádání tokenu)
-$blocked = Hlidac\RateLimit::authBlocked();
+$blocked = Hlidac\RateLimit::authBlocked('cron');
 if ($blocked !== null) {
     Hlidac\RateLimit::deny($blocked);
 }
@@ -18,7 +18,7 @@ if ($blocked !== null) {
 $token = Hlidac\Http::requestToken($_SERVER, $_GET, config('cron_query_token', false) === true);
 $expected = (string)config('cron_token', '');
 if ($expected === '' || str_starts_with($expected, 'ZMENTE') || !hash_equals($expected, $token)) {
-    Hlidac\RateLimit::authFailed();
+    Hlidac\RateLimit::authFailed('cron');
     http_response_code(403);
     echo json_encode(['error' => 'Neplatný token']);
     exit;

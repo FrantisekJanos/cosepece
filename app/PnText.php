@@ -72,7 +72,14 @@ final class PnText
         return null;
     }
 
-    public static function docxToText(string $binary): string
+    // strop rozbalené velikosti částí DOCX: stažený soubor má nejvýš 20 MB (Http::get), ale po rozbalení může mít
+    // řádově víc a vyčerpaná paměť je fatální chyba, která by synchronizaci shodila na stejném dokumentu při každém
+    // běhu. Největší skutečné návrhy mají word/document.xml v jednotkách MB.
+    private const DOCX_XML_MAX = 50_000_000;
+    private const DOCX_AUX_MAX = 10_000_000;
+
+    /** $maxXml = strop rozbalené velikosti word/document.xml v bajtech (jiný než výchozí jen v testech). */
+    public static function docxToText(string $binary, int $maxXml = self::DOCX_XML_MAX): string
     {
         // text z word/document.xml: odstavce na řádky, značky pryč
         $tmp = tempnam(sys_get_temp_dir(), 'pn');
@@ -82,13 +89,26 @@ final class PnText
             @unlink($tmp);
             throw new RuntimeException('Soubor není platný DOCX');
         }
-        $xml = (string)$zip->getFromName('word/document.xml');
-        $numbering = new DocxNumbering((string)$zip->getFromName('word/numbering.xml'), (string)$zip->getFromName('word/styles.xml'));
-        $zip->close();
-        @unlink($tmp);
-        // sledované změny: smazaný a přesunutý-odsud text do znění nepatří (#2 bod 9)
-        $xml = preg_replace('~<w:(del|moveFrom)\b[^>]*/>|<w:(del|moveFrom)\b[^>]*>.*?</w:\2>~s', '', $xml) ?? $xml;
-        $xml = preg_replace('~<w:delText\b[^>]*>.*?</w:delText>~s', '', $xml) ?? $xml;
+        try {
+            $xml = self::zipPart($zip, 'word/document.xml', $maxXml);
+            if ($xml === null) {
+                throw new RuntimeException('Dokument je po rozbalení příliš velký (word/document.xml nad ' . round($maxXml / 1_000_000, 1) . ' MB)');
+            }
+            // číslování je jen doplněk: příliš velké pomocné části se vynechají a text se zpracuje bez čísel bodů
+            $numbering = new DocxNumbering(self::zipPart($zip, 'word/numbering.xml', self::DOCX_AUX_MAX) ?? '',
+                self::zipPart($zip, 'word/styles.xml', self::DOCX_AUX_MAX) ?? '');
+        } finally {
+            $zip->close();
+            @unlink($tmp);
+        }
+        // sledované změny: smazaný a přesunutý-odsud text do znění nepatří (#2 bod 9). Když regulární výraz na velkém
+        // dokumentu selže (limit PCRE), smazaný text by ve znění zůstal a citoval by se jako platný: raději chyba
+        foreach (['~<w:(del|moveFrom)\b[^>]*/>|<w:(del|moveFrom)\b[^>]*>.*?</w:\2>~s', '~<w:delText\b[^>]*>.*?</w:delText>~s'] as $deleted) {
+            $xml = preg_replace($deleted, '', $xml);
+            if ($xml === null) {
+                throw new RuntimeException('Dokument se nepodařilo zpracovat (sledované změny, limit regulárních výrazů)');
+            }
+        }
         if (!$numbering->isEmpty()) {
             // automatické číslování („15.“, „a)“) není v textu odstavce, doplní se před něj (#254, bod 2)
             $xml = preg_replace_callback('~<w:p(?:\s[^>]*[^/>])?>.*?</w:p>~s', function (array $m) use ($numbering): string {
@@ -102,6 +122,26 @@ final class PnText
         $xml = str_replace(['</w:p>', '<w:tab/>', '<w:br/>'], ["\n", "\t", "\n"], $xml);
         $text = html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
         return trim(preg_replace("~\n{3,}~", "\n\n", $text) ?? $text);
+    }
+
+    /**
+     * Část archivu DOCX jako text: '' když v archivu není, null když je po rozbalení větší než $max (velikost se čte
+     * z hlavičky archivu a čtení je navíc omezené, takže nepravdivá hlavička strop neobejde).
+     */
+    private static function zipPart(ZipArchive $zip, string $name, int $max): ?string
+    {
+        $stat = $zip->statName($name);
+        if ($stat === false) {
+            return '';
+        }
+        if ((int)$stat['size'] > $max) {
+            return null;
+        }
+        $data = $zip->getFromName($name, $max + 1);
+        if ($data === false) {
+            return '';
+        }
+        return strlen($data) > $max ? null : $data;
     }
 
     // nadpis odůvodnění / důvodové zprávy na samostatném řádku; může být číslovaný („II. Odůvodnění“ za „I. Text

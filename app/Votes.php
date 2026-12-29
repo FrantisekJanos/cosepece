@@ -200,8 +200,12 @@ final class Votes
 
     public static function normName(string $name): string
     {
-        // krátký název bez hvězdiček (psp.cz jimi značí hlasování k PN) a mezer navíc
-        return mb_strtolower(trim(preg_replace('~\s+~u', ' ', rtrim($name, " *")) ?? $name));
+        // krátký název bez hvězdiček (psp.cz jimi značí hlasování k PN), mezer navíc a přípony „ - EU“
+        // (psp.cz ji přidává k názvu hlasování o tisku s unijním kontextem, název tisku ji nemá)
+        // hvězdičky bývají i před příponou („…** - EU“)
+        $name = trim(str_replace('*', ' ', $name));
+        $name = preg_replace('~\s*-\s*EU$~u', '', $name) ?? $name;
+        return mb_strtolower(trim(preg_replace('~\s+~u', ' ', $name) ?? $name));
     }
 
     private static function isoDate(string $date, string $time): string

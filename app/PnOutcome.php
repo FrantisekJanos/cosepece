@@ -315,9 +315,11 @@ final class PnOutcome
         if (mb_strlen($text) > 800 || self::describesProcedure($head)) {
             return [];
         }
-        // věty o návrzích, o kterých se nehlasuje, k ohlášení nepatří
-        $body = implode(' ', array_filter(self::sentences($head), fn(string $sentence) => !self::saysNotVoted($sentence)));
-        if (trim($body) === '') {
+        // věty o návrzích, o kterých se nehlasuje (i stažených), k ohlášení nepatří
+        $body = implode(' ', array_filter(self::sentences($head), fn(string $sentence) => !self::saysNotVoted($sentence)
+            && !preg_match('~\bstažen(?!í)~ui', $sentence)));
+        // „budeme hlasovat o stažení návrhu C2“: přijetí znamená, že je návrh stažený, ne přijatý (PN 2649 k tisku 114)
+        if (trim($body) === '' || preg_match('~\bstažení|\bstáhn|zpětvzet~ui', $body)) {
             return [];
         }
         $block = (bool)preg_match('~jedním\s+hlasováním|společn|najednou|dohromady~ui', $body);

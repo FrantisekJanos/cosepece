@@ -270,7 +270,8 @@ UNL,
 90001|1745|0|2026-03-15 00||||
 UNL,
         ],
-        // hlasování 10. období a body schůzí (tisk 78; hlasování 87152 je k jinému tisku se stejným číslem bodu)
+        // hlasování 10. období a body schůzí (tisk 78; hlasování 87152 je k jinému tisku se stejným číslem bodu;
+        // 86762 nemá krok v historii a páruje se názvem s příponou „** - EU“)
         'schuze.zip' => [
             'schuze.unl' => <<<'UNL'
 861|174|10|2026-03-03 14|2026-03-12 18|2026-03-12 18||
@@ -286,7 +287,7 @@ UNL,
         ],
         'hl-2025ps.zip' => [
             'hl2025s.unl' => <<<'UNL'
-86762|174|10|49|5|03.03.2026|21:01|100|9|9|23|141|71|N|A|Novela z. o státních svátcích**||
+86762|174|10|49|5|03.03.2026|21:01|100|9|9|23|141|71|N|A|Novela z. o státních svátcích** - EU||
 86763|174|10|50|5|03.03.2026|21:02|105|7|6|32|150|76|N|A|Novela z. o státních svátcích**||
 87152|174|14|49|1|14.04.2026|20:28|100|0|1|0|101|51|N|A|Novela z. o cenách**||
 87173|174|14|70|2|15.04.2026|15:58|54|103|10|5|172|87|N|R|Novela z. o státních svátcích**||

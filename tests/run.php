@@ -1452,6 +1452,10 @@ foreach (db()->all('SELECT klub, pro, proti, zdrzel, nepritomen FROM hlasovani_k
 }
 check('rozdělení podle klubů', $byClub, ['ANO2011' => [1, 0, 0, 0], 'ODS' => [0, 0, 0, 1], 'Piráti' => [0, 0, 1, 0]]);
 check('normalizace názvu hlasování', Hlidac\Votes::normName('Novela z. o státních svátcích**'), 'novela z. o státních svátcích');
+check('normalizace názvu hlasování s příponou EU', Hlidac\Votes::normName('Vl.n.z. o řešení mimořádných situacích na vnitřním trhu - EU'), 'vl.n.z. o řešení mimořádných situacích na vnitřním trhu');
+check('přípona EU s hvězdičkami', Hlidac\Votes::normName('Vl.n.z. o kybernetické bezpečnosti - EU**'), 'vl.n.z. o kybernetické bezpečnosti');
+check('hvězdičky před příponou EU', Hlidac\Votes::normName('Vl.n.z. o kybernetické bezpečnosti** - EU'), 'vl.n.z. o kybernetické bezpečnosti');
+check('EU uprostřed názvu zůstává', Hlidac\Votes::normName('Novela z. - EU fondy'), 'novela z. - eu fondy');
 $_GET = ['ct' => '78'];
 ob_start();
 (function (string $file): void {
@@ -2136,6 +2140,13 @@ check('ohlášení: výčet za množným číslem je společné hlasování, vý
     [[['E1', null], ['E2', null], ['E3', null]], [['E1', null], ['E2', null]], []]);
 check('ohlášení: návrh bez písmene v souhrnu podle čísla dokumentu a označení zpravodaje', $ann('G1 se nehlasuje. Nyní hlasování dvanáct, pozměňovací návrh Cc, (dokument) 1290, Bereniky Peštové.'), [['Cc', 1290]]);
 check('stanovisko výboru i ve tvaru „výbor nedoporučuje“', array_column(Hlidac\PnOutcome::announced('Bod patnáct, (návrh) G3, (dokument) 1178, kolega Pražák. Hospodářský výbor nedoporučuje.', ['G3'], [], $sdl), 'stanovisko'), ['nedoporučující']);
+// hlasování o stažení návrhu není hlasování o návrhu (PN 2649 k tisku 114 by jinak vyšel jako přijatý)
+check('ohlášení: hlasování o stažení nebo zpětvzetí návrhu → nic', [
+    $ann('Nejprve budeme tedy hlasovat o stažení návrhu G1, které zaznělo v rozpravě.'),
+    $ann('Já zahajuji hlasování o zpětvzetí tohoto návrhu H4 a ptám se, kdo je pro?'),
+], [[], []]);
+check('ohlášení: stažený návrh se vynechá, návrh, o kterém se hlasuje, zůstane',
+    $ann('Pozměňovací návrh G1 byl stažen. Nyní hlasujeme o pozměňovacím návrhu G3, (dokument) 1178.'), [['G3', 1178]]);
 $nv = Hlidac\PnOutcome::notVoted([
     $zp('Tímto se staly nehlasovatelnými G2, (dokument) 1175, a Q11, (dokument) 1235. Nyní k hlasování třináct, (návrh) G3, (dokument) 1178.'),
     $zp('(Návrh) G1, (dokument) 1155, Davida Pražáka se nehlasuje, jelikož byly přijaty návrhy H4 a H5.'),

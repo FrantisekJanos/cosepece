@@ -409,6 +409,43 @@ check('co změnou jiného zákona je', array_map(fn(string $t): array => Hlidac\
     "Zákon č. 12/2020 Sb. se doplňuje takto:",
     "V zákoně č. 252/1997 Sb., o zemědělství, se § 2 mění takto:",
 ]), [['23/2017'], ['87/2023'], ['12/2020'], ['252/1997']]);
+// tvary, které pravidlo míjelo (#292): sazebník (PN 2003), věta bez předložky (PN 2112), dvě ustanovení v jedné větě a další
+// tvary z textů tisků 10, 62, 125, 381 a 385
+check('další tvary změny jiného zákona (#292)', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
+    "V položce 18 bodu 2 přílohy k zákonu č. 549/1991 Sb., o soudních poplatcích, ve znění zákona č. 218/2011 Sb., se za písmeno c) vkládá nové písmeno d), které zní:",
+    "§ 124a zákona č. 280/2009 Sb., daňový řád, ve znění zákona č. 458/2011 Sb. a zákona č. 218/2025 Sb., se zrušuje.",
+    "Ustanovení § 16 zákona č. 46/2000 Sb., o právech a povinnostech při vydávání periodického tisku, se včetně nadpisu a poznámek pod čarou č. 5 až 7 zrušuje.",
+    "V příloze č. 3 zákona č. 634/1992 Sb., o ochraně spotřebitele, ve znění zákona č. 238/2020 Sb., se doplňuje řádek č. 29, který zní:",
+    "V § 17 odst. 1 písm. h) a v § 19 odst. 1 písm. f) zákona č. 586/1992 Sb., o daních z příjmů, se slova „a“ zrušují.",
+    "Na konci textu § 33a zákona č. 418/2011 Sb., o trestní odpovědnosti právnických osob, se doplňují slova „nebo opatření“.",
+    "V části osmé čl. X zákona č. 358/2022 Sb., kterým se mění zákon č. 329/2011 Sb., ve znění zákona č. 461/2024 Sb., se rok „2027“ nahrazuje rokem „2028“.",
+    "Ústavní zákon č. 1/1993 Sb., Ústava České republiky, ve znění ústavního zákona č. 347/1997 Sb., se mění takto:",
+]), [['549/1991'], ['280/2009'], ['46/2000'], ['634/1992'], ['586/1992'], ['418/2011'], ['358/2022'], ['1/1993']]);
+check('co změnou jiného zákona není ani po rozšíření (#292)', array_map(fn(string $t): array => Hlidac\PnText::lawsIn($t), [
+    // poznámka pod čarou začíná stejně jako věta bez předložky
+    "28) § 113f odst. 1 zákona č. 372/2011 Sb., o zdravotních službách, ve znění pozdějších předpisů.“.\nV § 7 se odstavec 2 zrušuje.",
+    "§ 1 zákona č. 551/1991 Sb., o Všeobecné zdravotní pojišťovně České republiky, ve znění pozdějších předpisů.“.\n2. V § 5 se slovo „a“ zrušuje.",
+    // přechodná ustanovení (PN 2364, PN 2368, PN 2003)
+    "§ 10a odst. 4 věta druhá zákona č. 456/2011 Sb., ve znění účinném od 1. ledna 2028, se v rozsahu určení použitelného právního předpisu nepoužije.",
+    "Pro účely § 19 odst. 15 až 17 a § 32 odst. 3 zákona č. 187/2006 Sb., ve znění účinném ode dne 1. července 2027, se započítávají i doby pojištění.",
+    "V řízení o přezkoumání úkonů zadavatele podle § 5 zákona č. 194/2010 Sb. se § 2a nepoužije.",
+    "Poplatek se vybírá podle položky 18 bodu 2 přílohy k zákonu č. 549/1991 Sb., o soudních poplatcích.",
+    // hlavička PN: zrušovaný zákon je předmětem návrhu, ne změnou v PN
+    "k návrhu na vydání zákona, kterým se zrušuje zákon č. 353/2019 Sb., o výběru osob, ve znění pozdějších předpisů",
+    "slova „§ 58 zákona č. 195/2026 Sb.“ se nahrazují slovy „§ 59 zákona č. 195/2026 Sb.“.",
+]), array_fill(0, 8, []));
+// znění s vyznačením změn před odůvodněním zůstává v normativní části, rozsah PN ale netvoří (PN 2185 k tisku 285: změny
+// 805 znaků, s přílohou 13 819); chars dál měří celý vstup rozboru AI (#292)
+$attachedPn = fn(string $head): array => Hlidac\PnText::analyze("Pozměňovací návrh\nV čl. I bodu 50 se číslo „10“ nahrazuje číslem „20“.\n\n$head\n§ 113a\n"
+    . str_repeat('Penzijní společnost vytvoří strategii. ', 400) . "\nOdůvodnění\nDůvody.", ['427/2011'], config());
+check('přiložené znění nedělá z krátkého PN rozsáhlý (#292)', array_map(function (string $head) use ($attachedPn): array {
+    $r = $attachedPn($head);
+    return [$r['chars'] > 12000, isset($r['signals']['large']), $r['score']];
+}, ['Dotčená ustanovení ve znění novely s vyznačením navrhovaných změn', 'Platné znění s vyznačením navrhovaných změn', 'B. Úplné znění',
+    'Text bez nadpisu přílohy']), [[true, false, 0], [true, false, 0], [true, false, 0], [true, true, 10]]);
+$largeAttached = Hlidac\PnText::analyze("Pozměňovací návrh\n" . str_repeat('Nová úprava. ', 1000) . "\nPlatné znění s vyznačením navrhovaných změn\n§ 1\n"
+    . str_repeat('Text zákona. ', 500), ['427/2011'], config());
+check('rozsáhlý PN s přílohou: rozsah je délka textu změn bez přílohy (#292)', [$largeAttached['signals']['large'] ?? null, $largeAttached['chars'] > 19000], [13017, true]);
 // číslovaný nadpis odůvodnění („I. Text PN“ / „II. Odůvodnění:“) jako u PN 2230 k tisku 270: krátký text změn,
 // dlouhé odůvodnění se zmínkou jiného zákona → ani rozsáhlý PN, ani přílepek z odůvodnění
 $numberedPn = "I. Pozměňovací návrh\nV čl. I se bod 3 zrušuje.\n\nII. Odůvodnění:\nNavrhovaná úprava navazuje na zákon č. 999/2020 Sb. "

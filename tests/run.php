@@ -2471,7 +2471,7 @@ if (db()->driver === 'pgsql') {
 if (db()->driver !== 'mysql') {
     db()->run("CREATE UNIQUE INDEX IF NOT EXISTS reel_jobs_active_ct_pn ON reel_jobs (ct, COALESCE(focus_pn, '{}')) WHERE status IN ('queued','claimed') AND ct IS NOT NULL");
 }
-db()->run("CREATE TABLE IF NOT EXISTS reel_queue (id $rjId, source VARCHAR(20) NOT NULL DEFAULT 'ukazka', ct INTEGER, video_path TEXT NOT NULL,
+db()->run("CREATE TABLE IF NOT EXISTS reel_queue (id $rjId, fb_exists BOOLEAN, ig_exists BOOLEAN, threads_exists BOOLEAN, source VARCHAR(20) NOT NULL DEFAULT 'ukazka', ct INTEGER, video_path TEXT NOT NULL,
     video_sha256 VARCHAR(64) NOT NULL, caption TEXT NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'queued', format VARCHAR(40),
     created_at $rjTs, published_at $rjTs, autopilot BOOLEAN NOT NULL DEFAULT FALSE,
     send_attempts INTEGER NOT NULL DEFAULT 0, send_error TEXT, next_send_at $rjTs, picked_at $rjTs)");
@@ -3551,20 +3551,30 @@ foreach ($vbVideos as $vbI => [$vbCt, $vbSource, $vbFocus, $vbFormat, $vbSnap]) 
 // nezveřejněné video se nepočítá
 db()->run('INSERT INTO reel_queue (ct, video_path, video_sha256, caption, status, format, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [221, 'v.mp4', str_repeat('1', 64), 'popisek', 'queued', 'pn', $rxStamp(strtotime('2026-11-25'))]);
+// video smazané ze všech sítí se nepočítá, smazané jen z některé nebo neověřené ano
+db()->run('UPDATE reel_queue SET fb_exists = FALSE, ig_exists = FALSE, threads_exists = TRUE WHERE id = (SELECT MIN(reel_id) FROM reel_predkladatele)');
+db()->run('UPDATE reel_queue SET fb_exists = FALSE, ig_exists = FALSE WHERE id = (SELECT MIN(reel_id) + 1 FROM reel_predkladatele)');
+db()->run('INSERT INTO reel_queue (ct, video_path, video_sha256, caption, status, format, created_at, published_at, fb_exists, ig_exists, threads_exists)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, FALSE, FALSE, FALSE)', [221, 'v.mp4', str_repeat('2', 64), 'popisek', 'published', 'pn',
+    $rxStamp(strtotime('2026-12-05')), $rxStamp(strtotime('2026-12-05'))]);
 $vb = Hlidac\Balance::videos(db());
 $vbRows = [];
 foreach ($vb['kluby_pn'] ?? [] as $vbR) {
-    $vbRows[$vbR['klub']] = [$vbR['videi'], $vbR['podil_videi'], $vbR['pn']];
+    $vbRows[$vbR['klub']] = [$vbR['videi'], $vbR['podil_videi'], $vbR['pn'], $vbR['podil_pn']];
 }
-check('vyváženost videí: počty, bez stopy a nezveřejněných, datum prvního a posledního',
-    [$vb['videi'] ?? null, $vb['k_navrhu'] ?? null, $vb['k_pn'] ?? null, $vb['od'] ?? null, $vb['do'] ?? null], [11, 3, 8, '2026-11-20', '2026-12-01']);
+check('vyváženost videí: počty, bez stopy, nezveřejněných a smazaných ze všech sítí, datum prvního a posledního',
+    [$vb['videi'] ?? null, $vb['k_navrhu'] ?? null, $vb['k_pn'] ?? null, $vb['od'] ?? null, $vb['do'] ?? null, $vb['smazanych'] ?? null], [11, 3, 8, '2026-11-20', '2026-12-01', 1]);
 check('vyváženost videí: celé návrhy podle předkladatele a kdo vybral',
     [array_column($vb['navrhy'] ?? [], 'videi', 'typ'), $vb['navrhy_poslancu_napric'] ?? null, $vb['vyber'] ?? null],
     [['vládní' => 1, 'poslanecký' => 2], 1, ['k_navrhu' => ['clovek' => 0, 'program' => 2, 'neuvedeno' => 1], 'k_pn' => ['clovek' => 8, 'program' => 0, 'neuvedeno' => 0]]]);
+// PN s určeným klubem (základ podílu PN)
+$vbPnBase = array_sum(array_diff_key($vbPnClub, ['' => 0, 'neurceno' => 0, 'napric_kluby' => 0]));
 // ODS 5 videí samostatně, STAN 1 video do „ostatní“ i se svými PN; video k PN ODS a STAN je napříč kluby
 check('vyváženost videí: kluby, ostatní, napříč kluby a neurčeno, podíly z videí jednoho klubu',
     [array_keys($vbRows), $vbRows['ODS'] ?? null, $vbRows['napric'][0] ?? null, $vbRows['neurceno'][0] ?? null, $vbRows['ostatni'][0] ?? null, $vb['zaklad_podilu_videi'] ?? null],
-    [['ODS', 'napric', 'ostatni', 'neurceno'], [5, round(100 * 5 / 6, 1), $vbPnClub['ODS'] ?? 0], 1, 1, 1, 6]);
+    [['ODS', 'napric', 'ostatni', 'neurceno'], [5, round(100 * 5 / 6, 1), $vbPnClub['ODS'] ?? 0, round(100 * ($vbPnClub['ODS'] ?? 0) / $vbPnBase, 1)], 1, 1, 1, 6]);
+check('vyváženost videí: PN menších klubů a jejich podíl v „ostatní“', array_slice($vbRows['ostatni'] ?? [], 2),
+    [$vbPnBase - ($vbPnClub['ODS'] ?? 0), round(100 * ($vbPnBase - ($vbPnClub['ODS'] ?? 0)) / $vbPnBase, 1)]);
 check('vyváženost videí: různé PN a nejvíc videí k tisku', [$vb['pn_ruznych'] ?? null, $vb['nejvic_k_tisku'] ?? null], [8, ['ct' => 221, 'videi' => 5]]);
 // oddíl v metodice: vykreslí se jen s daty Reels (bez tabulek, na začátku testu, se nevykreslil)
 $_GET = [];

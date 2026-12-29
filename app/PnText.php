@@ -236,32 +236,44 @@ final class PnText
         return $out;
     }
 
+    // slova, kterými novelizační věta označuje místo v zákoně („§ 13 odst. 1 písm. a)“, „položce 18 bodu 2 přílohy k“,
+    // „čl. XII bodě 1“, „konci textu § 33a“); žádné z nich není sloveso ani „podle“
+    private const PLACE = '(?:§{1,2}\s*\d+[a-z]{0,3}|odst\.\s*\d+[a-z]?|písm\.\s*[a-z]{1,2}\)|čl\.\s*(?:[IVXLC]+|\d+)|č\.\s*\d+|\d+[a-z]{0,3}|[a-z]{1,2}\)'
+        . '|odstavc\w+|písmen\w*|bod(?:u|ě|ech|y|ů)?|vět\w+|část\w*|hlav\w+|položce|položky|příloze|přílohy|konci|textu|nadpisu|úvodní|ustanovení'
+        . '|první|druh[éý]|třetí|(?:čtvrt|pát|šest|sedm|osm|devát|desát)[éý]|posledn\w+|a|až|nebo|v|k)';
+
     public static function lawsIn(string $normative): array
     {
         // zákony, které text výslovně mění: „V zákoně č. X/YYYY Sb.“, „V příloze k zákonu č. X/YYYY Sb.“
         // a „Zákon č. X/YYYY Sb., … se mění“ / „Příloha k zákonu č. X/YYYY Sb., … se mění“
         preg_match_all('~V\s+(?:zákoně|příloze\s+k\s+zákonu)\s+č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m1);
         // novelizační věta začínající ustanovením: „V § 13 odst. 1 písm. a) zákona č. 2/1969 Sb., … se …“,
-        // „Za § 107 zákona č. …“, „V § 10 odst. 4 větě první zákona č. …“, „V § 10 až 12 zákona č. …“;
-        // velké písmeno na začátku odliší odkaz uvnitř věty („uvedená v § 5 zákona č. …“)
-        $more = fn(string $item): string => $item . '(?:(?:\s*,\s*|\s+(?:a|až|nebo)\s+)' . $item . ')*';
-        // totéž u novely novely: „V čl. XII bodě 1 zákona č. 270/2025 Sb., kterým se mění …, se …“ (PN 1719, #255)
-        preg_match_all('~\b(?:V|Za|Před)\s+(?:§\s*' . $more('\d+[a-z]{0,2}')
-            . '(?:\s+odst\.\s*' . $more('\d+[a-z]?') . ')?(?:\s+písm\.\s*' . $more('[a-z]{1,2}\)') . ')?|čl\.\s*[IVXLC]+)'
-            . '(?:\s+bod(?:u|ě|ech)?\s*' . $more('\d+') . ')?(?:\s+větě\s+\p{L}+)?'
-            . '\s+zákona\s+(?:České\s+národní\s+rady\s+)?č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m3);
+        // „Za § 107 zákona č. …“, „V § 296 odst. 1 a v § 297 zákona č. …“, „Na konci textu § 33a zákona č. …“, u novely
+        // novely „V čl. XII bodě 1 zákona č. 270/2025 Sb., kterým se mění …, se …“ (PN 1719, #255) a u sazebníku
+        // „V položce 18 bodu 2 přílohy k zákonu č. 549/1991 Sb., …“ (PN 2003, #292);
+        // velké písmeno na začátku odliší odkaz uvnitř věty („uvedená v § 5 zákona č. …“) a mezi předložkou a zákonem
+        // smí být jen slova, která označují místo v zákoně, takže „V řízení podle § 5 zákona č. …“ změnou není
+        $cnr = '(?:České\s+národní\s+rady\s+)?';
+        preg_match_all('~\b(?:V|Za|Před|Na|Do)\s+(?:' . self::PLACE . '(?:\s*,)?\s+){1,40}(?:ústavního\s+)?zákon[au]\s+' . $cnr
+            . 'č\.\s*(\d+/\d{4})\s*Sb\.~u', $normative, $m3);
         // úsek mezi číslem zákona a „se mění“ bývá výčet novel („ve znění zákona č. …“) dlouhý tisíce znaků (#235);
         // nesmí ale přejít do další věty, dalšího článku, části ani další novelizační věty.
         // Čárka za „Sb.“ někdy chybí („Zákon č. 269/1994 Sb. o rejstříku trestů … se mění takto“, PN 926) a starší
         // zákony se jmenují „Zákon České národní rady č. …“ (PN 1446) (#255)
-        $cnr = '(?:České\s+národní\s+rady\s+)?';
         $stop = '(?:[.;:]\s+(?!Sb\.)\p{Lu}|\n\s*\n|\n\s*(?:Čl\.|ČÁST|Část\s|Zákon\s+' . $cnr . 'č\.|Příloha\s+k\s+zákonu|V\s+zákoně|V\s+příloze|\d+\.\s))';
-        $found = preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+' . $cnr . 'č\.\s*(\d+/\d{4})\s*Sb\.(?:[,\s](?:(?!' . $stop . ').)*?)?\s*se\s+(?:mění|doplňuje)~su',
+        $found = preg_match_all('~(?:Zákon|Ústavní\s+zákon|Příloha\s+k\s+zákonu)\s+' . $cnr . 'č\.\s*(\d+/\d{4})\s*Sb\.(?:[,\s](?:(?!' . $stop . ').)*?)?\s*se\s+(?:mění|doplňuje)~su',
             $normative, $m2);
         if ($found === false) {
             // limit PCRE u extrémně dlouhého úseku: aspoň krátký tvar na jednom řádku jako dřív
-            preg_match_all('~(?:Zákon|Příloha\s+k\s+zákonu)\s+' . $cnr . 'č\.\s*(\d+/\d{4})\s*Sb\.,?[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
+            preg_match_all('~(?:Zákon|Ústavní\s+zákon|Příloha\s+k\s+zákonu)\s+' . $cnr . 'č\.\s*(\d+/\d{4})\s*Sb\.,?[^\n]{0,400}?se\s+(?:mění|doplňuje)~u', $normative, $m2);
         }
+        // věta bez předložky: „§ 124a zákona č. 280/2009 Sb., daňový řád, …, se zrušuje.“ (PN 2112, #292), „Ustanovení § 16
+        // zákona č. 46/2000 Sb., …, se … zrušuje“. Jen na začátku řádku a se slovesem změny v téže větě mimo uvozovky:
+        // stejně začíná poznámka pod čarou („28) § 113f odst. 1 zákona č. 372/2011 Sb., …“) i přechodné ustanovení
+        // („§ 10a odst. 4 zákona č. 456/2011 Sb., …, se … nepoužije“).
+        $rest = '(?:(?!' . $stop . ')[^„“])*?';
+        preg_match_all('~^\h*(?:\d+\.\s*)?(?:Ustanovení\s+)?(?=§)(?:' . self::PLACE . '(?:\s*,)?\s+){1,40}(?:ústavního\s+)?zákona\s+' . $cnr
+            . 'č\.\s*(\d+/\d{4})\s*Sb\.' . $rest . '\s(?:se\s' . $rest . '\b(?:zrušuj|mění|nahrazuj|doplňuj|vklád)|zní:|znějí:)~mu', $normative, $m5);
         // změna názvu projednávaného návrhu: zákon doplněný do názvu („na konci názvu zákona se doplňují slova „a zákon
         // č. 99/1963 Sb., …““, PN 1793; „Název zákona nově zní: …“, PN 1446) návrh nově mění. Berou se jen nová slova,
         // ne ta, která se z názvu ruší nebo nahrazují.
@@ -286,7 +298,7 @@ final class PnText
                 }
             }
         }
-        return array_values(array_unique(array_merge($m1[1], $m2[1], $m3[1], $m4)));
+        return array_values(array_unique(array_merge($m1[1], $m2[1], $m3[1] ?? [], $m5[1] ?? [], $m4)));
     }
 
     public static function negatesRetro(string $sentence): bool
@@ -319,9 +331,13 @@ final class PnText
             $signals['other_laws'] = $laws;
             $signals['no_title_laws'] = true;
         }
+        // rozsah se měří bez znění s vyznačením změn, které předkladatel přiložil před odůvodnění: normativePart() ho nechává
+        // v textu a krátký PN by kvůli němu byl „rozsáhlý“ (PN 2185: změny 805 znaků, s přílohou 13 819, #292).
+        // chars zůstává délka celé normativní části: tu dostává rozbor AI (AiReviewer::clippedAt)
         $chars = mb_strlen($normative);
-        if ($chars >= (int)($weights['pn_large_chars'] ?? 12000)) {
-            $signals['large'] = $chars;
+        $size = mb_strlen(PnPractice::attachment($normative)[0]);
+        if ($size >= (int)($weights['pn_large_chars'] ?? 12000)) {
+            $signals['large'] = $size;
             $score += (int)($weights['pn_large'] ?? 10);
         }
         $newSections = preg_match_all('~vklád(?:á|ají)\s+(?:se\s+)?(?:nov[ýé]\s+)?§~u', $normative);

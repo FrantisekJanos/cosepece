@@ -97,7 +97,8 @@ TXT;
     // navrhovaných změn“, „Úplné znění s vyznačenými změnami“, „Vyznačení navrhovaných změn a doplnění“):
     // řádek se slovem „vyznačen…“, za kterým nejvýš o dvě slova dál následuje „změn…“, „úprav…“ nebo „doplněn…“,
     // a který nekončí tečkou (věta v odůvodnění typu „Tučně jsou vyznačeny navrhované změny.“ nadpis není)
-    private const ATTACHMENT_HEAD = '~^[^\n]{0,400}?\bvyznačen\w*\s+(?:\w+\s+){0,2}(?:změn|úprav|doplněn)[^\n]*$~mui';
+    // nebo samostatný nadpis oddílu „B. Úplné znění“, „B. Platné znění“ za „A. Bodové znění pozměňovacího návrhu“ (PN 2244, #292)
+    private const ATTACHMENT_HEAD = '~^(?:[^\n]{0,400}?\bvyznačen\w*\s+(?:\w+\s+){0,2}(?:změn|úprav|doplněn)[^\n]*|\h*[A-D]\.\h+(?:Úplné|Platné)\s+znění\h*:?\h*)$~mui';
 
     // vysvětlení, které kontrola označila jako chybné, v jeho aktuální verzi (SQL, tabulka pn_text jako x)
     private const FAULTY = "x.praxe_kontrola = 'chyba' AND x.praxe_kontrola_for = x.praxe_at";

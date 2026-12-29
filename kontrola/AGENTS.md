@@ -84,8 +84,8 @@ Skóre 0–100 hodnotí postup, ne obsah. Každý důvod má klíč (`klic`), bo
 | `deadline_cut` | lhůta pro výbory kratší než 60 dní, nebo ji Sněmovna změnila během projednávání | `lhuta_vybory` (`dni` proti `vychozi`, `zkracena`); popis „30 dní místo 60“ musí sedět na `dni` |
 | `short_gap` | mezi rozesláním PN a zahájením 3. čtení méně než 7 dní | `kroky` (stav „3. čtení“, akce „zahájeno“; akce „projednávání ukončeno“ je stanovisko garančního výboru, ne čtení) |
 | `late_pn`, `surge` | mnoho PN na poslední chvíli / v jeden den | `podano` u PN |
-| `pn_other_law` | PN mění jiný zákon než návrh (přílepek); u návrhu bez čísla zákona v názvu (typicky nový zákon) se pozná, jen když je stažený text návrhu | `priznaky.jine_zakony` a `texty.text_zmen` v `pn-*.json`, zákony návrhu v `zakony` a v textu návrhu |
-| `pn_large` | rozsáhlá nová úprava v PN | délka `texty.text_zmen` |
+| `pn_other_law` | PN mění jiný zákon než návrh (přílepek); u návrhu bez čísla zákona v názvu (typicky nový zákon) se pozná, jen když je stažený text návrhu | `priznaky.jine_zakony` a `texty.text_zmen` v `pn-*.json`, zákony návrhu v `zakony` a v textu návrhu. `jine_zakony` je prázdné i u PN, který jiný zákon mění, když rozbor AI označil změnu za související s předmětem návrhu: to není chyba pravidla, ověř spíš, zda s předmětem opravdu souvisí |
+| `pn_large` | rozsáhlá nová úprava v PN | délka `texty.text_zmen` od 12 000 znaků (bez `prilozene_zneni`) |
 | `retro_deadline` | lhůta vymáhání se mění a použije i zpětně | `priznaky.zmena_lhut`, `priznaky.zpetne_pouziti` |
 | `ai_bill`, `ai` | závažnost podle rozboru AI | `rozbor_navrhu`, `rozbor_ai` (viz C) |
 | `pn_many` | víc problematických PN: aspoň 3 a zároveň 20 % všech PN k tisku, nebo aspoň 10 | u každého PN `priznaky` a `rozbor_ai` (viz níže) |

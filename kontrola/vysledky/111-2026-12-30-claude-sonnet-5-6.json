@@ -1,0 +1,85 @@
+{
+ "verze_schematu": 1,
+ "tisk": 111,
+ "datum": "2026-12-30",
+ "model": "claude-sonnet-5-6 (Claude Code)",
+ "kontrolor": "mir-novotny",
+ "souhrn": "Zkontrolována obě vysvětlení, rozbory AI obou PN a dva důvody skóre. Nejzávažnější: shrnutí rozboru AI u PN 1947 říká, že se doba do 35 let věku oběti do promlčecí doby započítává, podle textu se naopak nezapočítává.",
+ "vysvetleni": [
+  {
+   "pn": 1947,
+   "verze": "2026-11-28 15:43:58",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 2017,
+   "verze": "2026-11-27 14:39:32",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "po",
+     "zavaznost": "nizka",
+     "popis": "Obrat „údaje získané podle trestního řádu na zvláštní ochranu“ nedává smysl. Text změn mluví o údajích podle § 8 odst. 2 trestního řádu.",
+     "doklad": "Údaje získané podle § 8 odst. 2 trestního řádu",
+     "zdroj_dokladu": "pn:2017:text_zmen",
+     "oprava": "údaje získané podle § 8 odst. 2 trestního řádu"
+    },
+    {
+     "pole": "v_praxi",
+     "zavaznost": "nizka",
+     "popis": "Věta „Členové komise by mlčenlivost mohla zprostit jen usnesení Sněmovny“ je gramaticky chybná a špatně srozumitelná.",
+     "doklad": "zbaveni této povinnosti mohou být jen usnesením Sněmovny",
+     "zdroj_dokladu": "pn:2017:prilozene_zneni",
+     "oprava": "Členy komise by mlčenlivosti mohlo zprostit jen usnesení Sněmovny."
+    },
+    {
+     "pole": "po",
+     "zavaznost": "nizka",
+     "popis": "Vysvětlení píše o souhlasu „případně zproštění mlčenlivosti vyslechnuté osoby“, jako by samo zproštění stačilo. Podle textu je výjimkou jen souhlas: orgánu, který dal souhlas k poskytnutí údajů nebo vyslechnutou osobu zprostil mlčenlivosti, anebo toho, v jehož zájmu mlčenlivost je.",
+     "doklad": "ledaže by s tím vyslovil souhlas orgán, který podle zákona dal souhlas k poskytnutí těchto údajů",
+     "zdroj_dokladu": "pn:2017:text_zmen",
+     "oprava": "…ledaže by s tím souhlasil orgán, který dal souhlas k poskytnutí údajů nebo vyslechnutou osobu zprostil mlčenlivosti, anebo ten, v jehož zájmu mlčenlivost je."
+    }
+   ]
+  }
+ ],
+ "duvody_skore": [
+  {
+   "klic": "pn_other_law",
+   "verdikt": "sedi",
+   "popis": "PN 2017 mění jednací řád Sněmovny.",
+   "doklad": "Změna zákona o jednacím řádu Poslanecké sněmovny",
+   "zdroj_dokladu": "pn:2017:text_zmen"
+  },
+  {
+   "klic": "ai",
+   "verdikt": "sedi",
+   "popis": "Jeden ze dvou PN má závažnost 6."
+  }
+ ],
+ "rozbor_ai": [
+  {
+   "pn": 1947,
+   "verze": 2,
+   "verdikt": "chyba",
+   "problemy": [
+    {
+     "pole": "shrnuti",
+     "zavaznost": "vysoka",
+     "popis": "Shrnutí říká, že se do promlčecí doby započítává doba, po kterou byla oběť mladší 35 let. Je to opačně: tato doba se nezapočítává, proto se stíhání prodlužuje.",
+     "doklad": "Do promlčecí doby se nezapočítává",
+     "zdroj_dokladu": "pn:1947:prilozene_zneni",
+     "oprava": "… do promlčecí doby nezapočítává doba, po kterou oběť byla mladší 35 let."
+    }
+   ]
+  },
+  {
+   "pn": 2017,
+   "verze": 3,
+   "verdikt": "v_poradku",
+   "problemy": []
+  }
+ ],
+ "jine": []
+}

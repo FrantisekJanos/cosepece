@@ -32,6 +32,14 @@
      "doklad": "zbaveni této povinnosti mohou být jen usnesením Sněmovny",
      "zdroj_dokladu": "pn:2017:prilozene_zneni",
      "oprava": "Členy komise by mlčenlivosti mohlo zprostit jen usnesení Sněmovny."
+    },
+    {
+     "pole": "po",
+     "zavaznost": "nizka",
+     "popis": "Vysvětlení píše o souhlasu „případně zproštění mlčenlivosti vyslechnuté osoby“, jako by samo zproštění stačilo. Podle textu je výjimkou jen souhlas: orgánu, který dal souhlas k poskytnutí údajů nebo vyslechnutou osobu zprostil mlčenlivosti, anebo toho, v jehož zájmu mlčenlivost je.",
+     "doklad": "ledaže by s tím vyslovil souhlas orgán, který podle zákona dal souhlas k poskytnutí těchto údajů",
+     "zdroj_dokladu": "pn:2017:text_zmen",
+     "oprava": "…ledaže by s tím souhlasil orgán, který dal souhlas k poskytnutí údajů nebo vyslechnutou osobu zprostil mlčenlivosti, anebo ten, v jehož zájmu mlčenlivost je."
     }
    ]
   }

@@ -1,0 +1,150 @@
+{
+  "verze_schematu": 1,
+  "tisk": 210,
+  "datum": "2026-12-30",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontrolována vysvětlení a rozbory PN 1777 a 1939, rozbor návrhu a tři důvody skóre. Nejdůležitější: rozbor PN 1777 (titulek i zdůvodnění, převzaté do důvodu skóre) popisuje změnu chybně, přitom PN rozšiřuje výjimku z nových pravidel na stávající členy vedoucích orgánů. V údajích o tisku si navíc odporují data u Senátu a datum podání PN 1939.",
+  "vysvetleni": [
+    {
+      "pn": 1777,
+      "verze": "2026-11-28 21:56:06",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad mluví o kandidátovi, který „už je členem“ vedoucího orgánu při výběru po účinnosti zákona. Výjimka se ale týká jen toho, kdo je členem ke dni nabytí účinnosti, ne toho, kdo se jím stal později.",
+          "doklad": "ke dni nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "pn:1777:text_zmen",
+          "oprava": "… vybíral kandidáta, který byl členem jeho vedoucího orgánu už ke dni nabytí účinnosti zákona. …"
+        }
+      ]
+    },
+    {
+      "pn": 1939,
+      "verze": "2026-12-05 01:37:43",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Číslo 4/10 odpovídá rozboru návrhu a hlavní zdůvodnění má v textu oporu. Dílčí nepřesnost: v § 10 odst. 5 a 6 se jen doplňují slova „vedoucího orgánu“ (viz rozbor návrhu).",
+      "doklad": "V § 10 odst. 5 a 6 se za slova „nevýkonného člena“ vkládají slova „vedoucího orgánu“.",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "nesedi",
+      "popis": "Počty sedí (PN 1777 má 4, PN 1939 má 2, tedy 1 z 2), ale převzaté zdůvodnění je obrácené. Výběry zahájené před účinností vyjímá z nových pravidel už návrh; PN tuto výjimku rozšiřuje na stávající členy, takže nová pravidla neuplatňuje zpětně, nýbrž jejich dosah zužuje.",
+      "doklad": "se neuplatní na výběr kandidáta, který byl zahájen přede dnem nabytí účinnosti tohoto zákona",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "klic": "p90_requested",
+      "verdikt": "sedi",
+      "popis": "Kroky obsahují 1. čtení podle § 90 odst. 2 (3. 6. 2026). Návrh pak prošel i 2. čtením, takže v 1. čtení schválen nebyl.",
+      "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava",
+      "zdroj_dokladu": "tisk:kroky"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": 1777,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "vysoka",
+          "popis": "Titulek uvádí, že se ustanovení rozšiřuje na výběr zahájený před účinností. Ten je ale ve výjimce už v návrhu. Nově se výjimka rozšiřuje na kandidáta, který je ke dni účinnosti členem vedoucího orgánu.",
+          "doklad": "se neuplatní na výběr kandidáta, který byl zahájen přede dnem nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Výjimka z nových pravidel výběru se rozšiřuje na stávající členy vedoucích orgánů"
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "vysoka",
+          "popis": "Zdůvodnění tvrdí, že se tím nová pravidla uplatní na situace vzniklé před účinností. Je to obráceně: jde o výjimku, ve kterých případech se nová pravidla neuplatní, a PN ji rozšiřuje.",
+          "doklad": "se neuplatní na výběr kandidáta, který byl zahájen přede dnem nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Pozměňovací návrh rozšiřuje výjimku z nového postupu a kritérií výběru na kandidáta, který je ke dni nabytí účinnosti členem vedoucího orgánu emitenta. Nová pravidla se tím použijí na méně případů."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí neříká, že jde o výjimku („se na výběr kandidáta vztahuje i u člena“ lze číst tak, že se na něj vztahují nová pravidla). Také tvrdí, že původní znění bodu 1 není v podkladu; v textu návrhu je (čl. II bod 1).",
+          "doklad": "se neuplatní na výběr kandidáta, který byl zahájen přede dnem nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Mění bod 1 přechodných ustanovení: nový postup a kritéria výběru by se kromě výběrů zahájených před účinností neuplatnily ani na výběr kandidáta, který je ke dni účinnosti členem vedoucího orgánu emitenta."
+        }
+      ]
+    },
+    {
+      "pn": 1939,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Zdůvodnění mluví o zpřesnění „stávající povinnosti“. Povinnost ale teprve zavádí projednávaný návrh a PN okruh funkcí, z nichž se cíl počítá, zužuje.",
+          "doklad": "Za část dvanáctou se vkládá nová část třináctá",
+          "zdroj_dokladu": "pn:1939:dotcena_cast_navrhu",
+          "oprava": "Jde o zúžení okruhu funkcí u povinnosti, kterou zavádí projednávaný návrh."
+        },
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek uvádí jen volbu valnou hromadou; u cíle 33 % se počítají i členové volení dozorčí radou.",
+          "doklad": "volených valnou hromadou nebo dozorčí radou osobami méně zastoupeného pohlaví",
+          "zdroj_dokladu": "pn:1939:text_zmen",
+          "oprava": "Cíl vyváženého zastoupení se omezuje na členy volené valnou hromadou, u cíle 33 % i dozorčí radou"
+        }
+      ]
+    },
+    {
+      "pn": null,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Mezi věcné změny limitů řadí i § 10 odst. 5 a 6, kde návrh jen doplňuje slova „vedoucího orgánu“.",
+          "doklad": "V § 10 odst. 5 a 6 se za slova „nevýkonného člena“ vkládají slova „vedoucího orgánu“.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "… změna definice v § 2 odst. 3 písm. p) a znění § 10 odst. 4 jdou nad rámec deklarovaného účelu; v § 10 odst. 5 a 6 se jen doplňují slova „vedoucího orgánu“."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí řadí právo kandidáta na náhradu újmy mezi změny zákona o podnikání na kapitálovém trhu. Návrh je zavádí v části druhé, tedy v antidiskriminačním zákoně (nový § 10 odst. 3).",
+          "doklad": "má kandidát, který byl tímto jednáním dotčen, právo se u soudu domáhat přiměřeného zadostiučinění, včetně náhrady nemajetkové újmy v penězích",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Uvést, že právo kandidáta domáhat se zadostiučinění u soudu se doplňuje do antidiskriminačního zákona."
+        }
+      ]
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Údaje o Senátu si odporují. Senát návrh dostal 1. 12. 2026 a upozornění z téhož dne uvádí lhůtu do 31. 12. 2026. Pole senat, upozornění a popis stavu přitom tvrdí, že se Senát ve lhůtě 30 dnů nevyjádřil už 18. 12. 2026 a návrh platí za přijatý; k témuž dni je v krocích stav „Prezident“ s akcí „nečinný“. Od 1. do 18. 12. 30 dnů neuplynulo a k datu kontroly (30. 12.) ani lhůta do 31. 12. Správný stav je třeba ověřit u zdroje.",
+      "doklad": "Prezident",
+      "zdroj_dokladu": "tisk:kroky"
+    },
+    {
+      "popis": "Datum podání PN 1939 (pole podano: 7. 12. 2026) nesedí. PN je datován 22. 9. 2026, upozornění na něj je z 24. 9. 2026 a 3. čtení proběhlo už 25. 11. 2026.",
+      "doklad": "V Praze dne 22.9.2026",
+      "zdroj_dokladu": "pn:1939:oduvodneni"
+    },
+    {
+      "popis": "PN 1939 si vnitřně odporuje. Text změn odkaz na přílohu směrnice s konkrétními počty vypouští, ale „vyznačené změny“ připojené k odůvodnění ho ponechávají a navíc mění odst. 4 a doplňují odst. 5 (Úřad vlády), což text změn neobsahuje. Vysvětlení se správně drží textu změn, na rozpor ale neupozorňuje.",
+      "doklad": "volených valnou hromadou osobami méně zastoupeného pohlaví; konkrétní počet nevýkonných členů",
+      "zdroj_dokladu": "pn:1939:oduvodneni"
+    }
+  ],
+  "kontrolor": "mir-novotny"
+}

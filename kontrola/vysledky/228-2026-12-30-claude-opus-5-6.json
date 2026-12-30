@@ -1,0 +1,87 @@
+{
+  "verze_schematu": 1,
+  "tisk": 228,
+  "datum": "2026-12-30",
+  "model": "claude-opus-5-6 (Claude Code)",
+  "kontrolor": "mir-novotny",
+  "souhrn": "Zkontrolováno jediné vysvětlení (PN 2716), rozbor AI tohoto PN i návrhu zákona a dva důvody skóre. Termíny, počty a lhůty ve vysvětlení sedí. Chybí v něm dvě podstatná omezení: losovalo by se jen při rovnosti hodnocení a centrální přestup by se týkal jen přechodu na jinou školu. U PN také chybí druhý předkladatel.",
+  "vysvetleni": [
+    {
+      "pn": 2716,
+      "verze": "2026-12-17 03:28:24",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení uvádí „centrální losování“ jako obecnou součást přijímání a v žádném poli neříká, že by se losovalo jen při rovnosti hodnocení. Podle textu o pořadí rozhodují nejdřív kritéria školy; losování je až pomocné pravidlo pro děti se shodným hodnocením. Čtenář může nabýt dojmu, že by o přijetí běžně rozhodoval los.",
+          "doklad": "Pokud nelze při rovnosti hodnocení rozhodnout o pořadí některých účastníků řízení, pořadí se určí losováním, které provede výhradně informační systém o přijímacím řízení.",
+          "zdroj_dokladu": "pn:2716:text_zmen",
+          "oprava": "Přijímání do mateřských a základních škol i přestup z 1. na 2. stupeň by se převedly do jednoho informačního systému s elektronickými přihláškami a pořadím škol. O pořadí dětí by rozhodovala kritéria školy, při shodném hodnocení los provedený systémem."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení píše o žádostech „o přestup na druhý stupeň“ a neuvádí, že jde jen o přestup na jinou školu. Rodič dítěte, které zůstává na své škole, by mohl nabýt dojmu, že musí v dubnu také podat žádost. Stejně neúplně je to v polích co_se_meni a po.",
+          "doklad": "Žádost o přestup na jinou školu při přechodu z prvního stupně na druhý zákonný zástupce žáka podává v období od 1. do 30. dubna roku",
+          "zdroj_dokladu": "pn:2716:text_zmen",
+          "oprava": "…a žádosti o přestup na jinou školu při přechodu z prvního na druhý stupeň od 1. do 30. dubna."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "Text změn PN 2716 má přes 40 000 znaků (hranice je 12 000) a vkládá do školského zákona celé nové paragrafy.",
+      "doklad": "Za § 34b se vkládají nové § 34c až 34g, které včetně nadpisů znějí:",
+      "zdroj_dokladu": "pn:2716:text_zmen"
+    },
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Návrh ukládá školám zapsat i údaje o osobách, které vzdělávání ukončily od 1. ledna 2018, jak uvádí popis důvodu.",
+      "doklad": "o osobách, které od 1. ledna 2018 až do dne předcházejícímu dni nabytí účinnosti tohoto zákona úspěšně ukončily vzdělávání",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2716,
+      "verze": 3,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí uvádí rozhodování „bez písemných rozhodnutí“ bez výjimky. To platí pro řádné řízení; při přijetí mimo řádný termín (§ 34g a § 36f) se rozhodnutí vyhotovuje písemně a doručuje. Stejně jako vysvětlení také neuvádí, že se losuje jen při rovnosti hodnocení a že centrální přestup se týká jen přechodu na jinou školu.",
+          "doklad": "rozhodnutí se vyhotovuje písemně a doručuje se zákonnému zástupci dítěte",
+          "zdroj_dokladu": "pn:2716:text_zmen",
+          "oprava": null
+        },
+        {
+          "pole": "zavaznost",
+          "zavaznost": "nizka",
+          "popis": "Závažnost 6 stojí jen na rozsahu změny, který už samostatně boduje důvod pn_large. Samo zdůvodnění uznává souvislost s předmětem návrhu, vylučuje zpětnost i zkracování lhůt a prospěch úzké skupiny neuvádí. Vzhledem k těmto kritériím je stupeň 6 nadsazený.",
+          "doklad": "přičemž souvislost s evidencí údajů existuje a zpětnost ani zkracování lhůt se neuplatňuje",
+          "zdroj_dokladu": "pn:2716:rozbor_ai",
+          "oprava": null
+        }
+      ]
+    }
+  ],
+  "jine": [
+    {
+      "popis": "U PN 2716 je uveden jediný předkladatel (Miroslav Krejčí) a upozornění k tisku mluví o návrhu „od 1 poslance“. Podle záhlaví textu návrh podali dva poslanci, Miroslav Krejčí a Jiří Barták.",
+      "doklad": "Pozměňovací návrh poslanců\nMiroslava Krejčího a Jiřího Bartáka",
+      "zdroj_dokladu": "pn:2716:text_zmen"
+    }
+  ]
+}

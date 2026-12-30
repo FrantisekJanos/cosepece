@@ -1,0 +1,110 @@
+{
+ "verze_schematu": 1,
+ "tisk": 173,
+ "datum": "2026-12-30",
+ "model": "claude-sonnet-5-6 (Claude Code)",
+ "kontrolor": "mir-novotny",
+ "souhrn": "Zkontrolováno 6 ze 118 vysvětlení (PN 1715, 1716, 1785, 1794, 1801, 1933), dva důvody skóre a rozbor AI u PN 1785. Nejzávažnější: titulek rozboru AI u PN 1785 říká, že se evidence vypouští, ač jde jen o zrušení automatického zápisu.",
+ "vysvetleni": [
+  {
+   "pn": 1715,
+   "verze": "2026-12-04 17:40:48",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1716,
+   "verze": "2026-11-28 15:36:33",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1794,
+   "verze": "2026-12-04 23:24:07",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1785,
+   "verze": "2026-11-28 21:52:14",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "nejiste",
+     "zavaznost": "stredni",
+     "popis": "Vysvětlení tvrdí, že z podkladů není patrné, o jaké jednání jde. Odůvodnění přitom uvádí, že jde o ublížení na zdraví spáchané vůči dítěti mladšímu 15 let, a tento údaj chybí i v ostatních polích.",
+     "doklad": "V tomto výčtu je dnes uvedeno i ublížení na zdraví spáchané vůči dítěti mladšímu 15 let.",
+     "zdroj_dokladu": "pn:1785:oduvodneni",
+     "oprava": "Uvést, že podle předkladatelky jde o ublížení na zdraví spáchané vůči dítěti mladšímu 15 let."
+    }
+   ]
+  },
+  {
+   "pn": 1801,
+   "verze": "2026-12-04 23:23:54",
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1933,
+   "verze": "2026-11-27 14:30:36",
+   "verdikt": "drobnost",
+   "problemy": [
+    {
+     "pole": "nejiste",
+     "zavaznost": "nizka",
+     "popis": "Pole uvádí, že není zcela jasné, který orgán by přestupky projednával. Rozhodující text změn orgány jmenuje jednoznačně.",
+     "doklad": "projednávají krajské veterinární správy a na území hlavního města Prahy Městská veterinární správa",
+     "zdroj_dokladu": "pn:1933:text_zmen",
+     "oprava": null
+    }
+   ]
+  }
+ ],
+ "duvody_skore": [
+  {
+   "klic": "p90_requested",
+   "verdikt": "sedi",
+   "popis": "V krocích je 1. čtení podle § 90 odst. 2.",
+   "doklad": "1. čtení (§ 90, odst. 2)",
+   "zdroj_dokladu": "tisk:kroky"
+  },
+  {
+   "klic": "pn_large",
+   "verdikt": "sedi",
+   "popis": "PN 1920 má text změn přes 45 000 znaků."
+  }
+ ],
+ "rozbor_ai": [
+  {
+   "pn": 1785,
+   "verze": 3,
+   "verdikt": "chyba",
+   "problemy": [
+    {
+     "pole": "titulek",
+     "zavaznost": "stredni",
+     "popis": "Titulek říká, že se evidence ublížení na zdraví vypouští. Návrh ruší jen automatický zápis do evidence skutečností důležitých pro práci s dětmi; zápis zůstane možný na základě rozhodnutí soudu. Titulek tento rozdíl ani název evidence neuvádí.",
+     "doklad": "k takovému záznamu dojde na základě rozhodnutí soudu",
+     "zdroj_dokladu": "pn:1785:oduvodneni",
+     "oprava": "Ublížení na zdraví podle § 146 odst. 2 písm. b) by se přestalo automaticky zapisovat do evidence pro práci s dětmi"
+    },
+    {
+     "pole": "shrnuti",
+     "zavaznost": "nizka",
+     "popis": "Shrnutí uvádí, že účinnost části třetí v textu uvedena není. PN jen přidává nadpis nad stávající článek o účinnosti, který datum obsahuje.",
+     "doklad": "Tento zákon nabývá účinnosti dnem 1. ledna 2027.",
+     "zdroj_dokladu": "tisk:text_navrhu",
+     "oprava": null
+    }
+   ]
+  }
+ ],
+ "jine": [
+  {
+   "popis": "PN 1801 je podán k tisku 173, ale jeho text mění tisk 174/0. Stojí za ověření, zda nejde o omyl v podání nebo v přiřazení.",
+   "doklad": "V tisku 174/0, části první, čl. 1 se vkládá nový bod 14",
+   "zdroj_dokladu": "pn:1801:text_zmen"
+  }
+ ]
+}

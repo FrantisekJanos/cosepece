@@ -4,7 +4,7 @@
  "datum": "2026-12-30",
  "model": "claude-sonnet-5-6 (Claude Code)",
  "kontrolor": "mir-novotny",
- "souhrn": "Zkontrolováno 6 ze 118 vysvětlení (PN 1715, 1716, 1785, 1794, 1801, 1933), dva důvody skóre a rozbor AI u PN 1785. Nejzávažnější: titulek rozboru AI u PN 1785 říká, že se evidence vypouští, ač jde jen o zrušení automatického zápisu.",
+ "souhrn": "Zkontrolováno 6 ze 118 vysvětlení a jejich rozbory AI (PN 1715, 1716, 1785, 1794, 1801, 1933), rozbor návrhu zákona a tři důvody skóre. Nejzávažnější: rozbory AI u PN 1715, 1785 a 1794 čtenáře matou v tom, co návrh mění.",
  "vysvetleni": [
   {
    "pn": 1715,
@@ -73,6 +73,11 @@
    "klic": "pn_large",
    "verdikt": "sedi",
    "popis": "PN 1920 má text změn přes 45 000 znaků."
+  },
+  {
+   "klic": "surge",
+   "verdikt": "sedi",
+   "popis": "22. 9. 2026 bylo podáno 109 ze 118 pozměňovacích návrhů."
   }
  ],
  "rozbor_ai": [
@@ -98,6 +103,60 @@
      "oprava": null
     }
    ]
+  },
+  {
+   "pn": null,
+   "verze": 4,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1715,
+   "verze": 4,
+   "verdikt": "chyba",
+   "problemy": [
+    {
+     "pole": "duvod",
+     "zavaznost": "stredni",
+     "popis": "Zdůvodnění označuje změnu za legislativně-technickou záměnu odkazů bez nové úpravy. Změna je věcná: zužuje okruh odsouzení, která se do evidence pro práci s dětmi zapisují automaticky.",
+     "doklad": "Navrhuje se proto jednak omezit případy těžkého ublížení na zdraví pouze na případy těžkého ublížení na zdraví, kterého se pachatel dopustil na dítěti mladším patnácti let",
+     "zdroj_dokladu": "pn:1715:oduvodneni",
+     "oprava": "Jde o věcnou změnu: automatický zápis by se zúžil jen na část těžkého ublížení na zdraví a „prosté“ ublížení by z něj vypadlo."
+    }
+   ]
+  },
+  {
+   "pn": 1716,
+   "verze": 3,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1794,
+   "verze": 4,
+   "verdikt": "chyba",
+   "problemy": [
+    {
+     "pole": "shrnuti",
+     "zavaznost": "stredni",
+     "popis": "Shrnutí připisuje pozměňovacímu návrhu zvýšení dolní hranice trestu na jeden rok, to ale obsahuje už projednávaný návrh. Naopak chybí hlavní změna: usmrcení ze zavrženíhodné pohnutky by se týkalo všech zvířat, ne jen koček a psů.",
+     "doklad": "V § 302 odst. 1 se slova „šest měsíců až na“ nahrazují slovy „jeden rok až“.",
+     "zdroj_dokladu": "tisk:text_navrhu",
+     "oprava": "Usmrcení ze zavrženíhodné pohnutky by se týkalo všech zvířat a bylo by součástí § 302 odst. 1; dolní hranice jeden rok zůstává jako v návrhu."
+    }
+   ]
+  },
+  {
+   "pn": 1801,
+   "verze": 2,
+   "verdikt": "v_poradku",
+   "problemy": []
+  },
+  {
+   "pn": 1933,
+   "verze": 3,
+   "verdikt": "v_poradku",
+   "problemy": []
   }
  ],
  "jine": [

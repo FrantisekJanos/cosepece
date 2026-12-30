@@ -4,7 +4,7 @@
   "datum": "2026-12-30",
   "model": "claude-opus-5-6 (Claude Code)",
   "kontrolor": "mir-novotny",
-  "souhrn": "Zkontrolována vysvětlení a rozbory AI všech čtyř PN (2427, 2431, 2718, 2719), rozbor návrhu a dva důvody skóre. Nejdůležitější: rozbor PN 2431 neuvádí hlavní změnu (prodej psychomodulačních látek na dálku by zůstal povolený) a jako nové uvádí i poplatky, které má už vládní návrh. Rozbor PN 2719 označuje věcnou změnu za technické upřesnění odkazu. Ve vysvětleních jsou jen drobnosti.",
+  "souhrn": "Zkontrolována vysvětlení a rozbory AI všech čtyř PN (2427, 2431, 2718, 2719), rozbor návrhu a tři důvody skóre. Nejdůležitější: rozbor PN 2431 neuvádí hlavní změnu (prodej psychomodulačních látek na dálku by zůstal povolený) a jako nové uvádí i poplatky, které má už vládní návrh. Rozbor PN 2719 označuje věcnou změnu za technické upřesnění odkazu. Ve vysvětleních jsou jen drobnosti.",
   "vysvetleni": [
     {
       "pn": 2427,
@@ -18,6 +18,14 @@
           "doklad": "je povinen uvést tento prodej do souladu s § 15 odst. 1 zákona č. 65/2017 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona, a učinit oznámení podle § 15 odst. 4 písm. a)",
           "zdroj_dokladu": "pn:2427:text_zmen",
           "oprava": "Prodejci, kteří už na dálku prodávají, by měli 90 dnů od účinnosti zákona na zavedení ověřování věku a na podání oznámení. Pro ostatní povinnosti návrh odklad nestanoví."
+        },
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Pole uvádí, že nelze popsat, co se oproti dosavadnímu znění mění. Odůvodnění přitom říká to hlavní: zákon dnes žádný konkrétní způsob ověření věku nevyžaduje.",
+          "doklad": "představují však oproti dosavadnímu stavu, kdy zákon žádný konkrétní mechanismus ověření věku nevyžaduje, citelnou překážku",
+          "zdroj_dokladu": "pn:2427:oduvodneni",
+          "oprava": "Podle předkladatelů dnes zákon žádný konkrétní způsob ověření věku nevyžaduje; úplné dosavadní znění v poskytnutých textech není."
         }
       ]
     },
@@ -88,6 +96,13 @@
       "popis": "Údaje sedí na rozbory: PN 2427 má závažnost 5 a ostatní tři PN mají 4, 2 a 1. K odůvodnění samotné závažnosti viz rozbor_ai PN 2427.",
       "doklad": "Rozbor AI u PN č. 2427: závažnost 5/10; 1 z 4 PN se závažností ≥ 5",
       "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Závažnost 4/10 v důvodu odpovídá rozboru textu návrhu.",
+      "doklad": "Rozbor AI textu návrhu: závažnost 4/10",
+      "zdroj_dokladu": "tisk:duvody"
     }
   ],
   "rozbor_ai": [
@@ -113,10 +128,10 @@
         {
           "pole": "duvod",
           "zavaznost": "nizka",
-          "popis": "Odůvodnění závažnosti 5/10 samo vylučuje zpětnost, zkrácení lhůt i úzký prospěch a neříká, zda je problémem nesouvislost s předmětem návrhu. Z rozboru tak není zřejmé, o které kritérium se závažnost (a s ní 15 bodů skóre) opírá.",
+          "popis": "Odůvodnění závažnosti 5/10 uvádí jen, že jde o nový režim vložený pozměňovacím návrhem, a vylučuje zpětnost, zkrácení lhůt i úzký prospěch. Neříká, zda a proč prodej alkoholu nesouvisí s předmětem návrhu o psychomodulačních látkách.",
           "doklad": "přechodné období 90 dnů není zpětnost a neobsahuje zkrácení lhůt ani úzce vymezený prospěch",
           "zdroj_dokladu": "pn:2427:rozbor_ai",
-          "oprava": "Doplnit, jak PN souvisí s předmětem návrhu, nebo závažnost snížit."
+          "oprava": "Doplnit, jak pozměňovací návrh souvisí s předmětem návrhu, a podle toho závažnost zdůvodnit."
         }
       ]
     },

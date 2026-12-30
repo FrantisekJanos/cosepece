@@ -17,7 +17,7 @@
           "popis": "Vysvětlení uvádí „centrální losování“ jako obecnou součást přijímání a v žádném poli neříká, že by se losovalo jen při rovnosti hodnocení. Podle textu o pořadí rozhodují nejdřív kritéria školy; losování je až pomocné pravidlo pro děti se shodným hodnocením. Čtenář může nabýt dojmu, že by o přijetí běžně rozhodoval los.",
           "doklad": "Pokud nelze při rovnosti hodnocení rozhodnout o pořadí některých účastníků řízení, pořadí se určí losováním, které provede výhradně informační systém o přijímacím řízení.",
           "zdroj_dokladu": "pn:2716:text_zmen",
-          "oprava": "Přijímání do mateřských a základních škol i přestup z 1. na 2. stupeň by se převedly do jednoho informačního systému s elektronickými přihláškami a pořadím škol. O pořadí dětí by rozhodovala kritéria školy, při shodném hodnocení los provedený systémem."
+          "oprava": "Přijímání do mateřských a základních škol i přestup na jinou školu z 1. na 2. stupeň by se převedly do jednoho informačního systému s elektronickými přihláškami a pořadím škol. O pořadí dětí by rozhodovala kritéria školy, při shodném hodnocení los provedený systémem."
         },
         {
           "pole": "v_praxi",
@@ -69,7 +69,7 @@
         {
           "pole": "zavaznost",
           "zavaznost": "nizka",
-          "popis": "Závažnost 6 stojí jen na rozsahu změny, který už samostatně boduje důvod pn_large. Samo zdůvodnění uznává souvislost s předmětem návrhu, vylučuje zpětnost i zkracování lhůt a prospěch úzké skupiny neuvádí. Vzhledem k těmto kritériím je stupeň 6 nadsazený.",
+          "popis": "Závažnost 6 se opírá o rozsah změny a o vložení do návrhu o registrech. Samo zdůvodnění přitom uznává souvislost s evidencí údajů, vylučuje zpětnost i zkracování lhůt a prospěch úzké skupiny neuvádí. Při těchto kritériích se stupeň 6 zdá nadsazený.",
           "doklad": "přičemž souvislost s evidencí údajů existuje a zpětnost ani zkracování lhůt se neuplatňuje",
           "zdroj_dokladu": "pn:2716:rozbor_ai",
           "oprava": null

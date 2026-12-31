@@ -3,7 +3,7 @@
   "tisk": 260,
   "datum": "2026-12-31",
   "model": "claude-sonnet-5-6 (Claude Code)",
-  "souhrn": "Zkontrolována byla vysvětlení a rozbory AI všech pěti PN, rozbor návrhu a důvod skóre late_pn. Nejdůležitější: shrnutí rozborů PN 2692 a 2710 zužují nový oprávněný zájem na vyjmenované skupiny, ač by ho měl i každý další, kdo ho osvědčí; vysvětlení PN 2710 neuvádí, že rozšířená ochrana totožnosti žadatele se nevztahuje na politické strany ani ostatní žadatele podle první věty nového odstavce, a shrnutí rozboru PN 2693 vynechává, že zákaz podpory dopadá jen na neověřitelnost kvůli anonymním nástrojům.",
+  "souhrn": "Zkontrolována byla vysvětlení a rozbory AI všech pěti PN (u PN 2707 a 2708 bez záznamu), rozbor návrhu a důvod skóre late_pn. Nejdůležitější: shrnutí rozborů PN 2692 a 2710 zužují nový oprávněný zájem na vyjmenované skupiny, ač by ho měl i každý další, kdo ho osvědčí; vysvětlení PN 2710 neuvádí, že rozšířená ochrana totožnosti žadatele se nevztahuje na politické strany ani ostatní žadatele podle první věty nového odstavce, a shrnutí rozboru PN 2693 vynechává, že zákaz podpory dopadá jen na neověřitelnost kvůli anonymním nástrojům.",
   "vysvetleni": [
     {
       "pn": 2710,

@@ -1,0 +1,19 @@
+{
+  "verze_schematu": 1,
+  "tisk": 192,
+  "datum": "2026-12-31",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "U tisku 192 jsem zkontroloval vysvětlení a rozbor PN 2361, rozbor návrhu zákona a důvod skóre. Novou podstatnou výtku k zapsání jsem nenašel; samostatný záznam má jen rozbor návrhu zákona, který je v pořádku.",
+  "vysvetleni": [],
+  "duvody_skore": [],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}

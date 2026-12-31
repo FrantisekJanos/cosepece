@@ -3,7 +3,7 @@
   "tisk": 324,
   "datum": "2026-12-31",
   "model": "claude-sonnet-5-6 (Claude Code)",
-  "souhrn": "Nejzávažnější jsou dvě chybná tvrzení v rozborech AI (PN 2342: 96 mld. Kč jako část zvýšení o 83,4 mld. Kč; PN 2469: „bez důvodové zprávy“, ačkoli PN má odůvodnění), ve vysvětleních jde o drobnosti. Zkontrolována vysvětlení u 16 ze 157 PN, čtyři rozbory AI včetně rozboru návrhu zákona a tři důvody skóre; zbytek tisku zkontrolován není.",
+  "souhrn": "Nejzávažnější jsou dvě chybná tvrzení v rozborech AI (PN 2342: 96 mld. Kč jako část zvýšení o 83,4 mld. Kč; PN 2469: „bez důvodové zprávy“, ačkoli PN má odůvodnění), ve vysvětleních jde o drobnosti. Ve výsledku jsou posouzena vysvětlení u 13 ze 157 PN, čtyři rozbory AI včetně rozboru návrhu zákona a tři důvody skóre; zbytek tisku zkontrolován není.",
   "vysvetleni": [
     {
       "pn": 2462,

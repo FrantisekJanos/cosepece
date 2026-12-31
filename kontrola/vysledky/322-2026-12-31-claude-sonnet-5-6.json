@@ -1,0 +1,58 @@
+{
+  "verze_schematu": 1,
+  "tisk": 322,
+  "datum": "2026-12-31",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontroloval jsem vysvětlení a rozbor jediného PN 2735, rozbor návrhu a oba důvody skóre. Vysvětlení popisuje hlavní změnu správně a má dvě drobnosti: nesrozumitelné pole „pred“ a nadbytečnou skupinu v poli „koho_se_tyka“. U rozborů nemám novou výtku a oba důvody skóre sedí na podklady. Závažnost rozboru PN jsem nehodnotil jako novou výtku, související pravidlo se řeší v #267.",
+  "vysvetleni": [
+    {
+      "pn": 2735,
+      "verze": "2026-12-21 10:02:19",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Věta je zmatená: říká, že „organizace zajišťovaná prostřednictvím příspěvkové organizace“ by měla zajišťovat prevenci. Čtenář z ní nepozná, kdo co zajišťuje. Vládní návrh tu jen doplňuje další činnosti na konec § 3a odst. 1 písm. g).",
+          "doklad": "organizace zajišťovaná prostřednictvím příspěvkové organizace měla zajišťovat",
+          "zdroj_dokladu": "pn:2735:v_praxi",
+          "oprava": "Podle vládního návrhu by se do § 3a odst. 1 písm. g) zákona o podpoře sportu doplnila i prevence a potírání negativních jevů ve sportu, zejména ovlivňování výsledků sportovních soutěží, ochrana bezpečného a respektujícího sportovního prostředí a prevence diváckého násilí."
+        },
+        {
+          "pole": "koho_se_tyka",
+          "zavaznost": "nizka",
+          "popis": "Uvedeny jsou „Sportovní kluby a svazy“, text změn ale pro ně nic nestanoví. Odůvodnění je zmiňuje jen mezi těmi, kdo se prevencí diváckého násilí už zabývají.",
+          "doklad": "dlouhodobě a koncepčně řeší Ministerstvo vnitra, Policie ČR, sportovní svazy a kluby",
+          "zdroj_dokladu": "pn:2735:oduvodneni",
+          "oprava": "Položku „Sportovní kluby a svazy“ vypustit."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Závažnost 5/10 a „1 z 1 PN se závažností ≥ 5“ odpovídají rozboru PN 2735.",
+      "doklad": "Rozbor AI u PN č. 2735: závažnost 5/10; 1 z 1 PN se závažností ≥ 5",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "p90_requested",
+      "verdikt": "sedi",
+      "popis": "Kroky obsahují 1. čtení podle § 90 odst. 2, schválení v 1. čtení tedy bylo navrženo. Tisk pak byl přikázán k projednání ve 2. čtení.",
+      "doklad": "1. čtení (§ 90, odst. 2) - ob. rozprava",
+      "zdroj_dokladu": "tisk:kroky"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}

@@ -1,0 +1,96 @@
+{
+  "verze_schematu": 1,
+  "tisk": 64,
+  "datum": "2026-12-31",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontrolovány PN 2346 a 2620, rozbor návrhu a důvody skóre; u PN 2620, návrhu zákona a jejich rozborů jen dostupné části textů. Nejzávažnější: vysvětlení PN 2620 neříká, že PN nahrazuje přechodová pravidla obsažená už v návrhu (při přechodu z peněžního na akruální základ 9 období místo 10, u mezinárodních standardů nejvýše 3 místo 10), a nezmiňuje nové znění části o rezervách. U rozboru PN 2346 jde o drobné nepřesnosti.",
+  "vysvetleni": [
+    {
+      "pn": 2620,
+      "verze": "2026-12-01 20:23:32",
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "vysoka",
+          "popis": "Vysvětlení píše, že by se „doplnily nové paragrafy“ o přechodu mezi režimy a o mezinárodních účetních standardech, a neuvádí, že přechodová pravidla už obsahuje projednávaný návrh (§ 23 odst. 14 až 18) a PN je nahrazuje jinými. Návrh při přechodu mezi peněžním (v návrhu „hotovostním“) a akruálním základem dovoluje úpravu jednorázově nebo rovnoměrně v 10 obdobích. PN dovoluje při přechodu z peněžního na akruální základ úpravu jednorázově nebo postupně v 9 (§ 23k), pro opačný směr (§ 23l) rozložení neuvádí. U přechodu na mezinárodní standardy a z nich návrh ukládá rovnoměrné rozložení do 10 období (kladnou částku lze zahrnout jednorázově), PN (§ 23m) dovoluje rozložit nejvýše do 3.",
+          "doklad": "provede jednorázově ve zdaňovacím období, ve kterém poprvé postupuje podle nové daňové metody, nebo postupně rovnoměrně v 10 po sobě následujících zdaňovacích obdobích",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "PN by nahradil přechodová pravidla návrhu novými § 23k až 23n: úprava základu daně při přechodu z peněžního na akruální základ by se zahrnula jednorázově, nebo postupně v 9 obdobích (návrh počítá s 10), a úpravu při přechodu na mezinárodní účetní standardy nebo z nich by šlo rozložit nejvýše do 3 období (návrh počítá s 10)."
+        },
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení popisuje z přepsaných částí návrhu jen daně z příjmů. PN nově zní i v celé části dvacáté čtvrté, tedy v novele zákona o rezervách pro zjištění základu daně z příjmů (rezervy a opravné položky). Ta ve vysvětlení chybí.",
+          "doklad": "Dosavadní část dvacátá čtvrtá čl. XXV a XXVI zní:",
+          "zdroj_dokladu": "pn:2620:text_zmen",
+          "oprava": "Doplnit, že PN nově formuluje i změny zákona o rezervách pro zjištění základu daně z příjmů (rezervy a opravné položky)."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "„Zrušila by se část dvacátá návrhu“ čtenáři neřekne, čeho se to týká. Jde o změny zákona o dani z nemovitých věcí (Čl. XX).",
+          "doklad": "Změna zákona o dani z nemovitých věcí",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Z návrhu by vypadly změny zákona o dani z nemovitých věcí (část dvacátá)."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Závažnost 4/10 a zdůvodnění odpovídají uloženému rozboru návrhu. Rozbor posoudil jen začátek textu, což zdůvodnění samo naznačuje slovy „v úryvku“.",
+      "doklad": "Zavedení nových hlav do zákona o daních z příjmů je rozsáhlé",
+      "zdroj_dokladu": "tisk:rozbor_navrhu"
+    },
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "PN 2620 nově formuluje celé části návrhu a jeho text změn je výrazně delší než 12 000 znaků.",
+      "doklad": "Dosavadní část dvacátá třetí čl. XXIII a XXIV zní",
+      "zdroj_dokladu": "pn:2620:text_zmen"
+    },
+    {
+      "klic": "omnibus",
+      "verdikt": "sedi",
+      "popis": "Návrh mění řadu zákonů.",
+      "doklad": "mění některé zákony a zrušuje zákon č. 25/2017 Sb.",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2346,
+      "verze": 4,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Zdůvodnění mluví o „zpětném dopadu“, který text v obecné rovině nezavádí: u smluv uzavřených před účinností se povinnost posuzuje podle dosavadního znění. Jen při pozdější dohodě, která takovou smlouvu mění nebo ruší, se uveřejní i původní smlouva.",
+          "doklad": "u smluv uzavřených přede dnem nabytí účinnosti tohoto zákona posuzují podle zákona č. 340/2015 Sb., ve znění účinném přede dnem",
+          "zdroj_dokladu": "pn:2346:text_zmen",
+          "oprava": "Vypustit zmínku o zpětném dopadu, nebo ji omezit na uveřejnění starší smlouvy spolu s pozdější dohodou."
+        },
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek mluví jen o darech od fyzických osob. Pravidlo o bezúplatných převodech nad 500 000 Kč platí v obou směrech.",
+          "doklad": "bezúplatný převod majetku mezi touto fyzickou osobou a osobou uvedenou v § 2 odst. 1",
+          "zdroj_dokladu": "pn:2346:text_zmen",
+          "oprava": "V registru smluv by se zveřejňovaly bezúplatné převody nad 500 000 Kč mezi občany a veřejnými institucemi i nákupy nemovitostí od občanů"
+        }
+      ]
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}

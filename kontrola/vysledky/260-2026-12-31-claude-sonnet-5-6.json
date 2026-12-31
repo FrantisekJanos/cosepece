@@ -1,0 +1,109 @@
+{
+  "verze_schematu": 1,
+  "tisk": 260,
+  "datum": "2026-12-31",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontrolována byla vysvětlení a rozbory AI všech pěti PN, rozbor návrhu a důvod skóre late_pn. Nejdůležitější: shrnutí rozborů PN 2692 a 2710 zužují nový oprávněný zájem na vyjmenované skupiny, ač by ho měl i každý další, kdo ho osvědčí; vysvětlení PN 2710 neuvádí, že rozšířená ochrana totožnosti žadatele se nevztahuje na politické strany ani ostatní žadatele podle první věty nového odstavce, a shrnutí rozboru PN 2693 vynechává, že zákaz podpory dopadá jen na neověřitelnost kvůli anonymním nástrojům.",
+  "vysvetleni": [
+    {
+      "pn": 2710,
+      "verze": "2026-12-15 18:57:55",
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Poslední věta bez omezení uvádí, že skutečnému majiteli by ministerstvo na žádost sdělilo jen předmět činnosti, funkci nebo povolání žadatele, a to hned po větě o politických stranách. PN ale tuto ochranu z nového odstavce 3 rozšiřuje jen na písm. a) až c). Na politické strany a hnutí (písm. d)) ani na ostatní žadatele podle první věty nového odstavce se toto rozšíření nevztahuje.",
+          "doklad": "se v § 15g odst. 3 za slova „§ 15 odst. 2 písm. a) až c)“ vkládají slova „nebo odst. 3 písm. a) až c)“",
+          "zdroj_dokladu": "pn:2710:text_zmen",
+          "oprava": "U novinářů, organizací občanské společnosti a akademiků by ministerstvo skutečnému majiteli na žádost sdělilo jen předmět činnosti, funkci nebo povolání žadatele. U politických stran a hnutí a u ostatních žadatelů podle nového odstavce 3 by toto omezení neplatilo."
+        }
+      ]
+    },
+    {
+      "pn": 2693,
+      "verze": "2026-12-15 16:18:42",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Chybí vedlejší změna: PN upravuje i § 16 odst. 2 písm. x), aby měl do evidence skutečných majitelů přístup také poskytovatel podpory pro ověřování a kontrolu nové podmínky.",
+          "doklad": "poskytovateli podpory podle § 10a pro účely ověřování a kontroly splnění podmínky podle § 10a",
+          "zdroj_dokladu": "pn:2693:text_zmen",
+          "oprava": "Doplnit: Poskytovatelé těchto podpor by pro ověření a kontrolu podmínky měli přístup do evidence skutečných majitelů."
+        }
+      ]
+    },
+    {
+      "pn": 2692,
+      "verze": "2026-12-15 02:25:55",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "late_pn",
+      "verdikt": "sedi",
+      "popis": "PN 2693, 2707, 2708 a 2710 byly podány 15. 12. 2026, kdy podle kroků skončila podrobná rozprava; PN 2692 byl podán 14. 12. 2026.",
+      "doklad": "4 z 5 pozměňovacích návrhů podáno v den konce podrobné rozpravy",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": 2692,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí uvádí jako osoby s oprávněným zájmem jen novináře, občanskou společnost a akademiky zabývající se bojem proti korupci. Nový odstavec ho ale dává každému, kdo takový zájem osvědčí; u tří vyjmenovaných skupin se předpokládá (jen ony mají také rozšířený výpis a úlevy v žádosti). Účel navíc zahrnuje i střet zájmů, hospodárné nakládání s majetkem státu a transparentní výkon státní správy.",
+          "doklad": "Oprávněný zájem má dále ten, kdo osvědčí zájem na předcházení a boji proti korupci a střetu zájmů",
+          "zdroj_dokladu": "pn:2692:text_zmen",
+          "oprava": "Oprávněný zájem by měl každý, kdo osvědčí zájem na boji proti korupci a střetu zájmů, hospodárném nakládání s majetkem státu, transparentní státní správě nebo na souvisejících činnostech; u novinářů, občanské společnosti a akademiků zabývajících se těmito tématy by se předpokládal."
+        }
+      ]
+    },
+    {
+      "pn": 2693,
+      "verze": 1,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Podle shrnutí (a obdobně titulku) nelze podporu poskytnout žádné korporaci, jejíž skutečné majitele nelze ověřit. Text ale zákaz váže jen na neověřitelnost způsobenou akciemi na majitele nebo obdobnými nástroji umožňujícími anonymní držení podílu.",
+          "doklad": "pokud v důsledku neověřitelnosti totožnosti vlastníků akcií na majitele nebo držitelů jiných obdobných nástrojů umožňujících anonymní držení majetkového podílu",
+          "zdroj_dokladu": "pn:2693:text_zmen",
+          "oprava": "Podporu na základě žádosti by nebylo možné poskytnout korporaci, u níž kvůli akciím na majitele nebo obdobným anonymním nástrojům nelze spolehlivě zjistit a ověřit skutečné majitele."
+        }
+      ]
+    },
+    {
+      "pn": 2710,
+      "verze": 3,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí omezuje nový zájem na novináře, neziskové organizace, vědce a politické strany. Nový odstavec ho ale dává každému, kdo ho osvědčí, a u politických stran se předpokládá jen při ověřování přípustnosti daru nebo jiného bezúplatného plnění; to shrnutí neuvádí.",
+          "doklad": "politická strana nebo politické hnutí při ověřování přípustnosti přijetí daru nebo jiného bezúplatného plnění",
+          "zdroj_dokladu": "pn:2710:text_zmen",
+          "oprava": "Oprávněný zájem by měl každý, kdo osvědčí zájem na boji proti korupci a střetu zájmů, hospodárném nakládání s majetkem státu, transparentním výkonu státní správy nebo na souvisejících činnostech; předpokládal by se u novinářů, občanské společnosti a akademiků zabývajících se těmito tématy a u politických stran a hnutí při ověřování přípustnosti darů a jiných bezúplatných plnění."
+        }
+      ]
+    },
+    {
+      "pn": null,
+      "verze": 5,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}

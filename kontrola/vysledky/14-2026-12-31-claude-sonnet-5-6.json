@@ -3,7 +3,7 @@
   "tisk": 14,
   "datum": "2026-12-31",
   "model": "claude-sonnet-5-6 (Claude Code)",
-  "souhrn": "Zkontrolovány PN 1630, 1734, 1735 a 1736, rozbor návrhu a oba důvody skóre (čísla závažnosti, ne body). Nejdůležitější: bod 14 PN 1630 mění účinnost v čl. IV, ta je ale v čl. VI. Ve vysvětleních jsou jen drobné nepřesnosti; rozbor návrhu přeceňuje přechodné uznání dřívějších školení.",
+  "souhrn": "Zkontrolovány PN 1630, 1734, 1735 a 1736, rozbor návrhu a oba důvody skóre (čísla závažnosti, ne body). Nejdůležitější: PN 1630 má chybné odkazy, body 10–12 míří do bodu 57 čl. I místo do bodu 53 a bod 14 mění účinnost v čl. IV místo v čl. VI. Ve vysvětleních jsou jen drobné nepřesnosti; rozbor návrhu přeceňuje přechodné uznání dřívějších školení.",
   "vysvetleni": [
     {
       "pn": 1630,
@@ -159,6 +159,11 @@
     }
   ],
   "jine": [
+    {
+      "popis": "Body 10–12 PN 1630 (úprava § 19 odst. 5, nový odstavec v § 19j a navazující odkaz) míří do „dosavadního bodu 57“ čl. I. Bod 57 ale mění jen § 22 písm. k); § 19 a § 19j jsou v bodu 53. Přiložené znění změny vyznačuje v § 19 a § 19j, jde tedy zřejmě o chybné číslo bodu.",
+      "doklad": "V čl. I dosavadním bodu 57 se v § 19j vkládá za odstavec 2 nový odstavec 3",
+      "zdroj_dokladu": "pn:1630:text_zmen"
+    },
     {
       "popis": "Bod 14 PN 1630 mění datum účinnosti v „čl. IV“, v návrhu je ale účinnost v čl. VI (čl. IV mění zákon o zdravotních službách). Takto napsaný bod by účinnost neposunul, přestože vysvětlení i rozbor PN uvádějí účinnost patnáctým dnem po vyhlášení. Přiložené znění PN ale změnu vyznačuje u čl. VI, jde tedy zřejmě o chybné číslo článku.",
       "doklad": "V čl. IV se slova „dnem 1. července 2026“ nahrazují slovy",

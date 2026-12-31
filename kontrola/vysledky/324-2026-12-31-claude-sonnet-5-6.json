@@ -1,0 +1,183 @@
+{
+  "verze_schematu": 1,
+  "tisk": 324,
+  "datum": "2026-12-31",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Nejzávažnější jsou dvě chybná tvrzení v rozborech AI (PN 2342: 96 mld. Kč jako část zvýšení o 83,4 mld. Kč; PN 2469: „bez důvodové zprávy“, ačkoli PN má odůvodnění), ve vysvětleních jde o drobnosti. Zkontrolována vysvětlení u 16 ze 157 PN, čtyři rozbory AI včetně rozboru návrhu zákona a tři důvody skóre; zbytek tisku zkontrolován není.",
+  "vysvetleni": [
+    {
+      "pn": 2462,
+      "verze": "2026-11-27 13:41:52",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "podle_predkladatele",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení neuvádí, že podle odůvodnění je zdrojem přesunu plánovaný jednorázový příspěvek důchodcům a že úspora musí odpovídat jeho konečné právní úpravě v tisku 270.",
+          "doklad": "Realizace zamýšlené úspory musí odpovídat konečné právní úpravě jednorázového příspěvku projednávané ve sněmovním tisku 270.",
+          "zdroj_dokladu": "pn:2462:oduvodneni",
+          "oprava": "Doplnit, že podle předkladatelů má úspora vzniknout na jednorázovém příspěvku důchodcům a musí odpovídat tomu, jak dopadne tisk 270."
+        }
+      ]
+    },
+    {
+      "pn": 2461,
+      "verze": "2026-11-28 21:53:17",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Pole nejiste tvrdí, že výchozí výše ukazatelů v poskytnutých textech není. U zahraničního vysílání rozhlasu ji odůvodnění uvádí: 26 250 000 Kč. U ostatních ukazatelů, které PN mění, výchozí výši neuvádí.",
+          "doklad": "Vládní návrh rozpočtu na rok 2027 nakonec ponechává částku 26 250 000 Kč",
+          "zdroj_dokladu": "pn:2461:oduvodneni",
+          "oprava": "Uvést, že podle odůvodnění vládní návrh počítá na zahraniční vysílání s 26 250 000 Kč."
+        }
+      ]
+    },
+    {
+      "pn": 2544,
+      "verze": "2026-11-28 21:51:45",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Pole nejiste tvrdí, že výchozí výše výdajů na činnost úřadu a vládní rozpočtové rezervy je jen v přílohách, které v poskytnutých textech nejsou. Odůvodnění obě částky uvádí: 419,3 mil. Kč a 8 mld. Kč.",
+          "doklad": "Vládní návrh na rok 2027 obsahuje 419,3 mil. Kč, snižuje počet míst o 10 na 288",
+          "zdroj_dokladu": "pn:2544:oduvodneni",
+          "oprava": "Uvést, že podle odůvodnění jsou výdaje na činnost úřadu ve vládním návrhu 419,3 mil. Kč (po změně 447,0 mil. Kč) a rezerva 8 mld. Kč."
+        }
+      ]
+    },
+    {
+      "pn": 2337,
+      "verze": "2026-11-28 21:55:12",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2342,
+      "verze": "2026-12-04 19:59:23",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2343,
+      "verze": "2026-11-27 14:03:19",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2370,
+      "verze": "2026-11-27 14:02:00",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2412,
+      "verze": "2026-11-27 13:55:27",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2466,
+      "verze": "2026-12-05 00:31:11",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2484,
+      "verze": "2026-11-27 13:35:57",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2486,
+      "verze": "2026-11-27 13:35:13",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2489,
+      "verze": "2026-12-04 19:59:12",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2493,
+      "verze": "2026-12-05 00:30:59",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "Příznak rozsáhlé úpravy mají PN 2342 a PN 2489.",
+      "doklad": "Rozsáhlá nová úprava zavedená pozměňovacím návrhem",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Ze 157 PN má závažnost aspoň 5 jen PN 2583. Jeho text opravdu vkládá do zákona položky pro pět jmenovaných organizací. Výpočet 8 bodů z podkladů ověřit nelze.",
+      "doklad": "1 z 157 PN se závažností ≥ 5",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "surge",
+      "verdikt": "sedi",
+      "popis": "Ze 157 PN jich 75 nese datum podání 25. 11. 2026.",
+      "doklad": "Nával pozměňovacích návrhů",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2342,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí říká, že se výdaje kapitoly 398 zvyšují o 83,4 mld. Kč a „z toho“ 96 mld. Kč jde do vládní rozpočtové rezervy. Část nemůže být větší než celek: rezerva roste o 96 mld. Kč, jiné položky téže kapitoly klesají o 12,6 mld. Kč a čisté zvýšení kapitoly je 83,4 mld. Kč.",
+          "doklad": "zvyšuje výdaje kapitoly 398 o 83,4 mld. Kč, z toho 96 mld. Kč jde do vládní rozpočtové rezervy",
+          "zdroj_dokladu": "pn:2342:rozbor_ai",
+          "oprava": "Vládní rozpočtová rezerva se zvyšuje o 96 mld. Kč; protože jiné položky kapitoly 398 klesají o 12,6 mld. Kč, kapitola celkem roste o 83,4 mld. Kč."
+        }
+      ]
+    },
+    {
+      "pn": 2469,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor zdůvodňuje závažnost i tím, že přesun je vložen „bez důvodové zprávy“. PN má podrobné odůvodnění, které popisuje účel peněz pro BIS a NÚKIB i jejich krytí.",
+          "doklad": "Pozměňovací návrh posiluje v roce 2027 rozpočet Bezpečnostní informační služby (BIS) o 330 000 000 Kč",
+          "zdroj_dokladu": "pn:2469:oduvodneni",
+          "oprava": "Vypustit „bez důvodové zprávy“ a znovu posoudit závažnost."
+        }
+      ]
+    },
+    {
+      "pn": 2516,
+      "verze": 2,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}

@@ -1,0 +1,43 @@
+{
+  "verze_schematu": 1,
+  "tisk": 162,
+  "datum": "2026-12-31",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontroloval jsem PN 2711, rozbor návrhu zákona a důvod skóre ai_bill. Nejdůležitější nález je v samotném vládním návrhu: čl. II bod 2 odkazuje na jistotu podle § 198 odst. 2, ale jistotu upravuje odst. 3. K prověření jsou v něm i odkaz na § 198 odst. 1 v čl. I bodě 1 a odkaz na čl. I body 3 a 7 v ustanovení o účinnosti.",
+  "vysvetleni": [],
+  "duvody_skore": [
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Zdůvodnění odpovídá textu návrhu: nové znění se podle čl. II bodu 1 použije i na dříve zahájená řízení, pokud není stanoveno jinak, a omezení na nově zahájená řízení je v bodě 2 jen pro jistotu (k chybnému číslu odstavce v něm viz jine). Výši bodů za závažnost z podkladů ověřit nelze.",
+      "doklad": "se použije i pro řízení zahájená přede dnem nabytí účinnosti tohoto zákona",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Chyba je zřejmě v textu vládního návrhu, ne na webu. Čl. II bod 2 omezuje na nově zahájená řízení „jistotu podle § 198 odst. 2“, ale navrhovaný § 198 upravuje jistotu v odst. 3 (na ten správně odkazuje i nové písmeno l) v § 202 odst. 1). Odst. 2 se týká zastupování právnickou osobou, po přijetí PN 2711 její podpory žalovaného. Hrozí tak výklad, že se omezení na jistotu nevztahuje.",
+      "doklad": "Povinnost složit jistotu podle § 198 odst. 2 zákona č. 99/1963 Sb.",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "popis": "K prověření ve vládním návrhu: čl. I bod 1 doplňuje do § 24 odst. 1 odkaz na „§ 198 odst. 1“, ale navrhovaný § 198 odst. 1 stanoví jen přednostní projednání žaloby; zastupování právnickou osobou je v odst. 2. Dnešní znění § 24 v podkladech není, takže nelze ověřit, zda je odkaz chybný. Pokud měl mířit na zastupování, je třeba vzít v úvahu, že PN 2711 ho v odst. 2 nahrazuje podporou žalovaného a čl. I bod 1 nemění.",
+      "doklad": "nahrazují slovy „, § 26a nebo § 198 odst. 1“",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "popis": "K prověření ve vládním návrhu: čl. VI dává dřívější účinnost čl. I bodům 3 a 7, tedy úpravě odkazu na odstavce v § 26 odst. 8 a náhradě slov „Evropských společenství“ slovy „Evropské unie“ v § 109 odst. 1 písm. d). CELEX 32024L1069 (směrnice 2024/1069), uvedený i u čl. VI, přitom v čl. I nesou body 6, 10 a 15, takže čísla bodů mohou být chybná. Obě data účinnosti (7. května a 1. července 2026) už navíc uplynula a PN 2711 je nemění.",
+      "doklad": "s výjimkou ustanovení čl. I bodů 3 a 7, které nabývají účinnosti dnem 7. května 2026.",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "kontrolor": "mir-novotny"
+}

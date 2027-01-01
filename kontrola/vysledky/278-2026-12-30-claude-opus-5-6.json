@@ -3,7 +3,7 @@
   "tisk": 278,
   "datum": "2026-12-30",
   "model": "claude-opus-5-6 (Claude Code)",
-  "souhrn": "Zkontrolována všechna 3 vysvětlení, 3 důvody skóre a 4 rozbory AI. Dva rozbory mají věcně chybné zdůvodnění, které se přeneslo do důvodů skóre: u PN 2740 roční přechod pro půdní podmínku platí i pro ultralehké letouny a u návrhu zákona doklady na dobu neurčitou doprovází každoroční přezkum spolehlivosti. Vysvětlení PN mají jen drobné nepřesnosti.",
+  "souhrn": "Zkontrolována všechna 3 vysvětlení, 3 důvody skóre a 4 rozbory AI. Dva rozbory mají věcně chybné zdůvodnění, které se přeneslo do důvodů skóre: u PN 2740 roční přechod pro půdní podmínku platí i pro ultralehké letouny a u návrhu zákona doklady na dobu neurčitou doprovází každoroční přezkum spolehlivosti. Vysvětlení PN 2742 uvádí povinnost povolení bez výjimek, vysvětlení ostatních PN mají jen drobné nepřesnosti.",
   "vysvetleni": [
     {
       "pn": 2740,
@@ -70,7 +70,7 @@
     {
       "pn": 2742,
       "verze": "2026-12-22 06:40:46",
-      "verdikt": "drobnost",
+      "verdikt": "chyba",
       "problemy": [
         {
           "pole": "v_praxi",

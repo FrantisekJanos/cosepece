@@ -1,0 +1,228 @@
+{
+  "verze_schematu": 1,
+  "tisk": 278,
+  "datum": "2026-12-30",
+  "model": "claude-opus-5-6 (Claude Code)",
+  "souhrn": "Zkontrolována všechna 3 vysvětlení, 3 důvody skóre a 4 rozbory AI. Dva rozbory mají věcně chybné zdůvodnění, které se přeneslo do důvodů skóre: u PN 2740 roční přechod pro půdní podmínku platí i pro ultralehké letouny a u návrhu zákona doklady na dobu neurčitou doprovází každoroční přezkum spolehlivosti. Vysvětlení PN 2742 uvádí povinnost povolení bez výjimek, vysvětlení ostatních PN mají jen drobné nepřesnosti.",
+  "vysvetleni": [
+    {
+      "pn": 2740,
+      "verze": "2026-12-22 03:38:17",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení říká, že o souhlas by musel požádat vlastník plochy. Podle textu změn může žádat i osoba oprávněná plochu užívat.",
+          "doklad": "na žádost vlastníka plochy nebo osoby oprávněné ji užívat rozhodnutím ve správním řízení",
+          "zdroj_dokladu": "pn:2740:text_zmen",
+          "oprava": "K využívání plochy na zemědělské půdě I. nebo II. třídy ochrany by byl potřeba souhlas, o který by žádal vlastník plochy nebo osoba oprávněná ji užívat."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta o oznámení a týdenním limitu mluví obecně o ploše pro ultralehké letouny. Oznámení a limit se týkají jen opakovaného využívání plochy, jak správně uvádí pole „po“.",
+          "doklad": "Na ploše podle odstavce 2 opakovaně využívané ke vzletům a přistáním ultralehkých letounů",
+          "zdroj_dokladu": "pn:2740:text_zmen",
+          "oprava": "Vlastník plochy opakovaně využívané ultralehkými letouny by musel podat oznámení a hlídat týdenní limit 7 vzletů a 7 přistání za všechny uživatele dohromady."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení říká, že vlastníkovi by hrozil přestupek za překročení limitu. Podle textu změn by se ho dopustil, jen kdyby vyšší počet vzletů nebo přistání na ploše umožnil.",
+          "doklad": "umožní na ploše provedení vyššího počtu vzletů nebo přistání ultralehkých letounů",
+          "zdroj_dokladu": "pn:2740:text_zmen",
+          "oprava": "Vlastníkovi by hrozil přestupek, kdyby nesplnil oznamovací povinnost nebo na ploše umožnil vyšší počet vzletů nebo přistání, než dovoluje limit."
+        },
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení vztahuje podmínku o ochranném pásmu vodního zdroje k ploše „pro opakované využívání“. Bod 54 vládního návrhu takové omezení neuvádí.",
+          "doklad": "plocha leží mimo území ochranného pásma vodního zdroje",
+          "zdroj_dokladu": "pn:2740:dotcena_cast_navrhu",
+          "oprava": "Vynechat slova „pro opakované využívání“."
+        }
+      ]
+    },
+    {
+      "pn": 2741,
+      "verze": "2026-12-22 04:39:05",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "priklad",
+          "zavaznost": "stredni",
+          "popis": "Příklad i pole „v praxi“ tvrdí, že při poruše za letu by šlo pokračovat jen k bezpečnému přistání. Chybí výjimka: když se funkce zařízení za letu plně obnoví, lze v letu pokračovat.",
+          "doklad": "Je-li za letu plnění požadavků odstavce 4 zcela obnoveno, lze v letu pokračovat.",
+          "zdroj_dokladu": "pn:2741:text_zmen",
+          "oprava": "Například: Pilot ultralehkého letounu zjistí při předletové kontrole, že vysílač nevysílá správný identifikační údaj. Let by nesměl zahájit; porucha, která vznikne až za letu a nešla zjistit předem, by dovolila pokračovat jen k bezpečnému přistání, ledaže by se funkce zařízení za letu plně obnovila."
+        },
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Formulace „pro provozovatele by vznikla nová evidence“ působí, že se týká všech provozovatelů. Evidence je vázaná na identifikátor, který se přiděluje letounům bez poznávací značky.",
+          "doklad": "Nemá-li ultralehký letoun poznávací značku, jeho provozovatel zajistí přidělení tohoto identifikátoru pověřenou osobou",
+          "zdroj_dokladu": "pn:2741:text_zmen",
+          "oprava": "Ultralehké letouny by musely za letu automaticky vysílat svou identifikaci a polohu; za porušení povinností by hrozily pokuty a pro letouny bez poznávací značky by vznikla neveřejná evidence identifikátorů s údaji o letounu a provozovateli."
+        }
+      ]
+    },
+    {
+      "pn": 2742,
+      "verze": "2026-12-22 06:40:46",
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "stredni",
+          "popis": "Podmínka ochrany zemědělské půdy je v polích „co se mění“ a „v praxi“ uvedena jen u „dalších ploch mimo letiště“. Čtenář může usoudit, že pro povolené plochy ultralehkých letounů neplatí. Podle textu změn je podmínkou vydání povolení i následného užívání plochy.",
+          "doklad": "Při užívání plochy na základě povolení podle odstavce 1 musí být splněna podmínka podle",
+          "zdroj_dokladu": "pn:2742:text_zmen",
+          "oprava": "Povolené plochy pro ultralehké letouny i další plochy pro nepravidelný provoz ostatních sportovních létajících zařízení a pro provoz nemotorových zařízení by musely ležet mimo zemědělskou půdu I. nebo II. třídy ochrany, nebo by byl potřeba souhlas orgánu ochrany zemědělského půdního fondu; u již opakovaně využívaných ploch by se tato podmínka uplatnila až po 1 roce od účinnosti zákona."
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "U odstupu 100 m od obytných budov chybí, že plocha musí ležet také mimo obytné území obce.",
+          "doklad": "Plocha užívaná podle odstavce 1 musí ležet mimo obytné území obce ve vzdálenosti nejméně 100 m od obytných budov.",
+          "zdroj_dokladu": "pn:2742:text_zmen",
+          "oprava": "Plocha by musela ležet mimo obytné území obce a nejméně 100 m od obytných budov."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Povinnost mít povolení je popsána bez výjimek. Povolení by se nevyžadovalo pro nouzová a bezpečnostní přistání, první odlet po nich ani pro záchranné práce.",
+          "doklad": "Povolení podle odstavce 1 se nevyžaduje pro",
+          "zdroj_dokladu": "pn:2742:text_zmen",
+          "oprava": "Doplnit: Povolení by nebylo potřeba pro nouzová a bezpečnostní přistání, první odlet z takového místa a vzlety a přistání při záchranných pracích a odstraňování následků živelních pohrom."
+        },
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Podle vysvětlení by povolení vyžadovaly nepravidelné vzlety a přistání ultralehkých letounů „mimo letiště“. Text změn z povolení vyjímá všechny plochy podle § 84d odst. 1, tedy vedle letišť i plochy trvale užívané ke vzletům a přistáním a vymezené v územně plánovací dokumentaci nebo v rozhodnutí o povolení záměru.",
+          "doklad": "plochy trvale užívané ke vzletům a přistáním letadel a vymezené k tomuto účelu v územně plánovací dokumentaci",
+          "zdroj_dokladu": "pn:2742:text_zmen",
+          "oprava": "Nepravidelné vzlety a přistání ultralehkých letounů mimo letiště a mimo trvale užívané plochy vymezené v územně plánovací dokumentaci nebo v rozhodnutí o povolení záměru by vyžadovaly povolení pro konkrétní plochu s týdenním limitem a evidencí."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "nesedi",
+      "popis": "Číselné údaje sedí (PN 2740 má závažnost 5, závažnost aspoň 5 mají 2 ze 3 PN). Nesedí ale převzaté zdůvodnění, že se půdní podmínka podle § 84d odst. 2 písm. d) pro ultralehké letouny „nepřechodí“. Přechodné ustanovení dává roční odklad všem stávajícím opakovaně využívaným plochám pro sportovní létající zařízení, tedy i pro ultralehké letouny.",
+      "doklad": "Na plochy, které jsou ke dni nabytí účinnosti tohoto zákona již opakovaně využívány ke vzletům a přistáním sportovních létajících zařízení",
+      "zdroj_dokladu": "pn:2740:text_zmen"
+    },
+    {
+      "klic": "ai_bill",
+      "verdikt": "nesedi",
+      "popis": "Závažnost 4 odpovídá rozboru, ale převzaté zdůvodnění nesedí. Návrh sice zavádí doklady na dobu neurčitou, zároveň však ukládá každoroční žádost o přezkum spolehlivosti, bez níž platnost dokladu zanikne. Tvrzení o oslabení periodické kontroly tak text nedokládá.",
+      "doklad": "Držitel platného dokladu o spolehlivosti každoročně požádá Úřad o přezkum své spolehlivosti",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    },
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "Text změn PN 2742 přesahuje 12 000 znaků a zavádí nový povolovací režim (§ 84e a 84f). Ostatní dva PN hranice nedosahují.",
+      "doklad": "K mimoletištnímu vzletu nebo přistání je třeba povolení pověřené osoby",
+      "zdroj_dokladu": "pn:2742:text_zmen"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 5,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "vysoka",
+          "popis": "Zdůvodnění tvrdí, že neurčitá platnost dokladů oslabuje periodickou kontrolu. Návrh ale zavádí povinný každoroční přezkum; když držitel o přezkum včas nepožádá, platnost dokladu zanikne. Závažnost 4 stojí právě na tomto tvrzení.",
+          "doklad": "Držitel platného dokladu o spolehlivosti každoročně požádá Úřad o přezkum své spolehlivosti",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Doklady o spolehlivosti by platily po dobu neurčitou, držitel by ale musel každý rok žádat o přezkum spolehlivosti. Návrh je převážně technický a navazuje na předpisy EU."
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Označení „zpětné přiznání“ je zavádějící. Přechodné ustanovení dává neurčitou platnost dokladům vydaným v řízeních, která ke dni účinnosti zákona ještě nebyla pravomocně skončena. Dříve vydaným dokladům zůstává doba platnosti v nich uvedená.",
+          "doklad": "zaniká uplynutím doby jeho platnosti v něm uvedené",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": null
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí uvádí neurčitou platnost jen u dokladů z řízení zahájených před účinností. Návrh ji zavádí obecně změnou § 85j odst. 1 a shrnutí nezmiňuje ani nový každoroční přezkum.",
+          "doklad": "V § 85j odst. 1 větě poslední se slova „1 roku od jeho vydání“ nahrazují slovem „neurčitou“.",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Doklady o spolehlivosti by nově platily po dobu neurčitou místo 1 roku a jejich držitelé by každoročně žádali o přezkum spolehlivosti."
+        }
+      ]
+    },
+    {
+      "pn": 2740,
+      "verze": 2,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "vysoka",
+          "popis": "Zdůvodnění tvrdí, že se půdní podmínka podle § 84d odst. 2 písm. d) pro ultralehké letouny „nepřechodí“. Text změn dává roční odklad všem stávajícím opakovaně využívaným plochám pro sportovní létající zařízení a ultralehké letouny nevylučuje. Závažnost 5 se o toto nesprávné tvrzení zčásti opírá.",
+          "doklad": "použije ode dne následujícího po uplynutí 1 roku ode dne nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "pn:2740:text_zmen",
+          "oprava": "Nové povinnosti a limity se vztahují i na již existující provoz. Pro oznámení i pro podmínku ochrany půdy platí u stávajících ploch roční přechodná doba, týdenní limit platí od účinnosti."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Shrnutí řadí podmínku ochrany půdy mezi podmínky pro ultralehké letouny a vynechává možnost souhlasu. Podmínka platí pro plochy sportovních létajících zařízení podle § 84d odst. 2 obecně a lze ji splnit i souhlasem orgánu ochrany půdy.",
+          "doklad": "nebo k jejímu využívání k tomuto účelu byl vydán souhlas podle odstavce 5",
+          "zdroj_dokladu": "pn:2740:text_zmen",
+          "oprava": "Pro plochy sportovních létajících zařízení zavádí podmínku ležet mimo zemědělskou půdu I. nebo II. třídy ochrany, nebo mít souhlas orgánu ochrany půdy. Pro opakované využívání ultralehkými letouny přidává oznámení a týdenní limit 7 vzletů a 7 přistání. Stávající plochy mají na oznámení i na půdní podmínku 1 rok."
+        }
+      ]
+    },
+    {
+      "pn": 2741,
+      "verze": 1,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "zavaznost",
+          "zavaznost": "stredni",
+          "popis": "Závažnost 5 je vysoká vzhledem k vlastnímu zdůvodnění, které zpětný účinek i zkrácení lhůt vylučuje. Změna se týká téhož zákona a má nejméně tříletý odklad. PN 2742 s obdobným zdůvodněním dostal 3.",
+          "doklad": "avšak nemá zpětný účinek ani nezkracuje lhůty pro vymáhání či kontrolu",
+          "zdroj_dokladu": "pn:2741:rozbor_ai",
+          "oprava": null
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí uvádí začátek povinností jen jako 3 roky od účinnosti. Chybí druhá podmínka, že musí uplynout i 1 rok od účinnosti prováděcího předpisu.",
+          "doklad": "nejdříve však ode dne následujícího po uplynutí 1 roku ode dne nabytí účinnosti prováděcího právního předpisu",
+          "zdroj_dokladu": "pn:2741:text_zmen",
+          "oprava": "Povinnosti se použijí nejdříve za 3 roky od účinnosti zákona a nejdříve 1 rok po účinnosti prováděcího předpisu."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Tvrzení, že návrh „zavádí pověřenou osobu“, nelze z podkladů ověřit. Text změn pověřenou osobu nedefinuje a odkazuje na § 82 odst. 5, který sám nemění; spíš jí jen přidává nové úkoly.",
+          "doklad": "Správcem osobních údajů v evidenci je pověřená osoba",
+          "zdroj_dokladu": "pn:2741:text_zmen",
+          "oprava": "Pověřené osobě ukládá přidělovat identifikátory a vést evidenci s osobními údaji."
+        }
+      ]
+    },
+    {
+      "pn": 2742,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}

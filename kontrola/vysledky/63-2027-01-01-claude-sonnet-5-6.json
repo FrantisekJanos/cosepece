@@ -1,0 +1,65 @@
+{
+  "verze_schematu": 1,
+  "tisk": 63,
+  "datum": "2027-01-01",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontroloval jsem vysvětlení a rozbor PN 2621 (jediný PN), rozbor návrhu a důvod skóre. Nejdůležitější: vysvětlení PN 2621 neříká, že PN u zpráv o udržitelnosti nahrazuje podmínky velikosti a veřejného zájmu obratem 11 000 000 000 Kč spolu s počtem zaměstnanců, ani že účinnost se odkládá z roku 2028 na 2029. U peněžního účetnictví neziskových jednotek není poznat, že jeho základ obsahuje už vládní návrh.",
+  "vysvetleni": [
+    {
+      "pn": 2621,
+      "verze": "2026-12-04 19:59:39",
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "vysoka",
+          "popis": "Pole nepopisuje stav před změnou. Podle návrhu je pro individuální zprávu o udržitelnosti (§ 215) podmínkou velká účetní jednotka, účetní jednotka veřejného zájmu a více než 1 000 zaměstnanců, pro konsolidovanou (§ 220) velký konsolidační celek, veřejný zájem a více než 1 000 zaměstnanců. PN to nahrazuje obratem 11 000 000 000 Kč a počtem 1 000 zaměstnanců, podmínka veřejného zájmu tedy mizí (podmínka právní formy zůstává). Zmínka o zrušení písmene c) navíc mate: v § 215 jde o hranici 1 000 zaměstnanců, která nezaniká, ale přesouvá se do písmene b). A jedno ze dvou míst s písmenem c), § 210 odst. 4, se netýká zprávy o udržitelnosti, nýbrž informací o nehmotných zdrojích ve zprávě vedení.",
+          "doklad": "je účetní jednotkou veřejného zájmu a",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Podle návrhu by individuální zprávu o udržitelnosti vyhotovovala obchodní společnost, spořitelní a úvěrní družstvo nebo pojišťovna, která je velkou účetní jednotkou, účetní jednotkou veřejného zájmu a má více než 1 000 zaměstnanců; konsolidovanou taková mateřská jednotka velkého konsolidačního celku, která je jednotkou veřejného zájmu a jejíž celek má více než 1 000 zaměstnanců. PN by tyto podmínky nahradil překročením obratu 11 000 000 000 Kč a 1 000 zaměstnanců. Obdobně by změnil okruh jednotek, které ve zprávě vedení uvádějí informace o nehmotných zdrojích (§ 210 odst. 4)."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "stredni",
+          "popis": "Věta, že peněžní účetnictví by mohly za stanovených podmínek používat některé neziskové jednotky, působí jako novinka z PN. Totéž pro stejný okruh neziskových jednotek s limity 3 000 000 Kč obsahuje už vládní návrh (§ 200). PN mezi podmínky přidává, že jednotka není mateřskou účetní jednotkou a že jejím účetním obdobím je kalendářní rok (ten návrh pro peněžní účetnictví vyžaduje už v § 202), a místo hodnoty aktiv sleduje hodnotu majetku.",
+          "doklad": "má roční úhrn příjmů nejvýše 3 000 000 Kč a",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Peněžní účetnictví pro vymezené neziskové jednotky s limity 3 000 000 Kč obsahuje už návrh. PN by mezi podmínky doplnil, že jednotka není mateřskou účetní jednotkou a účtuje za kalendářní rok, a místo hodnoty aktiv by rozhodovala hodnota majetku."
+        },
+        {
+          "pole": "po",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení uvádí účinnost od 1. ledna 2029, ale neříká, že jde o odklad: vládní návrh počítá s účinností od 1. ledna 2028. Čtenář se nedozví, že PN posouvá účinnost zákona o rok. Zároveň zaniká samostatná dřívější účinnost § 253 (10. ledna 2028), kterou návrh stanoví vedle výjimky pro § 271.",
+          "doklad": "Tento zákon nabývá účinnosti dnem 1. ledna 2028, s výjimkou",
+          "zdroj_dokladu": "tisk:text_navrhu",
+          "oprava": "Účinnost zákona by se posunula z 1. ledna 2028 na 1. ledna 2029, a to i u § 253, který měl podle návrhu účinnost 10. ledna 2028 (§ 271 by dál nabyl účinnosti dnem po vyhlášení)."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "pn_large",
+      "verdikt": "sedi",
+      "popis": "Text změn PN 2621 (137 bodů, bez odůvodnění) zjevně přesahuje 12 000 znaků.",
+      "doklad": "Rozsáhlá nová úprava zavedená pozměňovacím návrhem",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": 2621,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": null,
+      "verze": 6,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}

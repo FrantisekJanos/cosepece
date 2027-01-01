@@ -1,0 +1,171 @@
+{
+  "verze_schematu": 1,
+  "tisk": 276,
+  "datum": "2027-01-02",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontrolována vysvětlení „v praxi“ a rozbory AI všech pěti PN, rozbor návrhu a důvod skóre „ai“. Jediná chyba je v titulku rozboru PN 2728, který dotčené přestupky označuje za „formální“; drobnosti jsou u vysvětlení PN 2728, 2727 a 2726 a u rozborů PN 2727 a 2730. Zdrojový text PN 2727 navíc jako § 49 odst. 3 označuje i body návrhu, které mění jiné odstavce.",
+  "vysvetleni": [
+    {
+      "pn": 2728,
+      "verze": "2026-12-18 03:14:26",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení vyjímá z přestupků „pravopisné chyby, překlepy nebo vynechání části kontaktních údajů“, ale vynechává, že musí jít o výjimečné drobné administrativní chyby. Čtenář může usoudit, že beztrestné by byly i opakované nebo běžné chyby, pokud nemění podstatu dokladů a cíle nařízení. Stejně zjednodušují pole „co_se_meni“ a „priklad“; pole „po“ slovo „výjimečné“ uvádí. Podmínka je navíc gramaticky rozbitá („pokud by významně nemění“).",
+          "doklad": "O přestupek podle odstavce 1 nejde v případě výjimečných drobných administrativních chyb",
+          "zdroj_dokladu": "pn:2728:text_zmen",
+          "oprava": "Přestupkem by nebyly výjimečné drobné administrativní chyby v oznámení, průvodním dokladu nebo dokladu podle přílohy VII nařízení (EU) 2024/1157, například překlepy, pravopisné chyby nebo vynechání části kontaktních údajů, pokud významně nemění podstatu dokladů a neovlivňují dosažení cílů nařízení."
+        }
+      ]
+    },
+    {
+      "pn": 2727,
+      "verze": "2026-12-18 04:16:35",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "co_se_meni",
+          "zavaznost": "nizka",
+          "popis": "Pole uvádí, že u námitek se nepočítají pokuty „za evidenční chyby“. Text PN vylučuje jen pokuty za méně závažná evidenční nebo ohlašovací pochybení. Pole „po“ a „v_praxi“ to uvádějí správně.",
+          "doklad": "námitku nelze opřít o pokutu uloženou za méně závažné evidenční nebo ohlašovací pochybení",
+          "zdroj_dokladu": "pn:2727:text_zmen"
+        },
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "U předchozího souhlasu vysvětlení váže omezení na vyjmenovaná porušení jen k jednotlivé pokutě, zatímco pole „po“ je vztahuje na pokuty obecně. Text PN vkládá omezení za slova „odpadového hospodářství“, která jsou v upravovaném písmeni a) dvakrát (u jednotlivé pokuty i u souhrnu), a neříká, zda za obě. Pole „nejiste“ tuto nejasnost zmiňuje jen u námitek.",
+          "doklad": "za slova „odpadového hospodářství“ se vkládají slova „spočívající v nedovolené přeshraniční přepravě odpadů nebo závažném ohrožení životního prostředí či lidského zdraví“",
+          "zdroj_dokladu": "pn:2727:text_zmen",
+          "oprava": "Do pole „nejiste“ doplnit, že není jasné, zda se u předchozího souhlasu omezení na vyjmenovaná porušení týká i souhrnu pokut."
+        }
+      ]
+    },
+    {
+      "pn": 2729,
+      "verze": "2026-12-18 03:14:40",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2726,
+      "verze": "2026-12-18 03:14:58",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "po",
+          "zavaznost": "nizka",
+          "popis": "Pole uvádí, že záruka nebo pojištění „by mohly být zajištěny“ u banky nebo pojišťovny, a vynechává, že podle navrženého § 54 odst. 1 musí být zajištěny v České republice.",
+          "doklad": "musí být zajištěny v České republice u banky nebo u pobočky zahraniční banky",
+          "zdroj_dokladu": "pn:2726:text_zmen",
+          "oprava": "Finanční záruka nebo odpovídající pojištění podle nařízení (EU) 2024/1157 by musely být zajištěny v České republice u banky nebo pobočky zahraniční banky se sídlem v EU nebo EHP, které jsou oprávněné poskytovat finanční záruky podle zákona o bankách, anebo u pojišťovny nebo pobočky zahraniční pojišťovny oprávněné provozovat pojišťovací činnost v České republice, členském státě EU nebo EHP."
+        }
+      ]
+    },
+    {
+      "pn": 2730,
+      "verze": "2026-12-18 03:14:32",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Údaje o závažnosti sedí na rozbory: PN 2728 má 4/10, ostatní čtyři PN mají 3, 2, 1 a 1, tedy 1 z 5 PN dosahuje aspoň 4. Výpočet bodů z podkladů ověřit nelze.",
+      "doklad": "Rozbor AI u PN č. 2728: závažnost 4/10; 1 z 5 PN se závažností ≥ 4",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": 2728,
+      "verze": 1,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "stredni",
+          "popis": "Titulek označuje dotčené přestupky za „formální“. Snižuje se ale i horní hranice u skupiny b), kam patří třeba přeprava po odvolání souhlasu, smísení přepravovaného odpadu nebo nezajištění, aby nebylo ohroženo lidské zdraví. Označení „formální“ pochází z nadpisu a odůvodnění PN. Podle odůvodnění tak tato pásma popisuje i důvodová zpráva k návrhu („nejvíce formální povahou“, „formálnějšího rázu“); ta v podkladech není.",
+          "doklad": "v rozporu s čl. 19 nařízení Evropského parlamentu a Rady (EU) 2024/1157 smísí přeshraničně přepravovaný odpad s jiným odpadem nebo s jinou látkou nebo předmětem",
+          "zdroj_dokladu": "pn:2728:dotcena_cast_navrhu",
+          "oprava": "Nižší stropy pokut za část přestupků s odpady, výjimečné drobné chyby beztrestné"
+        }
+      ]
+    },
+    {
+      "pn": 2727,
+      "verze": 1,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "„Omezuje se námitka proti pokutám“ obrací vztah: PN neupravuje námitky proti pokutám, ale to, o které pokuty lze opřít námitku proti přepravě odpadu.",
+          "doklad": "námitku nelze opřít o pokutu uloženou za méně závažné evidenční nebo ohlašovací pochybení",
+          "zdroj_dokladu": "pn:2727:text_zmen",
+          "oprava": "Vyšší hranice a užší okruh pokut pro souhlas a námitku u přepravy odpadů"
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí u předchozího souhlasu uvádí jen zvýšení částek. Vynechává druhou změnu: započítávaly by se jen pokuty za porušení spočívající v nedovolené přeshraniční přepravě nebo závažném ohrožení životního prostředí či zdraví.",
+          "doklad": "se vkládají slova „spočívající v nedovolené přeshraniční přepravě odpadů nebo závažném ohrožení životního prostředí či lidského zdraví“",
+          "zdroj_dokladu": "pn:2727:text_zmen",
+          "oprava": "Doplnit, že u předchozího souhlasu se omezuje i druh porušení, za která se pokuty započítávají."
+        }
+      ]
+    },
+    {
+      "pn": 2729,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2726,
+      "verze": 1,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2730,
+      "verze": 1,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "nizka",
+          "popis": "Titulek i shrnutí zužují poplatek na „recyklační zařízení“. Předchozí souhlas podle § 52a se týká provozovatelů zařízení k využití odpadu nebo k úpravě odpadu před využitím. Výraz „recyklační zařízení“ pochází z nadpisu a odůvodnění PN.",
+          "doklad": "Provozovatel zařízení k využití odpadu nebo k úpravě odpadu před využitím, které má povolení provozu zařízení podle § 21 odst. 2",
+          "zdroj_dokladu": "pn:2730:dotcena_cast_navrhu",
+          "oprava": "Správní poplatek za předchozí souhlas k využití odpadů se snižuje z 10 000 na 500 Kč."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí říká, že PN mění pouze částku. PN má ale i alternativní variantu, která celý bod s novým poplatkem ruší.",
+          "doklad": "Alternativní varianta: V části druhé čl. III se bod 2 zrušuje a dosavadní bod 3 se označuje jako bod 2.",
+          "zdroj_dokladu": "pn:2730:text_zmen",
+          "oprava": "Snižuje poplatek z 10 000 na 500 Kč; podle alternativní varianty by se nový poplatek nezavedl vůbec."
+        }
+      ]
+    },
+    {
+      "pn": null,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "jine": [
+    {
+      "popis": "PN 2727 v bodě 2 i v identifikační tabulce odkazuje na čl. I body 17 až 20 jako na § 49 odst. 3. Částky 100 000 Kč a 200 000 Kč ale obsahují jen body 17 a 18; bod 19 mění § 49 odst. 4 a bod 20 § 49 odst. 5. Jde o nepřesnost ve zdrojovém PN, vysvětlení ani rozbor čísla bodů nepřebírají.",
+      "doklad": "V § 49 odst. 4 větě první se za slova „oznámené přeshraniční přepravě odpadu“ vkládají slova",
+      "zdroj_dokladu": "pn:2727:dotcena_cast_navrhu"
+    }
+  ],
+  "kontrolor": "mir-novotny"
+}

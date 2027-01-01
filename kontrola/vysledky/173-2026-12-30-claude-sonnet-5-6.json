@@ -35,7 +35,7 @@
      "popis": "Vysvětlení tvrdí, že z podkladů není patrné, o jaké jednání jde. Odůvodnění přitom uvádí, že jde o ublížení na zdraví spáchané vůči dítěti mladšímu 15 let, a tento údaj chybí i v ostatních polích.",
      "doklad": "V tomto výčtu je dnes uvedeno i ublížení na zdraví spáchané vůči dítěti mladšímu 15 let.",
      "zdroj_dokladu": "pn:1785:oduvodneni",
-     "oprava": "Uvést, že podle předkladatelky jde o ublížení na zdraví spáchané vůči dítěti mladšímu 15 let."
+     "oprava": "Pole nejiste vypustit; údaj patří jen do pole podle_predkladatele: podle předkladatelky jde o ublížení na zdraví spáchané vůči dítěti mladšímu 15 let."
     }
    ]
   },

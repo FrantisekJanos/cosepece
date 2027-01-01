@@ -32,7 +32,7 @@
           "popis": "Okruh dotčených (obce, kraje, příspěvkové organizace, další vybrané účetní jednotky) neplyne z textu změny ani z čl. I bodu 4, který mění; je převzat z odůvodnění PN a uveden jako fakt.",
           "doklad": "schvalování rozpočtů obcí a krajů na rok 2027 a finančních a odpisových plánů jejich příspěvkových organizací",
           "zdroj_dokladu": "pn:2631:oduvodneni",
-          "oprava": "Doplnit, že okruh dotčených vychází z odůvodnění předkladatelky."
+          "oprava": "Skupiny, které plynou jen z odůvodnění, z pole koho_se_tyka vypustit; patří nejvýš do pole podle_predkladatele."
         },
         {
           "pole": "podle_predkladatele",

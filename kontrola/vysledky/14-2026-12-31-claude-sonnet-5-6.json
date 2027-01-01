@@ -29,21 +29,6 @@
       ]
     },
     {
-      "pn": 1734,
-      "verze": "2026-11-28 15:40:30",
-      "verdikt": "drobnost",
-      "problemy": [
-        {
-          "pole": "nejiste",
-          "zavaznost": "nizka",
-          "popis": "Odstavec 3, na který PN navazuje, vkládá PN 1630 (bod 9) a jeho znění v podkladech je. Rozsah údajů, které může výzva zahrnovat, z něj zřejmý je.",
-          "doklad": "se v § 13a doplňuje odstavec 3",
-          "zdroj_dokladu": "pn:1630:text_zmen",
-          "oprava": "Poznámku vypustit a uvést, že výzva se týká údajů podle odstavce 3 z PN 1630 (údaje o protistraně, případně místo nich u dodání údaje podle čl. 7 odst. 3 nařízení (EU) 2024/573 nebo číslo osvědčení či povolení, dále plyn, množství, datum a doklady o účelu převzetí)."
-        }
-      ]
-    },
-    {
       "pn": 1735,
       "verze": "2026-11-28 15:40:19",
       "verdikt": "drobnost",
@@ -71,14 +56,6 @@
           "doklad": "Ministerstvo může stanovit vyhláškou minimální požadavky na obsah a způsob provádění školení",
           "zdroj_dokladu": "pn:1735:text_zmen",
           "oprava": "Minimální požadavky na obsah a způsob školení by mohla stanovit vyhláška."
-        },
-        {
-          "pole": "nejiste",
-          "zavaznost": "nizka",
-          "popis": "Původní bod, který PN nahrazuje, v podkladech je: bod 5 PN 1630 doplňuje do § 9 odstavec 10 se zmocněním k vyhlášce o minimálních požadavcích na školení. Proti němu PN přidává obsah a způsob školení, zohlednění praxe a distanční formu.",
-          "doklad": "Ministerstvo může stanovit vyhláškou minimální požadavky na školení podle prováděcího nařízení Komise (EU) 2025/1893.",
-          "zdroj_dokladu": "pn:1630:text_zmen",
-          "oprava": "Poznámku vypustit a popsat, co PN proti bodu 5 PN 1630 přidává."
         }
       ]
     },

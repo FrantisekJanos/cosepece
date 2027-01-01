@@ -31,7 +31,7 @@
           "popis": "Pole nejiste tvrdí, že výchozí výše ukazatelů v poskytnutých textech není. U zahraničního vysílání rozhlasu ji odůvodnění uvádí: 26 250 000 Kč. U ostatních ukazatelů, které PN mění, výchozí výši neuvádí.",
           "doklad": "Vládní návrh rozpočtu na rok 2027 nakonec ponechává částku 26 250 000 Kč",
           "zdroj_dokladu": "pn:2461:oduvodneni",
-          "oprava": "Uvést, že podle odůvodnění vládní návrh počítá na zahraniční vysílání s 26 250 000 Kč."
+          "oprava": "Pole nejiste vypustit; údaj patří jen do pole podle_predkladatele: vládní návrh počítá na zahraniční vysílání s 26 250 000 Kč."
         }
       ]
     },
@@ -46,7 +46,7 @@
           "popis": "Pole nejiste tvrdí, že výchozí výše výdajů na činnost úřadu a vládní rozpočtové rezervy je jen v přílohách, které v poskytnutých textech nejsou. Odůvodnění obě částky uvádí: 419,3 mil. Kč a 8 mld. Kč.",
           "doklad": "Vládní návrh na rok 2027 obsahuje 419,3 mil. Kč, snižuje počet míst o 10 na 288",
           "zdroj_dokladu": "pn:2544:oduvodneni",
-          "oprava": "Uvést, že podle odůvodnění jsou výdaje na činnost úřadu ve vládním návrhu 419,3 mil. Kč (po změně 447,0 mil. Kč) a rezerva 8 mld. Kč."
+          "oprava": "Pole nejiste vypustit; údaj patří jen do pole podle_predkladatele: výdaje na činnost úřadu jsou ve vládním návrhu 419,3 mil. Kč (po změně 447,0 mil. Kč) a rezerva 8 mld. Kč."
         }
       ]
     },

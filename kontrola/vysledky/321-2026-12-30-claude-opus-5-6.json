@@ -25,7 +25,7 @@
           "popis": "Pole uvádí, že nelze popsat, co se oproti dosavadnímu znění mění. Odůvodnění přitom říká to hlavní: zákon dnes žádný konkrétní způsob ověření věku nevyžaduje.",
           "doklad": "představují však oproti dosavadnímu stavu, kdy zákon žádný konkrétní mechanismus ověření věku nevyžaduje, citelnou překážku",
           "zdroj_dokladu": "pn:2427:oduvodneni",
-          "oprava": "Podle předkladatelů dnes zákon žádný konkrétní způsob ověření věku nevyžaduje; úplné dosavadní znění v poskytnutých textech není."
+          "oprava": "Pole nejiste vypustit; údaj patří jen do pole podle_predkladatele: zákon dnes podle předkladatelů žádný konkrétní způsob ověření věku nevyžaduje."
         }
       ]
     },
@@ -40,14 +40,6 @@
       "verze": "2026-12-17 00:25:18",
       "verdikt": "drobnost",
       "problemy": [
-        {
-          "pole": "nejiste",
-          "zavaznost": "nizka",
-          "popis": "Vysvětlení uvádí, že obsah § 33d odst. 3 písm. c) není v poskytnutých textech, a jen podle odůvodnění dodává, že jde o důvod pro odnětí povolení. Toto písmeno ale zavádí sám projednávaný návrh (čl. I bod 15), jen ne ve vybrané části, kterou model dostal. Pole po a v_praxi proto jen opakují číslo paragrafu bez vysvětlení, co znamená.",
-          "doklad": "v části povolení k nakládání podle § 33a odst. 1 písm. c) týkající se provozovny, která se nachází v místě zákazu uvedeném v obecně závazné vyhlášce",
-          "zdroj_dokladu": "tisk:text_navrhu",
-          "oprava": "V poli v_praxi: Po tuto dobu by se nepoužil nový důvod odnětí povolení pro provozovnu, která se nachází v místě zákazu z později vydané obecní vyhlášky. Poznámku v poli nejiste vypustit."
-        },
         {
           "pole": "v_praxi",
           "zavaznost": "nizka",
@@ -69,7 +61,7 @@
           "popis": "Vysvětlení tvrdí, že délka překážky není v poskytnutých textech uvedena. Odůvodnění ji ale uvádí: nové povolení lze vydat nejdříve po dvou letech. Čtenáři tak chybí údaj, podle kterého pozná význam změny.",
           "doklad": "lze vydat nové povolení nejdříve po uplynutí dvou let",
           "zdroj_dokladu": "pn:2719:oduvodneni",
-          "oprava": "Podle předkladatelů jde o dvouletou překážku; samotné znění odstavce 5 v poskytnutých textech není."
+          "oprava": "Pole nejiste vypustit; údaj patří jen do pole podle_predkladatele: podle předkladatelů jde o dvouletou překážku pro nové povolení."
         },
         {
           "pole": "koho_se_tyka",

@@ -1,0 +1,196 @@
+{
+  "verze_schematu": 1,
+  "tisk": 321,
+  "datum": "2026-12-30",
+  "model": "claude-opus-5-6 (Claude Code)",
+  "kontrolor": "mir-novotny",
+  "souhrn": "Zkontrolována vysvětlení a rozbory AI všech čtyř PN (2427, 2431, 2718, 2719), rozbor návrhu a tři důvody skóre. Nejdůležitější: rozbor PN 2431 neuvádí hlavní změnu (prodej psychomodulačních látek na dálku by zůstal povolený) a jako nové uvádí i poplatky, které má už vládní návrh. Rozbor PN 2719 označuje věcnou změnu za technické upřesnění odkazu. Ve vysvětleních jsou jen drobnosti.",
+  "vysvetleni": [
+    {
+      "pn": 2427,
+      "verze": "2026-11-28 21:56:17",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta „by se museli přizpůsobit a podat oznámení do 90 dnů“ vyznívá tak, že 90 dnů platí pro všechny nové povinnosti. Přechodné ustanovení dává tuto lhůtu jen pro § 15 odst. 1 (vyloučení prodeje mladším 18 let a ověřování věku) a pro oznámení ministerstvu. Pro upozornění na zákaz, údaje o prodejci a nakládání s osobními údaji (odst. 2, 3 a 7) žádný odklad nestanoví.",
+          "doklad": "je povinen uvést tento prodej do souladu s § 15 odst. 1 zákona č. 65/2017 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona, a učinit oznámení podle § 15 odst. 4 písm. a)",
+          "zdroj_dokladu": "pn:2427:text_zmen",
+          "oprava": "Prodejci, kteří už na dálku prodávají, by měli 90 dnů od účinnosti zákona na zavedení ověřování věku a na podání oznámení. Pro ostatní povinnosti návrh odklad nestanoví."
+        },
+        {
+          "pole": "nejiste",
+          "zavaznost": "nizka",
+          "popis": "Pole uvádí, že nelze popsat, co se oproti dosavadnímu znění mění. Odůvodnění přitom říká to hlavní: zákon dnes žádný konkrétní způsob ověření věku nevyžaduje.",
+          "doklad": "představují však oproti dosavadnímu stavu, kdy zákon žádný konkrétní mechanismus ověření věku nevyžaduje, citelnou překážku",
+          "zdroj_dokladu": "pn:2427:oduvodneni",
+          "oprava": "Pole nejiste vypustit; údaj patří jen do pole podle_predkladatele: zákon dnes podle předkladatelů žádný konkrétní způsob ověření věku nevyžaduje."
+        }
+      ]
+    },
+    {
+      "pn": 2431,
+      "verze": "2026-12-05 00:32:36",
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2718,
+      "verze": "2026-12-17 00:25:18",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "v_praxi",
+          "zavaznost": "nizka",
+          "popis": "Věta slibuje nejméně 6 měsíců provozu po vyhlášení obecní vyhlášky. Lhůta se ale počítá jen od první vyhlášky, která provozovnu omezí nebo zakáže; u případné další vyhlášky by mohla být kratší nebo už uplynout. Pole po to uvádí správně.",
+          "doklad": "nejdříve po uplynutí 6 měsíců ode dne vyhlášení první obecně závazné vyhlášky, která pro tuto provozovnu takové omezení nebo zákaz stanoví",
+          "zdroj_dokladu": "pn:2718:text_zmen",
+          "oprava": "Omezení nebo zákaz z obecní vyhlášky by se na provozovnu vztahovaly nejdříve po 6 měsících od vyhlášení první vyhlášky, která je pro ni stanoví."
+        }
+      ]
+    },
+    {
+      "pn": 2719,
+      "verze": "2026-12-17 00:25:25",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "nejiste",
+          "zavaznost": "stredni",
+          "popis": "Vysvětlení tvrdí, že délka překážky není v poskytnutých textech uvedena. Odůvodnění ji ale uvádí: nové povolení lze vydat nejdříve po dvou letech. Čtenáři tak chybí údaj, podle kterého pozná význam změny.",
+          "doklad": "lze vydat nové povolení nejdříve po uplynutí dvou let",
+          "zdroj_dokladu": "pn:2719:oduvodneni",
+          "oprava": "Pole nejiste vypustit; údaj patří jen do pole podle_predkladatele: podle předkladatelů jde o dvouletou překážku pro nové povolení."
+        },
+        {
+          "pole": "koho_se_tyka",
+          "zavaznost": "nizka",
+          "popis": "Mezi dotčenými jsou uvedeny obce. Text změn upravuje jen odkaz v pravidle o novém povolení a obcím nic neukládá ani nemění; výslovně to říká i odůvodnění.",
+          "doklad": "Pravomoc obcí regulovat umístění prodejen ani povinnost Ministerstva zdravotnictví odejmout povolení pro dotčenou provozovnu se nemění.",
+          "zdroj_dokladu": "pn:2719:oduvodneni",
+          "oprava": "Vypustit „obce“."
+        }
+      ]
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "Pole lhuta_vybory uvádí 30 dní proti výchozím 60 a zkracena = true, což odpovídá popisu důvodu.",
+      "doklad": "Zkrácená lhůta pro výbory: 30 dní místo 60",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "Údaje sedí na rozbory: PN 2427 má závažnost 5 a ostatní tři PN mají 4, 2 a 1. K odůvodnění samotné závažnosti viz rozbor_ai PN 2427.",
+      "doklad": "Rozbor AI u PN č. 2427: závažnost 5/10; 1 z 4 PN se závažností ≥ 5",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "ai_bill",
+      "verdikt": "sedi",
+      "popis": "Závažnost 4/10 v důvodu odpovídá rozboru textu návrhu.",
+      "doklad": "Rozbor AI textu návrhu: závažnost 4/10",
+      "zdroj_dokladu": "tisk:duvody"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": null,
+      "verze": 3,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": 2427,
+      "verze": 5,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "titulek",
+          "zavaznost": "stredni",
+          "popis": "Titulek říká, že PN „zavádí prodej alkoholických nápojů na dálku“. PN takový prodej nezavádí, stanoví pro něj podmínky; sám počítá s prodejci, kteří na dálku prodávali už před účinností.",
+          "doklad": "Prodejce, který přede dnem nabytí účinnosti tohoto zákona prodával alkoholické nápoje prostřednictvím prostředku komunikace na dálku",
+          "zdroj_dokladu": "pn:2427:text_zmen",
+          "oprava": "Stanoví pro prodej alkoholu na dálku povinné ověřování věku a oznámení ministerstvu"
+        },
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Odůvodnění závažnosti 5/10 uvádí jen, že jde o nový režim vložený pozměňovacím návrhem, a vylučuje zpětnost, zkrácení lhůt i úzký prospěch. Neříká, zda a proč prodej alkoholu nesouvisí s předmětem návrhu o psychomodulačních látkách.",
+          "doklad": "přechodné období 90 dnů není zpětnost a neobsahuje zkrácení lhůt ani úzce vymezený prospěch",
+          "zdroj_dokladu": "pn:2427:rozbor_ai",
+          "oprava": "Doplnit, jak pozměňovací návrh souvisí s předmětem návrhu, a podle toho závažnost zdůvodnit."
+        }
+      ]
+    },
+    {
+      "pn": 2431,
+      "verze": 4,
+      "verdikt": "chyba",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "vysoka",
+          "popis": "Shrnutí ani titulek neuvádějí hlavní změnu: PN vypouští z vládního návrhu zákaz prodeje psychomodulačních látek na dálku a tento prodej zachovává. Rušený bod 9 čl. XIII vládního návrhu je právě tento zákaz (§ 16a odst. 1 písm. e). Čtenář se dozví jen, že se „ruší několik bodů“ a mění poplatky.",
+          "doklad": "V části deváté čl. XIII se dosavadní bod 9 zrušuje.",
+          "zdroj_dokladu": "pn:2431:text_zmen",
+          "oprava": "Vypouští z vládního návrhu zákaz prodeje psychomodulačních látek na dálku, zachovává pravidla pro tento prodej s věkovou hranicí 21 let a doplňuje poplatek 200 000 Kč za žádost o povolení za každou internetovou stránku nebo aplikaci."
+        },
+        {
+          "pole": "shrnuti",
+          "zavaznost": "stredni",
+          "popis": "Poplatky 200 000 Kč a 30 000 Kč označuje shrnutí za nové. Poplatek 30 000 Kč za provozovnu i 200 000 Kč za žádosti podle § 33a odst. 1 písm. b) a za pěstírny má ale už vládní návrh. PN proti němu přidává jen poplatek 200 000 Kč za internetovou stránku nebo aplikaci. Také citace rozboru míří na položku, kterou PN nemění.",
+          "doklad": "f) Přijetí žádosti o vydání povolení k nakládání podle § 33a odst. 1 písm. c) zákona o návykových látkách, a to za každou provozovnu, v níž dochází k prodeji psychomodulačních látek\nKč\n30000",
+          "zdroj_dokladu": "pn:2431:dotcena_cast_navrhu",
+          "oprava": "Proti vládnímu návrhu se doplňuje jen poplatek 200 000 Kč za žádost o povolení k prodeji na dálku, a to za každou internetovou stránku nebo aplikaci."
+        }
+      ]
+    },
+    {
+      "pn": 2718,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "shrnuti",
+          "zavaznost": "nizka",
+          "popis": "Shrnutí vynechává, že se odklad týká jen vyhlášek vyhlášených do 12 měsíců od účinnosti zákona. Bez toho vypadá jako trvalé pravidlo pro stávající provozovny.",
+          "doklad": "vyhlášenou v období 12 měsíců ode dne nabytí účinnosti tohoto zákona",
+          "zdroj_dokladu": "pn:2718:text_zmen",
+          "oprava": "Doplnit: platí jen pro vyhlášky vyhlášené do 12 měsíců od účinnosti zákona."
+        }
+      ]
+    },
+    {
+      "pn": 2719,
+      "verze": 1,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "stredni",
+          "popis": "Rozbor označuje změnu za legislativně-technické upřesnění odkazu a ani shrnutí neříká, co způsobí. Změna je věcná: v novém odkazu chybí písmeno c), které do § 33d odst. 3 doplňuje vládní návrh, takže tento důvod odnětí povolení by do pravidla v odstavci 5 (podle odůvodnění překážka pro nové povolení) nespadal. Vysvětlení v praxi ji správně vede jako věcnou změnu. Nízká závažnost přesto odpovídá.",
+          "doklad": "nahrazují slovy „podle odstavce 3 písm. a) nebo b) nebo podle odstavce 4“",
+          "zdroj_dokladu": "pn:2719:text_zmen",
+          "oprava": "Věcná změna malého rozsahu v rámci předmětu návrhu, bez zpětného účinku a zkrácení lhůt: kdo by přišel o povolení kvůli pozdější obecní vyhlášce, na toho by se nevztahovala překážka pro nové povolení."
+        }
+      ]
+    }
+  ],
+  "jine": [
+    {
+      "popis": "Pole upozorneni v tisk.json hlásí 15. 10. 2026 dva PN Michaely Šebelové, seznam PN ale obsahuje jen její dva PN z 24. 11. 2026. Také rozbor_textu uvádí 7 posouzených textů z 5. Důvod rozdílu z podkladů ověřit nelze.",
+      "doklad": null,
+      "zdroj_dokladu": null
+    },
+    {
+      "popis": "Mezi důvody skóre chybí omnibus (souhrnná novela), ačkoli návrh v částech první až deváté mění devět zákonů (167/1998, 338/1992, 110/1997, 243/2000, 353/2003, 235/2004, 634/2004, 187/2016 a 65/2017 Sb.) a pole zakony uvádí jen první. Zda jde o záměr pravidla, z podkladů ověřit nelze.",
+      "doklad": "o návykových látkách a o změně některých dalších zákonů, ve znění pozdějších předpisů, a některé další zákony",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ]
+}

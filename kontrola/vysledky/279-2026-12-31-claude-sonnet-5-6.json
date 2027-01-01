@@ -1,0 +1,117 @@
+{
+  "verze_schematu": 1,
+  "tisk": 279,
+  "datum": "2026-12-31",
+  "model": "claude-sonnet-5-6 (Claude Code)",
+  "souhrn": "Zkontrolována vysvětlení a rozbory obou PN (2631, 2656), rozbor návrhu a tři důvody skóre; důvody skóre sedí. Zásadní chybu jsem nenašel, jen drobnosti, hlavně u PN 2631: „celý zákon“ pomíjí výjimky z účinnosti, příklad přiřazuje movité věci i hranici pro nehmotný majetek a rozbor označuje věcný odklad o rok za legislativně-technický.",
+  "vysvetleni": [
+    {
+      "pn": 2631,
+      "verze": "2026-12-03 02:35:47",
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "pred",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení říká, že by podle vládního návrhu nabyl 1. ledna 2027 účinnosti celý zákon. Čl. V návrhu má výjimky s účinností 10. ledna 2028 a 10. ledna 2030. Čl. I bod 4 (hranice 100 000 Kč) mezi ně nepatří. Pole „po“ pozdější termíny uvádí, nepřesné je jen „celý zákon“ v poli „pred“. Příbuzný typ chyby je známý z #256 (bod 6).",
+          "doklad": "Tento zákon nabývá účinnosti dnem 1. ledna 2027, s výjimkou",
+          "zdroj_dokladu": "pn:2631:dotcena_cast_navrhu",
+          "oprava": "Podle vládního návrhu by nová hranice 100 000 Kč nabyla účinnosti 1. ledna 2027 spolu s většinou zákona."
+        },
+        {
+          "pole": "priklad",
+          "zavaznost": "nizka",
+          "popis": "Příklad porovnává movitou věc s „hranicí 60 000 Kč, resp. 40 000 Kč“. Pro samostatné hmotné movité věci a jejich soubory platí podle textu nahrazovaného návrhem hranice 40 000 Kč; 60 000 Kč se týká nehmotného majetku. Závěr příkladu se tím nemění.",
+          "doklad": "u samostatných hmotných movitých věcí nebo souboru hmotných movitých věcí ve výši nad 40 000 Kč",
+          "zdroj_dokladu": "pn:2631:dotcena_cast_navrhu",
+          "oprava": "Například: Movitá věc oceněná na 80 000 Kč by v roce 2027 stále překračovala dosavadní hranici 40 000 Kč a odpisovala by se. Hranice 100 000 Kč by se uplatnila až od roku 2028."
+        },
+        {
+          "pole": "koho_se_tyka",
+          "zavaznost": "nizka",
+          "popis": "Okruh dotčených (obce, kraje, příspěvkové organizace, další vybrané účetní jednotky) neplyne z textu změny ani z čl. I bodu 4, který mění; je převzat z odůvodnění PN a uveden jako fakt.",
+          "doklad": "schvalování rozpočtů obcí a krajů na rok 2027 a finančních a odpisových plánů jejich příspěvkových organizací",
+          "zdroj_dokladu": "pn:2631:oduvodneni",
+          "oprava": "Skupiny, které plynou jen z odůvodnění, z pole koho_se_tyka vypustit; patří nejvýš do pole podle_predkladatele."
+        },
+        {
+          "pole": "podle_predkladatele",
+          "zavaznost": "nizka",
+          "popis": "Vysvětlení uvádí, že odklad má dát obcím, krajům a příspěvkovým organizacím čas upravit mimo jiné prováděcí předpisy. Odůvodnění u úprav neříká, kdo je má provést; obce, kraje a příspěvkové organizace zmiňuje u rozpočtů a plánů.",
+          "doklad": "Odklad umožní včas upravit prováděcí předpisy, metodiky, účetní systémy a vnitřní směrnice",
+          "zdroj_dokladu": "pn:2631:oduvodneni",
+          "oprava": "Odklad má podle předkladatelky umožnit včas upravit prováděcí předpisy, metodiky, účetní systémy a vnitřní směrnice a promítnout nová pravidla do rozpočtů a finančních plánů na rok 2028."
+        }
+      ]
+    },
+    {
+      "pn": 2656,
+      "verze": "2026-12-03 10:07:48",
+      "verdikt": "v_poradku",
+      "problemy": []
+    }
+  ],
+  "duvody_skore": [
+    {
+      "klic": "deadline_cut",
+      "verdikt": "sedi",
+      "popis": "Údaje tisku o lhůtě pro výbory (30 dní místo výchozích 60, zkrácená) odpovídají popisu důvodu.",
+      "doklad": "Zkrácená lhůta pro výbory: 30 dní místo 60",
+      "zdroj_dokladu": "tisk:duvody"
+    },
+    {
+      "klic": "ai",
+      "verdikt": "sedi",
+      "popis": "PN 2656 má v rozboru závažnost 5 a PN 2631 závažnost 1. Zdůvodnění odpovídá textu PN 2656: vybraná ustanovení se použijí na období od 1. ledna 2027 a účinnost se posouvá na měsíc po vyhlášení.",
+      "doklad": "Pro účetní období započaté od 1. ledna 2027 se použijí",
+      "zdroj_dokladu": "pn:2656:text_zmen"
+    },
+    {
+      "klic": "omnibus",
+      "verdikt": "sedi",
+      "popis": "Návrh mění tři zákony: 563/1991 Sb., 93/2009 Sb. a 317/2025 Sb.",
+      "doklad": "kterým se mění zákon č. 563/1991 Sb., o účetnictví, ve znění pozdějších předpisů, zákon č. 93/2009 Sb.",
+      "zdroj_dokladu": "tisk:text_navrhu"
+    }
+  ],
+  "rozbor_ai": [
+    {
+      "pn": 2631,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Rozbor označuje změnu za legislativně-technický posun. PN ale věcně odkládá o rok účinnost nové hranice pro odpisování majetku; sama předkladatelka uvádí, že se tím o rok odsouvají očekávané administrativní úspory. Špatné pojmenování změny je známý typ chyby z #256 (bod 2), tady v poli „duvod“.",
+          "doklad": "o jeden rok však odkládá očekávané administrativní úspory",
+          "zdroj_dokladu": "pn:2631:oduvodneni",
+          "oprava": "Jde o věcný posun účinnosti nové hranice pro odpisování (čl. I bod 4) o rok, bez zpětného použití."
+        }
+      ]
+    },
+    {
+      "pn": 2656,
+      "verze": 4,
+      "verdikt": "v_poradku",
+      "problemy": []
+    },
+    {
+      "pn": null,
+      "verze": 2,
+      "verdikt": "drobnost",
+      "problemy": [
+        {
+          "pole": "duvod",
+          "zavaznost": "nizka",
+          "popis": "Označení Národní rozvojové banky za „jedinou státní banku“ nelze z podkladů ověřit. Text návrhu ji jen jmenuje vedle investičních fondů mezi těmi, kdo zprávu o udržitelnosti vyhotovovat nemusí.",
+          "doklad": "Jmenovitá výjimka jediné státní banky z povinnosti",
+          "zdroj_dokladu": "tisk:rozbor_navrhu",
+          "oprava": "Jmenovitá výjimka Národní rozvojové banky, a.s., z povinnosti"
+        }
+      ]
+    }
+  ],
+  "jine": [],
+  "kontrolor": "mir-novotny"
+}
